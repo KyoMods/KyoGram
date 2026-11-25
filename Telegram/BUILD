@@ -1606,6 +1606,7 @@ ios_extension(
 )
 
 plist_fragment(
+    # ASTROGRAM: Identify the standalone app on the Home Screen.
     name = "TelegramInfoPlist",
     extension = "plist",
     template = 
@@ -1621,7 +1622,7 @@ plist_fragment(
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleDisplayName</key>
-    <string>Telegram</string>
+    <string>AstroGram</string>
     <key>CFBundleIdentifier</key>
     <string>{telegram_bundle_id}</string>
     <key>CFBundleName</key>

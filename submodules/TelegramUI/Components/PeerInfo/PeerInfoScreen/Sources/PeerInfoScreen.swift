@@ -175,6 +175,8 @@ enum PeerInfoSettingsSection {
     case passport
     case watch
     case support
+    // ASTROGRAM: Use the existing settings navigation for the fork's screen.
+    case astroGram
     case faq
     case tips
     case phoneNumber

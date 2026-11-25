@@ -1,5 +1,7 @@
 import Foundation
 import UIKit
+// ASTROGRAM: Provide the native settings controller.
+import AstroSettingsUI
 import Display
 import AccountContext
 import SwiftSignalKit
@@ -195,6 +197,14 @@ extension PeerInfoScreenNode {
                         }
                     }))
                 })]), in: .window(.root))
+        // ASTROGRAM: Refresh the parent list immediately when the shortcut changes.
+        case .astroGram:
+            push(astroSettingsController(context: self.context, onFAQShortcutChanged: { [weak self] in
+                guard let self, let (layout, navigationHeight) = self.validLayout else {
+                    return
+                }
+                self.containerLayoutUpdated(layout: layout, navigationHeight: navigationHeight, transition: .immediate)
+            }))
         case .faq:
             self.openFaq()
         case .tips:

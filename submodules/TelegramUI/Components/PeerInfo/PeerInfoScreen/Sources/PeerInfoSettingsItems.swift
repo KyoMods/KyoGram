@@ -1,5 +1,8 @@
 import Foundation
 import UIKit
+// ASTROGRAM: Read the fork's settings title and persisted shortcut preference.
+import AstroSettings
+import AstroSettingsUI
 import Display
 import AccountContext
 import TelegramPresentationData
@@ -26,6 +29,8 @@ enum SettingsSection: Int, CaseIterable {
     case advanced
     case payment
     case extra
+    // ASTROGRAM: Group the fork's entry and its optional shortcuts.
+    case astroGram
     case support
 }
 
@@ -342,6 +347,16 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
         }
     }
     
+    // ASTROGRAM: Reuse the existing FAQ action for the optional shortcut.
+    items[.astroGram]!.append(PeerInfoScreenDisclosureItem(id: 0, text: astroSettingsTitle, action: {
+        interaction.openSettings(.astroGram)
+    }))
+    if AstroSettings().showFAQShortcut {
+        items[.astroGram]!.append(PeerInfoScreenDisclosureItem(id: 1, text: presentationData.strings.Settings_FAQ, icon: PresentationResourcesSettings.faq, action: {
+            interaction.openSettings(.faq)
+        }))
+    }
+
     items[.support]!.append(PeerInfoScreenDisclosureItem(id: 0, text: presentationData.strings.Settings_Support, icon: PresentationResourcesSettings.support, action: {
         interaction.openSettings(.support)
     }))

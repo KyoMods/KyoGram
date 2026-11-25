@@ -10,6 +10,9 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
+        # ASTROGRAM: Settings entry point and FAQ shortcut preference.
+        "//AstroGram/AstroSettings",
+        "//AstroGram/AstroSettingsUI",
         "//submodules/UrlWhitelist",
         "//submodules/AccountContext",
         "//submodules/LottieSettings:LottieSettings",
