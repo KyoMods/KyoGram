@@ -98,3 +98,48 @@ In a signed-in build, open Settings, then AstroGram Settings. Toggle
 **Show FAQ Shortcut** and return. Confirm the new row opens the same FAQ
 as the Support section. Restart the app, verify the shortcut remains
 visible, and turn it off to verify it disappears.
+
+## Validation on Intel
+
+The host used macOS 26.7.1, Xcode 26.6 (17F113), Swift 6.3.3,
+Python 3.14.8, and the iOS 26.5 SDK. The Bazel host executable is
+x86_64. The verified app build uses the ARM64 iOS simulator target.
+The pinned WASI SDK uses the Intel archive on this host because the WASM
+compiler runs during the build.
+
+The original release was built before the feature was integrated. The
+unmodified ARM64 attempt ran for 1,007.55 s and failed because its WASI
+archive shipped an ARM64 host compiler. The unmodified x86_64 target
+attempt failed during analysis in the `TelegramUI` architecture selection.
+The baseline below uses the same Telegram app code with the WASI host fix.
+
+| Build | Wall time | Bazel actions |
+| --- | ---: | ---: |
+| Baseline after host fix, reusing the partial build cache | 3,604.80 s | 3,156 |
+| Baseline without changes | 3.17 s | 1 |
+| AstroGram integrated into the baseline cache | 359.49 s | 50 |
+| AstroGram without changes | 1.44 s | 1 |
+| AstroGram after changing one switch label | 51.75 s | 18 |
+
+The switch label edit recompiled `AstroSettingsUI` and rebuilt link and
+package outputs. The upstream Swift modules reused cached outputs.
+Restoring the label took 6.45 s and reused the cached AstroGram archive.
+These are single runs with different starting cache states. There is no
+matched cold-build comparison.
+
+The baseline archive is 596,229,088 bytes and the AstroGram archive is
+596,251,532 bytes. The validated simulator bundle is under
+`build-input/artifacts/astrogram-arm64/Payload/Telegram.app` on the build
+host. Logs and profiles are under `build-input/validation/`.
+
+The host Bazel persistence test passed. An independent check also read
+each saved value from a fresh process. The configured Bazel path reached
+both fork targets from the app, and `query` found no reverse path from
+`AstroSettingsUI` to `PeerInfoScreen`.
+
+The iOS 26.5 simulator booted on Intel and rejected both ARM64 app
+bundles with `Failed to find matching arch`. The x86_64 target is still
+unsupported in this checkout. The first Bazel analysis blocker is the
+`TelegramUI` architecture selection. The pinned FFmpeg, dav1d, and TDLib
+build recipes also lack an x86_64 iOS simulator branch. UI behavior after
+launch and Telegram sign-in were not verified.

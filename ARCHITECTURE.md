@@ -23,6 +23,9 @@ AstroSettingsUI -> AccountContext, Display, ItemListUI, PresentationDataUtils,
                    SwiftSignalKit, TelegramPresentationData
 ```
 
+One configured Bazel path from the app is
+`Telegram → BroadcastUploadExtension → TelegramUI → PeerInfoScreen → AstroSettingsUI`.
+
 The storage library can be read by both the parent settings screen and the
 AstroGram controller. It has an app-scoped `UserDefaults` key and defaults
 to off. The controller's signal projects the stored value into the switch.
