@@ -161,6 +161,8 @@ class BuildEnvironmentVersions:
                 bazel_version, bazel_version_sha256 = configuration_dict['bazel'].split(':')
                 self.bazel_version = bazel_version
                 self.bazel_version_sha256 = bazel_version_sha256
+                # ASTROGRAM: The upstream Bazel digest is for Apple Silicon.
+                self.bazel_darwin_x86_64_sha256 = configuration_dict.get("bazel_darwin_x86_64_sha256")
             if configuration_dict['xcode'] is None:
                 raise Exception('Missing xcode version in {}'.format(configuration_path))
             else:
