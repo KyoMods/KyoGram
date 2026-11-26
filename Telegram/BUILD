@@ -60,6 +60,7 @@ load(
     "telegram_team_id",
     "telegram_enable_icloud",
     "telegram_enable_siri",
+    "telegram_enable_communication_notifications",  # ASTROGRAM: Optional signing capability.
 )
 
 load("@build_bazel_rules_apple//apple:resources.bzl",
@@ -576,7 +577,8 @@ official_communication_notifications_fragment = """
 <key>com.apple.developer.usernotifications.communication</key>
 <true/>
 """
-communication_notifications_fragment = official_communication_notifications_fragment if telegram_bundle_id in official_bundle_ids else ""
+# ASTROGRAM: Other signing profiles can explicitly enable communication notifications.
+communication_notifications_fragment = official_communication_notifications_fragment if telegram_bundle_id in official_bundle_ids or telegram_enable_communication_notifications else ""
 
 official_notification_filtering_fragment = """
 <key>com.apple.developer.usernotifications.filtering</key>

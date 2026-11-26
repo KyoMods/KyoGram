@@ -82,6 +82,11 @@ repository. This uses Telegram's own `BuildConfiguration` serializer, but skips
 profile resolution because this build is unsigned. Do not print the variables
 file: it contains the API hash.
 
+Set `enable_communication_notifications` to `true` in the ignored device JSON
+only when the provisioning profile permits the communication notifications
+entitlement. The signer must also include that entitlement in the signed app;
+the unsigned IPA alone cannot prove the final signature includes it.
+
 ```sh
 python3 - <<'PY'
 import os, sys

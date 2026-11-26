@@ -40,7 +40,8 @@ final class AstroBackgroundNotifications {
             let inApp = context.sharedContext.accountManager.sharedData(keys: [ApplicationSpecificSharedDataKeys.inAppNotificationSettings])
             |> take(1)
             |> map { $0.entries[ApplicationSpecificSharedDataKeys.inAppNotificationSettings]?.get(InAppNotificationSettings.self) ?? .defaultSettings }
-            let _ = (combineLatest(locked, settings, inApp) |> deliverOnMainQueue).startStandalone(next: { [weak self, weak context] isLocked, settings, inApp in
+            let accountInfo = context.sharedContext.activeAccountsWithInfo |> take(1)
+            let _ = (combineLatest(locked, settings, inApp, accountInfo) |> deliverOnMainQueue).startStandalone(next: { [weak self, weak context] isLocked, settings, inApp, accountInfo in
                 guard let self, let context, UIApplication.shared.applicationState == .background, AstroSettings().backgroundNotifications else { return }
                 let (global, peerSettings, readCounters) = settings
                 for (batch, _, notify, threadData) in messages {
@@ -73,8 +74,14 @@ final class AstroBackgroundNotifications {
                     let content = UNMutableNotificationContent()
                     let privacy = astroNotificationPrivacy(isPasscodeLocked: isLocked, displayName: inApp.displayNameOnLockscreen, displayPreviews: inApp.displayPreviews, peerPreviews: previews, isSecretChat: peerId.namespace == Namespaces.Peer.SecretChat)
                     let presentation = context.sharedContext.currentPresentationData.with { $0 }
+                    let recipientName: String?
+                    if privacy.showText, accountInfo.accounts.count > 1, let recipient = accountInfo.accounts.first(where: { $0.account.id == accountId })?.peer {
+                        recipientName = recipient.addressName.flatMap { $0.isEmpty ? nil : $0 } ?? recipient.debugDisplayTitle
+                    } else {
+                        recipientName = nil
+                    }
                     if privacy.showName, let peer = message.peers[peerId] {
-                        content.title = EnginePeer(peer).displayTitle(strings: presentation.strings, displayOrder: presentation.nameDisplayOrder)
+                        content.title = astroNotificationTitle(EnginePeer(peer).displayTitle(strings: presentation.strings, displayOrder: presentation.nameDisplayOrder), recipientAccountName: recipientName)
                     } else { content.title = "AstroGram" }
                     let showsText = privacy.showText
                     if privacy.showName, let author = message.author, author.id != peerId {
@@ -115,12 +122,27 @@ final class AstroBackgroundNotifications {
                     if #available(iOS 15.0, *), showsText, let author = message.author {
                         let authorPeer = EnginePeer(author)
                         let name = authorPeer.displayTitle(strings: presentation.strings, displayOrder: presentation.nameDisplayOrder)
-                        let avatar = authorPeer.profileImageRepresentations.first.flatMap { engine.resources.completedResourcePath(id: EngineMediaResource.Id($0.resource.id)) }.flatMap { INImage(url: URL(fileURLWithPath: $0)) }
-                        let sender = INPerson(personHandle: INPersonHandle(value: "\(accountId.int64)_\(author.id.toInt64())", type: .unknown), nameComponents: nil, displayName: name, image: avatar, contactIdentifier: nil, customIdentifier: "\(author.id.toInt64())", isMe: false, suggestionType: .none)
+                        let avatar = authorPeer.profileImageRepresentations.first.flatMap { engine.resources.completedResourcePath(id: EngineMediaResource.Id($0.resource.id)) }.flatMap { UIImage(contentsOfFile: $0)?.pngData() }.map { INImage(imageData: $0) }
+                        if avatar == nil { Logger.shared.log("AstroNotifications", "Cached sender avatar unavailable") }
                         let recipient = INPerson(personHandle: INPersonHandle(value: "\(accountPeerId.toInt64())", type: .unknown), nameComponents: nil, displayName: nil, image: nil, contactIdentifier: nil, customIdentifier: nil, isMe: true, suggestionType: .none)
-                        let intent = INSendMessageIntent(recipients: [recipient], outgoingMessageType: .outgoingMessageText, content: content.body, speakableGroupName: peerId == author.id ? nil : INSpeakableString(spokenPhrase: content.title), conversationIdentifier: content.threadIdentifier, serviceName: nil, sender: sender, attachments: nil)
-                        if let avatar { intent.setImage(avatar, forParameterNamed: \.sender) }
-                        displayedContent = (try? content.updating(from: intent)) ?? content
+                        func makeIntent(senderName: String) -> INSendMessageIntent {
+                            let sender = INPerson(personHandle: INPersonHandle(value: "\(accountId.int64)_\(author.id.toInt64())", type: .unknown), nameComponents: nil, displayName: senderName, image: avatar, contactIdentifier: nil, customIdentifier: "\(author.id.toInt64())", isMe: false, suggestionType: .none)
+                            let intent = INSendMessageIntent(recipients: [recipient], outgoingMessageType: .outgoingMessageText, content: content.body, speakableGroupName: peerId == author.id ? nil : INSpeakableString(spokenPhrase: content.title), conversationIdentifier: content.threadIdentifier, serviceName: nil, sender: sender, attachments: nil)
+                            if let avatar { intent.setImage(avatar, forParameterNamed: \.sender) }
+                            return intent
+                        }
+                        let donatedIntent = makeIntent(senderName: name)
+                        let interaction = INInteraction(intent: donatedIntent, response: nil)
+                        interaction.direction = .incoming
+                        interaction.donate { error in
+                            if let error { Logger.shared.log("AstroNotifications", "Communication interaction donation failed: \(error)") }
+                        }
+                        let displayedIntent = recipientName == nil ? donatedIntent : makeIntent(senderName: astroNotificationTitle(name, recipientAccountName: recipientName))
+                        do {
+                            displayedContent = try content.updating(from: displayedIntent)
+                        } catch {
+                            Logger.shared.log("AstroNotifications", "Communication notification update failed: \(error)")
+                        }
                     }
                     let finalContent = displayedContent
                     let center = UNUserNotificationCenter.current()

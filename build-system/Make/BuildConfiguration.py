@@ -23,7 +23,8 @@ class BuildConfiguration:
         premium_iap_product_id,
         enable_siri,
         enable_icloud,
-        app_group_id=None
+        app_group_id=None,
+        enable_communication_notifications=False
     ):
         self.bundle_id = bundle_id
         self.api_id = api_id
@@ -37,6 +38,8 @@ class BuildConfiguration:
         self.premium_iap_product_id = premium_iap_product_id
         self.enable_siri = enable_siri
         self.enable_icloud = enable_icloud
+        # ASTROGRAM: Enable only when the selected signing profile permits it.
+        self.enable_communication_notifications = enable_communication_notifications
         # ASTROGRAM: App Group IDs may be selected from the signing profile independently of the bundle ID.
         self.app_group_id = app_group_id or 'group.{}'.format(bundle_id)
         if not re.fullmatch(r'group\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*', self.app_group_id):
@@ -60,6 +63,7 @@ class BuildConfiguration:
         string += 'telegram_aps_environment = "{}"\n'.format(aps_environment)
         string += 'telegram_enable_siri = {}\n'.format(self.enable_siri)
         string += 'telegram_enable_icloud = {}\n'.format(self.enable_icloud)
+        string += 'telegram_enable_communication_notifications = {}\n'.format(self.enable_communication_notifications)
         string += 'telegram_enable_watch = True\n'
 
         if os.path.exists(path):
@@ -104,7 +108,8 @@ def build_configuration_from_json(path):
             premium_iap_product_id=configuration_dict['premium_iap_product_id'],
             enable_siri=configuration_dict['enable_siri'],
             enable_icloud=configuration_dict['enable_icloud'],
-            app_group_id=configuration_dict.get('app_group_id')
+            app_group_id=configuration_dict.get('app_group_id'),
+            enable_communication_notifications=configuration_dict.get('enable_communication_notifications', False)
         )
 
 

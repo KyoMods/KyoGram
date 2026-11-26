@@ -1,6 +1,11 @@
 import XCTest
 
 final class AstroNotificationPrivacyTests: XCTestCase {
+    func testAccountNameUsesSingleUnicodeArrow() {
+        XCTAssertEqual(astroNotificationTitle("Евгений", recipientAccountName: "X"), "Евгений → X")
+        XCTAssertEqual(astroNotificationTitle("Евгений", recipientAccountName: nil), "Евгений")
+        XCTAssertEqual(astroNotificationTitle("Евгений", recipientAccountName: ""), "Евгений")
+    }
     func testPreviewRequiresUnlockedVisibleNonSecretChat() {
         let allowed = astroNotificationPrivacy(isPasscodeLocked: false, displayName: true, displayPreviews: true, peerPreviews: true, isSecretChat: false)
         XCTAssertTrue(allowed.showName)

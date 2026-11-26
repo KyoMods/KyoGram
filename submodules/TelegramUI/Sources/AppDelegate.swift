@@ -1756,7 +1756,8 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         if #available(iOS 13.0, *) {
             // ASTROGRAM: iOS chooses when background refresh may run.
             let refreshTaskId = "\(baseAppBundleId).refresh"
-            BGTaskScheduler.shared.register(forTaskWithIdentifier: refreshTaskId, using: DispatchQueue.main) { [weak self] task in
+            let astroRefreshRegistered = BGTaskScheduler.shared.register(forTaskWithIdentifier: refreshTaskId, using: DispatchQueue.main) { [weak self] task in
+                Logger.shared.log("AstroNotifications", "Background refresh started")
                 guard let self, AstroSettings().backgroundNotifications else {
                     task.setTaskCompleted(success: true)
                     return
@@ -1766,6 +1767,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                 let finish: (Bool) -> Void = { success in
                     guard !completed else { return }
                     completed = true
+                    Logger.shared.log("AstroNotifications", "Background refresh completed: \(success)")
                     task.setTaskCompleted(success: success)
                 }
                 task.expirationHandler = { DispatchQueue.main.async { finish(false) } }
@@ -1774,6 +1776,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                     Queue.mainQueue().after(20.0, { finish(true) })
                 })
             }
+            Logger.shared.log("AstroNotifications", "Background refresh registered: \(astroRefreshRegistered)")
             self.astroScheduleBackgroundRefresh()
             let cleanupTaskId = "\(baseAppBundleId).cleanup"
             
@@ -2214,7 +2217,10 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         }
         let request = BGAppRefreshTaskRequest(identifier: identifier)
         request.earliestBeginDate = Date(timeIntervalSinceNow: 15 * 60)
-        do { try BGTaskScheduler.shared.submit(request) }
+        do {
+            try BGTaskScheduler.shared.submit(request)
+            Logger.shared.log("AstroNotifications", "Background refresh requested")
+        }
         catch { Logger.shared.log("AstroGram", "Background refresh scheduling failed: \(error)") }
     }
 

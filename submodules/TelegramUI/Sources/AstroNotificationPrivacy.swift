@@ -2,3 +2,8 @@ func astroNotificationPrivacy(isPasscodeLocked: Bool, displayName: Bool, display
     let showName = !isPasscodeLocked && displayName && !isSecretChat
     return (showName, showName && displayPreviews && peerPreviews)
 }
+
+func astroNotificationTitle(_ title: String, recipientAccountName: String?) -> String {
+    guard let recipientAccountName, !recipientAccountName.isEmpty else { return title }
+    return "\(title) → \(recipientAccountName)"
+}
