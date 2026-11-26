@@ -37,6 +37,110 @@ python3 build-system/Make/Make.py --cacheDir="$cache_dir" query \
   --xcodeManagedCodesigning --queryArgs='//build-system:ios_sim_arm64'
 ```
 
+## Local iPhone configuration
+
+Keep the device configuration in the ignored `build-input/` directory. Copy
+the offline configuration once, then edit `api_id` and `api_hash` with your
+own values from Telegram. Use a bundle ID registered for your signing team;
+the existing `org.astrogram.local` identifier is only a local default.
+
+```sh
+jq '.enable_siri = true | .enable_icloud = true' \
+  build-input/astrogram-offline.json > build-input/astrogram-device.json
+chmod 600 build-input/astrogram-device.json
+${EDITOR:-vi} build-input/astrogram-device.json
+```
+
+The device config retains Telegram's Siri and iCloud entitlements. This
+corporate release build also requests APNs Production; the signing team must
+provision Siri, APNs Production, and the `iCloud.<bundle_id>` container.
+
+`Make.py` consumes this JSON through `--configurationPath`. The Telegram API
+credentials are compiled into the app, so do not commit the configuration or
+share the resulting IPA publicly. Confirm the values are present without
+printing them:
+
+```sh
+python3 - <<'PY'
+import json
+from pathlib import Path
+c = json.loads(Path("build-input/astrogram-device.json").read_text())
+assert c["api_id"].isdigit() and int(c["api_id"]) > 0
+assert len(c["api_hash"]) == 32
+print("Telegram API credentials are configured.")
+PY
+```
+
+Build a profile-free optimized device IPA using Telegram's release preset and
+the existing Bazel disk cache. The unsigned packaging override is needed only
+because the pinned Apple rules require profiles for device IPA packaging even
+when signing is disabled; it is the local pinned-rules copy documented in
+`build-input/artifacts/astrogram-iphoneos/`.
+
+Before building, copy the device JSON values into the local Bazel configuration
+repository. This uses Telegram's own `BuildConfiguration` serializer, but skips
+profile resolution because this build is unsigned. Do not print the variables
+file: it contains the API hash.
+
+```sh
+python3 - <<'PY'
+import os, sys
+sys.path.insert(0, "build-system/Make")
+from BuildConfiguration import build_configuration_from_json
+
+config = build_configuration_from_json("build-input/astrogram-device.json")
+assert config.api_id.isdigit() and int(config.api_id) > 0
+assert len(config.api_hash) == 32
+config.write_to_variables_file(
+    bazel_path=os.path.abspath("build-input/bazel-9.2.0-darwin-x86_64"),
+    use_xcode_managed_codesigning=False,
+    aps_environment="production",
+    path="build-input/configuration-repository/variables.bzl",
+)
+print("Local Bazel configuration updated.")
+PY
+```
+
+```sh
+override=$(cat build-input/artifacts/astrogram-iphoneos/rules-apple-override-path.txt)
+build-input/bazel-9.2.0-darwin-x86_64 build //Telegram:Telegram \
+  -c opt --ios_multi_cpus=arm64 --watchos_cpus=arm64_32 \
+  --//Telegram:disableProvisioningProfiles --features=disable_legacy_signing \
+  --override_module="rules_apple=$override" --define=buildNumber=1 \
+  --disk_cache="$HOME/telegram-bazel-cache" --jobs=6 \
+  --apple_generate_dsym --output_groups=+dsyms \
+  --@rules_rust//rust/settings:lto=fat \
+  --features=swift.opt_uses_wmo --features=swift.opt_uses_osize \
+  --features=dead_strip --objc_enable_binary_stripping
+```
+
+The output is `bazel-bin/Telegram/Telegram.ipa`; copy it to a versioned file
+under the ignored `build-input/artifacts/` directory before another build.
+This profile-free command uses the prepared local configuration repository.
+If `api_id`, `api_hash`, `bundle_id`, `team_id` or `app_group_id` changes, rerun the
+configuration step above and rebuild. The release preset is resource intensive
+on Intel; the observed WMO passes for `TelegramApi`, `TelegramCore` and
+`TelegramUI` each took several minutes. No simulator target is involved.
+
+For IPA signing, register the configured app identifier and the six child
+identifiers listed in the artifact's `INSTALL.md` with the signing team. Set
+`app_group_id` in the ignored device JSON to an App Group reserved exclusively
+for AstroGram and authorized by every relevant app and extension profile. The
+default is `group.<bundle_id>`. Do not select a group used by another app:
+members of an App Group can access the entire shared container. AstroGram
+stores its Telegram database in a bundle-specific subdirectory inside that
+container to avoid colliding with other apps' ordinary data paths.
+
+App Group IDs and Keychain access groups are different. App Group IDs start
+with `group.`; the shared Keychain group is derived from the signing prefix and
+the main app bundle ID. Configure the same Keychain group for the app and all
+extensions that read shared passcode state. Bazel emits matching per-extension
+entitlement templates. A profile must authorize the exact bundle identifier,
+App Group ID, and claimed Keychain group. The supplied device profile is
+explicitly scoped to one different bundle ID and cannot by itself sign the
+AstroGram app plus its six extensions. APNs is not configured by this unsigned
+recipe; configure it only when the matching profiles authorize it.
+
 The configuration command uses the upstream wrapper to write the local
 Bazel repository and verify Xcode and Bazel. The full build uses the same
 Telegram app target and the existing simulator profile setting directly.
