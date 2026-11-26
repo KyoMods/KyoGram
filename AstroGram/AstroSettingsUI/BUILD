@@ -5,6 +5,7 @@ swift_library(
     module_name = "AstroSettingsUI",
     srcs = ["AstroSettingsController.swift"],
     deps = [
+        "//AstroGram/AstroLiveActivity",
         "//AstroGram/AstroSettings",
         "//submodules/AccountContext",
         "//submodules/Display",

@@ -9,6 +9,7 @@ import AccountContext
 import UniversalMediaPlayer
 import TelegramAudio
 import TelegramPresentationData
+import AstroSettings // ASTROGRAM: Optional background notifications mode.
 
 private struct AccountTasks {
     let stateSynchronization: Bool
@@ -91,6 +92,11 @@ public final class SharedWakeupManager {
     private var managedPausedInBackgroundPlayer: Disposable?
     private var keepIdleDisposable: Disposable?
     private var silenceAudioRenderer: MediaPlayerAudioRenderer?
+    // ASTROGRAM: The optional audio session is active only while backgrounded.
+    private var astroAudioEngine: AVAudioEngine?
+    private var astroAudioPlayer: AVAudioPlayerNode?
+    private var astroAudioInterrupted = false
+    private var astroInterruptionObserver: NSObjectProtocol?
     
     private var accountsAndTasks: [(Account, Bool, AccountTasks)] = []
     
@@ -119,6 +125,17 @@ public final class SharedWakeupManager {
         self.backgroundTimeRemaining = backgroundTimeRemaining
         self.acquireIdleExtension = acquireIdleExtension
         self.presentationData = presentationData
+        // ASTROGRAM: Yield to interruptions and resume only when iOS permits it.
+        self.astroInterruptionObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] notification in
+            guard let self, let value = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt, let type = AVAudioSession.InterruptionType(rawValue: value) else { return }
+            if type == .began {
+                self.astroAudioInterrupted = true
+            } else if type == .ended {
+                let options = AVAudioSession.InterruptionOptions(rawValue: notification.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0)
+                self.astroAudioInterrupted = !options.contains(.shouldResume)
+            }
+            self.checkTasks()
+        }
         
         self.accountSettingsDisposable = (activeAccounts
         |> mapToSignal { activeAccounts -> Signal<Bool, NoError> in
@@ -150,6 +167,7 @@ public final class SharedWakeupManager {
             }
             strongSelf.inForeground = value
             if value {
+                strongSelf.astroAudioInterrupted = false // ASTROGRAM: A foreground return allows a fresh attempt.
                 strongSelf.activeExplicitExtensionTimer?.invalidate()
                 strongSelf.activeExplicitExtensionTimer = nil
                 if let activeExplicitExtensionTask = strongSelf.activeExplicitExtensionTask {
@@ -355,6 +373,11 @@ public final class SharedWakeupManager {
     }
     
     deinit {
+        if let observer = self.astroInterruptionObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        self.astroAudioPlayer?.stop()
+        self.astroAudioEngine?.stop()
         self.accountSettingsDisposable?.dispose()
         self.inForegroundDisposable?.dispose()
         self.hasActiveAudioSessionDisposable?.dispose()
@@ -990,6 +1013,47 @@ public final class SharedWakeupManager {
             }
             pendingMessageCount += tasks.importantTasks.pendingMessageCount
         }
+        // ASTROGRAM: Never take over Telegram's active playback or calls.
+        let keepAlive = !self.inForeground && !self.hasActiveAudioSession && !hasActiveCalls && !self.astroAudioInterrupted && AstroSettings().backgroundNotifications && AstroSettings().extendedBackgroundNotifications
+        if keepAlive && self.astroAudioEngine == nil {
+            do {
+                let session = AVAudioSession.sharedInstance()
+                try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+                try session.setActive(true)
+                let engine = AVAudioEngine()
+                let player = AVAudioPlayerNode()
+                let format = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 1)!
+                guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 44100) else {
+                    throw NSError(domain: "AstroBackgroundAudio", code: 1)
+                }
+                buffer.frameLength = buffer.frameCapacity
+                if let samples = buffer.floatChannelData?.pointee {
+                    samples.initialize(repeating: 0, count: Int(buffer.frameCapacity))
+                }
+                engine.attach(player)
+                engine.connect(player, to: engine.mainMixerNode, format: format)
+                try engine.start()
+                player.scheduleBuffer(buffer, at: nil, options: .loops)
+                player.play()
+                self.astroAudioEngine = engine
+                self.astroAudioPlayer = player
+            } catch {
+                Logger.shared.log("AstroNotifications", "Background audio failed: \(error)")
+                try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            }
+        } else if !keepAlive, let engine = self.astroAudioEngine {
+            self.astroAudioPlayer?.stop()
+            engine.stop()
+            self.astroAudioPlayer = nil
+            self.astroAudioEngine = nil
+            if !self.hasActiveAudioSession && !hasActiveCalls {
+                do {
+                    try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+                } catch {
+                    Logger.shared.log("AstroNotifications", "Background audio deactivation failed: \(error)")
+                }
+            }
+        }
         
         var endTaskAfterTransactionsComplete: UIBackgroundTaskIdentifier?
         
@@ -1135,18 +1199,18 @@ public final class SharedWakeupManager {
     private func updateAccounts(hasTasks: Bool, endTaskAfterTransactionsComplete: UIBackgroundTaskIdentifier?) {
         let hasBackgroundLocationTask = self.accountsAndTasks.contains(where: { $0.2.backgroundLocation })
         
-        if self.inForeground || self.hasActiveAudioSession || self.isInBackgroundExtension || self.backgroundProcessingTaskId != nil || self.backgroundStoryProcessingTaskId != nil || hasBackgroundLocationTask || (hasTasks && self.currentExternalCompletion != nil) || self.activeExplicitExtensionTimer != nil || self.silenceAudioRenderer != nil {
+        if self.inForeground || self.hasActiveAudioSession || self.isInBackgroundExtension || self.backgroundProcessingTaskId != nil || self.backgroundStoryProcessingTaskId != nil || hasBackgroundLocationTask || (hasTasks && self.currentExternalCompletion != nil) || self.activeExplicitExtensionTimer != nil || self.silenceAudioRenderer != nil || self.astroAudioEngine != nil { // ASTROGRAM: Keep accounts active while audio is running.
             Logger.shared.log("Wakeup", "enableBeginTransactions: true (active)")
             
             for (account, primary, tasks) in self.accountsAndTasks {
                 account.postbox.setCanBeginTransactions(true)
                 
-                if (self.inForeground && primary) || !tasks.isEmpty || (self.activeExplicitExtensionTimer != nil && primary) {
+                if (self.inForeground && primary) || !tasks.isEmpty || (self.activeExplicitExtensionTimer != nil && primary) || self.astroAudioEngine != nil { // ASTROGRAM: Receive updates for each active account.
                     account.shouldBeServiceTaskMaster.set(.single(.always))
                 } else {
                     account.shouldBeServiceTaskMaster.set(.single(.never))
                 }
-                account.shouldExplicitelyKeepWorkerConnections.set(.single(tasks.backgroundAudio || tasks.backgroundLocation || tasks.importantTasks.pendingStoryCount != 0 || tasks.importantTasks.pendingMessageCount != 0))
+                account.shouldExplicitelyKeepWorkerConnections.set(.single(tasks.backgroundAudio || tasks.backgroundLocation || tasks.importantTasks.pendingStoryCount != 0 || tasks.importantTasks.pendingMessageCount != 0 || self.astroAudioEngine != nil)) // ASTROGRAM: Keep the existing Telegram connections alive.
                 account.shouldKeepOnlinePresence.set(.single(primary && self.inForeground))
                 account.shouldKeepBackgroundDownloadConnections.set(.single(tasks.backgroundDownloads))
             }

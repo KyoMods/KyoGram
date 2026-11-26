@@ -1234,6 +1234,7 @@ swift_library(
         ":WidgetAssets",
     ],
     deps = [
+        "//AstroGram/AstroLiveActivity",  # ASTROGRAM: Shared Live Activity attributes.
         "//submodules/BuildConfig:BuildConfig",
         "//submodules/WidgetItems:WidgetItems_iOS14",
         "//submodules/WidgetItemsUtils:WidgetItemsUtils",
@@ -1637,6 +1638,8 @@ plist_fragment(
     extension = "plist",
     template = 
     """
+    <key>NSSupportsLiveActivities</key>
+    <true/>
     <key>BGTaskSchedulerPermittedIdentifiers</key>
     <array>
         <string>{telegram_bundle_id}.refresh</string>

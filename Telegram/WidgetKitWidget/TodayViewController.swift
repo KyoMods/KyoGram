@@ -949,6 +949,10 @@ struct AllWidgets: WidgetBundle {
    var body: some Widget {
         Static_Widget()
         Static_AvatarsWidget()
+        // ASTROGRAM: The Live Activity is available on iOS 16.1 and later.
+        if #available(iOS 16.1, *) {
+            AstroBananaActivity()
+        }
    }
 }
 
