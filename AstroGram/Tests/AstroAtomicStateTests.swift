@@ -8,15 +8,12 @@ final class AstroAtomicStateTests: XCTestCase {
             _ = try Data(contentsOf: path)
             XCTFail("Expected a missing file")
         } catch {
-            XCTAssertTrue(astroCanInitializeAtomicState(metadataDirectoryWasMissing: true, isFreshInstallation: true, readError: error))
-            XCTAssertFalse(astroCanInitializeAtomicState(metadataDirectoryWasMissing: false, isFreshInstallation: true, readError: error))
-            XCTAssertFalse(astroCanInitializeAtomicState(metadataDirectoryWasMissing: true, isFreshInstallation: false, readError: error))
+            XCTAssertTrue(astroCanInitializeAtomicState(readError: error))
         }
     }
 
     func testAccessErrorCannotInitializeOrReplaceExistingState() {
         let accessError = NSError(domain: NSCocoaErrorDomain, code: NSFileReadNoPermissionError)
-        XCTAssertFalse(astroCanInitializeAtomicState(metadataDirectoryWasMissing: true, isFreshInstallation: true, readError: accessError))
-        XCTAssertFalse(astroCanInitializeAtomicState(metadataDirectoryWasMissing: false, isFreshInstallation: false, readError: accessError))
+        XCTAssertFalse(astroCanInitializeAtomicState(readError: accessError))
     }
 }

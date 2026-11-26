@@ -1,6 +1,6 @@
 import Foundation
 
-func astroCanInitializeAtomicState(metadataDirectoryWasMissing: Bool, isFreshInstallation: Bool, readError: Error) -> Bool {
+func astroCanInitializeAtomicState(readError: Error) -> Bool {
     let error = readError as NSError
-    return metadataDirectoryWasMissing && isFreshInstallation && error.domain == NSCocoaErrorDomain && error.code == NSFileReadNoSuchFileError
+    return error.domain == NSCocoaErrorDomain && error.code == NSFileReadNoSuchFileError
 }
