@@ -788,9 +788,16 @@ private final class NotificationServiceHandler {
         let apiHash: String = buildConfig.apiHash
         let languagesCategory = "ios"
 
-        let appGroupName = "group.\(baseAppBundleId)"
-        try! PasscodeEnvironment.shared.configure(PasscodeConfiguration(appGroupIdentifier: appGroupName, processRole: .appExtension))
-        let maybeAppGroupUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupName)
+        let appGroupName = BuildConfig.appGroupIdentifier
+        guard let keychainAccessGroup = BuildConfig.keychainAccessGroup(baseAppBundleId: baseAppBundleId) else {
+            return nil
+        }
+        // ASTROGRAM: Do not open shared account state when the profile cannot access it.
+        guard BuildConfig.hasAppGroupAccess(appGroupIdentifier: appGroupName, keychainAccessGroup: keychainAccessGroup) else {
+            return nil
+        }
+        try! PasscodeEnvironment.shared.configure(PasscodeConfiguration(appGroupIdentifier: appGroupName, processRole: .appExtension, keychainAccessGroup: keychainAccessGroup))
+        let maybeAppGroupUrl = BuildConfig.appGroupDataURL(baseAppBundleId: baseAppBundleId)
 
         guard let appGroupUrl = maybeAppGroupUrl else {
             return nil

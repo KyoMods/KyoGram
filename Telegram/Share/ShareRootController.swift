@@ -35,9 +35,16 @@ class ShareRootController: UIViewController {
             
             let languagesCategory = "ios"
             
-            let appGroupName = "group.\(baseAppBundleId)"
-            try! PasscodeEnvironment.shared.configure(PasscodeConfiguration(appGroupIdentifier: appGroupName, processRole: .appExtension))
-            let maybeAppGroupUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupName)
+            let appGroupName = BuildConfig.appGroupIdentifier
+            guard let keychainAccessGroup = BuildConfig.keychainAccessGroup(baseAppBundleId: baseAppBundleId) else {
+                return
+            }
+            // ASTROGRAM: A sharing extension cannot use the main app's private fallback.
+            guard BuildConfig.hasAppGroupAccess(appGroupIdentifier: appGroupName, keychainAccessGroup: keychainAccessGroup) else {
+                return
+            }
+            try! PasscodeEnvironment.shared.configure(PasscodeConfiguration(appGroupIdentifier: appGroupName, processRole: .appExtension, keychainAccessGroup: keychainAccessGroup))
+            let maybeAppGroupUrl = BuildConfig.appGroupDataURL(baseAppBundleId: baseAppBundleId)
             
             guard let appGroupUrl = maybeAppGroupUrl else {
                 return

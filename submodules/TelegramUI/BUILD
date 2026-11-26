@@ -64,6 +64,7 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
+        "//AstroGram/AstroSettings:AstroSettings",  # ASTROGRAM: stable private storage identity for sideloaded builds
         "//third-party/recaptcha:RecaptchaEnterprise",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/SSignalKit/SSignalKit:SSignalKit",

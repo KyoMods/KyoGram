@@ -322,8 +322,17 @@ private final class EmbeddedBroadcastUploadImpl: BroadcastUploadImpl {
 
         let baseAppBundleId = String(appBundleIdentifier[..<lastDotRange.lowerBound])
 
-        let appGroupName = "group.\(baseAppBundleId)"
-        let maybeAppGroupUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupName)
+        let appGroupName = BuildConfig.appGroupIdentifier
+        guard let keychainAccessGroup = BuildConfig.keychainAccessGroup(baseAppBundleId: baseAppBundleId) else {
+            self.finishWithError()
+            return
+        }
+        // ASTROGRAM: Broadcast upload requires the shared Telegram account container.
+        guard BuildConfig.hasAppGroupAccess(appGroupIdentifier: appGroupName, keychainAccessGroup: keychainAccessGroup) else {
+            self.finishWithError()
+            return
+        }
+        let maybeAppGroupUrl = BuildConfig.appGroupDataURL(baseAppBundleId: baseAppBundleId)
 
         guard let appGroupUrl = maybeAppGroupUrl else {
             self.finishWithError()

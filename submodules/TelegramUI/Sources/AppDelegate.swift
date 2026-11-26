@@ -49,6 +49,8 @@ import ProxyServerPreviewScreen
 import WalletContext
 import WalletSendScreen
 import PasscodeCore
+import AstroSettings
+import Security
 import LiquidGlassShapes
 import MTProtoRustEngine
 
@@ -69,6 +71,62 @@ private func isTonTransferUrl(_ url: URL) -> Bool {
 }
 
 private var testIsLaunched = false
+
+private func astroStartupKeychainStatus(_ status: OSStatus) -> AstroKeychainAccess {
+    if status == errSecSuccess || status == errSecItemNotFound {
+        return .available
+    } else if status == errSecMissingEntitlement {
+        return .missingEntitlement
+    } else {
+        return .failure(status)
+    }
+}
+
+private func astroStartupKeychainAccess(_ group: String?, scope: String?, allowCreatingIdentity: Bool) -> AstroKeychainAccess {
+    if let group {
+        let status = OSStatus(BuildConfig.keychainAccessGroupStatus(keychainAccessGroup: group))
+        return astroStartupKeychainStatus(status)
+    }
+
+    let hasIdentity = scope != nil
+    let service = hasIdentity ? "org.astrogram.private-storage.identity.v1" : "org.astrogram.startup.probe"
+    let account = scope ?? UUID().uuidString
+    let query: [String: Any] = [
+        kSecClass as String: kSecClassGenericPassword,
+        kSecAttrService as String: service,
+        kSecAttrAccount as String: account,
+        kSecAttrSynchronizable as String: false,
+        kSecReturnAttributes as String: true
+    ]
+    if hasIdentity {
+        var lookup = query
+        lookup.removeValue(forKey: kSecReturnAttributes as String)
+        lookup[kSecReturnData as String] = true
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(lookup as CFDictionary, &result)
+        if status == errSecSuccess {
+            return (result as? Data) == Data(account.utf8) ? .available : .identityMissing
+        }
+        guard status == errSecItemNotFound, allowCreatingIdentity, let scope else {
+            return status == errSecItemNotFound ? .identityMissing : astroStartupKeychainStatus(status)
+        }
+        var insert = query
+        insert.removeValue(forKey: kSecReturnAttributes as String)
+        insert[kSecValueData as String] = Data(scope.utf8)
+        insert[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        let addStatus = SecItemAdd(insert as CFDictionary, nil)
+        if addStatus == errSecSuccess || addStatus == errSecDuplicateItem {
+            var verified: CFTypeRef?
+            let verifyStatus = SecItemCopyMatching(lookup as CFDictionary, &verified)
+            return verifyStatus == errSecSuccess && (verified as? Data) == Data(scope.utf8) ? .available : astroStartupKeychainStatus(verifyStatus)
+        }
+        return astroStartupKeychainStatus(addStatus)
+    }
+
+    var result: CFTypeRef?
+    let status = SecItemCopyMatching(query as CFDictionary, &result)
+    return astroStartupKeychainStatus(status)
+}
 
 private func isKeyboardWindow(window: NSObject) -> Bool {
     let typeName = NSStringFromClass(type(of: window))
@@ -306,16 +364,41 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
     private let firebaseRequestVerificationSecretStream = Promise<[String: String]>([:])
     
     private var urlSessions: [URLSession] = []
+    private var astroStartupStorage: AstroStartupStorage?
+
+    private func astroShowStartupStorageFailure(_ details: String) {
+        self.window?.rootViewController = AstroStartupFailureController(details: details)
+        self.window?.makeKeyAndVisible()
+    }
+
+    private func astroPresentStandaloneStorageNoticeIfNeeded() {
+        guard let storage = self.astroStartupStorage,
+              storage.standaloneNoticePending else {
+            return
+        }
+        let isRussian = Locale.preferredLanguages.first?.hasPrefix("ru") == true
+        let message = isRussian
+            ? "Эта подпись не предоставляет доступ к общей App Group. AstroGram будет хранить данные в изолированном контейнере приложения. Ранее сохранённые данные App Group не изменяются и не копируются; для них может понадобиться прежняя подпись. Поделиться, виджеты, Siri, уведомления и фоновые загрузки, требующие App Group, в этом режиме недоступны."
+            : "This signing setup does not provide the shared App Group. AstroGram will use isolated storage in its app container. Existing App Group data is left untouched and is not copied; the previous signing setup may be needed to access it. Sharing, widgets, Siri, notifications, and background transfers that require the App Group are unavailable in this mode."
+        let alert = UIAlertController(title: "AstroGram", message: message, preferredStyle: .alert)
+        alert.addAction(UIAlertAction(title: isRussian ? "Продолжить" : "Continue", style: .default, handler: { _ in
+            try? storage.acknowledgeStandaloneNotice()
+        }))
+        self.mainWindow?.presentNative(alert)
+    }
+
     private func urlSession(identifier: String) -> URLSession {
         if let existingSession = self.urlSessions.first(where: { $0.configuration.identifier == identifier }) {
             return existingSession
         }
         
-        let baseAppBundleId = Bundle.main.bundleIdentifier!
-        let appGroupName = "group.\(baseAppBundleId)"
+        let appGroupName = BuildConfig.appGroupIdentifier
 
         let configuration = URLSessionConfiguration.background(withIdentifier: identifier)
-        configuration.sharedContainerIdentifier = appGroupName
+        // ASTROGRAM: Background URL sessions cannot share files without App Group access.
+        if self.astroStartupStorage?.mode == .shared {
+            configuration.sharedContainerIdentifier = appGroupName
+        }
         configuration.isDiscretionary = false
         let session = URLSession(configuration: configuration, delegate: self, delegateQueue: .main)
         self.urlSessions.append(session)
@@ -557,12 +640,40 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         
         let appVersion = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "unknown"
         
-        let baseAppBundleId = Bundle.main.bundleIdentifier!
-        let appGroupName = "group.\(baseAppBundleId)"
-        try! PasscodeEnvironment.shared.configure(PasscodeConfiguration(appGroupIdentifier: appGroupName, processRole: .mainApp, biometricKeychainService: walletBiometricKeychainService), privateAccessGroup: {
-            BuildConfig.keychainAccessGroup(baseAppBundleId: baseAppBundleId)
-        })
-        let maybeAppGroupUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupName)
+        guard let baseAppBundleId = Bundle.main.bundleIdentifier,
+              let applicationSupportURL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
+            self.astroShowStartupStorageFailure("The app identity or private storage directory is unavailable.")
+            return true
+        }
+        let appGroupName = BuildConfig.appGroupIdentifier
+        let sharedKeychainAccessGroup = BuildConfig.keychainAccessGroup(baseAppBundleId: baseAppBundleId)
+        let startupStorage: AstroStartupStorage
+        do {
+            startupStorage = try AstroStartupStorage.resolve(
+                applicationSupportURL: applicationSupportURL,
+                sharedContainerURL: BuildConfig.appGroupDataURL(baseAppBundleId: baseAppBundleId),
+                groupIdentifier: appGroupName,
+                sharedKeychainAccessGroup: sharedKeychainAccessGroup,
+                keychainAccess: astroStartupKeychainAccess
+            )
+            try PasscodeEnvironment.shared.configure(
+                PasscodeConfiguration(
+                    appGroupIdentifier: appGroupName,
+                    processRole: .mainApp,
+                    biometricKeychainService: walletBiometricKeychainService,
+                    keychainAccessGroup: sharedKeychainAccessGroup,
+                    privateKeychainScope: startupStorage.privateKeychainScope
+                ),
+                privateAccessGroup: {
+                    sharedKeychainAccessGroup
+                }
+            )
+        } catch {
+            self.astroShowStartupStorageFailure("Protected storage could not be initialized. No database or encryption key was reset.\n\(error)")
+            return true
+        }
+        self.astroStartupStorage = startupStorage
+        let storageBaseURL = startupStorage.baseURL
         
         let buildConfig = BuildConfig(baseAppBundleId: baseAppBundleId)
         self.buildConfig = buildConfig
@@ -685,11 +796,6 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             networkEngineFactory: RustNetworkEngineFactory()
         )
         
-        guard let appGroupUrl = maybeAppGroupUrl else {
-            self.mainWindow?.presentNative(UIAlertController(title: nil, message: "Error 2", preferredStyle: .alert))
-            return true
-        }
-        
         var isDebugConfiguration = false
         #if DEBUG
         isDebugConfiguration = true
@@ -709,17 +815,56 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
 
         let rootPath: String
         if isUITest {
-            let testDataPath = appGroupUrl.path + "/telegram-ui-tests-data"
+            let testDataPath = storageBaseURL.path + "/telegram-ui-tests-data"
             let _ = try? FileManager.default.removeItem(atPath: testDataPath)
             rootPath = rootPathForBasePath(testDataPath)
         } else {
-            rootPath = rootPathForBasePath(appGroupUrl.path)
+            rootPath = rootPathForBasePath(storageBaseURL.path)
         }
-        if !isUITest {
-            performAppGroupUpgrades(appGroupPath: appGroupUrl.path, rootPath: rootPath)
+        do {
+            try FileManager.default.createDirectory(
+                atPath: rootPath,
+                withIntermediateDirectories: true,
+                attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]
+            )
+        } catch {
+            self.astroShowStartupStorageFailure("The Telegram data directory could not be opened. Existing data was not reset.\n\(error)")
+            return true
+        }
+        if !isUITest && startupStorage.mode == .shared {
+            performAppGroupUpgrades(appGroupPath: storageBaseURL.path, rootPath: rootPath)
         }
         
+        let databaseKeyURL = URL(fileURLWithPath: rootPath).appendingPathComponent(".tempkey")
+        if FileManager.default.fileExists(atPath: databaseKeyURL.path) {
+            guard let existingKey = try? Data(contentsOf: databaseKeyURL), existingKey.count == 32 || existingKey.count == 48 else {
+                self.astroShowStartupStorageFailure("The existing database encryption key is unreadable or damaged. Existing data was not reset.")
+                return true
+            }
+        } else {
+            let accountDirectories = (try? FileManager.default.contentsOfDirectory(at: URL(fileURLWithPath: rootPath), includingPropertiesForKeys: nil, options: [])) ?? []
+            let hasExistingPostbox = accountDirectories.contains { accountDirectory in
+                guard accountDirectory.lastPathComponent.hasPrefix("account-") else {
+                    return false
+                }
+                let databaseDirectory = accountDirectory.appendingPathComponent("postbox/db", isDirectory: true)
+                return ["db_sqlite", "db_sqlite-wal", "db_sqlite-shm"].contains { name in
+                    FileManager.default.fileExists(atPath: databaseDirectory.appendingPathComponent(name).path)
+                }
+            }
+            guard !hasExistingPostbox else {
+                self.astroShowStartupStorageFailure("The account database exists but its encryption key is missing. Existing data was not reset.")
+                return true
+            }
+        }
         let deviceSpecificEncryptionParameters = BuildConfig.deviceSpecificEncryptionParameters(rootPath, baseAppBundleId: baseAppBundleId)
+        var persistedDatabaseKey = deviceSpecificEncryptionParameters.key
+        persistedDatabaseKey.append(deviceSpecificEncryptionParameters.salt)
+        guard persistedDatabaseKey.count == 48,
+              (try? Data(contentsOf: databaseKeyURL)) == persistedDatabaseKey else {
+            self.astroShowStartupStorageFailure("The database encryption key could not be persisted. Existing data was not reset.")
+            return true
+        }
         let encryptionParameters = ValueBoxEncryptionParameters(forceEncryptionIfNoSet: false, key: ValueBoxEncryptionParameters.Key(data: deviceSpecificEncryptionParameters.key)!, salt: ValueBoxEncryptionParameters.Salt(data: deviceSpecificEncryptionParameters.salt)!)
         
         TempBox.initializeShared(basePath: rootPath, processType: "app", launchSpecificId: Int64.random(in: Int64.min ... Int64.max))
@@ -836,7 +981,8 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             |> distinctUntilChanged
         )
         
-        let applicationBindings = TelegramApplicationBindings(isMainApp: true, appBundleId: baseAppBundleId, appBuildType: buildConfig.isAppStoreBuild ? .public : .internal, containerPath: appGroupUrl.path, appSpecificScheme: buildConfig.appSpecificUrlScheme, openUrl: { url in
+        // ASTROGRAM: This path is the selected shared or private app storage root.
+        let applicationBindings = TelegramApplicationBindings(isMainApp: true, preserveDatabaseOnError: startupStorage.mode == .standalone, appBundleId: baseAppBundleId, appBuildType: buildConfig.isAppStoreBuild ? .public : .internal, containerPath: storageBaseURL.path, appSpecificScheme: buildConfig.appSpecificUrlScheme, openUrl: { url in
             var parsedUrl = URL(string: url)
             if let parsed = parsedUrl {
                 if parsed.scheme == nil || parsed.scheme!.isEmpty {
@@ -1051,8 +1197,12 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             }
         })
         
-        let accountManager: AccountManager<TelegramAccountManagerTypes> = setupAccountManager(basePath: rootPath + "/accounts-metadata", isTemporary: false, isReadOnly: false, useCaches: true, removeDatabaseOnError: true, resetLocalSecrets: {
-            try resetWalletLocalSecrets()
+        // ASTROGRAM: Do not let an isolated sideloaded profile delete its database after an open failure.
+        let accountManager: AccountManager<TelegramAccountManagerTypes> = setupAccountManager(basePath: rootPath + "/accounts-metadata", isTemporary: false, isReadOnly: false, useCaches: true, removeDatabaseOnError: startupStorage.mode == .shared, resetLocalSecrets: {
+            // ASTROGRAM: Never reset shared wallet records from isolated storage.
+            if startupStorage.mode == .shared {
+                try resetWalletLocalSecrets()
+            }
         })
         self.accountManager = accountManager
 
@@ -1122,7 +1272,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         |> mapToSignal { [self] accountManager, initialPresentationDataAndSettings -> Signal<(SharedApplicationContext, LoggingSettings), NoError> in
             self.mainWindow?.hostView.containerView.backgroundColor =  initialPresentationDataAndSettings.presentationData.theme.chatList.backgroundColor
             
-            let legacyBasePath = appGroupUrl.path
+            let legacyBasePath = storageBaseURL.path
             
             let presentationDataPromise = Promise<PresentationData>()
             let appLockContext = AppLockContextImpl(rootPath: rootPath, window: self.mainWindow!, rootController: self.window?.rootViewController, applicationBindings: applicationBindings, accountManager: accountManager, presentationDataSignal: presentationDataPromise.get(), lockIconInitialFrame: {
@@ -1395,6 +1545,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
 
                     self.mainWindow.debugAction = nil
                     self.mainWindow.viewController = context.rootController
+                    self.astroPresentStandaloneStorageNoticeIfNeeded()
                     
                     if firstTime {
                         let layer = context.rootController.view.layer

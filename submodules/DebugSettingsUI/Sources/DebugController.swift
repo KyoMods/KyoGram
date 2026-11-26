@@ -21,6 +21,7 @@ import AlertComponent
 import AlertCheckComponent
 import WalletContext
 import CpuProfiler
+import BuildConfig // ASTROGRAM: Read the configured App Group instead of deriving it from the bundle ID.
 
 @objc private final class DebugControllerMailComposeDelegate: NSObject, MFMailComposeViewControllerDelegate {
     public func mailComposeController(_ controller: MFMailComposeViewController, didFinishWith result: MFMailComposeResult, error: Error?) {
@@ -1956,7 +1957,7 @@ public func debugController(sharedContext: SharedAccountContext, context: Accoun
         return getNavigationControllerImpl?()
     })
     
-    let appGroupName = "group.\(Bundle.main.bundleIdentifier!)"
+    let appGroupName = BuildConfig.appGroupIdentifier
     let maybeAppGroupUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupName)
     
     var hasLegacyAppData = false

@@ -18,10 +18,14 @@
 @property (nonatomic, readonly) bool isAppStoreBuild;
 @property (nonatomic, readonly) int64_t appStoreId;
 @property (nonatomic, strong, readonly) NSString * _Nonnull appSpecificUrlScheme;
+@property (class, nonatomic, strong, readonly) NSString * _Nonnull appGroupIdentifier;
 @property (nonatomic, readonly) bool isICloudEnabled;
 @property (nonatomic, readonly) bool isSiriEnabled;
 
 + (NSString * _Nullable)keychainAccessGroupForBaseAppBundleId:(NSString * _Nonnull)baseAppBundleId NS_SWIFT_NAME(keychainAccessGroup(baseAppBundleId:));
++ (int32_t)keychainAccessGroupStatus:(NSString * _Nonnull)keychainAccessGroup NS_SWIFT_NAME(keychainAccessGroupStatus(keychainAccessGroup:));
++ (BOOL)hasAppGroupAccess:(NSString * _Nonnull)appGroupIdentifier keychainAccessGroup:(NSString * _Nonnull)keychainAccessGroup NS_SWIFT_NAME(hasAppGroupAccess(appGroupIdentifier:keychainAccessGroup:));
++ (NSURL * _Nullable)appGroupDataURLForBaseAppBundleId:(NSString * _Nonnull)baseAppBundleId NS_SWIFT_NAME(appGroupDataURL(baseAppBundleId:));
 
 + (DeviceSpecificEncryptionParameters * _Nonnull)deviceSpecificEncryptionParameters:(NSString * _Nonnull)rootPath baseAppBundleId:(NSString * _Nonnull)baseAppBundleId;
 - (NSData * _Nullable)bundleDataWithAppToken:(NSData * _Nullable)appToken tokenType:(NSString * _Nullable)tokenType tokenEnvironment:(NSString * _Nullable)tokenEnvironment signatureDict:(NSDictionary * _Nullable)signatureDict;

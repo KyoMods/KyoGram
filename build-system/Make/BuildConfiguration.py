@@ -4,6 +4,7 @@ import sys
 import shutil
 import tempfile
 import plistlib
+import re
 
 from BuildEnvironment import run_executable_with_output, check_run_system
 from DecryptMatch import decrypt_match_data
@@ -21,7 +22,8 @@ class BuildConfiguration:
         app_specific_url_scheme,
         premium_iap_product_id,
         enable_siri,
-        enable_icloud
+        enable_icloud,
+        app_group_id=None
     ):
         self.bundle_id = bundle_id
         self.api_id = api_id
@@ -35,12 +37,17 @@ class BuildConfiguration:
         self.premium_iap_product_id = premium_iap_product_id
         self.enable_siri = enable_siri
         self.enable_icloud = enable_icloud
+        # ASTROGRAM: App Group IDs may be selected from the signing profile independently of the bundle ID.
+        self.app_group_id = app_group_id or 'group.{}'.format(bundle_id)
+        if not re.fullmatch(r'group\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*', self.app_group_id):
+            raise ValueError('app_group_id must be a valid, explicit App Group identifier')
 
     def write_to_variables_file(self, bazel_path, use_xcode_managed_codesigning, aps_environment, path):
         string = ''
         string += 'telegram_bazel_path = "{}"\n'.format(bazel_path)
         string += 'telegram_use_xcode_managed_codesigning = {}\n'.format('True' if use_xcode_managed_codesigning else 'False')
         string += 'telegram_bundle_id = "{}"\n'.format(self.bundle_id)
+        string += 'telegram_app_group_id = "{}"\n'.format(self.app_group_id)
         string += 'telegram_api_id = "{}"\n'.format(self.api_id)
         string += 'telegram_api_hash = "{}"\n'.format(self.api_hash)
         string += 'telegram_team_id = "{}"\n'.format(self.team_id)
@@ -96,7 +103,8 @@ def build_configuration_from_json(path):
             app_specific_url_scheme=configuration_dict['app_specific_url_scheme'],
             premium_iap_product_id=configuration_dict['premium_iap_product_id'],
             enable_siri=configuration_dict['enable_siri'],
-            enable_icloud=configuration_dict['enable_icloud']
+            enable_icloud=configuration_dict['enable_icloud'],
+            app_group_id=configuration_dict.get('app_group_id')
         )
 
 

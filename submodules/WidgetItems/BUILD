@@ -9,6 +9,7 @@ swift_library(
     copts = [
         "-warnings-as-errors",
     ],
+    deps = ["//submodules/BuildConfig:BuildConfig"], # ASTROGRAM: Widget data follows the configured App Group.
     visibility = [
         "//visibility:public",
     ],
@@ -23,6 +24,7 @@ swift_library(
     copts = [
         "-warnings-as-errors",
     ],
+    deps = ["//submodules/BuildConfig:BuildConfig"], # ASTROGRAM: Widget data follows the configured App Group.
     visibility = [
         "//visibility:public",
     ],

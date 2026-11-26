@@ -67,6 +67,8 @@ enum WalletVault {
     static func service(namespace: String) -> String { self.envelopeServicePrefix + namespace }
 
     static func keychainAccessGroup() throws -> String? {
+        // ASTROGRAM: The standalone app must not access or reset the shared wallet vault.
+        guard PasscodeEnvironment.shared.privateKeychainScope == nil else { throw PasscodeError.unavailable }
         #if os(macOS)
         return nil
         #else

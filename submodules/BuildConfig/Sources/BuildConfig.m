@@ -1,4 +1,5 @@
 #import <BuildConfig/BuildConfig.h>
+#import <Security/Security.h>
 
 #include <errno.h>
 #include <fcntl.h>
@@ -195,6 +196,10 @@ API_AVAILABLE(ios(10))
     return @(APP_SPECIFIC_URL_SCHEME);
 }
 
++ (NSString * _Nonnull)appGroupIdentifier {
+    return @(APP_CONFIG_APP_GROUP_IDENTIFIER);
+}
+
 - (bool)isICloudEnabled {
     return APP_CONFIG_IS_ICLOUD_ENABLED;
 }
@@ -231,6 +236,42 @@ API_AVAILABLE(ios(10))
         return nil;
     }
     return [bundleSeedId stringByAppendingFormat:@".%@", baseAppBundleId];
+}
+
+// ASTROGRAM: App Group IDs and Keychain access groups are separate entitlements.
++ (int32_t)keychainAccessGroupStatus:(NSString * _Nonnull)keychainAccessGroup {
+    NSDictionary *query = @{
+        (__bridge NSString *)kSecClass: (__bridge NSString *)kSecClassGenericPassword,
+        (__bridge NSString *)kSecAttrService: @"org.astrogram.startup.probe",
+        (__bridge NSString *)kSecAttrAccount: [[NSUUID UUID] UUIDString],
+        (__bridge NSString *)kSecAttrAccessGroup: keychainAccessGroup,
+        (__bridge NSString *)kSecAttrSynchronizable: @NO,
+        (__bridge NSString *)kSecReturnAttributes: @YES
+    };
+    CFTypeRef result = NULL;
+    OSStatus status = SecItemCopyMatching((__bridge CFDictionaryRef)query, &result);
+    if (result != NULL) {
+        CFRelease(result);
+    }
+    return (int32_t)status;
+}
+
+// ASTROGRAM: Require both the shared file container and its separate Keychain access group.
++ (BOOL)hasAppGroupAccess:(NSString * _Nonnull)appGroupIdentifier keychainAccessGroup:(NSString * _Nonnull)keychainAccessGroup {
+    if (appGroupIdentifier.length == 0 || keychainAccessGroup.length == 0 || [[NSFileManager defaultManager] containerURLForSecurityApplicationGroupIdentifier:appGroupIdentifier] == nil) {
+        return NO;
+    }
+    OSStatus status = (OSStatus)[self keychainAccessGroupStatus:keychainAccessGroup];
+    return status == errSecSuccess || status == errSecItemNotFound;
+}
+
++ (NSURL * _Nullable)appGroupDataURLForBaseAppBundleId:(NSString * _Nonnull)baseAppBundleId {
+    NSURL *containerURL = [[NSFileManager defaultManager] containerURLForSecurityApplicationGroupIdentifier:self.appGroupIdentifier];
+    if (containerURL == nil || baseAppBundleId.length == 0) {
+        return nil;
+    }
+    // ASTROGRAM: Keep Telegram data separate from other apps authorized for this group.
+    return [[containerURL URLByAppendingPathComponent:@"AstroGram" isDirectory:YES] URLByAppendingPathComponent:baseAppBundleId isDirectory:YES];
 }
 
 + (NSData * _Nullable)applicationSecretTag:(bool)isCheckKey {

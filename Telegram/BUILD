@@ -48,11 +48,14 @@ load("//build-system/bazel-utils:plist_fragment.bzl",
     "plist_fragment",
 )
 
+load(":astrogram_entitlements.bzl", "define_extension_entitlements")
+
 load(
     "@build_configuration//:variables.bzl",
     "telegram_bazel_path",
     "telegram_use_xcode_managed_codesigning",
     "telegram_bundle_id",
+    "telegram_app_group_id",
     "telegram_aps_environment",
     "telegram_team_id",
     "telegram_enable_icloud",
@@ -542,16 +545,31 @@ aps_fragment = "" if telegram_aps_environment == "" else """
 <string>{telegram_aps_environment}</string>
 """.format(telegram_aps_environment=telegram_aps_environment)
 
+# ASTROGRAM: Separate the profile-selected App Group from the signing team's Keychain group.
+app_identifier_fragment = "" if telegram_team_id == "" else """
+    <key>application-identifier</key>
+    <string>{telegram_team_id}.{telegram_bundle_id}</string>
+    <key>com.apple.developer.team-identifier</key>
+    <string>{telegram_team_id}</string>
+    <key>keychain-access-groups</key>
+    <array>
+        <string>{telegram_team_id}.{telegram_bundle_id}</string>
+    </array>
+""".format(
+    telegram_team_id=telegram_team_id,
+    telegram_bundle_id=telegram_bundle_id,
+)
+
+# ASTROGRAM: Separate the profile-selected App Group from the signing team's Keychain group.
 app_groups_fragment = """
     <key>com.apple.security.application-groups</key>
     <array>
-        <string>group.{telegram_bundle_id}</string>
+        <string>{telegram_app_group_id}</string>
     </array>
-    <key>application-identifier</key>
-    <string>{telegram_team_id}.{telegram_bundle_id}</string>
-""".format(
-    telegram_team_id=telegram_team_id,
-    telegram_bundle_id=telegram_bundle_id
+""".format(telegram_app_group_id=telegram_app_group_id) + app_identifier_fragment
+
+define_extension_entitlements(
+    plist_fragment, telegram_bundle_id, telegram_app_group_id, telegram_team_id
 )
 
 official_communication_notifications_fragment = """
@@ -1048,6 +1066,7 @@ ios_extension(
         ":AppNameInfoPlist",
     ],
     minimum_os_version = minimum_os_version,
+    entitlements = ":ShareExtensionEntitlements.entitlements", # ASTROGRAM: Claim the configured App Group and shared Keychain group.
     provisioning_profile = select({
         ":disableProvisioningProfilesSetting": None,
         "//conditions:default": "@build_configuration//provisioning:Share.mobileprovision",
@@ -1156,6 +1175,7 @@ ios_extension(
     ],
     minimum_os_version = minimum_os_version, # maintain the same minimum OS version across extensions
     #ipa_post_processor = ":SetMinOsVersionNotificationContentExtension",
+    entitlements = ":NotificationContentExtensionEntitlements.entitlements", # ASTROGRAM: Claim the configured App Group and shared Keychain group.
     provisioning_profile = select({
         ":disableProvisioningProfilesSetting": None,
         "//conditions:default": "@build_configuration//provisioning:NotificationContent.mobileprovision",
@@ -1267,6 +1287,7 @@ ios_extension(
     # (error 90208). Same reason the other extensions' patches are commented out.
     #ipa_post_processor = ":SetMinOsVersionWidgetExtension",
     #provides_main = True,
+    entitlements = ":WidgetExtensionEntitlements.entitlements", # ASTROGRAM: Claim the configured App Group and shared Keychain group.
     provisioning_profile = select({
         ":disableProvisioningProfilesSetting": None,
         "//conditions:default": "@build_configuration//provisioning:Widget.mobileprovision",
@@ -1436,6 +1457,7 @@ ios_extension(
     ],
     minimum_os_version = minimum_os_version, # maintain the same minimum OS version across extensions
     #ipa_post_processor = ":SetMinOsVersionIntentsExtension",
+    entitlements = ":IntentsExtensionEntitlements.entitlements", # ASTROGRAM: Claim the configured App Group and shared Keychain group.
     provisioning_profile = select({
         ":disableProvisioningProfilesSetting": None,
         "//conditions:default": "@build_configuration//provisioning:Intents.mobileprovision",
@@ -1531,6 +1553,7 @@ ios_extension(
     ],
     minimum_os_version = minimum_os_version, # maintain the same minimum OS version across extensions
     #ipa_post_processor = ":SetMinOsVersionBroadcastUploadExtension",
+    entitlements = ":BroadcastUploadExtensionEntitlements.entitlements", # ASTROGRAM: Claim the configured App Group and shared Keychain group.
     provisioning_profile = select({
         ":disableProvisioningProfilesSetting": None,
         "//conditions:default": "@build_configuration//provisioning:BroadcastUpload.mobileprovision",
@@ -1591,6 +1614,7 @@ ios_extension(
         ":AppNameInfoPlist",
     ],
     minimum_os_version = minimum_os_version, # maintain the same minimum OS version across extensions
+    entitlements = ":NotificationServiceExtensionEntitlements.entitlements", # ASTROGRAM: Claim the configured App Group and shared Keychain group.
     provisioning_profile = select({
         ":disableProvisioningProfilesSetting": None,
         "//conditions:default": "@build_configuration//provisioning:NotificationService.mobileprovision",
