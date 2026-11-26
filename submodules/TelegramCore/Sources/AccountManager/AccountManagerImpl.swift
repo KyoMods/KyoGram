@@ -118,6 +118,15 @@ final class AccountManagerImpl<Types: AccountManagerTypes> {
         self.temporarySessionId = temporarySessionId
         self.canCleanPasscodeMetadata = !isReadOnly && !isTemporary
         self.resolveAccessChallenge = accessChallenge.resolve
+        // ASTROGRAM: Only an absent metadata directory proves this is the first initialization.
+        let metadataDirectoryWasMissing: Bool
+        do {
+            _ = try FileManager.default.attributesOfItem(atPath: basePath)
+            metadataDirectoryWasMissing = false
+        } catch {
+            let nsError = error as NSError
+            metadataDirectoryWasMissing = nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileReadNoSuchFileError
+        }
         let _ = try? FileManager.default.createDirectory(atPath: basePath, withIntermediateDirectories: true, attributes: nil)
         guard let guardValueBox = SqliteValueBox(basePath: basePath + "/guard_db", queue: queue, isTemporary: isTemporary, isReadOnly: false, useCaches: useCaches, removeDatabaseOnError: removeDatabaseOnError, encryptionParameters: nil, upgradeProgress: { _ in }) else {
             postboxLog("Could not open guard value box at \(basePath + "/guard_db")")
@@ -169,16 +178,17 @@ final class AccountManagerImpl<Types: AccountManagerTypes> {
                 postboxLog("decode atomic state error: \(e)")
                 postboxLogSync()
                 
-                if removeDatabaseOnError {
-                    let _ = try? FileManager.default.removeItem(atPath: self.atomicStatePath)
-                }
+                // ASTROGRAM: Never delete a malformed atomic state automatically.
                 preconditionFailure()
             }
         } catch let e {
             postboxLog("load atomic state error: \(e)")
             postboxLogSync()
             
-            if removeDatabaseOnError {
+            let firstInitialization = astroCanInitializeAtomicState(metadataDirectoryWasMissing: metadataDirectoryWasMissing, isFreshInstallation: isFreshInstallation, readError: e)
+            let readError = e as NSError
+            let missingState = readError.domain == NSCocoaErrorDomain && readError.code == NSFileReadNoSuchFileError
+            if firstInitialization || (removeDatabaseOnError && missingState) {
                 var legacyRecordDict: [AccountRecordId: AccountRecord<Types.Attribute>] = [:]
                 for record in self.legacyRecordTable.getRecords() {
                     legacyRecordDict[record.id] = record

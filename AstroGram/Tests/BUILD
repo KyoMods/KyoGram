@@ -5,3 +5,11 @@ swift_test(
     srcs = ["AstroSettingsTests.swift"],
     deps = ["//AstroGram/AstroSettings"],
 )
+
+swift_test(
+    name = "AstroAtomicStateTests",
+    srcs = [
+        "AstroAtomicStateTests.swift",
+        "//submodules/TelegramCore:Sources/AccountManager/AstroAtomicStateInitialization.swift",
+    ],
+)
