@@ -1,5 +1,8 @@
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
 
+# ASTROGRAM: Host tests cover notification privacy decisions.
+exports_files(["Sources/AstroNotificationPrivacy.swift"], visibility = ["//AstroGram/Tests:__pkg__"])
+
 load(
     "@build_configuration//:variables.bzl",
     "telegram_bundle_id",

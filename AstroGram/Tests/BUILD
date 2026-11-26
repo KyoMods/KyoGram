@@ -13,3 +13,11 @@ swift_test(
         "//submodules/TelegramCore:Sources/AccountManager/AstroAtomicStateInitialization.swift",
     ],
 )
+
+swift_test(
+    name = "AstroNotificationPrivacyTests",
+    srcs = [
+        "AstroNotificationPrivacyTests.swift",
+        "//submodules/TelegramUI:Sources/AstroNotificationPrivacy.swift",
+    ],
+)

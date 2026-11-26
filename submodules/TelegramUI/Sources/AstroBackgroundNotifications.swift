@@ -1,6 +1,7 @@
 import Foundation
 import UIKit
 import UserNotifications
+import Intents
 import SwiftSignalKit
 import TelegramCore
 import TelegramUIPreferences
@@ -23,7 +24,7 @@ final class AstroBackgroundNotifications {
                   AstroSettings().backgroundNotifications, !messages.isEmpty else { return }
             let locked: Signal<Bool, NoError>
             if let appLock = context.sharedContext.appLockContext as? AppLockContextImpl {
-                locked = appLock.isCurrentlyLocked |> take(1)
+                locked = appLock.isPasscodeLocked |> take(1)
             } else {
                 locked = .single(true)
             }
@@ -70,17 +71,58 @@ final class AstroBackgroundNotifications {
                     self.order.append(identifier)
                     if self.order.count > 2048 { self.recent.remove(self.order.removeFirst()) }
                     let content = UNMutableNotificationContent()
-                    let visible = !isLocked && inApp.displayNameOnLockscreen && peerId.namespace != Namespaces.Peer.SecretChat
-                    if visible, let peer = message.peers[peerId] {
-                        let presentation = context.sharedContext.currentPresentationData.with { $0 }
+                    let privacy = astroNotificationPrivacy(isPasscodeLocked: isLocked, displayName: inApp.displayNameOnLockscreen, displayPreviews: inApp.displayPreviews, peerPreviews: previews, isSecretChat: peerId.namespace == Namespaces.Peer.SecretChat)
+                    let presentation = context.sharedContext.currentPresentationData.with { $0 }
+                    if privacy.showName, let peer = message.peers[peerId] {
                         content.title = EnginePeer(peer).displayTitle(strings: presentation.strings, displayOrder: presentation.nameDisplayOrder)
                     } else { content.title = "AstroGram" }
-                    content.body = visible && previews && inApp.displayPreviews ? String((message.text.isEmpty ? "Media" : message.text).prefix(300)) : "New message"
+                    let showsText = privacy.showText
+                    if privacy.showName, let author = message.author, author.id != peerId {
+                        content.subtitle = EnginePeer(author).displayTitle(strings: presentation.strings, displayOrder: presentation.nameDisplayOrder)
+                    }
+                    var preview = message.text
+                    if preview.isEmpty {
+                        if message.media.contains(where: { $0 is TelegramMediaImage }) {
+                            preview = presentation.strings.Message_Photo
+                        } else if let file = message.media.first(where: { $0 is TelegramMediaFile }) as? TelegramMediaFile {
+                            if file.isSticker || file.isAnimatedSticker {
+                                preview = presentation.strings.Message_Sticker
+                            } else if file.isVoice || file.isMusic {
+                                preview = presentation.strings.Message_Audio
+                            } else if file.isInstantVideo {
+                                preview = presentation.strings.Message_VideoMessage
+                            } else {
+                                preview = file.isVideo ? presentation.strings.Message_Video : presentation.strings.Message_File
+                            }
+                        } else if message.media.contains(where: { $0 is TelegramMediaMap }) {
+                            preview = presentation.strings.Message_Location
+                        } else {
+                            preview = presentation.strings.Watch_MessageView_Title
+                        }
+                    }
+                    content.body = showsText ? String(preview.prefix(300)) : presentation.strings.Watch_MessageView_Title
                     content.sound = sound && !muted ? .default : nil
                     content.threadIdentifier = "\(accountId.int64)_\(peerId.toInt64())"
                     var info: [AnyHashable: Any] = ["accountId": accountId.int64, "peerId": peerId.toInt64(), "messageId.namespace": message.id.namespace, "messageId.id": message.id.id]
                     if let threadId = message.threadId { info["threadId"] = threadId }
                     content.userInfo = info
+                    if !isLocked, let peer = message.peers[peerId], canSendMessagesToPeer(EnginePeer(peer)), peerId.namespace != Namespaces.Peer.SecretChat {
+                        content.categoryIdentifier = peerId.namespace == Namespaces.Peer.CloudUser ? "r" : "gr"
+                    } else {
+                        content.categoryIdentifier = "c"
+                    }
+                    var displayedContent: UNNotificationContent = content
+                    if #available(iOS 15.0, *), showsText, let author = message.author {
+                        let authorPeer = EnginePeer(author)
+                        let name = authorPeer.displayTitle(strings: presentation.strings, displayOrder: presentation.nameDisplayOrder)
+                        let avatar = authorPeer.profileImageRepresentations.first.flatMap { engine.resources.completedResourcePath(id: EngineMediaResource.Id($0.resource.id)) }.flatMap { INImage(url: URL(fileURLWithPath: $0)) }
+                        let sender = INPerson(personHandle: INPersonHandle(value: "\(accountId.int64)_\(author.id.toInt64())", type: .unknown), nameComponents: nil, displayName: name, image: avatar, contactIdentifier: nil, customIdentifier: "\(author.id.toInt64())", isMe: false, suggestionType: .none)
+                        let recipient = INPerson(personHandle: INPersonHandle(value: "\(accountPeerId.toInt64())", type: .unknown), nameComponents: nil, displayName: nil, image: nil, contactIdentifier: nil, customIdentifier: nil, isMe: true, suggestionType: .none)
+                        let intent = INSendMessageIntent(recipients: [recipient], outgoingMessageType: .outgoingMessageText, content: content.body, speakableGroupName: peerId == author.id ? nil : INSpeakableString(spokenPhrase: content.title), conversationIdentifier: content.threadIdentifier, serviceName: nil, sender: sender, attachments: nil)
+                        if let avatar { intent.setImage(avatar, forParameterNamed: \.sender) }
+                        displayedContent = (try? content.updating(from: intent)) ?? content
+                    }
+                    let finalContent = displayedContent
                     let center = UNUserNotificationCenter.current()
                     center.getDeliveredNotifications { delivered in
                         guard UIApplication.shared.applicationState == .background, AstroSettings().backgroundNotifications else { return }
@@ -92,7 +134,7 @@ final class AstroBackgroundNotifications {
                                 && (info["messageId.namespace"] as? NSNumber)?.int32Value == message.id.namespace
                                 && (info["messageId.id"] as? NSNumber)?.int32Value == message.id.id
                         }) else { return }
-                        center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
+                        center.add(UNNotificationRequest(identifier: identifier, content: finalContent, trigger: nil))
                     }
                 }
             })
