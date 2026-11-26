@@ -3,6 +3,17 @@ import Foundation
 import XCTest
 
 final class AstroSettingsTests: XCTestCase {
+    func testBackgroundNotificationsDefaultOffAndPersist() throws {
+        let suite = "AstroGram.Tests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = AstroSettings(defaults: defaults)
+        XCTAssertFalse(settings.backgroundNotifications)
+        settings.backgroundNotifications = true
+        XCTAssertTrue(AstroSettings(defaults: try XCTUnwrap(UserDefaults(suiteName: suite))).backgroundNotifications)
+        settings.backgroundNotifications = false
+        XCTAssertFalse(settings.backgroundNotifications)
+    }
     func testFAQShortcutDefaultsToOffAndPersistsBothValues() throws {
         let suite = "AstroGram.Tests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

@@ -1,0 +1,103 @@
+import Foundation
+import UIKit
+import UserNotifications
+import SwiftSignalKit
+import TelegramCore
+import TelegramUIPreferences
+import AccountContext
+import AppLock
+import AstroSettings
+
+final class AstroBackgroundNotifications {
+    private let disposable = MetaDisposable()
+    private var recent = Set<String>()
+    private var order: [String] = []
+
+    init(context: AccountContextImpl) {
+        let accountId = context.account.id
+        let accountPeerId = context.account.peerId
+        let engine = context.engine
+        self.disposable.set((context.account.stateManager.notificationMessages
+        |> deliverOnMainQueue).startStrict(next: { [weak self, weak context] messages in
+            guard let self, let context, UIApplication.shared.applicationState == .background,
+                  AstroSettings().backgroundNotifications, !messages.isEmpty else { return }
+            let locked: Signal<Bool, NoError>
+            if let appLock = context.sharedContext.appLockContext as? AppLockContextImpl {
+                locked = appLock.isCurrentlyLocked |> take(1)
+            } else {
+                locked = .single(true)
+            }
+            let settings = engine.data.get(
+                TelegramEngine.EngineData.Item.NotificationSettings.Global(),
+                EngineDataMap(messages.compactMap { item -> TelegramEngine.EngineData.Item.Peer.NotificationSettings? in
+                    item.0.first.map { TelegramEngine.EngineData.Item.Peer.NotificationSettings(id: $0.id.peerId) }
+                }),
+                EngineDataMap(messages.compactMap { item -> TelegramEngine.EngineData.Item.Messages.PeerReadCounters? in
+                    item.0.first.map { TelegramEngine.EngineData.Item.Messages.PeerReadCounters(id: $0.id.peerId) }
+                })
+            )
+            let inApp = context.sharedContext.accountManager.sharedData(keys: [ApplicationSpecificSharedDataKeys.inAppNotificationSettings])
+            |> take(1)
+            |> map { $0.entries[ApplicationSpecificSharedDataKeys.inAppNotificationSettings]?.get(InAppNotificationSettings.self) ?? .defaultSettings }
+            let _ = (combineLatest(locked, settings, inApp) |> deliverOnMainQueue).startStandalone(next: { [weak self, weak context] isLocked, settings, inApp in
+                guard let self, let context, UIApplication.shared.applicationState == .background, AstroSettings().backgroundNotifications else { return }
+                let (global, peerSettings, readCounters) = settings
+                for (batch, _, notify, threadData) in messages {
+                    guard notify, let message = batch.first, message.author?.id != accountPeerId else { continue }
+                    let peerId = message.id.peerId
+                    if threadData == nil, let counters = readCounters[peerId], counters.isIncomingMessageIndexRead(message.index) { continue }
+                    let category: EngineGlobalNotificationSettings.CategorySettings
+                    if peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.SecretChat {
+                        category = global.privateChats
+                    } else if let channel = message.peers[peerId] as? TelegramChannel, case .broadcast = channel.info {
+                        category = global.channels
+                    } else {
+                        category = global.groupChats
+                    }
+                    var previews = category.displayPreviews
+                    var sound = category.sound != .none
+                    if let peer = peerSettings[peerId] {
+                        switch peer.displayPreviews { case .default: break; case .show: previews = true; case .hide: previews = false }
+                        switch peer.messageSound { case .default: break; case .none: sound = false; default: sound = true }
+                    }
+                    if let threadData {
+                        switch threadData.notificationSettings.displayPreviews { case .default: break; case .show: previews = true; case .hide: previews = false }
+                        switch threadData.notificationSettings.messageSound { case .default: break; case .none: sound = false; default: sound = true }
+                    }
+                    let muted = message.attributes.contains { ($0 as? NotificationInfoMessageAttribute)?.flags.contains(.muted) ?? false }
+                    let identifier = "astro_\(accountId.int64)_\(peerId.toInt64())_\(message.id.namespace)_\(message.id.id)"
+                    guard self.recent.insert(identifier).inserted else { continue }
+                    self.order.append(identifier)
+                    if self.order.count > 2048 { self.recent.remove(self.order.removeFirst()) }
+                    let content = UNMutableNotificationContent()
+                    let visible = !isLocked && inApp.displayNameOnLockscreen && peerId.namespace != Namespaces.Peer.SecretChat
+                    if visible, let peer = message.peers[peerId] {
+                        let presentation = context.sharedContext.currentPresentationData.with { $0 }
+                        content.title = EnginePeer(peer).displayTitle(strings: presentation.strings, displayOrder: presentation.nameDisplayOrder)
+                    } else { content.title = "AstroGram" }
+                    content.body = visible && previews && inApp.displayPreviews ? String((message.text.isEmpty ? "Media" : message.text).prefix(300)) : "New message"
+                    content.sound = sound && !muted ? .default : nil
+                    content.threadIdentifier = "\(accountId.int64)_\(peerId.toInt64())"
+                    var info: [AnyHashable: Any] = ["accountId": accountId.int64, "peerId": peerId.toInt64(), "messageId.namespace": message.id.namespace, "messageId.id": message.id.id]
+                    if let threadId = message.threadId { info["threadId"] = threadId }
+                    content.userInfo = info
+                    let center = UNUserNotificationCenter.current()
+                    center.getDeliveredNotifications { delivered in
+                        guard UIApplication.shared.applicationState == .background, AstroSettings().backgroundNotifications else { return }
+                        guard !delivered.contains(where: { notification in
+                            if notification.request.identifier == identifier { return true }
+                            let info = notification.request.content.userInfo
+                            return (info["accountId"] as? NSNumber)?.int64Value == accountId.int64
+                                && (info["peerId"] as? NSNumber)?.int64Value == peerId.toInt64()
+                                && (info["messageId.namespace"] as? NSNumber)?.int32Value == message.id.namespace
+                                && (info["messageId.id"] as? NSNumber)?.int32Value == message.id.id
+                        }) else { return }
+                        center.add(UNNotificationRequest(identifier: identifier, content: content, trigger: nil))
+                    }
+                }
+            })
+        }))
+    }
+
+    deinit { self.disposable.dispose() }
+}
