@@ -31,8 +31,13 @@ private final class AstroSettingsHeaderNode: ItemListControllerHeaderItemNode {
         self.item = item
         super.init()
         self.logo.backgroundColor = UIColor(red: 0.16, green: 0.64, blue: 0.88, alpha: 1.0)
-        self.logo.cornerRadius = 36.0
-        self.logo.setImage(generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Telegram"), color: .white), for: .normal)
+        self.logo.cornerRadius = 20.0
+        self.logo.clipsToBounds = true
+        let plane = UIImage(bundleImageName: "telegram_plane1")
+        if let plane, plane.size.width > 0.0 {
+            let size = CGSize(width: 54.0, height: 54.0 * plane.size.height / plane.size.width)
+            self.logo.setImage(generateScaledImage(image: plane, size: size, opaque: false), for: .normal)
+        }
         self.logo.addTarget(self, action: #selector(self.tapped), forControlEvents: .touchUpInside)
         self.logo.accessibilityLabel = "Telegram logo"
         self.addSubnode(self.logo)
@@ -43,8 +48,9 @@ private final class AstroSettingsHeaderNode: ItemListControllerHeaderItemNode {
     }
 
     override func updateLayout(layout: ContainerViewLayout, transition: ContainedViewLayoutTransition) -> CGFloat {
-        let size: CGFloat = 72.0
-        transition.updateFrame(node: self.logo, frame: CGRect(x: floor((layout.size.width - size) / 2.0), y: 20.0, width: size, height: size))
-        return 112.0
+        let size: CGFloat = 84.0
+        let top = (layout.statusBarHeight ?? 20.0) + 44.0 + 24.0
+        transition.updateFrame(node: self.logo, frame: CGRect(x: floor((layout.size.width - size) / 2.0), y: top, width: size, height: size))
+        return 140.0
     }
 }

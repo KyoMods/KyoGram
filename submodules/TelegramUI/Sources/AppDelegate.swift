@@ -423,6 +423,8 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
     
     private var urlSessions: [URLSession] = []
     private var astroStartupStorage: AstroStartupStorage?
+    // ASTROGRAM: Never submit a background task that was not registered.
+    private var astroBackgroundRefreshRegistered = false
 
     private func astroShowStartupStorageFailure(_ details: String) {
         self.window?.rootViewController = AstroStartupFailureController(details: details)
@@ -1861,27 +1863,34 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         if #available(iOS 13.0, *) {
             // ASTROGRAM: iOS chooses when background refresh may run.
             let refreshTaskId = "\(baseAppBundleId).refresh"
-            let astroRefreshRegistered = BGTaskScheduler.shared.register(forTaskWithIdentifier: refreshTaskId, using: DispatchQueue.main) { [weak self] task in
-                Logger.shared.log("AstroNotifications", "Background refresh started")
-                guard let self, AstroSettings().backgroundNotifications else {
-                    task.setTaskCompleted(success: true)
-                    return
+            let permitted = (Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String])?.contains(refreshTaskId) == true
+            let astroRefreshRegistered: Bool
+            if permitted {
+                astroRefreshRegistered = BGTaskScheduler.shared.register(forTaskWithIdentifier: refreshTaskId, using: DispatchQueue.main) { [weak self] task in
+                    Logger.shared.log("AstroNotifications", "Background refresh started")
+                    guard let self, AstroSettings().backgroundNotifications else {
+                        task.setTaskCompleted(success: true)
+                        return
+                    }
+                    self.astroScheduleBackgroundRefresh()
+                    var completed = false
+                    let finish: (Bool) -> Void = { success in
+                        guard !completed else { return }
+                        completed = true
+                        Logger.shared.log("AstroNotifications", "Background refresh completed: \(success)")
+                        task.setTaskCompleted(success: success)
+                    }
+                    task.expirationHandler = { DispatchQueue.main.async { finish(false) } }
+                    let _ = (self.sharedContextPromise.get() |> take(1) |> deliverOnMainQueue).start(next: { context in
+                        context.wakeupManager.allowBackgroundTimeExtension(timeout: 20.0, extendNow: true)
+                        Queue.mainQueue().after(20.0, { finish(true) })
+                    })
                 }
-                self.astroScheduleBackgroundRefresh()
-                var completed = false
-                let finish: (Bool) -> Void = { success in
-                    guard !completed else { return }
-                    completed = true
-                    Logger.shared.log("AstroNotifications", "Background refresh completed: \(success)")
-                    task.setTaskCompleted(success: success)
-                }
-                task.expirationHandler = { DispatchQueue.main.async { finish(false) } }
-                let _ = (self.sharedContextPromise.get() |> take(1) |> deliverOnMainQueue).start(next: { context in
-                    context.wakeupManager.allowBackgroundTimeExtension(timeout: 20.0, extendNow: true)
-                    Queue.mainQueue().after(20.0, { finish(true) })
-                })
+            } else {
+                astroRefreshRegistered = false
             }
-            Logger.shared.log("AstroNotifications", "Background refresh registered: \(astroRefreshRegistered)")
+            self.astroBackgroundRefreshRegistered = astroRefreshRegistered
+            Logger.shared.log("AstroNotifications", "Background refresh registered: \(astroRefreshRegistered), permitted: \(permitted)")
             self.astroScheduleBackgroundRefresh()
             let cleanupTaskId = "\(baseAppBundleId).cleanup"
             
@@ -2314,7 +2323,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
     }
 
     private func astroScheduleBackgroundRefresh() {
-        guard #available(iOS 13.0, *), let bundleId = Bundle.main.bundleIdentifier else { return }
+        guard #available(iOS 13.0, *), let bundleId = Bundle.main.bundleIdentifier, self.astroBackgroundRefreshRegistered else { return }
         let identifier = "\(bundleId).refresh"
         guard AstroSettings().backgroundNotifications else {
             BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: identifier)

@@ -1,3 +1,4 @@
+import Foundation
 import AccountContext
 import ActivityKit
 import AstroLiveActivity
@@ -115,8 +116,8 @@ public func astroSettingsController(
 }
 
 private enum AstroDevEntry: ItemListNodeEntry {
-    case standalone
-    case shared
+    case standalone(Bool)
+    case shared(Bool)
     case description
 
     var section: ItemListSectionId { return 0 }
@@ -127,10 +128,10 @@ private enum AstroDevEntry: ItemListNodeEntry {
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
         let select = arguments as! (AstroStorageModeRequest) -> Void
         switch self {
-        case .standalone:
-            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Standalone", kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { select(.standalone) })
-        case .shared:
-            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Shared", kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { select(.shared) })
+        case let .standalone(selected):
+            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: "Standalone", style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { select(.standalone) })
+        case let .shared(selected):
+            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: "Shared", style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { select(.shared) })
         case .description:
             return ItemListTextItem(presentationData: presentationData, text: .plain("Each mode keeps a separate copy. Restart AstroGram to switch."), sectionId: self.section)
         }
@@ -148,10 +149,12 @@ private func astroDevSettingsController(context: AccountContext) -> ViewControll
         }
         present?(textAlertController(context: context, title: "Dev Settings", text: "Restart AstroGram to apply.", actions: [TextAlertAction(type: .defaultAction, title: "OK", action: {})]))
     }
+    let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+    let currentMode = support.flatMap { try? AstroStartupStorage.currentMode(applicationSupportURL: $0) }
     let state = context.sharedContext.presentationData
     |> map { presentationData -> (ItemListControllerState, (ItemListNodeState, (AstroStorageModeRequest) -> Void)) in
         let listData = ItemListPresentationData(presentationData)
-        return (ItemListControllerState(presentationData: listData, title: .text("Dev Settings"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back)), (ItemListNodeState(presentationData: listData, entries: [AstroDevEntry.standalone, .shared, .description], style: .blocks), select))
+        return (ItemListControllerState(presentationData: listData, title: .text("Dev Settings"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back)), (ItemListNodeState(presentationData: listData, entries: [AstroDevEntry.standalone(currentMode == .standalone), .shared(currentMode == .shared), .description], style: .blocks), select))
     }
     let controller = ItemListController(context: context, state: state)
     present = { [weak controller] alert in controller?.present(alert, in: .window(.root)) }

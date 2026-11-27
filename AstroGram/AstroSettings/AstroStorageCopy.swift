@@ -10,6 +10,25 @@ public enum AstroStorageCopyError: Error, Equatable {
     case verificationFailed
 }
 
+private func astroIsBroadcastPipe(_ item: URL, source: URL) -> Bool {
+    let prefix = source.path + "/telegram-data/"
+    guard item.path.hasPrefix(prefix) else { return false }
+    let relative = String(item.path.dropFirst(prefix.count))
+    guard relative.hasPrefix("broadcast-coordination/") || relative.hasPrefix("embedded-broadcast-coordination/") else { return false }
+    var info = stat()
+    guard lstat(item.path, &info) == 0 else { return false }
+    return (info.st_mode & mode_t(S_IFMT)) == mode_t(S_IFIFO)
+}
+
+private final class AstroStorageCopyDelegate: NSObject, FileManagerDelegate {
+    let source: URL
+    init(source: URL) { self.source = source }
+    func fileManager(_ fileManager: FileManager, shouldCopyItemAt srcURL: URL, to dstURL: URL) -> Bool {
+        // Telegram recreates these named pipes when a broadcast starts.
+        return !astroIsBroadcastPipe(srcURL, source: self.source)
+    }
+}
+
 // The caller must ensure the source is closed and no process can mutate it.
 public func astroCopyStorage(source: URL, destination: URL, fileManager: FileManager = .default) throws {
     guard let resolved = realpath(source.path, nil) else { throw AstroStorageCopyError.sourceUnavailable }
@@ -26,7 +45,12 @@ public func astroCopyStorage(source: URL, destination: URL, fileManager: FileMan
     try fileManager.createDirectory(at: parent, withIntermediateDirectories: true)
     let staging = parent.appendingPathComponent(".astrogram-copy-\(UUID().uuidString)", isDirectory: true)
     defer { try? fileManager.removeItem(at: staging) }
-    try fileManager.copyItem(at: source, to: staging)
+    let copyingManager = FileManager()
+    let copyDelegate = AstroStorageCopyDelegate(source: source)
+    copyingManager.delegate = copyDelegate
+    try withExtendedLifetime(copyDelegate) {
+        try copyingManager.copyItem(at: source, to: staging)
+    }
 
     let keys: Set<URLResourceKey> = [.isRegularFileKey, .isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey, .contentModificationDateKey]
     var enumerationError: Error?
@@ -38,6 +62,7 @@ public func astroCopyStorage(source: URL, destination: URL, fileManager: FileMan
     }
     var sourceCount = 0
     for case let item as URL in enumerator {
+        if astroIsBroadcastPipe(item, source: source) { continue }
         sourceCount += 1
         let prefix = source.path + "/"
         guard item.path.hasPrefix(prefix) else { throw AstroStorageCopyError.verificationFailed }

@@ -1,5 +1,6 @@
 import AstroSettings
 import Foundation
+import Darwin
 import XCTest
 
 final class AstroSettingsTests: XCTestCase {
@@ -106,6 +107,26 @@ final class AstroSettingsTests: XCTestCase {
             XCTAssertEqual(error as? AstroStorageCopyError, .destinationExists)
         }
         XCTAssertEqual(try Data(contentsOf: destination.appendingPathComponent("nested/database")), payload)
+    }
+
+    func testStorageCopySkipsOnlyBroadcastNamedPipes() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let source = root.appendingPathComponent("source")
+        let broadcast = source.appendingPathComponent("telegram-data/broadcast-coordination")
+        let destination = root.appendingPathComponent("destination")
+        try FileManager.default.createDirectory(at: broadcast, withIntermediateDirectories: true)
+        let pipe = broadcast.appendingPathComponent("0-audio-123")
+        XCTAssertEqual(mkfifo(pipe.path, 0o600), 0)
+        try Data("keep".utf8).write(to: broadcast.appendingPathComponent("ordinary"))
+        try astroCopyStorage(source: source, destination: destination)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: pipe.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: destination.appendingPathComponent("telegram-data/broadcast-coordination/0-audio-123").path))
+        XCTAssertEqual(try Data(contentsOf: destination.appendingPathComponent("telegram-data/broadcast-coordination/ordinary")), Data("keep".utf8))
+        XCTAssertEqual(mkfifo(source.appendingPathComponent("unexpected-pipe").path, 0o600), 0)
+        let secondDestination = root.appendingPathComponent("second-destination")
+        XCTAssertThrowsError(try astroCopyStorage(source: source, destination: secondDestination))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: secondDestination.path))
     }
 
     func testStorageCopyRejectsSymbolicLinksWithoutPublishingDestination() throws {
