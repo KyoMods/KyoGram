@@ -51,12 +51,13 @@ public final class PasscodeEnvironment: @unchecked Sendable {
             throw PasscodeError.unavailable
         }
         if let group = configuration.keychainAccessGroup {
-            guard !group.isEmpty, !group.hasPrefix("group."), group.contains(".") else {
+            // ASTROGRAM: An entitled App Group is also a valid Keychain access group.
+            guard !group.isEmpty, group.contains(".") else {
                 throw PasscodeError.unavailable
             }
         }
         #endif
-        // ASTROGRAM: Standalone credentials use a stable app-private Keychain namespace.
+        // ASTROGRAM: Standalone credentials use a stable installation-specific Keychain namespace.
         if let scope = configuration.privateKeychainScope {
             guard configuration.processRole == .mainApp, UUID(uuidString: scope) != nil else {
                 throw PasscodeError.unavailable
@@ -88,6 +89,12 @@ public final class PasscodeEnvironment: @unchecked Sendable {
         self.mutex.lock()
         defer { self.mutex.unlock() }
         return self.configuration?.processRole == .mainApp
+    }
+
+    // ASTROGRAM: Keep this app's records distinct when a signing profile shares a group.
+    public func scopedSharedService(_ service: String) -> String {
+        guard let scope = self.keychainScope else { return service }
+        return "org.astrogram.shared.\(scope)/\(service)"
     }
 
     public func sharedAccessGroup() throws -> String {
@@ -149,7 +156,7 @@ final class PasscodeKeychain: PasscodeStorage {
             kSecAttrSynchronizable as String: false
         ]
         #if !os(macOS)
-        // ASTROGRAM: An omitted access group selects this signed app's private Keychain.
+        // ASTROGRAM: The default access group depends on the signed entitlements.
         if self.environment.privateKeychainScope == nil {
             query[kSecAttrAccessGroup as String] = try account.hasPrefix("biometric.") ? self.environment.privateAccessGroup() : self.environment.sharedAccessGroup()
         }
@@ -159,14 +166,14 @@ final class PasscodeKeychain: PasscodeStorage {
 
     private func service(_ account: String) throws -> String {
         let service = try account.hasPrefix("biometric.") ? self.environment.biometricKeychainService() : "org.telegram.passcode.v1"
-        // ASTROGRAM: Keep standalone passcodes and biometric items isolated and stable.
+        // ASTROGRAM: Keep standalone passcode and biometric service names stable.
         if let scope = self.environment.privateKeychainScope {
             return "org.astrogram.private.\(scope)/\(service)"
         }
         #if os(macOS)
         return PasscodeKeychainScope.service(service, environment: self.environment)
         #else
-        return service
+        return self.environment.scopedSharedService(service)
         #endif
     }
 

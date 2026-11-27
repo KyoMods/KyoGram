@@ -13,6 +13,7 @@ public enum AstroStartupStorageError: Error, Equatable {
     case privateKeychainMissingEntitlement
     case sharedStorageUnavailable
     case keychain(Int32)
+    case migrationUnavailable
 }
 
 public struct AstroStartupStorage {
@@ -36,6 +37,122 @@ public struct AstroStartupStorage {
         self.standaloneNoticePending = standaloneNoticePending
         self.usesPrivateKeychain = usesPrivateKeychain
         self.identityURL = identityURL
+    }
+
+    public static func currentMode(applicationSupportURL: URL, fileManager: FileManager = .default) throws -> Mode? {
+        let current = applicationSupportURL.appendingPathComponent("AstroGram/.storage-identity")
+        let legacy = applicationSupportURL.appendingPathComponent("AstroGramStandalone/.storage-identity")
+        if fileManager.fileExists(atPath: current.path) {
+            return try Self.readIdentity(at: current, fileManager: fileManager).mode
+        } else if fileManager.fileExists(atPath: legacy.path) {
+            return try Self.readIdentity(at: legacy, fileManager: fileManager).mode
+        }
+        return nil
+    }
+
+    // Restores an already established mode; it never overwrites either database.
+    public static func restoreMode(
+        _ requested: Mode,
+        applicationSupportURL: URL,
+        sharedContainerURL: URL?,
+        groupIdentifier: String,
+        sharedKeychainAccessGroup: String?,
+        keychainAccess: (String?, String?, Bool) -> AstroKeychainAccess,
+        fileManager: FileManager = .default
+    ) throws {
+        let identityDirectory = applicationSupportURL.appendingPathComponent("AstroGram", isDirectory: true)
+        let identityURL = identityDirectory.appendingPathComponent(".storage-identity")
+        let current = try Self.readIdentity(at: identityURL, fileManager: fileManager)
+        guard current.mode != requested else { return }
+        let requestedName = requested == .standalone ? "standalone" : "shared"
+        let targetURL = identityDirectory.appendingPathComponent(".storage-identity.\(requestedName)")
+        let target = try Self.readIdentity(at: targetURL, fileManager: fileManager)
+        guard target.mode == requested else { throw AstroStartupStorageError.invalidIdentity }
+        switch requested {
+        case .standalone:
+            guard let scope = target.scope, UUID(uuidString: scope) != nil,
+                  fileManager.fileExists(atPath: applicationSupportURL.appendingPathComponent("AstroGramStandalone/telegram-data").path),
+                  case .available = keychainAccess(nil, scope, false) else {
+                throw AstroStartupStorageError.migrationUnavailable
+            }
+        case .shared:
+            guard let sharedContainerURL, let sharedKeychainAccessGroup,
+                  target.groupIdentifier == groupIdentifier,
+                  target.sharedContainerPath == sharedContainerURL.standardizedFileURL.path,
+                  fileManager.fileExists(atPath: sharedContainerURL.appendingPathComponent("telegram-data").path),
+                  case .available = keychainAccess(sharedKeychainAccessGroup, target.scope, false) else {
+                throw AstroStartupStorageError.sharedStorageUnavailable
+            }
+        }
+        let currentName = current.mode == .standalone ? "standalone" : "shared"
+        let backupURL = identityDirectory.appendingPathComponent(".storage-identity.\(currentName)")
+        if fileManager.fileExists(atPath: backupURL.path) {
+            guard try Self.readIdentity(at: backupURL, fileManager: fileManager) == current else {
+                throw AstroStartupStorageError.migrationUnavailable
+            }
+        } else {
+            try Self.writeIdentity(current, to: backupURL, fileManager: fileManager)
+        }
+        try Self.writeIdentity(target, to: identityURL, fileManager: fileManager)
+    }
+
+    // The caller must invoke this before opening any account database.
+    public static func migrateStandaloneToShared(
+        applicationSupportURL: URL,
+        sharedContainerURL: URL,
+        groupIdentifier: String,
+        sharedKeychainAccessGroup: String,
+        keychainAccess: (String?, String?, Bool) -> AstroKeychainAccess,
+        migrateKeychain: (String, String, String) throws -> (() -> Void),
+        fileManager: FileManager = .default
+    ) throws {
+        let standaloneURL = applicationSupportURL.appendingPathComponent("AstroGramStandalone", isDirectory: true)
+        let identityDirectory = applicationSupportURL.appendingPathComponent("AstroGram", isDirectory: true)
+        let identityURL = identityDirectory.appendingPathComponent(".storage-identity")
+        let legacyURL = standaloneURL.appendingPathComponent(".storage-identity")
+        let currentURL = fileManager.fileExists(atPath: identityURL.path) ? identityURL : legacyURL
+        let identity = try Self.readIdentity(at: currentURL, fileManager: fileManager)
+        guard identity.mode == .standalone, let scope = identity.scope, UUID(uuidString: scope) != nil else {
+            throw AstroStartupStorageError.migrationUnavailable
+        }
+        guard case .available = keychainAccess(nil, scope, false),
+              case .available = keychainAccess(sharedKeychainAccessGroup, nil, false) else {
+            throw AstroStartupStorageError.migrationUnavailable
+        }
+        guard !fileManager.fileExists(atPath: sharedContainerURL.path) else {
+            throw AstroStorageCopyError.destinationExists
+        }
+        let stage = sharedContainerURL.deletingLastPathComponent().appendingPathComponent(".astrogram-migration-\(UUID().uuidString)", isDirectory: true)
+        var committed = false
+        var rollbackKeychain: (() -> Void)?
+        defer {
+            if !committed { rollbackKeychain?() }
+            try? fileManager.removeItem(at: stage)
+        }
+        try astroCopyStorage(source: standaloneURL, destination: stage, fileManager: fileManager)
+        // The legacy marker contains the standalone Keychain namespace, not shared data.
+        let copiedLegacyIdentity = stage.appendingPathComponent(".storage-identity")
+        if fileManager.fileExists(atPath: copiedLegacyIdentity.path) {
+            try fileManager.removeItem(at: copiedLegacyIdentity)
+        }
+        let sharedIdentityScope = UUID().uuidString
+        rollbackKeychain = try migrateKeychain(scope, sharedKeychainAccessGroup, sharedIdentityScope)
+        try fileManager.createDirectory(at: identityDirectory, withIntermediateDirectories: true)
+        let backupURL = identityDirectory.appendingPathComponent(".storage-identity.standalone")
+        let original = try Data(contentsOf: currentURL)
+        if fileManager.fileExists(atPath: backupURL.path) {
+            guard try Self.readIdentity(at: backupURL, fileManager: fileManager) == identity else { throw AstroStartupStorageError.migrationUnavailable }
+        } else {
+            #if os(iOS)
+            try original.write(to: backupURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+            #else
+            try original.write(to: backupURL, options: .atomic)
+            #endif
+        }
+        try fileManager.moveItem(at: stage, to: sharedContainerURL)
+        let sharedIdentity = Identity(scope: sharedIdentityScope, noticeAcknowledged: true, mode: .shared, groupIdentifier: groupIdentifier, sharedContainerPath: sharedContainerURL.standardizedFileURL.path)
+        try Self.writeIdentity(sharedIdentity, to: identityURL, fileManager: fileManager)
+        committed = true
     }
 
     public static func resolve(
@@ -86,7 +203,7 @@ public struct AstroStartupStorage {
                       let sharedKeychainAccessGroup else {
                     throw AstroStartupStorageError.sharedStorageUnavailable
                 }
-                switch keychainAccess(sharedKeychainAccessGroup, nil, false) {
+                switch keychainAccess(sharedKeychainAccessGroup, identity.scope, false) {
                 case .available:
                     return AstroStartupStorage(baseURL: sharedContainerURL, mode: .shared, privateKeychainScope: nil, standaloneNoticePending: false, usesPrivateKeychain: false, identityURL: storedIdentityURL)
                 case .identityMissing, .missingEntitlement:
@@ -179,7 +296,7 @@ public struct AstroStartupStorage {
         try Self.writeIdentity(identity, to: identityURL, fileManager: .default)
     }
 
-    private struct Identity: Codable {
+    private struct Identity: Codable, Equatable {
         let scope: String?
         let noticeAcknowledged: Bool
         let mode: Mode
@@ -238,7 +355,7 @@ public struct AstroStartupStorage {
             }
             let identity = try PropertyListDecoder().decode(Identity.self, from: Data(contentsOf: identityURL, options: .mappedIfSafe))
             guard identity.mode == .shared || identity.scope.flatMap(UUID.init(uuidString:)) != nil,
-                  identity.mode != .shared || (identity.scope == nil && identity.groupIdentifier?.hasPrefix("group.") == true) else {
+                  identity.mode != .shared || ((identity.scope == nil || identity.scope.flatMap(UUID.init(uuidString:)) != nil) && identity.groupIdentifier?.hasPrefix("group.") == true) else {
                 throw AstroStartupStorageError.invalidIdentity
             }
             return identity

@@ -34,21 +34,22 @@ After a change, a callback refreshes the already-loaded parent list. A newly
 created parent or child always reads the persisted value. The UI library uses
 Telegram's presentation data and native list components.
 
-`AstroStartupStorage` pins the app to shared or standalone storage in a small
-private Application Support identity file. Shared mode requires both the
-configured App Group container and the separate team Keychain access group.
-The database lives below `AstroGram/<bundle-id>` inside that group. Standalone
-mode uses the app's private Application Support directory and a stable,
-app-private Keychain scope. If access to a previously selected store disappears
-or changes, startup fails closed instead of opening an empty database. Extensions
-continue using shared storage only and return their existing unavailable/empty
-results when their signed capabilities do not grant access.
+`AstroStartupStorage` pins the app to shared or standalone storage in an
+Application Support identity file. The configured App Group is preferred; if it
+is unavailable, the signed profile's groups are checked in deterministic order
+against actual container access. Shared storage uses an app-specific subdirectory
+and the authorized Keychain group. Standalone data stays in the app sandbox;
+its Keychain namespace does not guarantee isolation when the signer shares the
+default Keychain access group with other apps. A previously selected store is
+never silently replaced if its group or identity becomes unavailable.
 
-The App Group ID is supplied by the local build configuration and is independent
-of the bundle ID and Team ID. The main app and its six extensions receive
-matching group entitlements; their Keychain entitlement is generated separately
-from the signing team and main bundle ID. Reserve a configured group exclusively
-for AstroGram because every authorized group member can access its container.
+Extensions use the same selected group and open the shared store only after the
+main app marks it active. In AstroGram Settings, ten logo taps open Dev Settings.
+A requested first switch to shared copies and verifies the closed standalone
+store before activation; the original is retained. Mode copies are independent
+after the switch. Migration refuses conflicting destination data and passcode
+records that require biometric key migration. All members of an App Group can
+access its files; namespacing prevents accidental collisions, not access.
 
 To add a second local visual preference, define its typed property and default
 in `AstroSettings.swift`, add a native list entry in the controller, and pass

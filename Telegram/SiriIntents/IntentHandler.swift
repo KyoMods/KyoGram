@@ -153,7 +153,7 @@ class DefaultIntentHandler: INExtension, INSendMessageIntentHandling, INSearchFo
         guard BuildConfig.hasAppGroupAccess(appGroupIdentifier: appGroupName, keychainAccessGroup: keychainAccessGroup) else {
             return
         }
-        try! PasscodeEnvironment.shared.configure(PasscodeConfiguration(appGroupIdentifier: appGroupName, processRole: .appExtension, keychainAccessGroup: keychainAccessGroup))
+        try! PasscodeEnvironment.shared.configure(PasscodeConfiguration(appGroupIdentifier: appGroupName, processRole: .appExtension, keychainScope: keychainAccessGroup.hasPrefix("group.") ? baseAppBundleId : nil, keychainAccessGroup: keychainAccessGroup))
         let maybeAppGroupUrl = BuildConfig.appGroupDataURL(baseAppBundleId: baseAppBundleId)
         
         guard let appGroupUrl = maybeAppGroupUrl else {
@@ -999,6 +999,13 @@ private final class WidgetIntentHandler {
         }
         // ASTROGRAM: Siri intents require the shared account database.
         guard BuildConfig.hasAppGroupAccess(appGroupIdentifier: appGroupName, keychainAccessGroup: keychainAccessGroup) else {
+            return
+        }
+        // ASTROGRAM: Widget configuration can launch without the default Siri handler.
+        do {
+            try PasscodeEnvironment.shared.configure(PasscodeConfiguration(appGroupIdentifier: appGroupName, processRole: .appExtension, keychainScope: keychainAccessGroup.hasPrefix("group.") ? baseAppBundleId : nil, keychainAccessGroup: keychainAccessGroup))
+        } catch {
+            NSLog("AstroGram widget intent initialization failed: %@", String(describing: error))
             return
         }
         let maybeAppGroupUrl = BuildConfig.appGroupDataURL(baseAppBundleId: baseAppBundleId)

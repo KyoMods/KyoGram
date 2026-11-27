@@ -796,7 +796,7 @@ private final class NotificationServiceHandler {
         guard BuildConfig.hasAppGroupAccess(appGroupIdentifier: appGroupName, keychainAccessGroup: keychainAccessGroup) else {
             return nil
         }
-        try! PasscodeEnvironment.shared.configure(PasscodeConfiguration(appGroupIdentifier: appGroupName, processRole: .appExtension, keychainAccessGroup: keychainAccessGroup))
+        try! PasscodeEnvironment.shared.configure(PasscodeConfiguration(appGroupIdentifier: appGroupName, processRole: .appExtension, keychainScope: keychainAccessGroup.hasPrefix("group.") ? baseAppBundleId : nil, keychainAccessGroup: keychainAccessGroup))
         let maybeAppGroupUrl = BuildConfig.appGroupDataURL(baseAppBundleId: baseAppBundleId)
 
         guard let appGroupUrl = maybeAppGroupUrl else {

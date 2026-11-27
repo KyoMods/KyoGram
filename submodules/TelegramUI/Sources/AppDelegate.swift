@@ -83,21 +83,22 @@ private func astroStartupKeychainStatus(_ status: OSStatus) -> AstroKeychainAcce
 }
 
 private func astroStartupKeychainAccess(_ group: String?, scope: String?, allowCreatingIdentity: Bool) -> AstroKeychainAccess {
-    if let group {
+    if let group, scope == nil {
         let status = OSStatus(BuildConfig.keychainAccessGroupStatus(keychainAccessGroup: group))
         return astroStartupKeychainStatus(status)
     }
 
     let hasIdentity = scope != nil
-    let service = hasIdentity ? "org.astrogram.private-storage.identity.v1" : "org.astrogram.startup.probe"
+    let service = hasIdentity ? (group == nil ? "org.astrogram.private-storage.identity.v1" : "org.astrogram.shared-storage.identity.v1") : "org.astrogram.startup.probe"
     let account = scope ?? UUID().uuidString
-    let query: [String: Any] = [
+    var query: [String: Any] = [
         kSecClass as String: kSecClassGenericPassword,
         kSecAttrService as String: service,
         kSecAttrAccount as String: account,
         kSecAttrSynchronizable as String: false,
         kSecReturnAttributes as String: true
     ]
+    if let group { query[kSecAttrAccessGroup as String] = group }
     if hasIdentity {
         var lookup = query
         lookup.removeValue(forKey: kSecReturnAttributes as String)
@@ -118,7 +119,10 @@ private func astroStartupKeychainAccess(_ group: String?, scope: String?, allowC
         if addStatus == errSecSuccess || addStatus == errSecDuplicateItem {
             var verified: CFTypeRef?
             let verifyStatus = SecItemCopyMatching(lookup as CFDictionary, &verified)
-            return verifyStatus == errSecSuccess && (verified as? Data) == Data(scope.utf8) ? .available : astroStartupKeychainStatus(verifyStatus)
+            if verifyStatus == errSecSuccess {
+                return (verified as? Data) == Data(scope.utf8) ? .available : .identityMissing
+            }
+            return verifyStatus == errSecItemNotFound ? .identityMissing : astroStartupKeychainStatus(verifyStatus)
         }
         return astroStartupKeychainStatus(addStatus)
     }
@@ -126,6 +130,60 @@ private func astroStartupKeychainAccess(_ group: String?, scope: String?, allowC
     var result: CFTypeRef?
     let status = SecItemCopyMatching(query as CFDictionary, &result)
     return astroStartupKeychainStatus(status)
+}
+
+// ASTROGRAM: Copy only this installation's passcode records; never enumerate a shared group.
+private func astroMigratePasscodeKeychain(scope: String, group: String, bundleId: String, sharedScope: String) throws -> (() -> Void) {
+    let sourceService = "org.astrogram.private.\(scope)/org.telegram.passcode.v1"
+    let destinationService = group.hasPrefix("group.") ? "org.astrogram.shared.\(bundleId)/org.telegram.passcode.v1" : "org.telegram.passcode.v1"
+
+    func query(_ service: String, _ account: String, group: String?) -> [String: Any] {
+        var result: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: account,
+            kSecAttrSynchronizable as String: false
+        ]
+        if let group { result[kSecAttrAccessGroup as String] = group }
+        return result
+    }
+    func read(_ service: String, _ account: String, group: String?) throws -> Data? {
+        var lookup = query(service, account, group: group)
+        lookup[kSecReturnData as String] = true
+        lookup[kSecMatchLimit as String] = kSecMatchLimitOne
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(lookup as CFDictionary, &result)
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess, let data = result as? Data else {
+            throw AstroStartupStorageError.keychain(status)
+        }
+        return data
+    }
+    let rollback = try astroCopyPasscodeItems(
+        readSource: { try read(sourceService, $0, group: nil) },
+        readDestination: { try read(destinationService, $0, group: group) },
+        writeDestination: { account, data in
+            var insert = query(destinationService, account, group: group)
+            insert[kSecValueData as String] = data
+            insert[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+            let status = SecItemAdd(insert as CFDictionary, nil)
+            guard status == errSecSuccess else { throw AstroStartupStorageError.keychain(status) }
+        },
+        deleteDestination: { account in
+            let status = SecItemDelete(query(destinationService, account, group: group) as CFDictionary)
+            guard status == errSecSuccess || status == errSecItemNotFound else { throw AstroStartupStorageError.keychain(status) }
+        }
+    )
+    guard astroStartupKeychainAccess(group, scope: sharedScope, allowCreatingIdentity: false) == .identityMissing,
+          astroStartupKeychainAccess(group, scope: sharedScope, allowCreatingIdentity: true) == .available else {
+        rollback()
+        throw AstroStartupStorageError.migrationUnavailable
+    }
+    return {
+        let identity: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "org.astrogram.shared-storage.identity.v1", kSecAttrAccount as String: sharedScope, kSecAttrAccessGroup as String: group, kSecAttrSynchronizable as String: false]
+        SecItemDelete(identity as CFDictionary)
+        rollback()
+    }
 }
 
 private func isKeyboardWindow(window: NSObject) -> Bool {
@@ -649,6 +707,37 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         let sharedKeychainAccessGroup = BuildConfig.keychainAccessGroup(baseAppBundleId: baseAppBundleId)
         let startupStorage: AstroStartupStorage
         do {
+            // ASTROGRAM: Complete a requested storage switch before opening account databases.
+            let astroSettings = AstroSettings()
+            if astroSettings.storageMigrationInProgress {
+                astroSettings.storageModeRequest = nil
+                astroSettings.storageMigrationInProgress = false
+                guard astroSettings.synchronize() else { throw AstroStartupStorageError.migrationUnavailable }
+            } else if let requested = astroSettings.storageModeRequest {
+                astroSettings.storageMigrationInProgress = true
+                guard astroSettings.synchronize() else { throw AstroStartupStorageError.migrationUnavailable }
+                defer {
+                    astroSettings.storageModeRequest = nil
+                    astroSettings.storageMigrationInProgress = false
+                    if !astroSettings.synchronize() {
+                        NSLog("AstroGram could not persist the completed storage request")
+                    }
+                }
+                let mode: AstroStartupStorage.Mode = requested == .shared ? .shared : .standalone
+                if try AstroStartupStorage.currentMode(applicationSupportURL: applicationSupportURL) != mode {
+                    let backup = applicationSupportURL.appendingPathComponent("AstroGram/.storage-identity.shared")
+                    if mode == .shared && !FileManager.default.fileExists(atPath: backup.path) {
+                        guard let sharedURL = BuildConfig.appGroupDataURL(baseAppBundleId: baseAppBundleId), let sharedKeychainAccessGroup else {
+                            throw AstroStartupStorageError.sharedStorageUnavailable
+                        }
+                        try AstroStartupStorage.migrateStandaloneToShared(applicationSupportURL: applicationSupportURL, sharedContainerURL: sharedURL, groupIdentifier: appGroupName, sharedKeychainAccessGroup: sharedKeychainAccessGroup, keychainAccess: astroStartupKeychainAccess, migrateKeychain: { scope, group, sharedScope in
+                            try astroMigratePasscodeKeychain(scope: scope, group: group, bundleId: baseAppBundleId, sharedScope: sharedScope)
+                        })
+                    } else {
+                        try AstroStartupStorage.restoreMode(mode, applicationSupportURL: applicationSupportURL, sharedContainerURL: BuildConfig.appGroupDataURL(baseAppBundleId: baseAppBundleId), groupIdentifier: appGroupName, sharedKeychainAccessGroup: sharedKeychainAccessGroup, keychainAccess: astroStartupKeychainAccess)
+                    }
+                }
+            }
             startupStorage = try AstroStartupStorage.resolve(
                 applicationSupportURL: applicationSupportURL,
                 sharedContainerURL: BuildConfig.appGroupDataURL(baseAppBundleId: baseAppBundleId),
@@ -661,6 +750,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                     appGroupIdentifier: appGroupName,
                     processRole: .mainApp,
                     biometricKeychainService: walletBiometricKeychainService,
+                    keychainScope: sharedKeychainAccessGroup?.hasPrefix("group.") == true ? baseAppBundleId : nil,
                     keychainAccessGroup: sharedKeychainAccessGroup,
                     privateKeychainScope: startupStorage.privateKeychainScope
                 ),
@@ -674,6 +764,21 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         }
         self.astroStartupStorage = startupStorage
         let storageBaseURL = startupStorage.baseURL
+        // ASTROGRAM: Only let extensions open a store that the main app selected.
+        if let sharedURL = BuildConfig.appGroupDataURL(baseAppBundleId: baseAppBundleId) {
+            let markerURL = sharedURL.appendingPathComponent(".astrogram-shared-active-v1")
+            do {
+                if startupStorage.mode == .shared {
+                    try FileManager.default.createDirectory(at: sharedURL, withIntermediateDirectories: true, attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication])
+                    try Data("shared".utf8).write(to: markerURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                } else if FileManager.default.fileExists(atPath: markerURL.path) {
+                    try FileManager.default.removeItem(at: markerURL)
+                }
+            } catch {
+                self.astroShowStartupStorageFailure("Shared storage status could not be updated. Existing data was not reset.\n\(error)")
+                return true
+            }
+        }
         
         let buildConfig = BuildConfig(baseAppBundleId: baseAppBundleId)
         self.buildConfig = buildConfig
@@ -982,7 +1087,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         )
         
         // ASTROGRAM: This path is the selected shared or private app storage root.
-        let applicationBindings = TelegramApplicationBindings(isMainApp: true, preserveDatabaseOnError: startupStorage.mode == .standalone, appBundleId: baseAppBundleId, appBuildType: buildConfig.isAppStoreBuild ? .public : .internal, containerPath: storageBaseURL.path, appSpecificScheme: buildConfig.appSpecificUrlScheme, openUrl: { url in
+        let applicationBindings = TelegramApplicationBindings(isMainApp: true, preserveDatabaseOnError: startupStorage.mode == .standalone || sharedKeychainAccessGroup?.hasPrefix("group.") == true, appBundleId: baseAppBundleId, appBuildType: buildConfig.isAppStoreBuild ? .public : .internal, containerPath: storageBaseURL.path, appSpecificScheme: buildConfig.appSpecificUrlScheme, openUrl: { url in // ASTROGRAM: Preserve borrowed-group databases on errors.
             var parsedUrl = URL(string: url)
             if let parsed = parsedUrl {
                 if parsed.scheme == nil || parsed.scheme!.isEmpty {
@@ -1198,9 +1303,9 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         })
         
         // ASTROGRAM: Do not let an isolated sideloaded profile delete its database after an open failure.
-        let accountManager: AccountManager<TelegramAccountManagerTypes> = setupAccountManager(basePath: rootPath + "/accounts-metadata", isTemporary: false, isReadOnly: false, useCaches: true, removeDatabaseOnError: startupStorage.mode == .shared, resetLocalSecrets: {
+        let accountManager: AccountManager<TelegramAccountManagerTypes> = setupAccountManager(basePath: rootPath + "/accounts-metadata", isTemporary: false, isReadOnly: false, useCaches: true, removeDatabaseOnError: startupStorage.mode == .shared && sharedKeychainAccessGroup?.hasPrefix("group.") != true, resetLocalSecrets: { // ASTROGRAM: Never reset borrowed-group data on an open error.
             // ASTROGRAM: Never reset shared wallet records from isolated storage.
-            if startupStorage.mode == .shared {
+            if startupStorage.mode == .shared && sharedKeychainAccessGroup?.hasPrefix("group.") != true {
                 try resetWalletLocalSecrets()
             }
         })

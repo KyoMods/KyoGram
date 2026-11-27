@@ -3,6 +3,122 @@ import Foundation
 import XCTest
 
 final class AstroSettingsTests: XCTestCase {
+    func testStorageModeRequestPersistsAndCanBeCleared() throws {
+        let suite = "AstroStorageModeTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = AstroSettings(defaults: defaults)
+        XCTAssertNil(settings.storageModeRequest)
+        settings.storageModeRequest = .shared
+        XCTAssertEqual(AstroSettings(defaults: defaults).storageModeRequest, .shared)
+        settings.storageModeRequest = nil
+        XCTAssertNil(AstroSettings(defaults: defaults).storageModeRequest)
+    }
+
+    func testPasscodeMigrationCopiesAndRollsBackOnlyNewItems() throws {
+        let credential = Data("{\"version\":1,\"id\":\"test\"}".utf8)
+        let source = ["credential": credential, "device": Data("device".utf8)]
+        var target: [String: Data] = ["device": Data("device".utf8)]
+        let rollback = try astroCopyPasscodeItems(readSource: { source[$0] }, readDestination: { target[$0] }, writeDestination: { target[$0] = $1 }, deleteDestination: { target.removeValue(forKey: $0) })
+        XCTAssertEqual(target["credential"], credential)
+        rollback()
+        XCTAssertNil(target["credential"])
+        XCTAssertEqual(target["device"], source["device"])
+    }
+
+    func testPasscodeMigrationRefusesConflictsAndBiometrics() throws {
+        let credential = Data("{\"version\":1,\"id\":\"test\"}".utf8)
+        let biometric = Data("{\"version\":1,\"id\":\"test\",\"biometricAccount\":\"biometric.test\"}".utf8)
+        var writes = 0
+        XCTAssertThrowsError(try astroCopyPasscodeItems(readSource: { $0 == "credential" ? credential : nil }, readDestination: { $0 == "credential" ? Data("other".utf8) : nil }, writeDestination: { _, _ in writes += 1 }, deleteDestination: { _ in })) { error in
+            XCTAssertEqual(error as? AstroPasscodeMigrationError, .destinationConflict)
+        }
+        XCTAssertThrowsError(try astroCopyPasscodeItems(readSource: { $0 == "credential" ? biometric : nil }, readDestination: { _ in nil }, writeDestination: { _, _ in writes += 1 }, deleteDestination: { _ in })) { error in
+            XCTAssertEqual(error as? AstroPasscodeMigrationError, .biometricMigrationUnavailable)
+        }
+        XCTAssertEqual(writes, 0)
+    }
+    func testSharedMigrationRetainsStandaloneCopyAndPinsSharedIdentity() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let support = root.appendingPathComponent("support", isDirectory: true)
+        let shared = root.appendingPathComponent("group/app", isDirectory: true)
+        let scope = UUID().uuidString
+        let old = try AstroStartupStorage.resolve(applicationSupportURL: support, sharedContainerURL: nil, groupIdentifier: "group.test", sharedKeychainAccessGroup: nil, keychainAccess: { _, _, _ in .available }, makeScope: { scope })
+        let database = old.baseURL.appendingPathComponent("telegram-data/database")
+        try FileManager.default.createDirectory(at: database.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("session".utf8).write(to: database)
+        let legacyMarker = old.baseURL.appendingPathComponent(".storage-identity")
+        try Data("standalone-keychain-namespace".utf8).write(to: legacyMarker)
+        var migrated = false
+        try AstroStartupStorage.migrateStandaloneToShared(applicationSupportURL: support, sharedContainerURL: shared, groupIdentifier: "group.test", sharedKeychainAccessGroup: "group.test", keychainAccess: { _, _, _ in .available }, migrateKeychain: { sourceScope, group, sharedScope in
+            XCTAssertEqual(sourceScope, scope)
+            XCTAssertEqual(group, "group.test")
+            XCTAssertNotNil(UUID(uuidString: sharedScope))
+            migrated = true
+            return { XCTFail("Committed migration must not roll back Keychain") }
+        })
+        XCTAssertTrue(migrated)
+        XCTAssertEqual(try Data(contentsOf: database), Data("session".utf8))
+        XCTAssertEqual(try Data(contentsOf: shared.appendingPathComponent("telegram-data/database")), Data("session".utf8))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: legacyMarker.path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: shared.appendingPathComponent(".storage-identity").path))
+        let reopened = try AstroStartupStorage.resolve(applicationSupportURL: support, sharedContainerURL: shared, groupIdentifier: "group.test", sharedKeychainAccessGroup: "group.test", keychainAccess: { _, _, _ in .available })
+        XCTAssertEqual(reopened.mode, .shared)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: support.appendingPathComponent("AstroGram/.storage-identity.standalone").path))
+        try AstroStartupStorage.restoreMode(.standalone, applicationSupportURL: support, sharedContainerURL: shared, groupIdentifier: "group.test", sharedKeychainAccessGroup: "group.test", keychainAccess: { _, _, _ in .available })
+        XCTAssertEqual(try AstroStartupStorage.currentMode(applicationSupportURL: support), .standalone)
+        try AstroStartupStorage.restoreMode(.shared, applicationSupportURL: support, sharedContainerURL: shared, groupIdentifier: "group.test", sharedKeychainAccessGroup: "group.test", keychainAccess: { _, _, _ in .available })
+        XCTAssertEqual(try AstroStartupStorage.currentMode(applicationSupportURL: support), .shared)
+        XCTAssertThrowsError(try AstroStartupStorage.resolve(applicationSupportURL: support, sharedContainerURL: shared, groupIdentifier: "group.test", sharedKeychainAccessGroup: "group.test", keychainAccess: { _, _, _ in .identityMissing }))
+        XCTAssertEqual(try Data(contentsOf: database), Data("session".utf8))
+    }
+
+    func testSharedMigrationFailureKeepsStandaloneIdentityAndDatabase() throws {
+        enum Failure: Error { case keychain }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let support = root.appendingPathComponent("support", isDirectory: true)
+        let shared = root.appendingPathComponent("group/app", isDirectory: true)
+        let scope = UUID().uuidString
+        let old = try AstroStartupStorage.resolve(applicationSupportURL: support, sharedContainerURL: nil, groupIdentifier: "group.test", sharedKeychainAccessGroup: nil, keychainAccess: { _, _, _ in .available }, makeScope: { scope })
+        let database = old.baseURL.appendingPathComponent("telegram-data/database")
+        try FileManager.default.createDirectory(at: database.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data("session".utf8).write(to: database)
+        XCTAssertThrowsError(try AstroStartupStorage.migrateStandaloneToShared(applicationSupportURL: support, sharedContainerURL: shared, groupIdentifier: "group.test", sharedKeychainAccessGroup: "group.test", keychainAccess: { _, _, _ in .available }, migrateKeychain: { _, _, _ in throw Failure.keychain }))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: shared.path))
+        XCTAssertEqual(try Data(contentsOf: database), Data("session".utf8))
+        let reopened = try AstroStartupStorage.resolve(applicationSupportURL: support, sharedContainerURL: shared, groupIdentifier: "group.test", sharedKeychainAccessGroup: "group.test", keychainAccess: { _, _, _ in .available })
+        XCTAssertEqual(reopened.mode, .standalone)
+    }
+    func testStorageCopyPreservesSourceAndRefusesExistingDestination() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let source = root.appendingPathComponent("source", isDirectory: true)
+        let destination = root.appendingPathComponent("shared/data", isDirectory: true)
+        try FileManager.default.createDirectory(at: source.appendingPathComponent("nested"), withIntermediateDirectories: true)
+        let payload = Data("account state".utf8)
+        try payload.write(to: source.appendingPathComponent("nested/database"))
+        try astroCopyStorage(source: source, destination: destination)
+        XCTAssertEqual(try Data(contentsOf: destination.appendingPathComponent("nested/database")), payload)
+        XCTAssertEqual(try Data(contentsOf: source.appendingPathComponent("nested/database")), payload)
+        XCTAssertThrowsError(try astroCopyStorage(source: source, destination: destination)) { error in
+            XCTAssertEqual(error as? AstroStorageCopyError, .destinationExists)
+        }
+        XCTAssertEqual(try Data(contentsOf: destination.appendingPathComponent("nested/database")), payload)
+    }
+
+    func testStorageCopyRejectsSymbolicLinksWithoutPublishingDestination() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let source = root.appendingPathComponent("source", isDirectory: true)
+        let destination = root.appendingPathComponent("shared/data", isDirectory: true)
+        try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: source.appendingPathComponent("link"), withDestinationURL: root)
+        XCTAssertThrowsError(try astroCopyStorage(source: source, destination: destination))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: source.path))
+    }
     func testExtendedBackgroundDefaultsOffAndPersists() throws {
         let suite = "AstroGram.Tests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

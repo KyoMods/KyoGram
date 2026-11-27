@@ -1957,8 +1957,8 @@ public func debugController(sharedContext: SharedAccountContext, context: Accoun
         return getNavigationControllerImpl?()
     })
     
-    let appGroupName = BuildConfig.appGroupIdentifier
-    let maybeAppGroupUrl = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupName)
+    // ASTROGRAM: Never inspect another app's legacy files in a borrowed group.
+    let maybeAppGroupUrl = Bundle.main.bundleIdentifier.flatMap { BuildConfig.appGroupDataURL(baseAppBundleId: $0) }
     
     var hasLegacyAppData = false
     if let appGroupUrl = maybeAppGroupUrl {

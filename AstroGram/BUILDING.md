@@ -127,24 +127,18 @@ configuration step above and rebuild. The release preset is resource intensive
 on Intel; the observed WMO passes for `TelegramApi`, `TelegramCore` and
 `TelegramUI` each took several minutes. No simulator target is involved.
 
-For IPA signing, register the configured app identifier and the six child
-identifiers listed in the artifact's `INSTALL.md` with the signing team. Set
-`app_group_id` in the ignored device JSON to an App Group reserved exclusively
-for AstroGram and authorized by every relevant app and extension profile. The
-default is `group.<bundle_id>`. Do not select a group used by another app:
-members of an App Group can access the entire shared container. AstroGram
-stores its Telegram database in a bundle-specific subdirectory inside that
-container to avoid colliding with other apps' ordinary data paths.
+For signing, configure the same authorized App Group for the app and each
+extension. The local `app_group_id` is preferred when accessible; otherwise
+AstroGram checks the groups listed in the embedded profile against actual
+container access. A dedicated group is preferable, but iOS does not let the app
+reliably determine whether other apps share a group. Any member can read the
+shared container. AstroGram uses an app-specific directory to avoid accidental
+collisions, not to provide confidentiality from other members.
 
-App Group IDs and Keychain access groups are different. App Group IDs start
-with `group.`; the shared Keychain group is derived from the signing prefix and
-the main app bundle ID. Configure the same Keychain group for the app and all
-extensions that read shared passcode state. Bazel emits matching per-extension
-entitlement templates. A profile must authorize the exact bundle identifier,
-App Group ID, and claimed Keychain group. The supplied device profile is
-explicitly scoped to one different bundle ID and cannot by itself sign the
-AstroGram app plus its six extensions. APNs is not configured by this unsigned
-recipe; configure it only when the matching profiles authorize it.
+Keychain access is checked separately. The original team-prefixed group is used
+when entitled; otherwise an authorized App Group can serve as a Keychain access
+group. Signing must grant compatible groups to all relevant extensions.
+APNs and other capabilities depend on the signed entitlements and profiles.
 
 The configuration command uses the upstream wrapper to write the local
 Bazel repository and verify Xcode and Bazel. The full build uses the same

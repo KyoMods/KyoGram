@@ -87,7 +87,7 @@ private func getCommonTimeline(friends: [Friend]?, in context: TimelineProviderC
         completion(Timeline(entries: [SimpleEntry(date: entryDate, contents: .recent)], policy: .atEnd))
         return
     }
-    try! PasscodeEnvironment.shared.configure(PasscodeConfiguration(appGroupIdentifier: appGroupName, processRole: .appExtension, keychainAccessGroup: keychainAccessGroup))
+    try! PasscodeEnvironment.shared.configure(PasscodeConfiguration(appGroupIdentifier: appGroupName, processRole: .appExtension, keychainScope: keychainAccessGroup.hasPrefix("group.") ? baseAppBundleId : nil, keychainAccessGroup: keychainAccessGroup))
     // ASTROGRAM: Keep widgets on the shared store or return their existing empty timeline.
     let maybeAppGroupUrl = BuildConfig.hasAppGroupAccess(appGroupIdentifier: appGroupName, keychainAccessGroup: keychainAccessGroup)
         ? BuildConfig.appGroupDataURL(baseAppBundleId: baseAppBundleId)

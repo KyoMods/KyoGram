@@ -197,7 +197,52 @@ API_AVAILABLE(ios(10))
 }
 
 + (NSString * _Nonnull)appGroupIdentifier {
-    return @(APP_CONFIG_APP_GROUP_IDENTIFIER);
+    // ASTROGRAM: Resolve the same provisioned group in the app and its extensions.
+    static NSString *resolved;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        NSString *configured = @(APP_CONFIG_APP_GROUP_IDENTIFIER);
+        NSFileManager *files = [NSFileManager defaultManager];
+        if ([files containerURLForSecurityApplicationGroupIdentifier:configured] != nil) {
+            resolved = configured;
+            return;
+        }
+        NSURL *bundleURL = NSBundle.mainBundle.bundleURL;
+        if ([bundleURL.pathExtension isEqualToString:@"appex"]) {
+            bundleURL = [[bundleURL URLByDeletingLastPathComponent] URLByDeletingLastPathComponent];
+        }
+        NSData *profile = [NSData dataWithContentsOfURL:[bundleURL URLByAppendingPathComponent:@"embedded.mobileprovision"]];
+        if (profile != nil) {
+            NSData *startData = [@"<?xml" dataUsingEncoding:NSUTF8StringEncoding];
+            NSData *endData = [@"</plist>" dataUsingEncoding:NSUTF8StringEncoding];
+            NSRange start = [profile rangeOfData:startData options:0 range:NSMakeRange(0, profile.length)];
+            if (start.location != NSNotFound) {
+                NSRange end = [profile rangeOfData:endData options:0 range:NSMakeRange(start.location, profile.length - start.location)];
+                if (end.location != NSNotFound) {
+                    NSData *plist = [profile subdataWithRange:NSMakeRange(start.location, NSMaxRange(end) - start.location)];
+                    NSDictionary *root = [NSPropertyListSerialization propertyListWithData:plist options:NSPropertyListImmutable format:NULL error:NULL];
+                    id entitlements = [root isKindOfClass:NSDictionary.class] ? root[@"Entitlements"] : nil;
+                    id groups = [entitlements isKindOfClass:NSDictionary.class] ? entitlements[@"com.apple.security.application-groups"] : nil;
+                    if ([groups isKindOfClass:NSArray.class]) {
+                        NSMutableArray<NSString *> *candidates = [[NSMutableArray alloc] init];
+                        for (id group in groups) {
+                            if ([group isKindOfClass:NSString.class] && [group hasPrefix:@"group."] && ![group containsString:@"*"]) {
+                                [candidates addObject:group];
+                            }
+                        }
+                        for (NSString *group in [candidates sortedArrayUsingSelector:@selector(compare:)]) {
+                            if ([files containerURLForSecurityApplicationGroupIdentifier:group] != nil) {
+                                resolved = group;
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        resolved = configured;
+    });
+    return resolved;
 }
 
 - (bool)isICloudEnabled {
@@ -235,7 +280,15 @@ API_AVAILABLE(ios(10))
     if (bundleSeedId.length == 0 || baseAppBundleId.length == 0) {
         return nil;
     }
-    return [bundleSeedId stringByAppendingFormat:@".%@", baseAppBundleId];
+    NSString *candidate = [bundleSeedId stringByAppendingFormat:@".%@", baseAppBundleId];
+    OSStatus status = (OSStatus)[self keychainAccessGroupStatus:candidate];
+    if (status != errSecMissingEntitlement) {
+        return candidate;
+    }
+    // ASTROGRAM: iOS also permits an entitled App Group as a Keychain access group.
+    NSString *group = self.appGroupIdentifier;
+    OSStatus groupStatus = (OSStatus)[self keychainAccessGroupStatus:group];
+    return (groupStatus == errSecSuccess || groupStatus == errSecItemNotFound) ? group : nil;
 }
 
 // ASTROGRAM: App Group IDs and Keychain access groups are separate entitlements.
@@ -260,6 +313,22 @@ API_AVAILABLE(ios(10))
 + (BOOL)hasAppGroupAccess:(NSString * _Nonnull)appGroupIdentifier keychainAccessGroup:(NSString * _Nonnull)keychainAccessGroup {
     if (appGroupIdentifier.length == 0 || keychainAccessGroup.length == 0 || [[NSFileManager defaultManager] containerURLForSecurityApplicationGroupIdentifier:appGroupIdentifier] == nil) {
         return NO;
+    }
+    // ASTROGRAM: Extensions must not initialize a second store while the app uses standalone storage.
+    if ([NSBundle.mainBundle.bundleURL.pathExtension isEqualToString:@"appex"]) {
+        NSString *identifier = NSBundle.mainBundle.bundleIdentifier;
+        NSRange separator = [identifier rangeOfString:@"." options:NSBackwardsSearch];
+        if (separator.location == NSNotFound) {
+            return NO;
+        }
+        NSString *baseIdentifier = [identifier substringToIndex:separator.location];
+        NSURL *baseURL = [self appGroupDataURLForBaseAppBundleId:baseIdentifier];
+        NSURL *metadataURL = [baseURL URLByAppendingPathComponent:@"telegram-data/accounts-metadata" isDirectory:YES];
+        NSURL *markerURL = [baseURL URLByAppendingPathComponent:@".astrogram-shared-active-v1"];
+        NSString *marker = [NSString stringWithContentsOfURL:markerURL encoding:NSUTF8StringEncoding error:NULL];
+        if (metadataURL == nil || ![marker isEqualToString:@"shared"] || ![[NSFileManager defaultManager] fileExistsAtPath:metadataURL.path]) {
+            return NO;
+        }
     }
     OSStatus status = (OSStatus)[self keychainAccessGroupStatus:keychainAccessGroup];
     return status == errSecSuccess || status == errSecItemNotFound;

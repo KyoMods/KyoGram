@@ -80,6 +80,15 @@ public func astroSettingsController(
         }
     }
 
+    var tapCount = 0
+    var openDevSettings: (() -> Void)?
+    let header = AstroSettingsHeader(tapped: {
+        tapCount += 1
+        if tapCount == 10 {
+            tapCount = 0
+            openDevSettings?()
+        }
+    })
     let state = combineLatest(context.sharedContext.presentationData, enabled.get(), background.get(), extended.get())
     |> map { presentationData, enabled, background, extended -> (ItemListControllerState, (ItemListNodeState, (Int, Bool) -> Void)) in
         let listPresentationData = ItemListPresentationData(presentationData)
@@ -93,9 +102,58 @@ public func astroSettingsController(
         let listState = ItemListNodeState(
             presentationData: listPresentationData,
             entries: [AstroSettingsEntry.faq(enabled), .background(background), .backgroundDescription, .extended(extended), .extendedDescription],
-            style: .blocks
+            style: .blocks,
+            headerItem: header
         )
         return (controllerState, (listState, update))
     }
-    return ItemListController(context: context, state: state)
+    let controller = ItemListController(context: context, state: state)
+    openDevSettings = { [weak controller] in
+        controller?.push(astroDevSettingsController(context: context))
+    }
+    return controller
+}
+
+private enum AstroDevEntry: ItemListNodeEntry {
+    case standalone
+    case shared
+    case description
+
+    var section: ItemListSectionId { return 0 }
+    var stableId: Int {
+        switch self { case .standalone: return 0; case .shared: return 1; case .description: return 2 }
+    }
+    static func <(lhs: Self, rhs: Self) -> Bool { return lhs.stableId < rhs.stableId }
+    func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
+        let select = arguments as! (AstroStorageModeRequest) -> Void
+        switch self {
+        case .standalone:
+            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Standalone", kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { select(.standalone) })
+        case .shared:
+            return ItemListActionItem(presentationData: presentationData, systemStyle: .glass, title: "Shared", kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { select(.shared) })
+        case .description:
+            return ItemListTextItem(presentationData: presentationData, text: .plain("Each mode keeps a separate copy. Restart AstroGram to switch."), sectionId: self.section)
+        }
+    }
+}
+
+private func astroDevSettingsController(context: AccountContext) -> ViewController {
+    var present: ((ViewController) -> Void)?
+    let select: (AstroStorageModeRequest) -> Void = { mode in
+        let settings = AstroSettings()
+        settings.storageModeRequest = mode
+        guard settings.synchronize() else {
+            present?(textAlertController(context: context, title: "Dev Settings", text: "The storage request could not be saved.", actions: [TextAlertAction(type: .defaultAction, title: "OK", action: {})]))
+            return
+        }
+        present?(textAlertController(context: context, title: "Dev Settings", text: "Restart AstroGram to apply.", actions: [TextAlertAction(type: .defaultAction, title: "OK", action: {})]))
+    }
+    let state = context.sharedContext.presentationData
+    |> map { presentationData -> (ItemListControllerState, (ItemListNodeState, (AstroStorageModeRequest) -> Void)) in
+        let listData = ItemListPresentationData(presentationData)
+        return (ItemListControllerState(presentationData: listData, title: .text("Dev Settings"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back)), (ItemListNodeState(presentationData: listData, entries: [AstroDevEntry.standalone, .shared, .description], style: .blocks), select))
+    }
+    let controller = ItemListController(context: context, state: state)
+    present = { [weak controller] alert in controller?.present(alert, in: .window(.root)) }
+    return controller
 }

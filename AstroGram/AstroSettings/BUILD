@@ -5,6 +5,8 @@ swift_library(
     module_name = "AstroSettings",
     srcs = [
         "AstroSettings.swift",
+        "AstroPasscodeMigration.swift",
+        "AstroStorageCopy.swift",
         "AstroStartupStorage.swift",
     ],
     visibility = [
