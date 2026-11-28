@@ -2376,40 +2376,35 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     
     public static var sharedPreviousPowerSavingEnabled: Bool?
 
-    // ASTROGRAM: The header menu exposes the existing destinations when the tab bar is hidden.
-    fileprivate func astroShowNavigationMenu(source: UIView) {
-        guard let tabController = self.parent as? TabBarController else {
+    // ASTROGRAM: Open Telegram settings directly from the chat header.
+    fileprivate func astroOpenSettings() {
+        guard let root = self.context.sharedContext.mainWindow?.viewController as? TelegramRootControllerInterface,
+              let settings = root.getSettingsController() else {
             return
         }
-        let items: [ContextMenuItem] = tabController.controllers.enumerated().compactMap { index, controller -> ContextMenuItem? in
-            guard index != tabController.selectedIndex, let title = controller.tabBarItem.title, !title.isEmpty else {
-                return nil
-            }
-            return .action(ContextMenuActionItem(text: title, icon: { _ in nil }, action: { [weak tabController] _, dismiss in
-                dismiss(.default)
-                guard let tabController else {
-                    return
-                }
-                tabController.updateIsTabBarHidden(false, transition: .immediate)
-                tabController.selectedIndex = index
-            }))
-        }
-        guard !items.isEmpty else {
-            return
-        }
-        let menu = makeContextController(presentationData: self.presentationData, source: .reference(HeaderContextReferenceContentSource(controller: self, sourceView: source)), items: .single(ContextController.Items(content: .list(items))), gesture: nil)
-        self.presentInGlobalOverlay(menu)
+        (self.navigationController as? NavigationController)?.pushViewController(settings)
     }
-    
+
+    fileprivate func astroHeaderButton(hidden: Bool) -> AnyComponentWithIdentity<NavigationButtonComponentEnvironment> {
+        if hidden {
+            return AnyComponentWithIdentity(id: "astro-settings", component: AnyComponent(NavigationButtonComponent(content: .more, pressed: { [weak self] _ in
+                self?.astroOpenSettings()
+            }, contextAction: { [weak self] _, _ in
+                self?.editPressed()
+            })))
+        }
+        return AnyComponentWithIdentity(id: "edit", component: AnyComponent(NavigationButtonComponent(content: .text(title: self.presentationData.strings.Common_Edit, isBold: false), pressed: { [weak self] _ in
+            self?.editPressed()
+        })))
+    }
+
     override public func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         // ASTROGRAM: Restore the selected navigation mode after returning from settings.
         if case .chatList(.root) = self.location {
             let hidden = AstroSettings().hideTabBar
             (self.parent as? TabBarController)?.updateIsTabBarHidden(hidden, transition: .immediate)
-            self.primaryContext?.navigationMenuButton = hidden ? AnyComponentWithIdentity(id: "astro-navigation", component: AnyComponent(NavigationButtonComponent(content: .more, pressed: { [weak self] source in
-                self?.astroShowNavigationMenu(source: source)
-            }))) : nil
+            self.primaryContext?.leftButton = self.astroHeaderButton(hidden: hidden)
             self.requestLayout(transition: .immediate)
         }
                 
@@ -6850,8 +6845,6 @@ private final class ChatListLocationContext {
     var rightButton: AnyComponentWithIdentity<NavigationButtonComponentEnvironment>?
     var proxyButton: AnyComponentWithIdentity<NavigationButtonComponentEnvironment>?
     var storyButton: AnyComponentWithIdentity<NavigationButtonComponentEnvironment>?
-    // ASTROGRAM: Keep other navigation destinations reachable without the tab bar.
-    var navigationMenuButton: AnyComponentWithIdentity<NavigationButtonComponentEnvironment>?
     
     var rightButtons: [AnyComponentWithIdentity<NavigationButtonComponentEnvironment>] {
         var result: [AnyComponentWithIdentity<NavigationButtonComponentEnvironment>] = []
@@ -6863,9 +6856,6 @@ private final class ChatListLocationContext {
         }
         if let proxyButton = self.proxyButton {
             result.append(proxyButton)
-        }
-        if let navigationMenuButton = self.navigationMenuButton {
-            result.append(navigationMenuButton)
         }
         return result
     }
@@ -7222,14 +7212,6 @@ private final class ChatListLocationContext {
         presentationData: PresentationData,
         storyPostingAvailable: Bool
     ) {
-        // ASTROGRAM: Expose the existing tabs through the chat header.
-        if case .chatList(.root) = self.location, AstroSettings().hideTabBar, !stateAndFilterId.state.editing {
-            self.navigationMenuButton = AnyComponentWithIdentity(id: "astro-navigation", component: AnyComponent(NavigationButtonComponent(content: .more, pressed: { [weak self] source in
-                self?.parentController?.astroShowNavigationMenu(source: source)
-            })))
-        } else {
-            self.navigationMenuButton = nil
-        }
         let defaultTitle: String
         switch location {
         case let .chatList(groupId):
@@ -7330,12 +7312,8 @@ private final class ChatListLocationContext {
                             }
                         )))
                     } else {
-                        self.leftButton = AnyComponentWithIdentity(id: "edit", component: AnyComponent(NavigationButtonComponent(
-                            content: .text(title: presentationData.strings.Common_Edit, isBold: false),
-                            pressed: { [weak self] _ in
-                                self?.parentController?.editPressed()
-                            }
-                        )))
+                        // ASTROGRAM: Keep settings on the left when navigation is hidden.
+                        self.leftButton = self.parentController?.astroHeaderButton(hidden: AstroSettings().hideTabBar)
                     }
                 }
                 

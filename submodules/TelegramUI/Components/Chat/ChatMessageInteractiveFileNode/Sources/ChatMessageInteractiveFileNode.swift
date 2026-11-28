@@ -466,6 +466,9 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                         } else {
                             strongSelf.audioTranscriptionState = .collapsed
                             strongSelf.requestUpdateLayout(true)
+                            // ASTROGRAM: Explain unavailable or failed on-device recognition.
+                            let presentationData = arguments.context.sharedContext.currentPresentationData.with { $0 }
+                            arguments.controllerInteraction.presentControllerInCurrent(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: "Apple speech recognition is unavailable for this message or language. Check speech recognition permission and the device language.", timeout: nil, customUndoText: nil), action: { _ in return false }), nil)
                         }
                     }, completed: { [weak self] in
                         guard let strongSelf = self else {

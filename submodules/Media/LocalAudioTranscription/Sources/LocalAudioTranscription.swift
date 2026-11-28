@@ -2,101 +2,62 @@ import Foundation
 import SwiftSignalKit
 import Speech
 
-private var sharedRecognizers: [String: NSObject] = [:]
-
 private struct TranscriptionResult {
     var text: String
     var confidence: Float
     var isFinal: Bool
 }
 
+// ASTROGRAM: Configure speech recognition off the UI thread and require an available local model.
 private func transcribeAudio(path: String, locale: String) -> Signal<TranscriptionResult?, NoError> {
     return Signal { subscriber in
         let disposable = MetaDisposable()
-        
-        if #available(iOS 13.0, *) {
-            SFSpeechRecognizer.requestAuthorization { status in
-                Queue.mainQueue().async {
-                    switch status {
-                    case .notDetermined:
-                        subscriber.putNext(nil)
-                        subscriber.putCompletion()
-                    case .restricted:
-                        subscriber.putNext(nil)
-                        subscriber.putCompletion()
-                    case .denied:
-                        subscriber.putNext(nil)
-                        subscriber.putCompletion()
-                    case .authorized:
-                        let speechRecognizer: SFSpeechRecognizer
-                        if let sharedRecognizer = sharedRecognizers[locale] as? SFSpeechRecognizer {
-                            speechRecognizer = sharedRecognizer
-                        } else {
-                            guard let speechRecognizerValue = SFSpeechRecognizer(locale: Locale(identifier: locale)), speechRecognizerValue.isAvailable else {
-                                subscriber.putNext(nil)
-                                subscriber.putCompletion()
-                                
-                                return
-                            }
-                            speechRecognizerValue.defaultTaskHint = .dictation
-                            sharedRecognizers[locale] = speechRecognizerValue
-                            speechRecognizer = speechRecognizerValue
-                            
-                            if locale == "en-US" {
-                                speechRecognizer.supportsOnDeviceRecognition = true
-                            } else {
-                                speechRecognizer.supportsOnDeviceRecognition = false
-                            }
-                            speechRecognizer.supportsOnDeviceRecognition = true
+        SFSpeechRecognizer.requestAuthorization { status in
+            Queue.concurrentDefaultQueue().async {
+                guard status == .authorized,
+                      let recognizer = SFSpeechRecognizer(locale: Locale(identifier: locale)),
+                      recognizer.isAvailable,
+                      recognizer.supportsOnDeviceRecognition else {
+                    subscriber.putNext(nil)
+                    subscriber.putCompletion()
+                    return
+                }
+
+                let temporaryURL = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(UUID().uuidString + ".m4a")
+                do {
+                    try FileManager.default.copyItem(at: URL(fileURLWithPath: path), to: temporaryURL)
+                } catch {
+                    subscriber.putNext(nil)
+                    subscriber.putCompletion()
+                    return
+                }
+                let request = SFSpeechURLRecognitionRequest(url: temporaryURL)
+                request.requiresOnDeviceRecognition = true
+                request.shouldReportPartialResults = false
+                if #available(iOS 16.0, *) {
+                    request.addsPunctuation = true
+                }
+                let task = recognizer.recognitionTask(with: request) { result, error in
+                    if let result = result {
+                        let segments = result.bestTranscription.segments
+                        let confidence = segments.isEmpty ? 0.0 : segments.reduce(Float(0.0), { $0 + $1.confidence }) / Float(segments.count)
+                        subscriber.putNext(TranscriptionResult(text: result.bestTranscription.formattedString, confidence: confidence, isFinal: result.isFinal))
+                        if result.isFinal {
+                            subscriber.putCompletion()
                         }
-                        
-                        let tempFilePath = NSTemporaryDirectory() + "/\(UInt64.random(in: 0 ... UInt64.max)).m4a"
-                        let _ = try? FileManager.default.copyItem(atPath: path, toPath: tempFilePath)
-                        
-                        let request = SFSpeechURLRecognitionRequest(url: URL(fileURLWithPath: tempFilePath))
-                        if #available(iOS 16.0, *) {
-                            request.addsPunctuation = true
-                        }
-                        request.requiresOnDeviceRecognition = speechRecognizer.supportsOnDeviceRecognition
-                        request.shouldReportPartialResults = false
-                        
-                        let task = speechRecognizer.recognitionTask(with: request, resultHandler: { result, error in
-                            if let result = result {
-                                var confidence: Float = 0.0
-                                for segment in result.bestTranscription.segments {
-                                    confidence += segment.confidence
-                                }
-                                confidence /= Float(result.bestTranscription.segments.count)
-                                subscriber.putNext(TranscriptionResult(text: result.bestTranscription.formattedString, confidence: confidence, isFinal: result.isFinal))
-                                
-                                if result.isFinal {
-                                    subscriber.putCompletion()
-                                }
-                            } else {
-                                print("transcribeAudio: locale: \(locale), error: \(String(describing: error))")
-                                
-                                subscriber.putNext(nil)
-                                subscriber.putCompletion()
-                            }
-                        })
-                        
-                        disposable.set(ActionDisposable {
-                            task.cancel()
-                        })
-                    @unknown default:
+                    } else if error != nil {
                         subscriber.putNext(nil)
                         subscriber.putCompletion()
                     }
                 }
+                disposable.set(ActionDisposable {
+                    task.cancel()
+                    try? FileManager.default.removeItem(at: temporaryURL)
+                })
             }
-        } else {
-            subscriber.putNext(nil)
-            subscriber.putCompletion()
         }
-        
         return disposable
     }
-    |> runOn(.mainQueue())
 }
 
 public struct LocallyTranscribedAudio {
