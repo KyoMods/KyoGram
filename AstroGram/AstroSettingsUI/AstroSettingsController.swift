@@ -18,6 +18,7 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
     case extended(Bool)
     case extendedDescription
     case localTranscription(Bool)
+    case localTranscriptionDescription
     case foldersAtBottom(Bool)
     case hideTabBar(Bool)
     case translation(AstroTranslationProvider, Bool)
@@ -27,7 +28,7 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
         return 0
     }
     var stableId: Int {
-        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .foldersAtBottom: return 6; case .hideTabBar: return 7; case .translation(.telegram, _): return 8; case .translation(.google, _): return 9; case .translation(.system, _): return 10; case .translationDescription: return 11 }
+        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .translation(.telegram, _): return 9; case .translation(.google, _): return 10; case .translation(.system, _): return 11; case .translationDescription: return 12 }
     }
     static func <(lhs: Self, rhs: Self) -> Bool { lhs.stableId < rhs.stableId }
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
@@ -43,6 +44,8 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
             return ItemListTextItem(presentationData: presentationData, text: .plain("Plays silent audio in the background and shows a Live Activity. May increase battery use and interfere with audio. Requires Background Notifications."), sectionId: self.section)
         case let .localTranscription(enabled):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Apple Voice Transcription", value: enabled, sectionId: self.section, style: .blocks, updated: { update(3, $0) })
+        case .localTranscriptionDescription:
+            return ItemListTextItem(presentationData: presentationData, text: .plain("Apple may receive selected voice messages to transcribe them."), sectionId: self.section)
         case let .foldersAtBottom(enabled):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Folders at Bottom", value: enabled, sectionId: self.section, style: .blocks, updated: { update(4, $0) })
         case let .hideTabBar(enabled):
@@ -135,7 +138,7 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
             rightNavigationButton: nil,
             backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back)
         )
-        var entries: [AstroSettingsEntry] = [.background(background), .backgroundDescription, .extended(extended), .extendedDescription, .localTranscription(experimentalSettings.localTranscription), .foldersAtBottom(experimentalSettings.foldersTabAtBottom), .hideTabBar(hideTabBar), .translation(.telegram, translationProvider == .telegram), .translation(.google, translationProvider == .google)]
+        var entries: [AstroSettingsEntry] = [.background(background), .backgroundDescription, .extended(extended), .extendedDescription, .localTranscription(experimentalSettings.localTranscription), .localTranscriptionDescription, .foldersAtBottom(experimentalSettings.foldersTabAtBottom), .hideTabBar(hideTabBar), .translation(.telegram, translationProvider == .telegram), .translation(.google, translationProvider == .google)]
         if #available(iOS 18.0, *) {
             entries.append(.translation(.system, translationProvider == .system))
         }

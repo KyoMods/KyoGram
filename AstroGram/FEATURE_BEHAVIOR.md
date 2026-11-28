@@ -18,7 +18,7 @@ Reference: Swiftgram/Telegram-iOS commit b460f1d8948e725331b34981cc2a563aeeae97f
 
 - The user chooses Telegram or Apple speech recognition. Apple mode operates on the chosen voice message, requests system speech permission when needed, and uses the device's supported language and availability. Failure or denial must not send a request to another provider silently.
 - This Telegram revision already contains an Apple Speech transcription pipeline, but visibility, trial cooldown and subscription prompts are coupled to the server-based path. Apple mode needs to be independent without changing Telegram's server behavior. Video notes use a distinct path and need separate validation.
-- On-device availability is language-dependent. The upstream Speech code's behavior must be verified before claiming audio never leaves the device.
+- On-device availability is language-dependent. Apple may receive selected audio for recognition when its service uses the network.
 
 ## Message translation
 

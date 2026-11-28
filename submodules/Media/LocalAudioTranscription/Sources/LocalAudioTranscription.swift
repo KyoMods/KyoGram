@@ -8,7 +8,7 @@ private struct TranscriptionResult {
     var isFinal: Bool
 }
 
-// ASTROGRAM: Configure speech recognition off the UI thread and require an available local model.
+// ASTROGRAM: Configure Apple speech recognition off the UI thread.
 private func transcribeAudio(path: String, locale: String) -> Signal<TranscriptionResult?, NoError> {
     return Signal { subscriber in
         let disposable = MetaDisposable()
@@ -16,8 +16,7 @@ private func transcribeAudio(path: String, locale: String) -> Signal<Transcripti
             Queue.concurrentDefaultQueue().async {
                 guard status == .authorized,
                       let recognizer = SFSpeechRecognizer(locale: Locale(identifier: locale)),
-                      recognizer.isAvailable,
-                      recognizer.supportsOnDeviceRecognition else {
+                      recognizer.isAvailable else {
                     subscriber.putNext(nil)
                     subscriber.putCompletion()
                     return
@@ -32,7 +31,8 @@ private func transcribeAudio(path: String, locale: String) -> Signal<Transcripti
                     return
                 }
                 let request = SFSpeechURLRecognitionRequest(url: temporaryURL)
-                request.requiresOnDeviceRecognition = true
+                // ASTROGRAM: Allow Apple's service when on-device recognition is unavailable.
+                request.requiresOnDeviceRecognition = false
                 request.shouldReportPartialResults = false
                 if #available(iOS 16.0, *) {
                     request.addsPunctuation = true
