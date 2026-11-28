@@ -31,3 +31,10 @@ Reference: Swiftgram/Telegram-iOS commit b460f1d8948e725331b34981cc2a563aeeae97f
 - The chat list normally opens the story camera when the user swipes right from the first folder and the camera is available. The switch defaults to off and prevents only this gesture.
 - Swiping between folders remains available, and the existing story camera button still opens the camera. Active calls and other original Telegram restrictions remain unchanged.
 - Swiftgram checks this preference both when accepting the horizontal gesture and when deciding whether the gesture may open the camera. AstroGram applies the same behavioral rules using its own local preference.
+
+## Review of AstroGram integration
+
+- The extra header button previously changed the navigation bar's general right inset. That inset also controls search and stories, so it must remain the system safe-area inset. Space for the extra button is now reserved only for header buttons and title content; the standalone button uses the original header margins.
+- Story camera availability still follows Telegram's account, active-call and first-folder checks. The preference changes only whether a rightward camera gesture is accepted. Switching folders remains independent.
+- Apple speech language now follows Telegram's selected language as a fallback. Swiftgram additionally predicts the chat language; AstroGram does not yet implement that prediction. Recognition remains dependent on Apple's service and installed language resources.
+- iOS translation uses Telegram's existing Apple translation service in its translation screen. Language availability and first-use downloads remain controlled by iOS.

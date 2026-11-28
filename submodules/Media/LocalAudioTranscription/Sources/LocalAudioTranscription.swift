@@ -14,9 +14,14 @@ private func transcribeAudio(path: String, locale: String) -> Signal<Transcripti
         let disposable = MetaDisposable()
         SFSpeechRecognizer.requestAuthorization { status in
             Queue.concurrentDefaultQueue().async {
-                guard status == .authorized,
-                      let recognizer = SFSpeechRecognizer(locale: Locale(identifier: locale)),
-                      recognizer.isAvailable else {
+                guard status == .authorized else {
+                    print("AstroGram Speech: authorization unavailable (\(status.rawValue))")
+                    subscriber.putNext(nil)
+                    subscriber.putCompletion()
+                    return
+                }
+                guard let recognizer = SFSpeechRecognizer(locale: Locale(identifier: locale)), recognizer.isAvailable else {
+                    print("AstroGram Speech: recognizer unavailable for locale \(locale)")
                     subscriber.putNext(nil)
                     subscriber.putCompletion()
                     return
@@ -48,7 +53,8 @@ private func transcribeAudio(path: String, locale: String) -> Signal<Transcripti
                         if result.isFinal {
                             subscriber.putCompletion()
                         }
-                    } else if error != nil {
+                    } else if let error = error as NSError? {
+                        print("AstroGram Speech: recognition failed (\(error.domain), \(error.code)) for locale \(locale)")
                         subscriber.putNext(nil)
                         subscriber.putCompletion()
                     }
@@ -70,13 +76,8 @@ public struct LocallyTranscribedAudio {
 
 public func transcribeAudio(path: String, appLocale: String) -> Signal<LocallyTranscribedAudio?, NoError> {
     var signals: [Signal<TranscriptionResult?, NoError>] = []
-    var locales: [String] = []
-    if !locales.contains(Locale.current.identifier) {
-        locales.append(Locale.current.identifier)
-    }
-    if locales.isEmpty {
-        locales.append("en-US")
-    }
+    // ASTROGRAM: Match recognition language to Telegram's selected language.
+    let locales = [appLocale.isEmpty ? Locale.current.identifier : appLocale]
     for locale in locales {
         signals.append(transcribeAudio(path: path, locale: locale))
     }

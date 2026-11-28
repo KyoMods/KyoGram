@@ -128,6 +128,8 @@ public final class ChatListHeaderComponent: Component {
     
     public let leftInset: CGFloat
     public let rightInset: CGFloat
+    // ASTROGRAM: This offset applies to buttons, not to stories or search.
+    public let extraRightButtonInset: CGFloat
     public let primaryContent: Content?
     public let secondaryContent: Content?
     public let secondaryTransition: CGFloat
@@ -147,6 +149,7 @@ public final class ChatListHeaderComponent: Component {
     public init(
         leftInset: CGFloat,
         rightInset: CGFloat,
+        extraRightButtonInset: CGFloat = 0.0,
         primaryContent: Content?,
         secondaryContent: Content?,
         secondaryTransition: CGFloat,
@@ -164,6 +167,7 @@ public final class ChatListHeaderComponent: Component {
     ) {
         self.leftInset = leftInset
         self.rightInset = rightInset
+        self.extraRightButtonInset = extraRightButtonInset
         self.primaryContent = primaryContent
         self.secondaryContent = secondaryContent
         self.secondaryTransition = secondaryTransition
@@ -185,6 +189,9 @@ public final class ChatListHeaderComponent: Component {
             return false
         }
         if lhs.rightInset != rhs.rightInset {
+            return false
+        }
+        if lhs.extraRightButtonInset != rhs.extraRightButtonInset {
             return false
         }
         if lhs.primaryContent != rhs.primaryContent {
@@ -906,7 +913,8 @@ public final class ChatListHeaderComponent: Component {
                     )
                 }
                 
-                primaryContentView.update(context: component.context, theme: component.theme, strings: component.strings, content: primaryContent, displayBackButton: primaryContent.backPressed != nil, leftInset: symmetricInset, rightInset: symmetricInset, sideContentWidth: sideContentWidth, sideContentFraction: (1.0 - component.storiesFraction), size: centeredContentFrame.size, transition: primaryContentTransition)
+                // ASTROGRAM: Reserve title space without narrowing the stories area.
+                primaryContentView.update(context: component.context, theme: component.theme, strings: component.strings, content: primaryContent, displayBackButton: primaryContent.backPressed != nil, leftInset: symmetricInset, rightInset: symmetricInset + component.extraRightButtonInset, sideContentWidth: sideContentWidth, sideContentFraction: (1.0 - component.storiesFraction), size: centeredContentFrame.size, transition: primaryContentTransition)
                 primaryContentTransition.setFrame(view: primaryContentView, frame: centeredContentFrame)
                 
                 primaryContentView.updateContentOffsetFraction(contentOffsetFraction: 1.0 - self.storyOffsetFraction, transition: primaryContentTransition)
@@ -1045,7 +1053,7 @@ public final class ChatListHeaderComponent: Component {
                     self.leftButtonsContainer.addSubview(secondaryContentView.leftButtonsContainer)
                     self.rightButtonsContainer.addSubview(secondaryContentView.rightButtonsContainer)
                 }
-                secondaryContentView.update(context: component.context, theme: component.theme, strings: component.strings, content: secondaryContent, displayBackButton: true, leftInset: symmetricInset, rightInset: symmetricInset, sideContentWidth: 0.0, sideContentFraction: 0.0, size: centeredContentFrame.size, transition: secondaryContentTransition)
+                secondaryContentView.update(context: component.context, theme: component.theme, strings: component.strings, content: secondaryContent, displayBackButton: true, leftInset: symmetricInset, rightInset: symmetricInset + component.extraRightButtonInset, sideContentWidth: 0.0, sideContentFraction: 0.0, size: centeredContentFrame.size, transition: secondaryContentTransition)
                 secondaryContentTransition.setFrame(view: secondaryContentView, frame: centeredContentFrame)
                 
                 secondaryContentView.updateContentOffsetFraction(contentOffsetFraction: 1.0 - self.storyOffsetFraction, transition: secondaryContentTransition)
@@ -1182,7 +1190,7 @@ public final class ChatListHeaderComponent: Component {
                 let rightButtonsBackgroundContainer: GlassContextExtractableContainer
                 var rightButtonsBackgroundContainerTransition = transition
                 
-                let rightButtonsContainerFrame = CGRect(origin: CGPoint(x: availableSize.width - component.rightInset - max(44.0, rightButtonsEffectiveWidth), y: 0.0), size: CGSize(width: max(44.0, rightButtonsEffectiveWidth), height: 44.0))
+                let rightButtonsContainerFrame = CGRect(origin: CGPoint(x: availableSize.width - component.rightInset - component.extraRightButtonInset - max(44.0, rightButtonsEffectiveWidth), y: 0.0), size: CGSize(width: max(44.0, rightButtonsEffectiveWidth), height: 44.0))
                 
                 if let current = self.rightButtonsBackgroundContainer {
                     rightButtonsBackgroundContainer = current

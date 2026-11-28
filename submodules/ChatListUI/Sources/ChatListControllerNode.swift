@@ -1725,7 +1725,8 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 strings: self.presentationData.strings,
                 statusBarHeight: layout.statusBarHeight ?? 0.0,
                 leftInset: layout.safeInsets.left,
-                rightInset: layout.safeInsets.right + (showAstroSettings ? 52.0 : 0.0),
+                rightInset: layout.safeInsets.right,
+                extraRightButtonInset: showAstroSettings ? 52.0 : 0.0,
                 search: ChatListNavigationBar.Search(isEnabled: true),
                 activeSearch: self.isSearchDisplayControllerActive,
                 primaryContent: headerContent?.primaryContent,
@@ -1789,7 +1790,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                     self.view.addSubview(view)
                 }
                 view.accessibilityLabel = self.presentationData.strings.Settings_Title
-                transition.setFrame(view: view, frame: CGRect(x: layout.size.width - layout.safeInsets.right - 44.0, y: layout.statusBarHeight ?? 0.0, width: 44.0, height: size.height))
+                transition.setFrame(view: view, frame: CGRect(x: layout.size.width - layout.safeInsets.right - 16.0 - 44.0, y: (layout.statusBarHeight ?? 0.0) + 10.0, width: 44.0, height: size.height))
             }
         } else {
             self.astroSettingsButton.view?.removeFromSuperview()

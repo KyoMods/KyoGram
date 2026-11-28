@@ -59,6 +59,8 @@ public final class ChatListNavigationBar: Component {
     public let statusBarHeight: CGFloat
     public let leftInset: CGFloat
     public let rightInset: CGFloat
+    // ASTROGRAM: Reserve space only for an additional header button.
+    public let extraRightButtonInset: CGFloat
     public let search: Search?
     public let activeSearch: ActiveSearch?
     public let primaryContent: ChatListHeaderComponent.Content?
@@ -86,6 +88,7 @@ public final class ChatListNavigationBar: Component {
         statusBarHeight: CGFloat,
         leftInset: CGFloat,
         rightInset: CGFloat,
+        extraRightButtonInset: CGFloat = 0.0,
         search: Search?,
         activeSearch: ActiveSearch?,
         primaryContent: ChatListHeaderComponent.Content?,
@@ -112,6 +115,7 @@ public final class ChatListNavigationBar: Component {
         self.statusBarHeight = statusBarHeight
         self.leftInset = leftInset
         self.rightInset = rightInset
+        self.extraRightButtonInset = extraRightButtonInset
         self.search = search
         self.activeSearch = activeSearch
         self.primaryContent = primaryContent
@@ -150,6 +154,9 @@ public final class ChatListNavigationBar: Component {
             return false
         }
         if lhs.rightInset != rhs.rightInset {
+            return false
+        }
+        if lhs.extraRightButtonInset != rhs.extraRightButtonInset {
             return false
         }
         if lhs.search != rhs.search {
@@ -488,6 +495,7 @@ public final class ChatListNavigationBar: Component {
             let headerComponent = ChatListHeaderComponent(
                 leftInset: component.leftInset + 16.0,
                 rightInset: component.rightInset + 16.0,
+                extraRightButtonInset: component.extraRightButtonInset,
                 primaryContent: component.primaryContent,
                 secondaryContent: component.secondaryContent,
                 secondaryTransition: component.secondaryTransition,
@@ -701,6 +709,7 @@ public final class ChatListNavigationBar: Component {
                     statusBarHeight: component.statusBarHeight,
                     leftInset: component.leftInset,
                     rightInset: component.rightInset,
+                    extraRightButtonInset: component.extraRightButtonInset,
                     search: component.search,
                     activeSearch: component.activeSearch,
                     primaryContent: component.primaryContent,
@@ -725,6 +734,7 @@ public final class ChatListNavigationBar: Component {
                     let headerComponent = ChatListHeaderComponent(
                         leftInset: headerComponent.leftInset,
                         rightInset: headerComponent.rightInset,
+                        extraRightButtonInset: headerComponent.extraRightButtonInset,
                         primaryContent: headerComponent.primaryContent,
                         secondaryContent: headerComponent.secondaryContent,
                         secondaryTransition: headerComponent.secondaryTransition,
