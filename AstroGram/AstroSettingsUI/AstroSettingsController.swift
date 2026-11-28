@@ -129,9 +129,9 @@ private enum AstroDevEntry: ItemListNodeEntry {
         let select = arguments as! (AstroStorageModeRequest) -> Void
         switch self {
         case let .standalone(selected):
-            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: "Standalone", style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { select(.standalone) })
+            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: "Limited", style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { select(.standalone) })
         case let .shared(selected):
-            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: "Shared", style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { select(.shared) })
+            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: "Standalone", style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { select(.shared) })
         case .description:
             return ItemListTextItem(presentationData: presentationData, text: .plain("Each mode keeps a separate copy. Restart AstroGram to switch."), sectionId: self.section)
         }

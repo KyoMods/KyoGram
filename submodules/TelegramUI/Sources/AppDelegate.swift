@@ -438,8 +438,8 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         }
         let isRussian = Locale.preferredLanguages.first?.hasPrefix("ru") == true
         let message = isRussian
-            ? "Эта подпись не предоставляет доступ к общей App Group. AstroGram будет хранить данные в изолированном контейнере приложения. Ранее сохранённые данные App Group не изменяются и не копируются; для них может понадобиться прежняя подпись. Поделиться, виджеты, Siri, уведомления и фоновые загрузки, требующие App Group, в этом режиме недоступны."
-            : "This signing setup does not provide the shared App Group. AstroGram will use isolated storage in its app container. Existing App Group data is left untouched and is not copied; the previous signing setup may be needed to access it. Sharing, widgets, Siri, notifications, and background transfers that require the App Group are unavailable in this mode."
+            ? "Общая App Group недоступна. AstroGram запущен в режиме Limited и хранит данные в отдельном контейнере приложения. Ранее сохранённые данные App Group не изменяются и не копируются. Поделиться, виджеты, Siri, уведомления и фоновые загрузки, требующие App Group, в этом режиме недоступны."
+            : "The shared App Group is unavailable. AstroGram is running in Limited mode and stores its data in its private app container. Existing App Group data is left untouched and is not copied. Sharing, widgets, Siri, notifications, and background transfers that require the App Group are unavailable in this mode."
         let alert = UIAlertController(title: "AstroGram", message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: isRussian ? "Продолжить" : "Continue", style: .default, handler: { _ in
             try? storage.acknowledgeStandaloneNotice()
