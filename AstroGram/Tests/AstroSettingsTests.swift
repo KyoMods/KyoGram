@@ -109,6 +109,19 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: destination.appendingPathComponent("nested/database")), payload)
     }
 
+    func testStorageCopyVerifiesFilesAcrossMultipleChunks() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let source = root.appendingPathComponent("source")
+        let destination = root.appendingPathComponent("destination")
+        try FileManager.default.createDirectory(at: source, withIntermediateDirectories: true)
+        let payload = Data(repeating: 0x5a, count: 3 * 1024 * 1024 + 17)
+        try payload.write(to: source.appendingPathComponent("database"))
+        try astroCopyStorage(source: source, destination: destination)
+        XCTAssertEqual(try Data(contentsOf: destination.appendingPathComponent("database")), payload)
+        XCTAssertEqual(try Data(contentsOf: source.appendingPathComponent("database")), payload)
+    }
+
     func testStorageCopySkipsOnlyBroadcastNamedPipes() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: root) }

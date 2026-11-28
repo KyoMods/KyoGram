@@ -107,8 +107,13 @@ private func astroFileDigest(_ url: URL) throws -> SHA256.Digest {
     let handle = try FileHandle(forReadingFrom: url)
     defer { try? handle.close() }
     var hash = SHA256()
-    while let data = try handle.read(upToCount: 1024 * 1024), !data.isEmpty {
-        hash.update(data: data)
+    while true {
+        let hasData = try autoreleasepool { () throws -> Bool in
+            guard let data = try handle.read(upToCount: 1024 * 1024), !data.isEmpty else { return false }
+            hash.update(data: data)
+            return true
+        }
+        if !hasData { break }
     }
     return hash.finalize()
 }
