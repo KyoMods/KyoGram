@@ -287,8 +287,15 @@ struct AvatarItemView: View {
     var body: some View {
         return ZStack {
             if let peer = peer {
-                Image(uiImage: avatarImage(accountPeerId: peer.accountPeerId, peer: peer.peer, size: CGSize(width: itemSize, height: itemSize), style: peer.peer.isForum ? .roundedRect : .round))
-                    .mask(peer.peer.isForum ? AnyView(RoundedRectangle(cornerRadius: itemSize * 0.25)) : AnyView(Circle()))
+                // ASTROGRAM: Preserve avatar detail in tinted Home Screen widgets.
+                if #available(iOSApplicationExtension 18.0, iOS 18.0, *) {
+                    Image(uiImage: avatarImage(accountPeerId: peer.accountPeerId, peer: peer.peer, size: CGSize(width: itemSize, height: itemSize), style: peer.peer.isForum ? .roundedRect : .round))
+                        .widgetAccentedRenderingMode(.fullColor)
+                        .mask(peer.peer.isForum ? AnyView(RoundedRectangle(cornerRadius: itemSize * 0.25)) : AnyView(Circle()))
+                } else {
+                    Image(uiImage: avatarImage(accountPeerId: peer.accountPeerId, peer: peer.peer, size: CGSize(width: itemSize, height: itemSize), style: peer.peer.isForum ? .roundedRect : .round))
+                        .mask(peer.peer.isForum ? AnyView(RoundedRectangle(cornerRadius: itemSize * 0.25)) : AnyView(Circle()))
+                }
             } else {
                 Circle()
                     .fill(placeholderColor)
@@ -624,7 +631,12 @@ struct WidgetView: View {
     
     func chatUpdateView(size: CGSize) -> some View {
         return ZStack(alignment: Alignment(horizontal: .center, vertical: .center), content: {
-            Rectangle().foregroundColor(getUpdatedBackgroundColor())
+            // ASTROGRAM: A solid footer becomes an opaque white bar in accented mode.
+            if #available(iOSApplicationExtension 16.0, iOS 16.0, *) {
+                WidgetUpdateBackground(color: getUpdatedBackgroundColor())
+            } else {
+                Rectangle().foregroundColor(getUpdatedBackgroundColor())
+            }
             chatsUpdateTimestampView(size: size)
         })
         .frame(width: size.width, height: 22.0 - 1.0, alignment: .center)
@@ -741,6 +753,17 @@ struct WidgetView: View {
         .padding(0.0)
         .unredacted()
         .widgetBackground(Rectangle().foregroundColor(getBackgroundColor()))
+    }
+}
+
+// ASTROGRAM: Keep the update label readable against the system widget background.
+@available(iOSApplicationExtension 16.0, iOS 16.0, *)
+private struct WidgetUpdateBackground: View {
+    @Environment(\.widgetRenderingMode) private var renderingMode
+    let color: Color
+
+    var body: some View {
+        Rectangle().foregroundColor(renderingMode == .fullColor ? color : .clear)
     }
 }
 
