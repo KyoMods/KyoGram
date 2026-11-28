@@ -197,10 +197,8 @@ xcrun simctl install SIMULATOR_UDID "$app"
 xcrun simctl launch SIMULATOR_UDID "$bundle_id"
 ```
 
-In a signed-in build, open Settings, then AstroGram Settings. Toggle
-**Show FAQ Shortcut** and return. Confirm the new row opens the same FAQ
-as the Support section. Restart the app, verify the shortcut remains
-visible, and turn it off to verify it disappears.
+In a signed-in build, open Settings, then AstroGram Settings and verify
+the available preferences and Dev Settings.
 
 ## Validation on Intel
 

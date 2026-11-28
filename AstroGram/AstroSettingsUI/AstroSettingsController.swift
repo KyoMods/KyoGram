@@ -12,24 +12,21 @@ import TelegramPresentationData
 public let astroSettingsTitle = "AstroGram Settings"
 
 private enum AstroSettingsEntry: ItemListNodeEntry {
-    case faq(Bool)
     case background(Bool)
     case backgroundDescription
     case extended(Bool)
     case extendedDescription
 
     var section: ItemListSectionId {
-        switch self { case .faq: return 0; case .background, .backgroundDescription, .extended, .extendedDescription: return 1 }
+        return 0
     }
     var stableId: Int {
-        switch self { case .faq: return 0; case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4 }
+        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4 }
     }
     static func <(lhs: Self, rhs: Self) -> Bool { lhs.stableId < rhs.stableId }
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
         let update = arguments as! (Int, Bool) -> Void
         switch self {
-        case let .faq(enabled):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Show FAQ Shortcut", value: enabled, sectionId: self.section, style: .blocks, updated: { update(0, $0) })
         case let .background(enabled):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Background Notifications", value: enabled, sectionId: self.section, style: .blocks, updated: { update(1, $0) })
         case .backgroundDescription:
@@ -42,20 +39,12 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
     }
 }
 
-public func astroSettingsController(
-    context: AccountContext,
-    onFAQShortcutChanged: @escaping () -> Void
-) -> ViewController {
+public func astroSettingsController(context: AccountContext) -> ViewController {
     let settings = AstroSettings()
-    let enabled = ValuePromise(settings.showFAQShortcut, ignoreRepeated: true)
     let background = ValuePromise(settings.backgroundNotifications, ignoreRepeated: true)
     let extended = ValuePromise(settings.extendedBackgroundNotifications, ignoreRepeated: true)
     let update: (Int, Bool) -> Void = { item, value in
-        if item == 0 {
-            settings.showFAQShortcut = value
-            enabled.set(value)
-            onFAQShortcutChanged()
-        } else if item == 1 {
+        if item == 1 {
             settings.backgroundNotifications = value
             background.set(value)
         } else {
@@ -90,8 +79,8 @@ public func astroSettingsController(
             openDevSettings?()
         }
     })
-    let state = combineLatest(context.sharedContext.presentationData, enabled.get(), background.get(), extended.get())
-    |> map { presentationData, enabled, background, extended -> (ItemListControllerState, (ItemListNodeState, (Int, Bool) -> Void)) in
+    let state = combineLatest(context.sharedContext.presentationData, background.get(), extended.get())
+    |> map { presentationData, background, extended -> (ItemListControllerState, (ItemListNodeState, (Int, Bool) -> Void)) in
         let listPresentationData = ItemListPresentationData(presentationData)
         let controllerState = ItemListControllerState(
             presentationData: listPresentationData,
@@ -102,7 +91,7 @@ public func astroSettingsController(
         )
         let listState = ItemListNodeState(
             presentationData: listPresentationData,
-            entries: [AstroSettingsEntry.faq(enabled), .background(background), .backgroundDescription, .extended(extended), .extendedDescription],
+            entries: [AstroSettingsEntry.background(background), .backgroundDescription, .extended(extended), .extendedDescription],
             style: .blocks,
             headerItem: header
         )
@@ -122,7 +111,7 @@ private enum AstroDevEntry: ItemListNodeEntry {
 
     var section: ItemListSectionId { return 0 }
     var stableId: Int {
-        switch self { case .standalone: return 0; case .shared: return 1; case .description: return 2 }
+        switch self { case .shared: return 0; case .standalone: return 1; case .description: return 2 }
     }
     static func <(lhs: Self, rhs: Self) -> Bool { return lhs.stableId < rhs.stableId }
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
@@ -154,7 +143,7 @@ private func astroDevSettingsController(context: AccountContext) -> ViewControll
     let state = context.sharedContext.presentationData
     |> map { presentationData -> (ItemListControllerState, (ItemListNodeState, (AstroStorageModeRequest) -> Void)) in
         let listData = ItemListPresentationData(presentationData)
-        return (ItemListControllerState(presentationData: listData, title: .text("Dev Settings"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back)), (ItemListNodeState(presentationData: listData, entries: [AstroDevEntry.standalone(currentMode == .standalone), .shared(currentMode == .shared), .description], style: .blocks), select))
+        return (ItemListControllerState(presentationData: listData, title: .text("Dev Settings"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back)), (ItemListNodeState(presentationData: listData, entries: [AstroDevEntry.shared(currentMode == .shared), .standalone(currentMode == .standalone), .description], style: .blocks), select))
     }
     let controller = ItemListController(context: context, state: state)
     present = { [weak controller] alert in controller?.present(alert, in: .window(.root)) }

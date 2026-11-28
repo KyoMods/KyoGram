@@ -6,7 +6,6 @@ public enum AstroStorageModeRequest: String {
 }
 
 public struct AstroSettings {
-    private static let faqShortcutKey = "AstroGram.showFAQShortcut"
     private static let backgroundNotificationsKey = "AstroGram.backgroundNotifications"
     private static let extendedBackgroundKey = "AstroGram.extendedBackgroundNotifications"
     private static let storageModeRequestKey = "AstroGram.storageModeRequest"
@@ -16,15 +15,6 @@ public struct AstroSettings {
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-    }
-
-    public var showFAQShortcut: Bool {
-        get {
-            self.defaults.object(forKey: Self.faqShortcutKey) as? Bool ?? false
-        }
-        nonmutating set {
-            self.defaults.set(newValue, forKey: Self.faqShortcutKey)
-        }
     }
 
     public var backgroundNotifications: Bool {

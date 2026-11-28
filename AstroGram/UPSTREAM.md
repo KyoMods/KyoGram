@@ -28,7 +28,7 @@ git merge --no-ff --no-commit release-VERSION
 
 Review the merge and any recorded rerere resolutions. Review all
 `ASTROGRAM:` sites and confirm that Telegram's settings route, settings
-list and FAQ action still fit the integration. Resolve conflicts according
+list still fit the integration. Resolve conflicts according
 to the intended behavior, then stage the resolutions.
 
 ```sh

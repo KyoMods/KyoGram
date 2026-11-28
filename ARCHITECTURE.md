@@ -11,12 +11,10 @@ AstroGram/
 
 `PeerInfoScreen` builds Telegram's Settings list. It adds one AstroGram
 section and pushes the AstroGram controller through its existing settings
-navigation. The optional shortcut opens the same FAQ action as the original
-row under Support.
+navigation.
 
 ```text
 PeerInfoScreen -> AstroSettingsUI -> AstroSettings -> Foundation (SDK)
-PeerInfoScreen -------------------> AstroSettings
 AstroSettingsTests ---------------> AstroSettings
 
 AstroSettingsUI -> AccountContext, Display, ItemListUI, PresentationDataUtils,
@@ -27,12 +25,7 @@ The app storage path is `Telegram → TelegramUIFramework → AstroSettings`.
 The settings screen path remains
 `PeerInfoScreen → AstroSettingsUI → AstroSettings`.
 
-The storage library can be read by both the parent settings screen and the
-AstroGram controller. It has an app-scoped `UserDefaults` key and defaults
-to off. The controller's signal projects the stored value into the switch.
-After a change, a callback refreshes the already-loaded parent list. A newly
-created parent or child always reads the persisted value. The UI library uses
-Telegram's presentation data and native list components.
+The settings controller uses Telegram presentation data and native list components.
 
 `AstroStartupStorage` pins the app to shared or standalone storage in an
 Application Support identity file. The configured App Group is preferred; if it

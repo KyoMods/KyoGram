@@ -197,14 +197,9 @@ extension PeerInfoScreenNode {
                         }
                     }))
                 })]), in: .window(.root))
-        // ASTROGRAM: Refresh the parent list immediately when the shortcut changes.
+        // ASTROGRAM: Open the AstroGram settings screen.
         case .astroGram:
-            push(astroSettingsController(context: self.context, onFAQShortcutChanged: { [weak self] in
-                guard let self, let (layout, navigationHeight) = self.validLayout else {
-                    return
-                }
-                self.containerLayoutUpdated(layout: layout, navigationHeight: navigationHeight, transition: .immediate)
-            }))
+            push(astroSettingsController(context: self.context))
         case .faq:
             self.openFaq()
         case .tips:
