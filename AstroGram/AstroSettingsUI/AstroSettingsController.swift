@@ -8,6 +8,7 @@ import ItemListUI
 import PresentationDataUtils
 import SwiftSignalKit
 import TelegramPresentationData
+import TelegramUIPreferences
 
 public let astroSettingsTitle = "AstroGram Settings"
 
@@ -16,12 +17,17 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
     case backgroundDescription
     case extended(Bool)
     case extendedDescription
+    case localTranscription(Bool)
+    case foldersAtBottom(Bool)
+    case hideTabBar(Bool)
+    case translation(AstroTranslationProvider, Bool)
+    case translationDescription
 
     var section: ItemListSectionId {
         return 0
     }
     var stableId: Int {
-        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4 }
+        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .foldersAtBottom: return 6; case .hideTabBar: return 7; case .translation(.telegram, _): return 8; case .translation(.google, _): return 9; case .translation(.system, _): return 10; case .translationDescription: return 11 }
     }
     static func <(lhs: Self, rhs: Self) -> Bool { lhs.stableId < rhs.stableId }
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
@@ -35,6 +41,23 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Extended Background Activity", value: enabled, sectionId: self.section, style: .blocks, updated: { update(2, $0) })
         case .extendedDescription:
             return ItemListTextItem(presentationData: presentationData, text: .plain("Plays silent audio in the background and shows a Live Activity. May increase battery use and interfere with audio. Requires Background Notifications."), sectionId: self.section)
+        case let .localTranscription(enabled):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Apple Voice Transcription", value: enabled, sectionId: self.section, style: .blocks, updated: { update(3, $0) })
+        case let .foldersAtBottom(enabled):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Folders at Bottom", value: enabled, sectionId: self.section, style: .blocks, updated: { update(4, $0) })
+        case let .hideTabBar(enabled):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Hide Bottom Navigation", value: enabled, sectionId: self.section, style: .blocks, updated: { update(5, $0) })
+        case let .translation(provider, selected):
+            let title: String
+            let action: Int
+            switch provider {
+            case .telegram: title = "Translate with Telegram"; action = 6
+            case .google: title = "Translate with Google"; action = 7
+            case .system: title = "Translate with iOS"; action = 8
+            }
+            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(action, true) })
+        case .translationDescription:
+            return ItemListTextItem(presentationData: presentationData, text: .plain("Telegram and Google receive the text you choose to translate. System translation depends on iOS and language availability."), sectionId: self.section)
         }
     }
 }
@@ -43,10 +66,29 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     let settings = AstroSettings()
     let background = ValuePromise(settings.backgroundNotifications, ignoreRepeated: true)
     let extended = ValuePromise(settings.extendedBackgroundNotifications, ignoreRepeated: true)
+    let hideTabBar = ValuePromise(settings.hideTabBar, ignoreRepeated: true)
+    let translationProvider = ValuePromise(settings.translationProvider, ignoreRepeated: true)
     let update: (Int, Bool) -> Void = { item, value in
         if item == 1 {
             settings.backgroundNotifications = value
             background.set(value)
+        } else if item >= 6 {
+            let provider: AstroTranslationProvider = item == 6 ? .telegram : (item == 7 ? .google : .system)
+            settings.translationProvider = provider
+            translationProvider.set(provider)
+        } else if item == 5 {
+            settings.hideTabBar = value
+            hideTabBar.set(value)
+        } else if item == 3 || item == 4 {
+            let _ = updateExperimentalUISettingsInteractively(accountManager: context.sharedContext.accountManager, { current in
+                var current = current
+                if item == 3 {
+                    current.localTranscription = value
+                } else {
+                    current.foldersTabAtBottom = value
+                }
+                return current
+            }).startStandalone()
         } else {
             settings.extendedBackgroundNotifications = value
             extended.set(value)
@@ -79,8 +121,12 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
             openDevSettings?()
         }
     })
-    let state = combineLatest(context.sharedContext.presentationData, background.get(), extended.get())
-    |> map { presentationData, background, extended -> (ItemListControllerState, (ItemListNodeState, (Int, Bool) -> Void)) in
+    let experimentalSettings = context.sharedContext.accountManager.sharedData(keys: [ApplicationSpecificSharedDataKeys.experimentalUISettings])
+    |> map { data in
+        data.entries[ApplicationSpecificSharedDataKeys.experimentalUISettings]?.get(ExperimentalUISettings.self) ?? .defaultSettings
+    }
+    let state = combineLatest(context.sharedContext.presentationData, background.get(), extended.get(), experimentalSettings, hideTabBar.get(), translationProvider.get())
+    |> map { presentationData, background, extended, experimentalSettings, hideTabBar, translationProvider -> (ItemListControllerState, (ItemListNodeState, (Int, Bool) -> Void)) in
         let listPresentationData = ItemListPresentationData(presentationData)
         let controllerState = ItemListControllerState(
             presentationData: listPresentationData,
@@ -89,9 +135,14 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
             rightNavigationButton: nil,
             backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back)
         )
+        var entries: [AstroSettingsEntry] = [.background(background), .backgroundDescription, .extended(extended), .extendedDescription, .localTranscription(experimentalSettings.localTranscription), .foldersAtBottom(experimentalSettings.foldersTabAtBottom), .hideTabBar(hideTabBar), .translation(.telegram, translationProvider == .telegram), .translation(.google, translationProvider == .google)]
+        if #available(iOS 18.0, *) {
+            entries.append(.translation(.system, translationProvider == .system))
+        }
+        entries.append(.translationDescription)
         let listState = ItemListNodeState(
             presentationData: listPresentationData,
-            entries: [AstroSettingsEntry.background(background), .backgroundDescription, .extended(extended), .extendedDescription],
+            entries: entries,
             style: .blocks,
             headerItem: header
         )

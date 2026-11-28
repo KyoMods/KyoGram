@@ -1,4 +1,6 @@
 import Foundation
+// ASTROGRAM: Translation provider preference.
+import AstroSettings
 import UIKit
 import Postbox
 import SwiftSignalKit
@@ -4503,6 +4505,14 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                             }
                         default:
                             break
+                        }
+                        // ASTROGRAM: Respect the explicitly selected manual translation provider.
+                        if #available(iOS 18.0, *) {
+                            switch AstroSettings().translationProvider {
+                            case .telegram: useSystemTranslation = false
+                            case .google: useSystemTranslation = false
+                            case .system: useSystemTranslation = true
+                            }
                         }
                         
                         if useSystemTranslation {

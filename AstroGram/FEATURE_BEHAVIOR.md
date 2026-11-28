@@ -1,0 +1,27 @@
+# Feature behavior research
+
+Reference: Swiftgram/Telegram-iOS commit b460f1d8948e725331b34981cc2a563aeeae97fd. This document describes reference behavior and integration constraints; device validation is tracked separately. No Swiftgram source is copied into AstroGram.
+
+## Hidden bottom navigation
+
+- The setting is off by default. When enabled, the main chat list hides the bottom tab bar and exposes access to Settings in its top navigation. Its account-selection context action remains available there.
+- The bar returns temporarily while selecting or editing chats, then hides again. Search, navigation, layout insets, non-chat screens, and returning from Settings must remain usable.
+- This AstroGram revision already has Telegram's tab-bar visibility API. Its header and account switching must be integrated explicitly; hiding the bar alone is insufficient.
+
+## Folders at the bottom
+
+- A separate switch controls placement. Folder ordering, selected folder, badges, contextual actions, and premium folder limits remain Telegram's original behavior.
+- Swiftgram observes Telegram's existing experimental setting and places the existing folder component near the bottom; its contextual menu opens away from the edge. It accounts for the safe area, bottom navigation, editing toolbar, and search.
+- AstroGram's upstream retains the preference but currently fixes the folder placement to the top. Supporting the switch requires connecting its state and layout rather than only exposing the preference.
+
+## Voice transcription
+
+- The user chooses Telegram or Apple speech recognition. Apple mode operates on the chosen voice message, requests system speech permission when needed, and uses the device's supported language and availability. Failure or denial must not send a request to another provider silently.
+- This Telegram revision already contains an Apple Speech transcription pipeline, but visibility, trial cooldown and subscription prompts are coupled to the server-based path. Apple mode needs to be independent without changing Telegram's server behavior. Video notes use a distinct path and need separate validation.
+- On-device availability is language-dependent. The upstream Speech code's behavior must be verified before claiming audio never leaves the device.
+
+## Message translation
+
+- The user chooses Telegram, Google or the system provider and invokes translation explicitly. Preserve the original text, target language, message entities where supported, and report failures instead of substituting an unrelated provider.
+- Swiftgram exposes these providers and uses an ephemeral network session for Google. Google and Telegram modes send the selected text to the corresponding service; system translation is subject to iOS language availability.
+- This Telegram revision includes server translation, an alternative Google request, and an iOS system translation screen. Integration must retain their existing supported behavior and avoid inventing a separate translation framework.

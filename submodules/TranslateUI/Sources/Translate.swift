@@ -1,4 +1,6 @@
 import Foundation
+// ASTROGRAM: Translation provider preference.
+import AstroSettings
 import UIKit
 import Display
 import SwiftSignalKit
@@ -207,6 +209,12 @@ public func canTranslateText(context: AccountContext, text: String, showTranslat
         break
     }
     
+    // ASTROGRAM: Explicitly selected providers can handle manual translation.
+    if AstroSettings().translationProvider == .google {
+        translateButtonAvailable = true
+    } else if AstroSettings().translationProvider == .system, #available(iOS 18.0, *) {
+        translateButtonAvailable = true
+    }
     let showTranslate = showTranslate && translateButtonAvailable
         
     if #available(iOS 12.0, *) {
@@ -437,7 +445,8 @@ public final class ExperimentalInternalTranslationServiceImpl: ExperimentalInter
     }
 }
 
-func alternativeTranslateText(text: String, fromLang: String?, toLang: String) -> Signal<(String, [MessageTextEntity])?, TelegramCore.TranslationError> {
+// ASTROGRAM: Expose Telegram's existing alternative translator to the message screen.
+public func alternativeTranslateText(text: String, fromLang: String?, toLang: String) -> Signal<(String, [MessageTextEntity])?, TelegramCore.TranslationError> {
     return Signal { subscriber in
         var task: URLSessionTask?
         Queue.concurrentDefaultQueue().async {

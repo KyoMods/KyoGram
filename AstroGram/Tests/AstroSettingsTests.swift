@@ -173,6 +173,30 @@ final class AstroSettingsTests: XCTestCase {
         settings.backgroundNotifications = false
         XCTAssertFalse(settings.backgroundNotifications)
     }
+
+    func testHiddenNavigationDefaultsOffAndPersists() throws {
+        let suite = "AstroGram.Tests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = AstroSettings(defaults: defaults)
+        XCTAssertFalse(settings.hideTabBar)
+        settings.hideTabBar = true
+        XCTAssertTrue(AstroSettings(defaults: defaults).hideTabBar)
+        settings.hideTabBar = false
+        XCTAssertFalse(settings.hideTabBar)
+    }
+
+    func testTranslationProviderDefaultsToTelegramAndPersists() throws {
+        let suite = "AstroGram.Tests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = AstroSettings(defaults: defaults)
+        XCTAssertEqual(settings.translationProvider, .telegram)
+        for provider in [AstroTranslationProvider.google, .system, .telegram] {
+            settings.translationProvider = provider
+            XCTAssertEqual(AstroSettings(defaults: defaults).translationProvider, provider)
+        }
+    }
     func testStartupStorageKeepsSharedModeWhenAppGroupAndKeychainAreAvailable() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: root) }

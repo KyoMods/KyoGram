@@ -12,6 +12,9 @@ swift_library(
     visibility = [
         "//AstroGram/AstroSettingsUI:__pkg__",
         "//AstroGram/Tests:__pkg__",
+        "//submodules/ChatListUI:__pkg__",
+        "//submodules/TranslateUI:__pkg__",
+        "//submodules/TelegramUI/Components/TextProcessingScreen:__pkg__",
         "//submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen:__pkg__",
         "//submodules/TelegramUI:__pkg__",
     ],

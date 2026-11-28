@@ -1,4 +1,6 @@
 import Foundation
+// ASTROGRAM: Navigation visibility preference.
+import AstroSettings
 import UIKit
 import Postbox
 import SwiftSignalKit
@@ -2373,9 +2375,43 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     }
     
     public static var sharedPreviousPowerSavingEnabled: Bool?
+
+    // ASTROGRAM: The header menu exposes the existing destinations when the tab bar is hidden.
+    fileprivate func astroShowNavigationMenu(source: UIView) {
+        guard let tabController = self.parent as? TabBarController else {
+            return
+        }
+        let items: [ContextMenuItem] = tabController.controllers.enumerated().compactMap { index, controller -> ContextMenuItem? in
+            guard index != tabController.selectedIndex, let title = controller.tabBarItem.title, !title.isEmpty else {
+                return nil
+            }
+            return .action(ContextMenuActionItem(text: title, icon: { _ in nil }, action: { [weak tabController] _, dismiss in
+                dismiss(.default)
+                guard let tabController else {
+                    return
+                }
+                tabController.updateIsTabBarHidden(false, transition: .immediate)
+                tabController.selectedIndex = index
+            }))
+        }
+        guard !items.isEmpty else {
+            return
+        }
+        let menu = makeContextController(presentationData: self.presentationData, source: .reference(HeaderContextReferenceContentSource(controller: self, sourceView: source)), items: .single(ContextController.Items(content: .list(items))), gesture: nil)
+        self.presentInGlobalOverlay(menu)
+    }
     
     override public func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        // ASTROGRAM: Restore the selected navigation mode after returning from settings.
+        if case .chatList(.root) = self.location {
+            let hidden = AstroSettings().hideTabBar
+            (self.parent as? TabBarController)?.updateIsTabBarHidden(hidden, transition: .immediate)
+            self.primaryContext?.navigationMenuButton = hidden ? AnyComponentWithIdentity(id: "astro-navigation", component: AnyComponent(NavigationButtonComponent(content: .more, pressed: { [weak self] source in
+                self?.astroShowNavigationMenu(source: source)
+            }))) : nil
+            self.requestLayout(transition: .immediate)
+        }
                 
         if self.powerSavingMonitoringDisposable == nil {
             self.powerSavingMonitoringDisposable = (self.context.sharedContext.automaticMediaDownloadSettings
@@ -3583,6 +3619,10 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     }
     
     @objc func editPressed() {
+        // ASTROGRAM: Editing actions use Telegram's bottom toolbar.
+        if AstroSettings().hideTabBar {
+            (self.parent as? TabBarController)?.updateIsTabBarHidden(false, transition: .immediate)
+        }
         if self.secondaryContext == nil {
             if case .chatList(.root) = self.chatListDisplayNode.effectiveContainerNode.location {
                 self.effectiveContext?.leftButton = AnyComponentWithIdentity(id: "done", component: AnyComponent(NavigationButtonComponent(
@@ -3637,6 +3677,10 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             return state
         }
         self.chatListDisplayNode.isEditing = false
+        // ASTROGRAM: Return to the chosen navigation mode after editing.
+        if AstroSettings().hideTabBar {
+            (self.parent as? TabBarController)?.updateIsTabBarHidden(true, transition: .immediate)
+        }
         
         if !skipLayoutUpdate {
             if let layout = self.validLayout {
@@ -4017,13 +4061,20 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     private var initializedFilters = false
     private func reloadFilters(firstUpdate: (() -> Void)? = nil) {
         let filterItems = chatListFilterItems(context: self.context)
+        // ASTROGRAM: Keep folder placement in Telegram's shared UI preferences.
+        let folderPlacement = self.context.sharedContext.accountManager.sharedData(keys: [ApplicationSpecificSharedDataKeys.experimentalUISettings])
+        |> map { data in
+            (data.entries[ApplicationSpecificSharedDataKeys.experimentalUISettings]?.get(ExperimentalUISettings.self) ?? .defaultSettings).foldersTabAtBottom
+        }
+        |> distinctUntilChanged
         var notifiedFirstUpdate = false
         self.filterDisposable.set((combineLatest(queue: .mainQueue(),
+            folderPlacement,
             filterItems,
             self.context.account.postbox.peerView(id: self.context.account.peerId),
             self.context.engine.data.get(TelegramEngine.EngineData.Item.Configuration.UserLimits(isPremium: false))
         )
-        |> deliverOnMainQueue).startStrict(next: { [weak self] countAndFilterItems, peerView, limits in
+        |> deliverOnMainQueue).startStrict(next: { [weak self] foldersAtBottom, countAndFilterItems, peerView, limits in
             guard let strongSelf = self else {
                 return
             }
@@ -4085,7 +4136,8 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 }
             }
             let filtersLimit = isPremium == false ? limits.maxFoldersCount : nil
-            strongSelf.tabContainerData = (resolvedItems, false, filtersLimit)
+            // ASTROGRAM: The existing flag selects the folder strip's position.
+            strongSelf.tabContainerData = (resolvedItems, foldersAtBottom, filtersLimit)
             var availableFilters: [ChatListContainerNodeFilter] = []
             var hasAllChats = false
             for item in items {
@@ -4790,7 +4842,8 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         
         completion?()
         
-        (self.parent as? TabBarController)?.updateIsTabBarHidden(false, transition: transition)
+        // ASTROGRAM: Search must restore the user's navigation preference.
+        (self.parent as? TabBarController)?.updateIsTabBarHidden(AstroSettings().hideTabBar, transition: transition)
         
         self.isSearchActive = false
         if let navigationController = self.navigationController as? NavigationController {
@@ -6797,6 +6850,8 @@ private final class ChatListLocationContext {
     var rightButton: AnyComponentWithIdentity<NavigationButtonComponentEnvironment>?
     var proxyButton: AnyComponentWithIdentity<NavigationButtonComponentEnvironment>?
     var storyButton: AnyComponentWithIdentity<NavigationButtonComponentEnvironment>?
+    // ASTROGRAM: Keep other navigation destinations reachable without the tab bar.
+    var navigationMenuButton: AnyComponentWithIdentity<NavigationButtonComponentEnvironment>?
     
     var rightButtons: [AnyComponentWithIdentity<NavigationButtonComponentEnvironment>] {
         var result: [AnyComponentWithIdentity<NavigationButtonComponentEnvironment>] = []
@@ -6808,6 +6863,9 @@ private final class ChatListLocationContext {
         }
         if let proxyButton = self.proxyButton {
             result.append(proxyButton)
+        }
+        if let navigationMenuButton = self.navigationMenuButton {
+            result.append(navigationMenuButton)
         }
         return result
     }
@@ -7164,6 +7222,14 @@ private final class ChatListLocationContext {
         presentationData: PresentationData,
         storyPostingAvailable: Bool
     ) {
+        // ASTROGRAM: Expose the existing tabs through the chat header.
+        if case .chatList(.root) = self.location, AstroSettings().hideTabBar, !stateAndFilterId.state.editing {
+            self.navigationMenuButton = AnyComponentWithIdentity(id: "astro-navigation", component: AnyComponent(NavigationButtonComponent(content: .more, pressed: { [weak self] source in
+                self?.parentController?.astroShowNavigationMenu(source: source)
+            })))
+        } else {
+            self.navigationMenuButton = nil
+        }
         let defaultTitle: String
         switch location {
         case let .chatList(groupId):

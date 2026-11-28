@@ -9,6 +9,8 @@ import AccountContext
 import MultilineTextComponent
 import BundleIconComponent
 import TelegramCore
+// ASTROGRAM: Translation provider preference.
+import AstroSettings
 import TranslateUI
 import TooltipComponent
 import Markdown
@@ -277,7 +279,34 @@ final class TextProcessingTranslateContentComponent: Component {
                     mappedMode = .proofread
                 }
                 
-                if let mappedMode {
+                // ASTROGRAM: Reuse Telegram's existing Google-backed translator for plain text.
+                if case .translate = component.mode, AstroSettings().translationProvider == .google {
+                    guard case let .plain(text, _) = component.inputText else {
+                        component.externalState.isProcessing = false
+                        return
+                    }
+                    component.externalState.isProcessing = true
+                    self.processDisposable = (alternativeTranslateText(text: text, fromLang: component.externalState.sourceLanguage, toLang: result.language) |> deliverOnMainQueue).startStrict(next: { [weak self] translated in
+                        guard let self, let component = self.component else {
+                            return
+                        }
+                        component.externalState.isProcessing = false
+                        if let (text, entities) = translated {
+                            component.externalState.result = (result.language, .plain(text: text, entities: entities), [])
+                        }
+                        if !self.isUpdating {
+                            self.state?.updated(transition: .spring(duration: 0.4))
+                        }
+                    }, error: { [weak self] _ in
+                        guard let self, let component = self.component else {
+                            return
+                        }
+                        component.externalState.isProcessing = false
+                        if !self.isUpdating {
+                            self.state?.updated(transition: .spring(duration: 0.4))
+                        }
+                    })
+                } else if let mappedMode {
                     component.externalState.isProcessing = true
                     self.processDisposable = (component.context.engine.messages.composeAIMessage(
                         text: component.inputText,

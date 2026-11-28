@@ -10,6 +10,8 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
+        # ASTROGRAM: Translation provider preference.
+        "//AstroGram/AstroSettings",
         "//submodules/Display",
         "//submodules/LottieSettings:LottieSettings",
         "//submodules/TelegramPresentationData",

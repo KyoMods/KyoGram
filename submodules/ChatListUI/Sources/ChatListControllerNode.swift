@@ -1175,6 +1175,8 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
     private var tapRecognizer: UITapGestureRecognizer?
     var navigationBar: NavigationBar?
     let navigationBarView = ComponentView<Empty>()
+    // ASTROGRAM: Reuse Telegram's folder component below the chat list.
+    private let bottomFoldersView = ComponentView<Empty>()
     weak var controller: ChatListControllerImpl?
     
     private var toolbar: ComponentView<Empty>?
@@ -1440,7 +1442,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         self.searchDisplayController?.updatePresentationData(presentationData)
     }
     
-    private func updateNavigationBar(layout: ContainerViewLayout, deferScrollApplication: Bool, transition: ComponentTransition) -> (navigationHeight: CGFloat, storiesInset: CGFloat) {
+    private func updateNavigationBar(layout: ContainerViewLayout, deferScrollApplication: Bool, transition: ComponentTransition) -> (navigationHeight: CGFloat, storiesInset: CGFloat, folders: AnyComponent<Empty>?) {
         let headerContent = self.controller?.updateHeaderContent()
         
         var panels: [HeaderPanelContainerComponent.Panel] = []
@@ -1543,9 +1545,10 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
             )
         }
         
+        // ASTROGRAM: The same folder component can be hosted at either edge.
+        var folderTabs: AnyComponent<Empty>?
         var navigationHeaderPanels: AnyComponent<Empty>?
         if self.controller?.tabContainerData != nil || !panels.isEmpty {
-            var tabs: AnyComponent<Empty>?
             if let tabContainerData = self.controller?.tabContainerData, tabContainerData.0.count > 1 {
                 let folderFilterIndex: (ChatListFilterTabEntryId, [ChatListFilterTabEntry]) -> Int? = { id, entries in
                     var index = 0
@@ -1576,7 +1579,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 
                 let isEditing = self.isReorderingFilters || (self.mainContainerNode.currentItemNode.currentState.editing && !self.didBeginSelectingChatsWhileEditing)
                 
-                tabs = AnyComponent(HorizontalTabsComponent(
+                folderTabs = AnyComponent(HorizontalTabsComponent(
                     context: self.context,
                     theme: self.presentationData.theme,
                     tabs: tabContainerData.0.map { entry -> HorizontalTabsComponent.Tab in
@@ -1685,7 +1688,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 
             navigationHeaderPanels = AnyComponent(HeaderPanelContainerComponent(
                 theme: self.presentationData.theme,
-                tabs: tabs,
+                tabs: self.controller?.tabContainerData?.1 == true ? nil : folderTabs,
                 panels: panels
             ))
         }
@@ -1768,9 +1771,9 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
             }
             transition.setFrame(view: navigationBarComponentView, frame: CGRect(origin: CGPoint(), size: navigationBarSize))
             
-            return (navigationBarSize.height, 0.0)
+            return (navigationBarSize.height, 0.0, folderTabs)
         } else {
-            return (0.0, 0.0)
+            return (0.0, 0.0, folderTabs)
         }
     }
     
@@ -1882,6 +1885,28 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         insets.top += navigationBarHeight
         insets.left += layout.safeInsets.left
         insets.right += layout.safeInsets.right
+
+        // ASTROGRAM: Leave room for the folder strip above the bottom navigation.
+        let showBottomFolders = self.controller?.tabContainerData?.1 == true && self.searchDisplayController == nil && navigationBarLayout.folders != nil
+        if showBottomFolders {
+            let componentTransition = ComponentTransition(transition)
+            let size = self.bottomFoldersView.update(
+                transition: componentTransition,
+                component: AnyComponent(HeaderPanelContainerComponent(theme: self.presentationData.theme, tabs: navigationBarLayout.folders, panels: [])),
+                environment: {},
+                containerSize: CGSize(width: layout.size.width, height: layout.size.height)
+            )
+            if let view = self.bottomFoldersView.view {
+                if view.superview == nil {
+                    self.view.addSubview(view)
+                }
+                let bottom = layout.insets(options: []).bottom
+                componentTransition.setFrame(view: view, frame: CGRect(x: 0.0, y: layout.size.height - bottom - size.height - 8.0, width: layout.size.width, height: size.height))
+            }
+            insets.bottom += size.height + 16.0
+        } else {
+            self.bottomFoldersView.view?.removeFromSuperview()
+        }
         
         if let toolbarData = self.toolbarData {
             var panelsBottomInset: CGFloat = layout.insets(options: []).bottom

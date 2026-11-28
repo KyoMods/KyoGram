@@ -5,9 +5,17 @@ public enum AstroStorageModeRequest: String {
     case shared
 }
 
+public enum AstroTranslationProvider: String {
+    case telegram
+    case google
+    case system
+}
+
 public struct AstroSettings {
     private static let backgroundNotificationsKey = "AstroGram.backgroundNotifications"
     private static let extendedBackgroundKey = "AstroGram.extendedBackgroundNotifications"
+    private static let hideTabBarKey = "AstroGram.hideTabBar"
+    private static let translationProviderKey = "AstroGram.translationProvider"
     private static let storageModeRequestKey = "AstroGram.storageModeRequest"
     private static let storageMigrationInProgressKey = "AstroGram.storageMigrationInProgress"
 
@@ -20,6 +28,16 @@ public struct AstroSettings {
     public var backgroundNotifications: Bool {
         get { self.defaults.object(forKey: Self.backgroundNotificationsKey) as? Bool ?? false }
         nonmutating set { self.defaults.set(newValue, forKey: Self.backgroundNotificationsKey) }
+    }
+
+    public var hideTabBar: Bool {
+        get { self.defaults.bool(forKey: Self.hideTabBarKey) }
+        nonmutating set { self.defaults.set(newValue, forKey: Self.hideTabBarKey) }
+    }
+
+    public var translationProvider: AstroTranslationProvider {
+        get { self.defaults.string(forKey: Self.translationProviderKey).flatMap(AstroTranslationProvider.init(rawValue:)) ?? .telegram }
+        nonmutating set { self.defaults.set(newValue.rawValue, forKey: Self.translationProviderKey) }
     }
 
     public var extendedBackgroundNotifications: Bool {
