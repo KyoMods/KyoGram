@@ -21,6 +21,7 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
     case localTranscriptionDescription
     case foldersAtBottom(Bool)
     case hideTabBar(Bool)
+    case disableStorySwipe(Bool)
     case translation(AstroTranslationProvider, Bool)
     case translationDescription
 
@@ -28,7 +29,7 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
         return 0
     }
     var stableId: Int {
-        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .translation(.telegram, _): return 9; case .translation(.google, _): return 10; case .translation(.system, _): return 11; case .translationDescription: return 12 }
+        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13 }
     }
     static func <(lhs: Self, rhs: Self) -> Bool { lhs.stableId < rhs.stableId }
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
@@ -50,6 +51,8 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Folders at Bottom", value: enabled, sectionId: self.section, style: .blocks, updated: { update(4, $0) })
         case let .hideTabBar(enabled):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Hide Bottom Navigation", value: enabled, sectionId: self.section, style: .blocks, updated: { update(5, $0) })
+        case let .disableStorySwipe(enabled):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Disable Swipe to Open Story Camera", value: enabled, sectionId: self.section, style: .blocks, updated: { update(9, $0) })
         case let .translation(provider, selected):
             let title: String
             let action: Int
@@ -70,11 +73,15 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     let background = ValuePromise(settings.backgroundNotifications, ignoreRepeated: true)
     let extended = ValuePromise(settings.extendedBackgroundNotifications, ignoreRepeated: true)
     let hideTabBar = ValuePromise(settings.hideTabBar, ignoreRepeated: true)
+    let disableStorySwipe = ValuePromise(settings.disableStorySwipe, ignoreRepeated: true)
     let translationProvider = ValuePromise(settings.translationProvider, ignoreRepeated: true)
     let update: (Int, Bool) -> Void = { item, value in
         if item == 1 {
             settings.backgroundNotifications = value
             background.set(value)
+        } else if item == 9 {
+            settings.disableStorySwipe = value
+            disableStorySwipe.set(value)
         } else if item >= 6 {
             let provider: AstroTranslationProvider = item == 6 ? .telegram : (item == 7 ? .google : .system)
             settings.translationProvider = provider
@@ -128,8 +135,8 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     |> map { data in
         data.entries[ApplicationSpecificSharedDataKeys.experimentalUISettings]?.get(ExperimentalUISettings.self) ?? .defaultSettings
     }
-    let state = combineLatest(context.sharedContext.presentationData, background.get(), extended.get(), experimentalSettings, hideTabBar.get(), translationProvider.get())
-    |> map { presentationData, background, extended, experimentalSettings, hideTabBar, translationProvider -> (ItemListControllerState, (ItemListNodeState, (Int, Bool) -> Void)) in
+    let state = combineLatest(context.sharedContext.presentationData, background.get(), extended.get(), experimentalSettings, hideTabBar.get(), translationProvider.get(), disableStorySwipe.get())
+    |> map { presentationData, background, extended, experimentalSettings, hideTabBar, translationProvider, disableStorySwipe -> (ItemListControllerState, (ItemListNodeState, (Int, Bool) -> Void)) in
         let listPresentationData = ItemListPresentationData(presentationData)
         let controllerState = ItemListControllerState(
             presentationData: listPresentationData,
@@ -138,7 +145,7 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
             rightNavigationButton: nil,
             backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back)
         )
-        var entries: [AstroSettingsEntry] = [.background(background), .backgroundDescription, .extended(extended), .extendedDescription, .localTranscription(experimentalSettings.localTranscription), .localTranscriptionDescription, .foldersAtBottom(experimentalSettings.foldersTabAtBottom), .hideTabBar(hideTabBar), .translation(.telegram, translationProvider == .telegram), .translation(.google, translationProvider == .google)]
+        var entries: [AstroSettingsEntry] = [.background(background), .backgroundDescription, .extended(extended), .extendedDescription, .localTranscription(experimentalSettings.localTranscription), .localTranscriptionDescription, .foldersAtBottom(experimentalSettings.foldersTabAtBottom), .hideTabBar(hideTabBar), .disableStorySwipe(disableStorySwipe), .translation(.telegram, translationProvider == .telegram), .translation(.google, translationProvider == .google)]
         if #available(iOS 18.0, *) {
             entries.append(.translation(.system, translationProvider == .system))
         }

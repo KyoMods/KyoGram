@@ -306,6 +306,27 @@ final class TextProcessingTranslateContentComponent: Component {
                             self.state?.updated(transition: .spring(duration: 0.4))
                         }
                     })
+                // ASTROGRAM: Reuse Telegram's Apple translation service inside its own screen.
+                } else if case .translate = component.mode, AstroSettings().translationProvider == .system {
+                    guard case let .plain(text, _) = component.inputText,
+                          let sourceLanguage = component.externalState.sourceLanguage,
+                          let service = engineExperimentalInternalTranslationService else {
+                        component.externalState.isProcessing = false
+                        return
+                    }
+                    component.externalState.isProcessing = true
+                    self.processDisposable = (service.translate(texts: [AnyHashable(0): text], fromLang: sourceLanguage, toLang: result.language) |> deliverOnMainQueue).startStrict(next: { [weak self] translated in
+                        guard let self, let component = self.component else {
+                            return
+                        }
+                        component.externalState.isProcessing = false
+                        if let text = translated?[AnyHashable(0)] {
+                            component.externalState.result = (result.language, .plain(text: text, entities: []), [])
+                        }
+                        if !self.isUpdating {
+                            self.state?.updated(transition: .spring(duration: 0.4))
+                        }
+                    })
                 } else if let mappedMode {
                     component.externalState.isProcessing = true
                     self.processDisposable = (component.context.engine.messages.composeAIMessage(

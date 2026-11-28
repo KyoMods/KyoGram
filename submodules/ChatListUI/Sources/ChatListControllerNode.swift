@@ -1,4 +1,6 @@
 import Foundation
+// ASTROGRAM: Chat navigation preferences.
+import AstroSettings
 import UIKit
 import AsyncDisplayKit
 import Display
@@ -544,7 +546,8 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
         self.applyItemNodeAsCurrent(id: .all, itemNode: itemNode)
         
         let panRecognizer = InteractiveTransitionGestureRecognizer(target: self, action: #selector(self.panGesture(_:)), allowedDirections: { [weak self] _ in
-            guard let self, self.availableFilters.count > 1 || (self.controller?.isStoryPostingAvailable == true && !(self.context.sharedContext.callManager?.hasActiveCall ?? false)) else {
+            // ASTROGRAM: Disable only the story-camera gesture, not folder swipes.
+            guard let self, self.availableFilters.count > 1 || (!AstroSettings().disableStorySwipe && self.controller?.isStoryPostingAvailable == true && !(self.context.sharedContext.callManager?.hasActiveCall ?? false)) else {
                 return []
             }
             guard case .chatList(.root) = self.location else {
@@ -606,6 +609,7 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
         let maxFilterIndex = min(Int(filtersLimit), self.availableFilters.count) - 1
 
         let canOpenStoryCamera = self.validLayout?.0.metrics.widthClass == .compact
+            && !AstroSettings().disableStorySwipe // ASTROGRAM: Keep the story button available.
             && self.availableFilters.first?.id == self.selectedId
             && !recognizer.currentAllowedDirections.intersection(.right).isEmpty
             && self.controller?.isStoryPostingAvailable == true
@@ -1177,6 +1181,8 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
     let navigationBarView = ComponentView<Empty>()
     // ASTROGRAM: Reuse Telegram's folder component below the chat list.
     private let bottomFoldersView = ComponentView<Empty>()
+    // ASTROGRAM: A separate glass button opens Settings when the dock is hidden.
+    private let astroSettingsButton = ComponentView<Empty>()
     weak var controller: ChatListControllerImpl?
     
     private var toolbar: ComponentView<Empty>?
@@ -1704,6 +1710,13 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
             }
         }
         
+        // ASTROGRAM: Reserve a separate right-hand button without grouping it with compose.
+        let showAstroSettings: Bool
+        if let controller = self.controller, case .chatList(.root) = controller.location {
+            showAstroSettings = AstroSettings().hideTabBar && !self.isEditing && self.isSearchDisplayControllerActive == nil
+        } else {
+            showAstroSettings = false
+        }
         let navigationBarSize = self.navigationBarView.update(
             transition: transition,
             component: AnyComponent(ChatListNavigationBar(
@@ -1712,7 +1725,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 strings: self.presentationData.strings,
                 statusBarHeight: layout.statusBarHeight ?? 0.0,
                 leftInset: layout.safeInsets.left,
-                rightInset: layout.safeInsets.right,
+                rightInset: layout.safeInsets.right + (showAstroSettings ? 52.0 : 0.0),
                 search: ChatListNavigationBar.Search(isEnabled: true),
                 activeSearch: self.isSearchDisplayControllerActive,
                 primaryContent: headerContent?.primaryContent,
@@ -1761,6 +1774,26 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
             environment: {},
             containerSize: layout.size
         )
+        // ASTROGRAM: Keep the settings button in its own native glass control.
+        if showAstroSettings {
+            let size = self.astroSettingsButton.update(
+                transition: transition,
+                component: AnyComponent(GlassControlGroupComponent(theme: self.presentationData.theme, preferClearGlass: false, background: .panel, items: [GlassControlGroupComponent.Item(id: "astro-settings", content: .text("•••"), action: { [weak self] in
+                    self?.controller?.astroOpenSettings()
+                })], minWidth: 44.0)),
+                environment: {},
+                containerSize: CGSize(width: 44.0, height: 44.0)
+            )
+            if let view = self.astroSettingsButton.view {
+                if view.superview == nil {
+                    self.view.addSubview(view)
+                }
+                view.accessibilityLabel = self.presentationData.strings.Settings_Title
+                transition.setFrame(view: view, frame: CGRect(x: layout.size.width - layout.safeInsets.right - 44.0, y: layout.statusBarHeight ?? 0.0, width: 44.0, height: size.height))
+            }
+        } else {
+            self.astroSettingsButton.view?.removeFromSuperview()
+        }
         if let navigationBarComponentView = self.navigationBarView.view as? ChatListNavigationBar.View {
             if deferScrollApplication {
                 navigationBarComponentView.deferScrollApplication = true
@@ -1768,6 +1801,9 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
             
             if navigationBarComponentView.superview == nil {
                 self.view.addSubview(navigationBarComponentView)
+            }
+            if showAstroSettings, let settingsView = self.astroSettingsButton.view {
+                self.view.bringSubviewToFront(settingsView)
             }
             transition.setFrame(view: navigationBarComponentView, frame: CGRect(origin: CGPoint(), size: navigationBarSize))
             

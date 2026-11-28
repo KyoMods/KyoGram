@@ -26,7 +26,7 @@ The settings screen path remains
 `PeerInfoScreen → AstroSettingsUI → AstroSettings`.
 
 The settings controller uses Telegram presentation data and native list components.
-Navigation visibility and translation provider are local AstroSettings preferences. Folder placement and Apple voice transcription use Telegram shared UI preferences. The chat list hosts the existing folder component and opens Settings from a separate header button when navigation is hidden. Manual translation uses Telegram, its existing alternative translation request, or the iOS translation sheet. See `AstroGram/FEATURE_BEHAVIOR.md` for the reference behavior and constraints.
+Navigation visibility and translation provider are local AstroSettings preferences. Folder placement and Apple voice transcription use Telegram shared UI preferences. The chat list hosts the existing folder component and opens Settings from a separate button on the right when navigation is hidden. Manual translation uses Telegram, its existing alternative translation request, or the iOS translation sheet. See `AstroGram/FEATURE_BEHAVIOR.md` for the reference behavior and constraints.
 
 `AstroStartupStorage` pins the app to shared or standalone storage in an
 Application Support identity file. The configured App Group is preferred; if it

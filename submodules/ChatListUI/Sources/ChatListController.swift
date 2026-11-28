@@ -2377,7 +2377,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     public static var sharedPreviousPowerSavingEnabled: Bool?
 
     // ASTROGRAM: Open Telegram settings directly from the chat header.
-    fileprivate func astroOpenSettings() {
+    func astroOpenSettings() {
         guard let root = self.context.sharedContext.mainWindow?.viewController as? TelegramRootControllerInterface,
               let settings = root.getSettingsController() else {
             return
@@ -2385,14 +2385,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         (self.navigationController as? NavigationController)?.pushViewController(settings)
     }
 
-    fileprivate func astroHeaderButton(hidden: Bool) -> AnyComponentWithIdentity<NavigationButtonComponentEnvironment> {
-        if hidden {
-            return AnyComponentWithIdentity(id: "astro-settings", component: AnyComponent(NavigationButtonComponent(content: .more, pressed: { [weak self] _ in
-                self?.astroOpenSettings()
-            }, contextAction: { [weak self] _, _ in
-                self?.editPressed()
-            })))
-        }
+    fileprivate func astroHeaderButton() -> AnyComponentWithIdentity<NavigationButtonComponentEnvironment> {
         return AnyComponentWithIdentity(id: "edit", component: AnyComponent(NavigationButtonComponent(content: .text(title: self.presentationData.strings.Common_Edit, isBold: false), pressed: { [weak self] _ in
             self?.editPressed()
         })))
@@ -2404,7 +2397,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         if case .chatList(.root) = self.location {
             let hidden = AstroSettings().hideTabBar
             (self.parent as? TabBarController)?.updateIsTabBarHidden(hidden, transition: .immediate)
-            self.primaryContext?.leftButton = self.astroHeaderButton(hidden: hidden)
+            self.primaryContext?.leftButton = self.astroHeaderButton()
             self.requestLayout(transition: .immediate)
         }
                 
@@ -7312,8 +7305,8 @@ private final class ChatListLocationContext {
                             }
                         )))
                     } else {
-                        // ASTROGRAM: Keep settings on the left when navigation is hidden.
-                        self.leftButton = self.parentController?.astroHeaderButton(hidden: AstroSettings().hideTabBar)
+                        // ASTROGRAM: Keep editing available alongside the separate settings button.
+                        self.leftButton = self.parentController?.astroHeaderButton()
                     }
                 }
                 

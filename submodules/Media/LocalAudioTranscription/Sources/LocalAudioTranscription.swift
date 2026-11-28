@@ -22,6 +22,9 @@ private func transcribeAudio(path: String, locale: String) -> Signal<Transcripti
                     return
                 }
 
+                // ASTROGRAM: Prefer Apple's network service when the device model is broken.
+                recognizer.supportsOnDeviceRecognition = false
+
                 let temporaryURL = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(UUID().uuidString + ".m4a")
                 do {
                     try FileManager.default.copyItem(at: URL(fileURLWithPath: path), to: temporaryURL)

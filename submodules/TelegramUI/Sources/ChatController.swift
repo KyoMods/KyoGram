@@ -4511,7 +4511,8 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                             switch AstroSettings().translationProvider {
                             case .telegram: useSystemTranslation = false
                             case .google: useSystemTranslation = false
-                            case .system: useSystemTranslation = true
+                            // ASTROGRAM: Show Apple's result in Telegram's translation screen.
+                            case .system: useSystemTranslation = false
                             }
                         }
                         

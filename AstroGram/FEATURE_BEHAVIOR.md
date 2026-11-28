@@ -25,3 +25,9 @@ Reference: Swiftgram/Telegram-iOS commit b460f1d8948e725331b34981cc2a563aeeae97f
 - The user chooses Telegram, Google or the system provider and invokes translation explicitly. Preserve the original text, target language, message entities where supported, and report failures instead of substituting an unrelated provider.
 - Swiftgram exposes these providers and uses an ephemeral network session for Google. Google and Telegram modes send the selected text to the corresponding service; system translation is subject to iOS language availability.
 - This Telegram revision includes server translation, an alternative Google request, and an iOS system translation screen. Integration must retain their existing supported behavior and avoid inventing a separate translation framework.
+
+## Story camera swipe
+
+- The chat list normally opens the story camera when the user swipes right from the first folder and the camera is available. The switch defaults to off and prevents only this gesture.
+- Swiping between folders remains available, and the existing story camera button still opens the camera. Active calls and other original Telegram restrictions remain unchanged.
+- Swiftgram checks this preference both when accepting the horizontal gesture and when deciding whether the gesture may open the camera. AstroGram applies the same behavioral rules using its own local preference.

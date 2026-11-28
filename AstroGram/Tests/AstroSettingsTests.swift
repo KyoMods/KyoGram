@@ -186,6 +186,18 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertFalse(settings.hideTabBar)
     }
 
+    func testStoryCameraSwipeDefaultsEnabledAndPersists() throws {
+        let suite = "AstroGram.Tests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = AstroSettings(defaults: defaults)
+        XCTAssertFalse(settings.disableStorySwipe)
+        settings.disableStorySwipe = true
+        XCTAssertTrue(AstroSettings(defaults: defaults).disableStorySwipe)
+        settings.disableStorySwipe = false
+        XCTAssertFalse(settings.disableStorySwipe)
+    }
+
     func testTranslationProviderDefaultsToTelegramAndPersists() throws {
         let suite = "AstroGram.Tests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
