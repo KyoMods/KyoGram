@@ -47,6 +47,11 @@ private final class AstroSettingsHeaderNode: ItemListControllerHeaderItemNode {
         self.item.tapped()
     }
 
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        guard !self.isHidden, self.alpha > 0.01, self.isUserInteractionEnabled, self.logo.frame.contains(point) else { return nil }
+        return self.logo.view.hitTest(self.view.convert(point, to: self.logo.view), with: event)
+    }
+
     override func updateLayout(layout: ContainerViewLayout, transition: ContainedViewLayoutTransition) -> CGFloat {
         let size: CGFloat = 84.0
         let top = (layout.statusBarHeight ?? 20.0) + 44.0 + 24.0
