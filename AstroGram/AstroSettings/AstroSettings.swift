@@ -16,6 +16,8 @@ public struct AstroSettings {
     private static let extendedBackgroundKey = "AstroGram.extendedBackgroundNotifications"
     private static let hideTabBarKey = "AstroGram.hideTabBar"
     private static let disableStorySwipeKey = "AstroGram.disableStorySwipe"
+    private static let saveObservedActivityKey = "AstroGram.saveObservedActivity"
+    private static let saveReadDatesKey = "AstroGram.saveReadDates"
     private static let translationProviderKey = "AstroGram.translationProvider"
     private static let storageModeRequestKey = "AstroGram.storageModeRequest"
     private static let storageMigrationInProgressKey = "AstroGram.storageMigrationInProgress"
@@ -34,6 +36,16 @@ public struct AstroSettings {
     public var hideTabBar: Bool {
         get { self.defaults.bool(forKey: Self.hideTabBarKey) }
         nonmutating set { self.defaults.set(newValue, forKey: Self.hideTabBarKey) }
+    }
+
+    public var saveObservedActivity: Bool {
+        get { self.defaults.object(forKey: Self.saveObservedActivityKey) as? Bool ?? true }
+        nonmutating set { self.defaults.set(newValue, forKey: Self.saveObservedActivityKey) }
+    }
+
+    public var saveReadDates: Bool {
+        get { self.defaults.object(forKey: Self.saveReadDatesKey) as? Bool ?? true }
+        nonmutating set { self.defaults.set(newValue, forKey: Self.saveReadDatesKey) }
     }
 
     public var disableStorySwipe: Bool {

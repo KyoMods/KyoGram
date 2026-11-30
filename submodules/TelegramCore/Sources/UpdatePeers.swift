@@ -1,6 +1,17 @@
 import Foundation
 import Postbox
 import TelegramApi
+import AstroSettings // ASTROGRAM: Record only observed online statuses.
+
+// ASTROGRAM: Store the time an online status was observed, not its expiry time.
+private func astroRecordOnlineStatuses(transaction: Transaction, accountPeerId: PeerId, presences: [PeerId: PeerPresence]) {
+    guard AstroSettings().saveObservedActivity else { return }
+    let now = Int32(CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970)
+    for (peerId, value) in presences {
+        guard let presence = value as? TelegramUserPresence, case let .present(until) = presence.status, until >= now else { continue }
+        astroRecordObservedActivity(transaction: transaction, accountPeerId: accountPeerId, peerId: peerId, timestamp: now)
+    }
+}
 
 func isPeerHiddenByCollapsedCommunity(transaction: Transaction, peerId: PeerId, peer: Peer? = nil) -> Bool {
     if let channel = (peer ?? transaction.getPeer(peerId)) as? TelegramChannel, let linkedCommunityId = channel.linkedCommunityId {
@@ -452,6 +463,7 @@ func updatePeerPresences(transaction: Transaction, accountPeerId: PeerId, peerPr
     }
         
     parsedPresences.removeValue(forKey: accountPeerId)
+    astroRecordOnlineStatuses(transaction: transaction, accountPeerId: accountPeerId, presences: parsedPresences) // ASTROGRAM: Online observation.
         
     transaction.updatePeerPresencesInternal(presences: parsedPresences, merge: { previous, updated in
         if let previous = previous as? TelegramUserPresence, let updated = updated as? TelegramUserPresence, previous.lastActivity != updated.lastActivity {
@@ -479,6 +491,7 @@ func updatePeerPresencesClean(transaction: Transaction, accountPeerId: PeerId, p
     if parsedPresences[accountPeerId] != nil {
         parsedPresences.removeValue(forKey: accountPeerId)
     }
+    astroRecordOnlineStatuses(transaction: transaction, accountPeerId: accountPeerId, presences: parsedPresences) // ASTROGRAM: Online observation.
     
     transaction.updatePeerPresencesInternal(presences: parsedPresences, merge: { previous, updated in
         if let previous = previous as? TelegramUserPresence, let updated = updated as? TelegramUserPresence, previous.lastActivity != updated.lastActivity {

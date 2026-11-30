@@ -1,6 +1,7 @@
 import Postbox
 import SwiftSignalKit
 import TelegramApi
+import AstroSettings // ASTROGRAM: Preserve actual server read dates.
 
 public final class MessageReadStats {
     public let reactionCount: Int
@@ -32,14 +33,23 @@ func _internal_messageReadStats(account: Account, id: MessageId) -> Signal<Messa
             |> `catch` { _ -> Signal<Api.OutboxReadDate?, NoError> in
                 return .single(nil)
             }
-            |> map { result -> MessageReadStats? in
-                guard let result else {
+            // ASTROGRAM: Cache only the exact date returned for this message.
+            |> mapToSignal { result -> Signal<MessageReadStats?, NoError> in
+                return account.postbox.transaction { transaction -> MessageReadStats? in
+                    let enabled = AstroSettings().saveReadDates
+                    if let result {
+                        switch result {
+                        case let .outboxReadDate(data):
+                            if enabled {
+                                astroRecordReadDate(transaction: transaction, messageId: id, timestamp: data.date)
+                            }
+                            return MessageReadStats(reactionCount: 0, peers: [EnginePeer(peer)], readTimestamps: [peer.id: data.date])
+                        }
+                    }
+                    if enabled, let date = astroReadDate(transaction: transaction, messageId: id) {
+                        return MessageReadStats(reactionCount: 0, peers: [EnginePeer(peer)], readTimestamps: [peer.id: date])
+                    }
                     return MessageReadStats(reactionCount: 0, peers: [], readTimestamps: [:])
-                }
-                switch result {
-                case let .outboxReadDate(outboxReadDateData):
-                    let date = outboxReadDateData.date
-                    return MessageReadStats(reactionCount: 0, peers: [EnginePeer(peer)], readTimestamps: [peer.id: date])
                 }
             }
         } else {

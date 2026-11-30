@@ -4,6 +4,7 @@ import SwiftSignalKit
 import TelegramApi
 import MtProtoKit
 import EncryptionProvider
+import AstroSettings // ASTROGRAM: Associate observed group participants with existing chats.
 
 private func reactionGeneratedEvent(_ previousReactions: ReactionsMessageAttribute?, _ updatedReactions: ReactionsMessageAttribute?, message: Message, transaction: Transaction) -> (reactionAuthor: Peer, reaction: MessageReaction.Reaction, message: Message, timestamp: Int32)? {
     if let updatedReactions = updatedReactions, !message.flags.contains(.Incoming), message.id.peerId.namespace == Namespaces.Peer.CloudUser {
@@ -4203,6 +4204,10 @@ func replayFinalState(
                                 }
                                 if !isAutomatic {
                                     recordPeerActivityTimestamp(peerId: authorId, timestamp: message.timestamp, into: &peerActivityTimestamps)
+                                    // ASTROGRAM: The message establishes chat membership; it is not an online timestamp.
+                                    if AstroSettings().saveObservedActivity {
+                                        astroRecordActivityChat(transaction: transaction, accountPeerId: accountPeerId, peerId: authorId, chatId: id.peerId)
+                                    }
                                 }
                             }
 

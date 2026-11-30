@@ -13,6 +13,8 @@ import PhoneNumberFormat
 import TelegramStringFormatting
 import EmojiStatusComponent
 import GlassBackgroundComponent
+import AstroSettings // ASTROGRAM: Local activity preference.
+import SwiftSignalKit // ASTROGRAM: Observe activity in the account Postbox.
 
 public final class ChatNavigationBarTitleView: UIView, NavigationBarTitleView {
     private final class ContentData: Equatable {
@@ -320,6 +322,10 @@ public final class ChatTitleComponent: Component {
         
         private var component: ChatTitleComponent?
         private weak var state: EmptyComponentState?
+        private let astroObservationDisposable = MetaDisposable()
+        private var astroObservedAccount: EnginePeer.Id?
+        private var astroObservedPeer: EnginePeer.Id?
+        private var astroObservedTimestamp: Int32?
         
         override init(frame: CGRect) {
             self.contentContainer = UIView()
@@ -344,6 +350,10 @@ public final class ChatTitleComponent: Component {
         required init?(coder: NSCoder) {
             fatalError("init(coder:) has not been implemented")
         }
+
+        deinit {
+            self.astroObservationDisposable.dispose()
+        }
         
         @objc private func onTapGesture(_ recognizer: TapLongTapOrDoubleTapGestureRecognizer) {
             if let (gesture, _) = recognizer.lastRecognizedGestureAndLocation {
@@ -366,6 +376,28 @@ public final class ChatTitleComponent: Component {
             
             self.component = component
             self.state = state
+
+            // ASTROGRAM: Observe only the peer displayed by this account's chat.
+            var observedPeer: EnginePeer.Id?
+            if case let .peer(peerView, _, _, _, _, _, _, _, _) = component.content, peerView.peer is TelegramUser {
+                observedPeer = peerView.peerId
+            }
+            if self.astroObservedAccount != component.context.account.peerId || self.astroObservedPeer != observedPeer {
+                self.astroObservedAccount = component.context.account.peerId
+                self.astroObservedPeer = observedPeer
+                self.astroObservedTimestamp = nil
+                if let observedPeer {
+                    let accountPeerId = component.context.account.peerId
+                    self.astroObservationDisposable.set((astroObservedActivity(postbox: component.context.account.postbox, peerId: observedPeer)
+                    |> deliverOnMainQueue).start(next: { [weak self] timestamp in
+                        guard let self, self.astroObservedAccount == accountPeerId, self.astroObservedPeer == observedPeer, self.astroObservedTimestamp != timestamp else { return }
+                        self.astroObservedTimestamp = timestamp
+                        self.state?.updated(transition: .immediate)
+                    }))
+                } else {
+                    self.astroObservationDisposable.set(nil)
+                }
+            }
             
             var titleSegments: [AnimatedTextComponent.Item] = []
             var titleLeftIcon: TitleIconComponent.Kind?
@@ -750,7 +782,20 @@ public final class ChatTitleComponent: Component {
                                     } else {
                                         userPresence = TelegramUserPresence(status: .none, lastActivity: 0)
                                     }
-                                    let (string, activity) = stringAndActivityForUserPresence(strings: component.strings, dateTimeFormat: component.dateTimeFormat, presence: EnginePeer.Presence(userPresence), relativeTo: Int32(timestamp))
+                                    var (string, activity) = stringAndActivityForUserPresence(strings: component.strings, dateTimeFormat: component.dateTimeFormat, presence: EnginePeer.Presence(userPresence), relativeTo: Int32(timestamp))
+                                    // ASTROGRAM: Mark local observations and preserve exact server presence.
+                                    if AstroSettings().saveObservedActivity, let observed = self.astroObservedTimestamp, observed <= Int32(timestamp) {
+                                        switch userPresence.status {
+                                        case .none, .recently, .lastWeek, .lastMonth:
+                                            let approximatePresence = EnginePeer.Presence(status: .present(until: observed), lastActivity: 0)
+                                            let referenceTime = max(Int32(timestamp), observed + 1)
+                                            let (formatted, _) = stringAndActivityForUserPresence(strings: component.strings, dateTimeFormat: component.dateTimeFormat, presence: approximatePresence, relativeTo: referenceTime)
+                                            string = "~" + formatted
+                                            activity = false
+                                        default:
+                                            break
+                                        }
+                                    }
                                     let attributedString = NSAttributedString(string: string, font: subtitleFont, textColor: activity ? component.theme.rootController.navigationBar.accentTextColor : component.theme.chat.inputPanel.inputControlColor)
                                     state = .info(attributedString, activity ? .online : .lastSeenTime)
                                 } else {

@@ -186,6 +186,20 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertFalse(settings.hideTabBar)
     }
 
+    func testObservedActivityAndReadDatesDefaultOnAndPersistExplicitChoices() throws {
+        let suite = "AstroSettingsTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = AstroSettings(defaults: defaults)
+        XCTAssertTrue(settings.saveObservedActivity)
+        XCTAssertTrue(settings.saveReadDates)
+        settings.saveObservedActivity = false
+        settings.saveReadDates = false
+        let restored = AstroSettings(defaults: try XCTUnwrap(UserDefaults(suiteName: suite)))
+        XCTAssertFalse(restored.saveObservedActivity)
+        XCTAssertFalse(restored.saveReadDates)
+    }
+
     func testStoryCameraSwipeDefaultsEnabledAndPersists() throws {
         let suite = "AstroGram.Tests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
