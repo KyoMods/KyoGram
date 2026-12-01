@@ -23,7 +23,9 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
     case hideTabBar(Bool)
     case disableStorySwipe(Bool)
     case observedActivity(Bool)
+    case observedActivityDescription
     case readDates(Bool)
+    case readDatesDescription
     case translation(AstroTranslationProvider, Bool)
     case translationDescription
 
@@ -31,7 +33,7 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
         return 0
     }
     var stableId: Int {
-        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .readDates: return 15 }
+        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .observedActivityDescription: return 15; case .readDates: return 16; case .readDatesDescription: return 17 }
     }
     static func <(lhs: Self, rhs: Self) -> Bool { lhs.stableId < rhs.stableId }
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
@@ -39,8 +41,12 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
         switch self {
         case let .observedActivity(enabled):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Save Observed Activity", value: enabled, sectionId: self.section, style: .blocks, updated: { update(10, $0) })
+        case .observedActivityDescription:
+            return ItemListTextItem(presentationData: presentationData, text: .plain("Remember when a person was observed online on this account. A ~ marks an approximate time. Telegram may not provide an online status."), sectionId: self.section)
         case let .readDates(enabled):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Save Read Dates", value: enabled, sectionId: self.section, style: .blocks, updated: { update(11, $0) })
+        case .readDatesDescription:
+            return ItemListTextItem(presentationData: presentationData, text: .plain("Remember exact read dates for this account returned by Telegram when you view message details. Dates unavailable from Telegram cannot be recovered."), sectionId: self.section)
         case let .background(enabled):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Background Notifications", value: enabled, sectionId: self.section, style: .blocks, updated: { update(1, $0) })
         case .backgroundDescription:
@@ -80,18 +86,18 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     let extended = ValuePromise(settings.extendedBackgroundNotifications, ignoreRepeated: true)
     let hideTabBar = ValuePromise(settings.hideTabBar, ignoreRepeated: true)
     let disableStorySwipe = ValuePromise(settings.disableStorySwipe, ignoreRepeated: true)
-    let observedActivity = ValuePromise(settings.saveObservedActivity, ignoreRepeated: true)
-    let readDates = ValuePromise(settings.saveReadDates, ignoreRepeated: true)
+    let observedActivity = ValuePromise(settings.saveObservedActivity(accountId: context.account.peerId.toInt64()), ignoreRepeated: true)
+    let readDates = ValuePromise(settings.saveReadDates(accountId: context.account.peerId.toInt64()), ignoreRepeated: true)
     let translationProvider = ValuePromise(settings.translationProvider, ignoreRepeated: true)
     let update: (Int, Bool) -> Void = { item, value in
         if item == 1 {
             settings.backgroundNotifications = value
             background.set(value)
         } else if item == 11 {
-            settings.saveReadDates = value
+            settings.setSaveReadDates(value, accountId: context.account.peerId.toInt64())
             readDates.set(value)
         } else if item == 10 {
-            settings.saveObservedActivity = value
+            settings.setSaveObservedActivity(value, accountId: context.account.peerId.toInt64())
             observedActivity.set(value)
         } else if item == 9 {
             settings.disableStorySwipe = value
@@ -165,7 +171,9 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
         }
         entries.append(.translationDescription)
         entries.append(.observedActivity(observedActivity))
+        entries.append(.observedActivityDescription)
         entries.append(.readDates(readDates))
+        entries.append(.readDatesDescription)
         let listState = ItemListNodeState(
             presentationData: listPresentationData,
             entries: entries,

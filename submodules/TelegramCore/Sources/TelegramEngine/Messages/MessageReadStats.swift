@@ -36,7 +36,7 @@ func _internal_messageReadStats(account: Account, id: MessageId) -> Signal<Messa
             // ASTROGRAM: Cache only the exact date returned for this message.
             |> mapToSignal { result -> Signal<MessageReadStats?, NoError> in
                 return account.postbox.transaction { transaction -> MessageReadStats? in
-                    let enabled = AstroSettings().saveReadDates
+                    let enabled = AstroSettings().saveReadDates(accountId: account.peerId.toInt64())
                     if let result {
                         switch result {
                         case let .outboxReadDate(data):

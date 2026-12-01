@@ -12,6 +12,11 @@ public enum AstroTranslationProvider: String {
 }
 
 public struct AstroSettings {
+    public static func isRecentOnlineObservation(activityTimestamp: Int32, now: Int32) -> Bool {
+        let elapsed = Int64(now) - Int64(activityTimestamp)
+        return elapsed >= 0 && elapsed <= 30
+    }
+
     private static let backgroundNotificationsKey = "AstroGram.backgroundNotifications"
     private static let extendedBackgroundKey = "AstroGram.extendedBackgroundNotifications"
     private static let hideTabBarKey = "AstroGram.hideTabBar"
@@ -46,6 +51,22 @@ public struct AstroSettings {
     public var saveReadDates: Bool {
         get { self.defaults.object(forKey: Self.saveReadDatesKey) as? Bool ?? true }
         nonmutating set { self.defaults.set(newValue, forKey: Self.saveReadDatesKey) }
+    }
+
+    public func saveObservedActivity(accountId: Int64) -> Bool {
+        return self.defaults.object(forKey: "\(Self.saveObservedActivityKey).\(accountId)") as? Bool ?? self.saveObservedActivity
+    }
+
+    public func setSaveObservedActivity(_ value: Bool, accountId: Int64) {
+        self.defaults.set(value, forKey: "\(Self.saveObservedActivityKey).\(accountId)")
+    }
+
+    public func saveReadDates(accountId: Int64) -> Bool {
+        return self.defaults.object(forKey: "\(Self.saveReadDatesKey).\(accountId)") as? Bool ?? self.saveReadDates
+    }
+
+    public func setSaveReadDates(_ value: Bool, accountId: Int64) {
+        self.defaults.set(value, forKey: "\(Self.saveReadDatesKey).\(accountId)")
     }
 
     public var disableStorySwipe: Bool {

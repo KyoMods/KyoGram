@@ -784,12 +784,14 @@ public final class ChatTitleComponent: Component {
                                     }
                                     var (string, activity) = stringAndActivityForUserPresence(strings: component.strings, dateTimeFormat: component.dateTimeFormat, presence: EnginePeer.Presence(userPresence), relativeTo: Int32(timestamp))
                                     // ASTROGRAM: Mark local observations and preserve exact server presence.
-                                    if AstroSettings().saveObservedActivity, let observed = self.astroObservedTimestamp, observed <= Int32(timestamp) {
+                                    if !activity, AstroSettings().saveObservedActivity(accountId: component.context.account.peerId.toInt64()), let observed = self.astroObservedTimestamp, observed <= Int32(timestamp) {
                                         switch userPresence.status {
                                         case .none, .recently, .lastWeek, .lastMonth:
                                             let approximatePresence = EnginePeer.Presence(status: .present(until: observed), lastActivity: 0)
                                             let referenceTime = max(Int32(timestamp), observed + 1)
                                             let (formatted, _) = stringAndActivityForUserPresence(strings: component.strings, dateTimeFormat: component.dateTimeFormat, presence: approximatePresence, relativeTo: referenceTime)
+                                            let timerPresence = EnginePeer.Presence(status: .present(until: min(observed, Int32(timestamp) - 1)), lastActivity: 0)
+                                            self.presenceManager?.reset(presence: timerPresence)
                                             string = "~" + formatted
                                             activity = false
                                         default:

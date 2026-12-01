@@ -4205,7 +4205,7 @@ func replayFinalState(
                                 if !isAutomatic {
                                     recordPeerActivityTimestamp(peerId: authorId, timestamp: message.timestamp, into: &peerActivityTimestamps)
                                     // ASTROGRAM: The message establishes chat membership; it is not an online timestamp.
-                                    if AstroSettings().saveObservedActivity {
+                                    if AstroSettings().saveObservedActivity(accountId: accountPeerId.toInt64()) {
                                         astroRecordActivityChat(transaction: transaction, accountPeerId: accountPeerId, peerId: authorId, chatId: id.peerId)
                                     }
                                 }

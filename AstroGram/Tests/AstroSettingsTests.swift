@@ -186,6 +186,34 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertFalse(settings.hideTabBar)
     }
 
+    func testRecentOnlineObservationRejectsStaleAndFutureActivity() {
+        XCTAssertTrue(AstroSettings.isRecentOnlineObservation(activityTimestamp: 1_000, now: 1_000))
+        XCTAssertTrue(AstroSettings.isRecentOnlineObservation(activityTimestamp: 970, now: 1_000))
+        XCTAssertFalse(AstroSettings.isRecentOnlineObservation(activityTimestamp: 969, now: 1_000))
+        XCTAssertFalse(AstroSettings.isRecentOnlineObservation(activityTimestamp: 1_001, now: 1_000))
+        XCTAssertFalse(AstroSettings.isRecentOnlineObservation(activityTimestamp: .min, now: .max))
+    }
+
+    func testObservedEventSettingsAreAccountScopedAndRetainLegacyChoice() throws {
+        let suite = "AstroSettingsTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = AstroSettings(defaults: defaults)
+        XCTAssertTrue(settings.saveObservedActivity(accountId: 1))
+        XCTAssertTrue(settings.saveReadDates(accountId: 2))
+        settings.saveObservedActivity = false
+        settings.saveReadDates = false
+        XCTAssertFalse(settings.saveObservedActivity(accountId: 1))
+        XCTAssertFalse(settings.saveReadDates(accountId: 2))
+        settings.setSaveObservedActivity(true, accountId: 1)
+        settings.setSaveReadDates(true, accountId: 2)
+        let restored = AstroSettings(defaults: try XCTUnwrap(UserDefaults(suiteName: suite)))
+        XCTAssertTrue(restored.saveObservedActivity(accountId: 1))
+        XCTAssertFalse(restored.saveObservedActivity(accountId: 2))
+        XCTAssertFalse(restored.saveReadDates(accountId: 1))
+        XCTAssertTrue(restored.saveReadDates(accountId: 2))
+    }
+
     func testObservedActivityAndReadDatesDefaultOnAndPersistExplicitChoices() throws {
         let suite = "AstroSettingsTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
