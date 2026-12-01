@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings // ASTROGRAM: Respect per-account observed presence settings.
 import UIKit
 import Postbox
 import TelegramCore
@@ -1237,14 +1238,28 @@ func peerInfoScreenData(
             let status = Signal<PeerInfoStatusData?, NoError> { subscriber in
                 class Manager {
                     var currentValue: TelegramUserPresence? = nil
+                    var observedTimestamp: Int32? = nil
                     var updateManager: QueueLocalObject<PeerPresenceStatusManager>? = nil
                 }
                 let manager = Atomic<Manager>(value: Manager())
-                let notify: () -> Void = {
+                let notify: () -> Void = { [weak manager] in
+                    guard let manager else { return }
                     let data = manager.with { manager -> PeerInfoStatusData? in
                         if let presence = manager.currentValue {
                             let timestamp = CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970
-                            let (text, isActivity) = stringAndActivityForUserPresence(strings: strings, dateTimeFormat: dateTimeFormat, presence: EnginePeer.Presence(presence), relativeTo: Int32(timestamp), expanded: true)
+                            var (text, isActivity) = stringAndActivityForUserPresence(strings: strings, dateTimeFormat: dateTimeFormat, presence: EnginePeer.Presence(presence), relativeTo: Int32(timestamp), expanded: true)
+                            // ASTROGRAM: Show a local observation only when exact presence is unavailable.
+                            if !isActivity, AstroSettings().saveObservedActivity(accountId: context.account.peerId.toInt64()), let observed = manager.observedTimestamp, observed <= Int32(timestamp) {
+                                switch presence.status {
+                                case .none, .recently, .lastWeek, .lastMonth:
+                                    let approximate = EnginePeer.Presence(status: .present(until: observed), lastActivity: 0)
+                                    let (formatted, _) = stringAndActivityForUserPresence(strings: strings, dateTimeFormat: dateTimeFormat, presence: approximate, relativeTo: max(Int32(timestamp), observed + 1), expanded: true)
+                                    text = "~" + formatted
+                                    isActivity = false
+                                default:
+                                    break
+                                }
+                            }
                             var isHiddenStatus = false
                             switch presence.status {
                             case .recently(let isHidden), .lastWeek(let isHidden), .lastMonth(let isHidden):
@@ -1259,7 +1274,7 @@ func peerInfoScreenData(
                     }
                     subscriber.putNext(data)
                 }
-                let disposable = (context.account.viewTracker.peerView(userPeerId, updateData: false)
+                let presenceSignal = (context.account.viewTracker.peerView(userPeerId, updateData: false)
                 |> map { view -> StatusInputData in
                     guard let user = view.peers[userPeerId] as? TelegramUser else {
                         return .none
@@ -1281,7 +1296,10 @@ func peerInfoScreenData(
                     }
                     return .presence(presence)
                 }
-                |> distinctUntilChanged).start(next: { inputData in
+                |> distinctUntilChanged)
+                // ASTROGRAM: Observe the same account-scoped value used by the chat title.
+                let disposable = combineLatest(presenceSignal, astroObservedActivity(postbox: context.account.postbox, peerId: userPeerId)).start(next: { inputData, observedTimestamp in
+                    let _ = manager.with { $0.observedTimestamp = observedTimestamp }
                     switch inputData {
                     case let .bot(subscriberCount):
                         if let subscriberCount, subscriberCount > 0 {
@@ -1308,9 +1326,22 @@ func peerInfoScreenData(
                                             notify()
                                         })
                                     })
+                                    manager.updateManager = updateManager
                                 }
                                 updateManager.with { updateManager in
-                                    updateManager.reset(presence: EnginePeer.Presence(presence))
+                                    // ASTROGRAM: Refresh the approximate relative time while the profile stays open.
+                                    let now = Int32(CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970)
+                                    let (_, online) = stringAndActivityForUserPresence(strings: strings, dateTimeFormat: dateTimeFormat, presence: EnginePeer.Presence(presence), relativeTo: now, expanded: true)
+                                    if !online, AstroSettings().saveObservedActivity(accountId: context.account.peerId.toInt64()), let observed = observedTimestamp, observed <= now {
+                                        switch presence.status {
+                                        case .none, .recently, .lastWeek, .lastMonth:
+                                            updateManager.reset(presence: EnginePeer.Presence(status: .present(until: min(observed, now - 1)), lastActivity: 0))
+                                        default:
+                                            updateManager.reset(presence: EnginePeer.Presence(presence))
+                                        }
+                                    } else {
+                                        updateManager.reset(presence: EnginePeer.Presence(presence))
+                                    }
                                 }
                             } else if let _ = manager.updateManager {
                                 manager.updateManager = nil
