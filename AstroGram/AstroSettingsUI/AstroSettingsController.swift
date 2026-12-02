@@ -124,13 +124,7 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
             extended.set(value)
             if #available(iOS 16.2, *) {
                 if value {
-                    if ActivityAuthorizationInfo().areActivitiesEnabled && Activity<AstroLiveActivity>.activities.isEmpty {
-                        do {
-                            let _ = try Activity.request(attributes: AstroLiveActivity(), content: ActivityContent(state: AstroLiveActivity.ContentState(), staleDate: nil), pushType: nil)
-                        } catch {
-                            print("AstroGram Live Activity failed: \(error)")
-                        }
-                    }
+                    ensureAstroLiveActivity()
                 } else {
                     Task {
                         for activity in Activity<AstroLiveActivity>.activities {
