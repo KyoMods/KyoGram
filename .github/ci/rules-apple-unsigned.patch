@@ -1,0 +1,26 @@
+--- a/apple/internal/ios_rules.bzl
++++ b/apple/internal/ios_rules.bzl
+@@ -452 +452,2 @@
+-    if platform_prerequisites.platform.is_device:
++    # ASTROGRAM: Allow packaging for external signing when no profile is provided.
++    if platform_prerequisites.platform.is_device and (provisioning_profile or "disable_legacy_signing" not in features):
+@@ -795 +796,2 @@
+-    if platform_prerequisites.platform.is_device:
++    # ASTROGRAM: Allow packaging for external signing when no profile is provided.
++    if platform_prerequisites.platform.is_device and (ctx.file.provisioning_profile or "disable_legacy_signing" not in features):
+@@ -1433 +1435,2 @@
+-    if platform_prerequisites.platform.is_device:
++    # ASTROGRAM: Allow packaging for external signing when no profile is provided.
++    if platform_prerequisites.platform.is_device and (provisioning_profile or "disable_legacy_signing" not in features):
+@@ -2104 +2107,2 @@
+-    if platform_prerequisites.platform.is_device:
++    # ASTROGRAM: Allow packaging for external signing when no profile is provided.
++    if platform_prerequisites.platform.is_device and (provisioning_profile or "disable_legacy_signing" not in features):
+@@ -2367 +2371,2 @@
+-    if platform_prerequisites.platform.is_device:
++    # ASTROGRAM: Allow packaging for external signing when no profile is provided.
++    if platform_prerequisites.platform.is_device and (provisioning_profile or "disable_legacy_signing" not in features):
+@@ -2574 +2579,2 @@
+-    if platform_prerequisites.platform.is_device:
++    # ASTROGRAM: Allow packaging for external signing when no profile is provided.
++    if platform_prerequisites.platform.is_device and (provisioning_profile or "disable_legacy_signing" not in features):

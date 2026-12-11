@@ -244,3 +244,15 @@ unsupported in this checkout. The first Bazel analysis blocker is the
 `TelegramUI` architecture selection. The pinned FFmpeg, dav1d, and TDLib
 build recipes also lack an x86_64 iOS simulator branch. UI behavior after
 launch and Telegram sign-in were not verified.
+
+## GitHub Actions
+
+The manual `AstroGram iOS` workflow builds an unsigned ARM64 device IPA on a
+GitHub-hosted macOS runner. Its API credentials are placeholders, so the
+artifact cannot log in. It caches downloaded public dependencies only; the
+local Bazel action cache is not uploaded because it can contain compiled API
+credentials. `rules_apple` is copied and receives the same narrowly scoped
+unsigned-packaging compatibility change used by the local build. The workflow
+requires Xcode 26.6 on the selected runner and has not yet been validated on
+GitHub. Provision actual credentials securely before producing a usable build;
+the IPA itself contains those credentials and must be treated accordingly.
