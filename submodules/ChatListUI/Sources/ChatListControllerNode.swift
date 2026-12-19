@@ -605,8 +605,9 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
     }
     
     @objc private func panGesture(_ recognizer: InteractiveTransitionGestureRecognizer) {
-        let filtersLimit = self.filtersLimit.flatMap({ $0 + 1 }) ?? Int32(self.availableFilters.count)
-        let maxFilterIndex = min(Int(filtersLimit), self.availableFilters.count) - 1
+        let allChatsAllowance = self.availableFilters.contains(where: { $0.id == .all }) ? 1 : 0
+        let selectableCount = self.filtersLimit.map { Int($0) + allChatsAllowance } ?? self.availableFilters.count
+        let maxFilterIndex = min(selectableCount, self.availableFilters.count) - 1
 
         let canOpenStoryCamera = self.validLayout?.0.metrics.widthClass == .compact
             && !AstroSettings().disableStorySwipe // ASTROGRAM: Keep the story button available.
@@ -706,7 +707,7 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
                     let overscroll = -translation.x
                     transitionFraction = -rubberBandingOffset(offset: overscroll, bandingStart: 0.0) / layout.size.width
                     
-                    if let filtersLimit = self.filtersLimit, selectedIndex >= filtersLimit - 1 {
+                    if self.filtersLimit != nil && self.availableFilters.count > selectableCount {
                         transitionFraction = 0.0
                         self.transitionFractionOffset = 0.0
                         recognizer.isEnabled = false
@@ -879,25 +880,28 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
         }
     }
     
-    public func updateAvailableFilters(_ availableFilters: [ChatListContainerNodeFilter], limit: Int32?) {
-        if self.availableFilters != availableFilters {
-            let apply: () -> Void = { [weak self] in
-                guard let strongSelf = self else {
-                    return
-                }
-                strongSelf.availableFilters = availableFilters
-                strongSelf.filtersLimit = limit
-                if let (layout, navigationBarHeight, visualNavigationHeight, originalNavigationHeight, cleanNavigationBarHeight, insets, isReorderingFilters, isEditing, inlineNavigationLocation, inlineNavigationTransitionFraction, storiesInset) = strongSelf.validLayout {
-                    strongSelf.update(layout: layout, navigationBarHeight: navigationBarHeight, visualNavigationHeight: visualNavigationHeight, originalNavigationHeight: originalNavigationHeight, cleanNavigationBarHeight: cleanNavigationBarHeight, insets: insets, isReorderingFilters: isReorderingFilters, isEditing: isEditing, inlineNavigationLocation: inlineNavigationLocation, inlineNavigationTransitionFraction: inlineNavigationTransitionFraction, storiesInset: storiesInset, transition: .immediate)
-                }
+    public func updateAvailableFilters(_ availableFilters: [ChatListContainerNodeFilter], limit: Int32?, preferredSelection: ChatListFilterTabEntryId? = nil) {
+        guard self.availableFilters != availableFilters || self.filtersLimit != limit else { return }
+        self.availableFilters = availableFilters
+        self.filtersLimit = limit
+        if let pending = self.pendingItemNode, !availableFilters.contains(where: { $0.id == pending.0 }) {
+            pending.2.dispose()
+            self.pendingItemNode = nil
+        }
+        if !availableFilters.contains(where: { $0.id == self.selectedId }) {
+            if let pending = self.pendingItemNode {
+                pending.2.dispose()
+                self.pendingItemNode = nil
             }
-            if !availableFilters.contains(where: { $0.id == self.selectedId }) {
-                self.switchToFilter(id: .all, completion: {
-                    apply()
-                })
-            } else {
-                apply()
+            let fallback = preferredSelection.flatMap { id in availableFilters.contains(where: { $0.id == id }) ? id : nil }
+                ?? availableFilters.first(where: { $0.id == .all })?.id
+                ?? availableFilters.first?.id
+            if let fallback {
+                self.switchToFilter(id: fallback, animated: false)
             }
+        }
+        if let (layout, navigationBarHeight, visualNavigationHeight, originalNavigationHeight, cleanNavigationBarHeight, insets, isReorderingFilters, isEditing, inlineNavigationLocation, inlineNavigationTransitionFraction, storiesInset) = self.validLayout {
+            self.update(layout: layout, navigationBarHeight: navigationBarHeight, visualNavigationHeight: visualNavigationHeight, originalNavigationHeight: originalNavigationHeight, cleanNavigationBarHeight: cleanNavigationBarHeight, insets: insets, isReorderingFilters: isReorderingFilters, isEditing: isEditing, inlineNavigationLocation: inlineNavigationLocation, inlineNavigationTransitionFraction: inlineNavigationTransitionFraction, storiesInset: storiesInset, transition: .immediate)
         }
     }
     
@@ -1602,8 +1606,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                         switch entry {
                         case .all:
                             id = Int32.min
-                            let name = AstroChatListPreferences()[.compactFolderTitles] ? self.presentationData.strings.ChatList_Tabs_All : self.presentationData.strings.ChatList_Tabs_AllChats
-                            title = HorizontalTabsComponent.Tab.Title(text: name, entities: [], enableAnimations: false)
+                            title = HorizontalTabsComponent.Tab.Title(text: self.presentationData.strings.ChatList_Tabs_All, entities: [], enableAnimations: false)
                             isMainTab = true
                         case let .filter(idValue, text, unread):
                             id = AnyHashable(idValue)

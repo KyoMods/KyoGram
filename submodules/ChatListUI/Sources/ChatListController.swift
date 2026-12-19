@@ -2042,15 +2042,21 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 return
             }
             
-            if let storyPeerListView = self.chatListHeaderView()?.storyPeerListView() {
-                storyPeerListView.cancelLoadingItem()
+            let isOwnStory: Bool
+            if case let .peer(peerId) = subject {
+                isOwnStory = peerId == self.context.account.peerId
+            } else {
+                isOwnStory = false
             }
-            
-            switch subject {
-            case .archive:
-                StoryContainerScreen.openArchivedStories(context: self.context, parentController: self, avatarNode: itemNode.avatarNode, sharedProgressDisposable: self.sharedOpenStoryProgressDisposable)
-            case let .peer(peerId):
-                StoryContainerScreen.openPeerStories(context: self.context, peerId: peerId, parentController: self, avatarNode: itemNode.avatarNode, sharedProgressDisposable: self.sharedOpenStoryProgressDisposable)
+            self.astroConfirmOpeningStory(unlessOwned: isOwnStory) { [weak self, weak itemNode] in
+                guard let self, let itemNode else { return }
+                self.chatListHeaderView()?.storyPeerListView()?.cancelLoadingItem()
+                switch subject {
+                case .archive:
+                    StoryContainerScreen.openArchivedStories(context: self.context, parentController: self, avatarNode: itemNode.avatarNode, sharedProgressDisposable: self.sharedOpenStoryProgressDisposable)
+                case let .peer(peerId):
+                    StoryContainerScreen.openPeerStories(context: self.context, peerId: peerId, parentController: self, avatarNode: itemNode.avatarNode, sharedProgressDisposable: self.sharedOpenStoryProgressDisposable)
+                }
             }
         }
         
@@ -4122,12 +4128,11 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 if case let .filter(value) = id { return accessibleIds.contains(value) }
                 return true
             }
-            if preferences[.hideAllChatsTab] && !accessibleIds.isEmpty {
+            let hideAllChats = preferences[.hideAllChatsTab] && !accessibleIds.isEmpty
+            if hideAllChats {
                 resolvedItems.removeAll { $0.id == .all }
             }
-            let selectionIds = selectable.filter { id in
-                return id != .all || !preferences[.hideAllChatsTab] || accessibleIds.isEmpty
-            }
+            let selectionIds = selectable.filter { $0 != .all || !hideAllChats }
             let remembered = preferences.rememberedSelection(accountId: strongSelf.context.account.peerId.toInt64())
             let firstItemId = AstroChatListPreferences.startingSelection(saved: remembered, available: selectionIds.map { $0.astroPreferenceId })
             let firstItemEntryId: ChatListFilterTabEntryId = firstItemId == AstroChatListPreferences.allChatsId ? .all : .filter(firstItemId)
@@ -4171,10 +4176,12 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                         availableFilters.append(.filter(item.0))
                 }
             }
-            if !hasAllChats {
+            if hideAllChats {
+                availableFilters.removeAll { $0.id == .all }
+            } else if !hasAllChats {
                 availableFilters.insert(.all, at: 0)
             }
-            strongSelf.chatListDisplayNode.mainContainerNode.updateAvailableFilters(availableFilters, limit: filtersLimit)
+            strongSelf.chatListDisplayNode.mainContainerNode.updateAvailableFilters(availableFilters, limit: filtersLimit, preferredSelection: selectedEntryId)
             
             if isPremium == nil && items.isEmpty {
                 strongSelf.mainReady.set(strongSelf.chatListDisplayNode.mainContainerNode.currentItemNode.ready)
@@ -4205,7 +4212,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 firstUpdate?()
             }
             
-            if resetCurrentEntry {
+            if resetCurrentEntry && strongSelf.chatListDisplayNode.mainContainerNode.currentItemFilter != selectedEntryId {
                 strongSelf.selectTab(id: selectedEntryId, switchToChatsIfNeeded: false)
             }
         }))
@@ -4367,6 +4374,12 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     }
     
     public func openStoriesFromNotification(peerId: EnginePeer.Id, storyId: Int32) {
+        self.astroConfirmOpeningStory(unlessOwned: peerId == self.context.account.peerId) { [weak self] in
+            self?.astroOpenStoryFromNotification(peerId: peerId, storyId: storyId)
+        }
+    }
+
+    private func astroOpenStoryFromNotification(peerId: EnginePeer.Id, storyId: Int32) {
         let presentationData = self.presentationData
         let progressSignal = Signal<Never, NoError> { [weak self] subscriber in
             let controller = OverlayStatusController(theme: presentationData.theme, type: .loading(cancelled: nil))
@@ -4430,16 +4443,20 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     }
     
     public func openStories(peerId: EnginePeer.Id, completion: @escaping (StoryContainerScreen) -> Void = { _ in }) {
-        if AstroChatListPreferences()[.confirmOpeningStory] && peerId != self.context.account.peerId {
-            self.present(textAlertController(context: self.context, title: "Open Story?", text: "Open this story now?", actions: [
-                TextAlertAction(type: .genericAction, title: self.presentationData.strings.Common_Cancel, action: {}),
-                TextAlertAction(type: .defaultAction, title: "Open", action: { [weak self] in
-                    self?.astroOpenConfirmedStory(peerId: peerId, completion: completion)
-                })
-            ]), in: .window(.root))
-        } else {
-            self.astroOpenConfirmedStory(peerId: peerId, completion: completion)
+        self.astroConfirmOpeningStory(unlessOwned: peerId == self.context.account.peerId) { [weak self] in
+            self?.astroOpenConfirmedStory(peerId: peerId, completion: completion)
         }
+    }
+
+    private func astroConfirmOpeningStory(unlessOwned isOwnStory: Bool, open: @escaping () -> Void) {
+        guard AstroChatListPreferences()[.confirmOpeningStory] && !isOwnStory else {
+            open()
+            return
+        }
+        self.present(textAlertController(context: self.context, title: "Open Story?", text: "Open this story now?", actions: [
+            TextAlertAction(type: .genericAction, title: self.presentationData.strings.Common_Cancel, action: {}),
+            TextAlertAction(type: .defaultAction, title: "Open", action: open)
+        ]), in: .window(.root))
     }
 
     private func astroOpenConfirmedStory(peerId: EnginePeer.Id, completion: @escaping (StoryContainerScreen) -> Void) {
