@@ -42,6 +42,13 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertEqual(AstroVideoControlsPlacement.verticalOffset(container: 800, controls: 60, top: 50, reservedBottom: 170, preferBottom: false), 370)
     }
 
+    func testCombinedGalleryMergesOnlySharedWindowAndDeduplicates() {
+        let entries = AstroGalleryMerge.orderedWindow([10, 20, 32, 90], [20, 21, 28, 40], indexedBy: { $0 }, identifiedBy: { $0 }, hasEarlier: (false, true), hasLater: (true, true))
+        XCTAssertEqual(entries, [20, 21, 28, 32, 40])
+        let completeHistory = AstroGalleryMerge.orderedWindow([1, 4], [2, 4, 5], indexedBy: { $0 }, identifiedBy: { $0 }, hasEarlier: (false, false), hasLater: (false, false))
+        XCTAssertEqual(completeHistory, [1, 2, 4, 5])
+    }
+
     func testMediaCameraDefaultsAndSelectionsPersist() throws {
         let suite = "AstroMediaSettingsTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

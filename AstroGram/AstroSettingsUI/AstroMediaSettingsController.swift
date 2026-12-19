@@ -30,6 +30,7 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
     case roundBitrate(AstroRoundBitrate, Bool)
     case roundBitrateDescription
     case bottomVideoControls(Bool)
+    case combineGalleryMedia(Bool)
     case videoHeader
     case higherVideoQuality(Bool)
     case callHeader
@@ -41,7 +42,7 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
         case .storyHeader, .story: return 1
         case .voiceHeader, .voiceBuiltInMicrophone, .splitTranscription: return 2
         case .callHeader, .confirmCall: return 3
-        case .galleryHeader, .galleryCamera, .galleryLiveCamera, .galleryPhotoHD, .bottomVideoControls: return 4
+        case .galleryHeader, .galleryCamera, .galleryLiveCamera, .galleryPhotoHD, .bottomVideoControls, .combineGalleryMedia: return 4
         case .attachmentPhotoHeader, .attachmentPhotoHD, .attachmentPhotoJPEG, .attachmentPhotoDescription: return 5
         case .videoHeader, .higherVideoQuality: return 6
         case .roundVideoQualityHeader, .roundBitrate, .roundBitrateDescription: return 7
@@ -67,6 +68,7 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
         case .galleryLiveCamera: return 42
         case .galleryPhotoHD: return 43
         case .bottomVideoControls: return 44
+        case .combineGalleryMedia: return 45
         case .attachmentPhotoHeader: return 50
         case .attachmentPhotoHD: return 51
         case let .attachmentPhotoJPEG(value, _): return 52 + (AstroCapturedPhotoJPEG.allCases.firstIndex(of: value) ?? 0)
@@ -155,6 +157,8 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
             return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(.roundBitrate(value, true)) })
         case .roundBitrateDescription:
             return ItemListTextItem(presentationData: presentationData, text: .plain("Changes the recorded video. Trimming a clip may re-encode it at a different bitrate."), sectionId: self.section)
+        case let .combineGalleryMedia(value):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Browse Photos, Videos and GIFs Together", value: value, sectionId: self.section, style: .blocks, updated: { update(.combineGalleryMedia($0)) })
         case let .bottomVideoControls(value):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Video Controls Near Bottom", value: value, sectionId: self.section, style: .blocks, updated: { update(.bottomVideoControls($0)) })
         case .videoHeader:
@@ -188,6 +192,7 @@ func astroMediaSettingsController(context: AccountContext) -> ViewController {
         case let .attachmentPhotoJPEG(value, _): settings.capturedPhotoJPEG = value
         case let .higherVideoQuality(value): settings.higherVideoQuality = value
         case let .bottomVideoControls(value): settings.bottomVideoControls = value
+        case let .combineGalleryMedia(value): settings.combineGalleryMedia = value
         case let .roundBitrate(value, _): settings.roundBitrate = value
         case .roundHeader, .storyHeader, .voiceHeader, .callHeader, .galleryHeader, .attachmentPhotoHeader, .attachmentPhotoDescription, .videoHeader, .roundVideoQualityHeader, .roundBitrateDescription: return
         }
@@ -208,7 +213,7 @@ func astroMediaSettingsController(context: AccountContext) -> ViewController {
         entries.append(.storyHeader)
         entries += AstroStoryCamera.allCases.map { .story($0, $0 == settings.storyCamera) }
         entries += [.voiceHeader, .voiceBuiltInMicrophone(settings.voiceBuiltInMicrophone), .splitTranscription(settings.splitTranscription), .callHeader, .confirmCall(settings.confirmOutgoingCall)]
-        entries += [.galleryHeader, .galleryCamera(settings.galleryCamera), .galleryLiveCamera(settings.galleryLiveCameraPreview, settings.galleryCamera), .galleryPhotoHD(settings.galleryPhotoHD), .bottomVideoControls(settings.bottomVideoControls)]
+        entries += [.galleryHeader, .galleryCamera(settings.galleryCamera), .galleryLiveCamera(settings.galleryLiveCameraPreview, settings.galleryCamera), .galleryPhotoHD(settings.galleryPhotoHD), .bottomVideoControls(settings.bottomVideoControls), .combineGalleryMedia(settings.combineGalleryMedia)]
         entries += [.attachmentPhotoHeader, .attachmentPhotoHD(settings.capturedPhotoHD)]
         entries += AstroCapturedPhotoJPEG.allCases.map { .attachmentPhotoJPEG($0, $0 == settings.capturedPhotoJPEG) }
         entries.append(.attachmentPhotoDescription)
