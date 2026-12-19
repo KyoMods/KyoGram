@@ -6052,6 +6052,18 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         }, automaticMediaDownloadSettings: self.automaticMediaDownloadSettings, pollActionState: ChatInterfacePollActionState(), stickerSettings: self.stickerSettings, presentationContext: ChatPresentationContext(context: context, backgroundNode: self.chatBackgroundNode))
         controllerInteraction.enableFullTranslucency = context.sharedContext.energyUsageSettings.fullTranslucency
         
+        controllerInteraction.astroEditOwnMessage = { [weak self] message in
+            guard let self, AstroChatOptions().contains(.doubleTapToEditOwnText, accountId: self.context.account.peerId.toInt64()),
+                  self.presentationInterfaceState.interfaceState.selectionState == nil,
+                  self.presentationInterfaceState.interfaceState.editMessage == nil,
+                  let interaction = self.interfaceInteraction,
+                  message.id.peerId == self.chatLocation.peerId, message.id.namespace == Namespaces.Message.Cloud,
+                  message.author?.id == self.context.account.peerId, !message.effectivelyIncoming(self.context.account.peerId),
+                  message.media.isEmpty, !message.text.isEmpty,
+                  canEditMessage(context: self.context, limitsConfiguration: self.context.currentLimitsConfiguration.with { $0 }, message: message) else { return false }
+            interaction.setupEditMessage(message.id, { _ in })
+            return true
+        }
         self.controllerInteraction = controllerInteraction
         controllerInteraction.requestWalletTransferArrival = { [weak self] message in
             self?.walletTransferAnimationCoordinator().requestArrival(message)
