@@ -7,6 +7,7 @@ public enum AstroLocalRoute: String {
     case chatList = "chat-list"
     case profile
     case power
+    case history
 
     public init?(components: URLComponents) {
         guard components.scheme?.lowercased() == Self.scheme,

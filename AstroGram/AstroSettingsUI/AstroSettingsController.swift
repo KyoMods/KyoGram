@@ -163,6 +163,11 @@ public func astroLocalRouteController(_ route: AstroLocalRoute, context: Account
     case .chatList: return astroChatListPreferencesController(context: context)
     case .profile: return astroProfilePreferencesController(context: context)
     case .power: return astroPowerPreferencesController(context: context)
+    case .history:
+        guard AstroLocalMessageHistory.shared.isEnabled(accountId: context.account.id.int64) else {
+            return astroSettingsController(context: context)
+        }
+        return astroLocalHistoryController(context: context)
     }
 }
 

@@ -100,6 +100,8 @@ final class AstroSettingsTests: XCTestCase {
 
     func testAstroLocalRoutesAreAnAllowlistWithoutNavigationParameters() {
         XCTAssertEqual(AstroLocalRoute(url: "astrogram://settings"), .settings)
+        XCTAssertEqual(AstroLocalRoute(url: "astrogram://history"), .history)
+        XCTAssertNil(AstroLocalRoute(url: "astrogram://history?account=2"))
         XCTAssertEqual(AstroLocalRoute(url: "ASTROGRAM://PROFILE/"), .profile)
         XCTAssertEqual(AstroLocalRoute(url: "astrogram://chat-list"), .chatList)
         XCTAssertEqual(AstroLocalRoute(url: "astrogram://power"), .power)
