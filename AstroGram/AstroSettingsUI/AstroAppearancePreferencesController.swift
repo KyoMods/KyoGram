@@ -7,6 +7,7 @@ import PresentationDataUtils
 import SwiftSignalKit
 
 private enum AstroAppearanceChoice: Equatable {
+    case profile(AstroAppearanceProfile)
     case preset(AstroAppearancePalettePreset)
     case accent(AstroAppearanceAccent)
     case bubbles(AstroAppearanceBubbleShape)
@@ -18,7 +19,7 @@ private enum AstroAppearanceEntry: ItemListNodeEntry {
     case header(Int, String)
     case choice(Int, Int, AstroAppearanceChoice, String, Bool)
     case info(Int, String)
-    case reset
+    case reset(String)
 
     var section: ItemListSectionId {
         switch self {
@@ -49,14 +50,29 @@ private enum AstroAppearanceEntry: ItemListNodeEntry {
             return ItemListCheckboxItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, style: .right, checked: checked, zeroSeparatorInsets: false, sectionId: self.section, action: { select(choice) })
         case let .info(_, text):
             return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
-        case .reset:
-            return ItemListActionItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Use Only Telegram Appearance", kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { select(.reset) })
+        case let .reset(title):
+            return ItemListActionItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, kind: .generic, alignment: .natural, sectionId: self.section, style: .blocks, action: { select(.reset) })
         }
     }
 }
 
-private func astroAppearanceEntries(options: AstroAppearanceOptions, increaseContrast: Bool) -> [AstroAppearanceEntry] {
-    var entries: [AstroAppearanceEntry] = [.header(0, "LOCAL PRESETS")]
+private func astroAppearanceEntries(selection: AstroAppearanceSelection, increaseContrast: Bool, russian: Bool) -> [AstroAppearanceEntry] {
+    let options = selection.options
+    var entries: [AstroAppearanceEntry] = [.header(-1, russian ? "ПРОФИЛИ ОФОРМЛЕНИЯ" : "APPEARANCE PROFILES")]
+    for (index, profile) in AstroAppearanceProfile.allCases.enumerated() {
+        let title: String
+        switch profile {
+        case .standard: title = russian ? "Обычный" : "Standard"
+        case .work: title = russian ? "Работа" : "Work"
+        case .home: title = russian ? "Дом" : "Home"
+        case .night: title = russian ? "Ночь" : "Night"
+        }
+        entries.append(.choice(-1, index, .profile(profile), title, selection.profile == profile))
+    }
+    entries.append(.info(-1, russian
+        ? "Профили переключаются вручную. Настройки ниже сохраняются для выбранного профиля. Светлый и тёмный режимы по-прежнему переключает Telegram."
+        : "Switch profiles manually. The choices below are saved for the selected profile. Telegram still controls when light or dark mode applies."))
+    entries.append(.header(0, "LOCAL PRESETS"))
     for (index, option) in AstroAppearancePalettePreset.allCases.enumerated() {
         let title: String
         switch option {
@@ -92,6 +108,7 @@ private func astroAppearanceEntries(options: AstroAppearanceOptions, increaseCon
     entries.append(.choice(2, 0, .bubbles(.preset), "From the Preset or Telegram", options.bubbleShape == .preset))
     entries.append(.choice(2, 1, .bubbles(.rounded), "Rounded", options.bubbleShape == .rounded))
     entries.append(.choice(2, 2, .bubbles(.compact), "Compact Corners", options.bubbleShape == .compact))
+    entries.append(.choice(2, 3, .bubbles(.balanced), russian ? "Умеренное скругление" : "Soft Square", options.bubbleShape == .balanced))
 
     entries.append(.header(3, "SENDER LABEL COLORS"))
     entries.append(.choice(3, 0, .senders(.theme), "Theme Colors", options.senderColors == .theme))
@@ -99,16 +116,17 @@ private func astroAppearanceEntries(options: AstroAppearanceOptions, increaseCon
     entries.append(.choice(3, 2, .senders(.neutral), "Neutral Text", options.senderColors == .neutral))
     entries.append(.info(3, "Applies to sender names inside message bubbles. Does not change profile colors others see. Reopen a chat if an existing message has not refreshed."))
     if options != AstroAppearanceOptions() {
-        entries.append(.reset)
+        let title = russian ? "Убрать оформление AstroGram в этом профиле" : "Remove AstroGram Styling from This Profile"
+        entries.append(.reset(title))
     }
     return entries
 }
 
 func astroAppearancePreferencesController(context: AccountContext) -> ViewController {
     let preferences = AstroAppearancePreferences()
-    let selections = Signal<(AstroAppearanceOptions, Bool), NoError> { subscriber in
+    let selections = Signal<(AstroAppearanceSelection, Bool), NoError> { subscriber in
         let publish = {
-            subscriber.putNext((preferences.options, UIAccessibility.isDarkerSystemColorsEnabled))
+            subscriber.putNext((preferences.selection, UIAccessibility.isDarkerSystemColorsEnabled))
         }
         let names: [Notification.Name] = [AstroAppearancePreferences.didChange, UIAccessibility.darkerSystemColorsStatusDidChangeNotification]
         let observers = names.map { name in
@@ -124,6 +142,9 @@ func astroAppearancePreferencesController(context: AccountContext) -> ViewContro
     let select: (AstroAppearanceChoice) -> Void = { choice in
         var options = preferences.options
         switch choice {
+        case let .profile(profile):
+            preferences.selectProfile(profile)
+            return
         case let .preset(value): options.preset = value
         case let .accent(value): options.accent = value
         case let .bubbles(value): options.bubbleShape = value
@@ -136,7 +157,7 @@ func astroAppearancePreferencesController(context: AccountContext) -> ViewContro
     |> map { presentation, selection -> (ItemListControllerState, (ItemListNodeState, (AstroAppearanceChoice) -> Void)) in
         let data = ItemListPresentationData(presentation)
         return (ItemListControllerState(presentationData: data, title: .text("AstroGram Appearance"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentation.strings.Common_Back)),
-                (ItemListNodeState(presentationData: data, entries: astroAppearanceEntries(options: selection.0, increaseContrast: selection.1), style: .blocks), select))
+                (ItemListNodeState(presentationData: data, entries: astroAppearanceEntries(selection: selection.0, increaseContrast: selection.1, russian: presentation.strings.baseLanguageCode.hasPrefix("ru")), style: .blocks), select))
     }
     return ItemListController(context: context, state: state)
 }

@@ -9,7 +9,7 @@ public enum AstroAppearanceAccent: String, CaseIterable, Codable {
 }
 
 public enum AstroAppearanceBubbleShape: String, CaseIterable, Codable {
-    case preset, rounded, compact
+    case preset, rounded, compact, balanced
 }
 
 public enum AstroAppearanceSenderColors: String, CaseIterable, Codable {
@@ -106,30 +106,114 @@ public extension AstroAppearanceBubbleShape {
         case .preset: return preset.defaultBubbleCorners
         case .rounded: return AstroAppearanceBubbleCorners(main: 20, auxiliary: 10, merge: true)
         case .compact: return AstroAppearanceBubbleCorners(main: 8, auxiliary: 4, merge: false)
+        case .balanced: return AstroAppearanceBubbleCorners(main: 14, auxiliary: 6, merge: false)
         }
     }
 }
 
+/// Manually selected, device-local bundles of four display choices. Names do
+/// not imply a schedule or location; Night keeps the native light/dark mode.
+public enum AstroAppearanceProfile: String, CaseIterable, Codable {
+    case standard, work, home, night
+
+    public var defaultOptions: AstroAppearanceOptions {
+        switch self {
+        case .standard: return AstroAppearanceOptions()
+        case .work: return AstroAppearanceOptions(preset: .graphite, bubbleShape: .compact, senderColors: .neutral)
+        case .home: return AstroAppearanceOptions(preset: .meadow, bubbleShape: .rounded, senderColors: .soft)
+        case .night: return AstroAppearanceOptions(preset: .graphite, accent: .violet, bubbleShape: .balanced, senderColors: .soft)
+        }
+    }
+}
+
+public struct AstroAppearanceSelection: Equatable {
+    public let profile: AstroAppearanceProfile
+    public let options: AstroAppearanceOptions
+}
+
 public struct AstroAppearancePreferences {
     private static let key = "AstroGram.appearance.options.v1"
+    private static let profilesKey = "AstroGram.appearance.profiles.v1"
     public static let didChange = Notification.Name("AstroGram.appearance.changed")
+
+    private struct Profiles: Codable {
+        var active: AstroAppearanceProfile = .standard
+        var work: AstroAppearanceOptions?
+        var home: AstroAppearanceOptions?
+        var night: AstroAppearanceOptions?
+
+        var customized: AstroAppearanceOptions? {
+            get {
+                switch self.active {
+                case .standard: return nil
+                case .work: return self.work
+                case .home: return self.home
+                case .night: return self.night
+                }
+            }
+            set {
+                switch self.active {
+                case .standard: break
+                case .work: self.work = newValue
+                case .home: self.home = newValue
+                case .night: self.night = newValue
+                }
+            }
+        }
+    }
+
     private let defaults: UserDefaults
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
     }
 
-    public var options: AstroAppearanceOptions {
-        guard let data = self.defaults.data(forKey: Self.key),
-              let options = try? JSONDecoder().decode(AstroAppearanceOptions.self, from: data) else {
-            return AstroAppearanceOptions()
-        }
-        return options
+    private var profiles: Profiles {
+        guard let data = self.defaults.data(forKey: Self.profilesKey),
+              let stored = try? JSONDecoder().decode(Profiles.self, from: data) else { return Profiles() }
+        return stored
     }
 
+    private func selection(in profiles: Profiles) -> AstroAppearanceSelection {
+        let options: AstroAppearanceOptions
+        if profiles.active == .standard {
+            options = self.defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(AstroAppearanceOptions.self, from: $0) }
+                ?? AstroAppearanceOptions()
+        } else {
+            options = profiles.customized ?? profiles.active.defaultOptions
+        }
+        return AstroAppearanceSelection(profile: profiles.active, options: options)
+    }
+
+    public var selection: AstroAppearanceSelection { self.selection(in: self.profiles) }
+
+    /// The theme renderer still consumes only these four resolved options; it
+    /// does not read or edit Telegram appearance settings to switch profiles.
+    public var options: AstroAppearanceOptions { self.selection.options }
+
+    public func selectProfile(_ profile: AstroAppearanceProfile) {
+        var profiles = self.profiles
+        guard profiles.active != profile else { return }
+        profiles.active = profile
+        self.save(profiles, forKey: Self.profilesKey)
+    }
+
+    /// Edit only the visible profile. Standard keeps the existing v1 key so
+    /// merely trying a profile never changes the user's previous choices.
     public func setOptions(_ options: AstroAppearanceOptions) {
-        guard options != self.options, let data = try? JSONEncoder().encode(options) else { return }
-        self.defaults.set(data, forKey: Self.key)
+        var profiles = self.profiles
+        guard options != self.selection(in: profiles).options else { return }
+        if profiles.active == .standard {
+            self.save(options, forKey: Self.key)
+        } else {
+            profiles.customized = options == profiles.active.defaultOptions ? nil : options
+            self.save(profiles, forKey: Self.profilesKey)
+        }
+    }
+
+    private func save<T: Encodable>(_ value: T, forKey key: String) {
+        guard let data = try? JSONEncoder().encode(value) else { return }
+        self.defaults.set(data, forKey: key)
         if self.defaults === UserDefaults.standard {
             NotificationCenter.default.post(name: Self.didChange, object: nil)
         }

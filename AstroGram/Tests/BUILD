@@ -80,3 +80,9 @@ swift_test(
     ],
     deps = ["//AstroGram/AstroSettings", "//submodules/MergeLists"],
 )
+
+swift_test(
+    name = "AstroAppearanceProfilesTests",
+    srcs = ["AstroAppearanceProfilesTests.swift"],
+    deps = ["//AstroGram/AstroSettings"],
+)
