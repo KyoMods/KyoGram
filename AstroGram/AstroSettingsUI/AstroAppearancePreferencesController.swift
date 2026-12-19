@@ -71,7 +71,7 @@ private func astroAppearanceEntries(options: AstroAppearanceOptions, increaseCon
     if increaseContrast {
         entries.append(.info(0, "iOS Increase Contrast is on. AstroGram is using your native appearance while it's enabled. Your choices below are saved."))
     } else {
-        entries.append(.info(0, "Presets combine a light and dark palette, a solid chat wallpaper, and bubble shapes. They use your existing day/night schedule. Your Telegram theme and wallpapers stay saved. Custom appearance for an individual chat can take priority."))
+        entries.append(.info(0, "Presets combine a light and dark palette, a solid chat wallpaper, and bubble shapes. Your day/night schedule and saved Telegram appearance stay intact. Installed themes with an unknown light/dark mode and individual chat themes can take priority."))
     }
 
     entries.append(.header(1, "ACCENT COLOR"))

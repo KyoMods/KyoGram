@@ -38,18 +38,21 @@ struct AstroAppearancePresentation: Equatable {
         }
     }
 
-    private func isDark(_ reference: PresentationThemeReference, in settings: PresentationThemeSettings) -> Bool {
+    private func darkVariant(_ reference: PresentationThemeReference, in settings: PresentationThemeSettings) -> Bool? {
         switch reference {
         case .builtin(.day), .builtin(.dayClassic): return false
         case .builtin(.night), .builtin(.nightAccent): return true
-        case .local, .cloud:
-            if let preferredBase = settings.themePreferredBaseTheme[reference.index] {
-                return preferredBase == .night || preferredBase == .tinted
+        case .local:
+            // A file-built theme can be dark regardless of a saved preference. Do not guess.
+            return nil
+        case let .cloud(cloud):
+            guard let variants = cloud.theme.settings, let first = variants.first else { return nil }
+            let preferred = settings.themePreferredBaseTheme[reference.index]
+            let matching = variants.first { candidate in
+                (candidate.baseTheme == .classic || candidate.baseTheme == .day) && candidate.baseTheme == preferred
             }
-            if case let .cloud(cloud) = reference, let base = cloud.theme.settings?.first?.baseTheme {
-                return base == .night || base == .tinted
-            }
-            return false
+            let base = matching?.baseTheme ?? first.baseTheme
+            return base == .night || base == .tinted
         }
     }
 
@@ -65,21 +68,27 @@ struct AstroAppearancePresentation: Equatable {
     func apply(to native: PresentationThemeSettings) -> PresentationThemeSettings {
         guard self.options != AstroAppearanceOptions() else { return native }
         var result = native
-        if let corners = self.options.bubbleShape.corners(preset: self.options.preset) {
+        let primaryVariant = self.darkVariant(native.theme, in: native)
+        let automaticVariantKnown = self.darkVariant(native.automaticThemeSwitchSetting.theme, in: native) != nil
+        // Explicit bubble shape overrides are independent of any palette selected.
+        let bubblePreset: AstroAppearancePreset = primaryVariant == nil ? .native : self.options.preset
+        if let corners = self.options.bubbleShape.corners(preset: bubblePreset) {
             result.chatBubbleSettings = PresentationChatBubbleSettings(mainRadius: corners.main, auxiliaryRadius: corners.auxiliary, mergeBubbleCorners: corners.merge)
         }
 
         if self.options.preset != .native {
-            let isMainDark = self.isDark(native.theme, in: native)
-            result.theme = self.theme(for: self.options.preset, dark: isMainDark)
-            result.automaticThemeSwitchSetting.theme = self.theme(for: self.options.preset, dark: true)
+            if let primaryVariant {
+                result.theme = self.theme(for: self.options.preset, dark: primaryVariant)
+            }
+            if automaticVariantKnown {
+                result.automaticThemeSwitchSetting.theme = self.theme(for: self.options.preset, dark: true)
+            }
         }
 
         let references = [result.theme, result.automaticThemeSwitchSetting.theme]
         for reference in references {
             // Avoid recoloring a user-installed or cloud theme when no Astro preset was selected.
-            guard case .builtin = reference else { continue }
-            let dark = self.isDark(reference, in: native)
+            guard case .builtin = reference, let dark = self.darkVariant(reference, in: native) else { continue }
             let palette = self.options.preset.palette(dark: dark)
             guard let accent = self.options.accent.color(dark: dark) ?? palette?.accent else { continue }
             let previousAccent = native.themeSpecificAccentColors[reference.index]

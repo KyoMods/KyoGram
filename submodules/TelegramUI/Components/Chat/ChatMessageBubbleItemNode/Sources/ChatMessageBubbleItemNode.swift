@@ -2891,7 +2891,8 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     var color = authorNameColor
                     // Only restyle ordinary sender text, not the badge, profile attributes, forwarded
                     // attribution, guest/bot identity or inline link color.
-                    if !item.presentationData.isPreview, firstMessage.forwardInfo == nil, firstMessage.adAttribute == nil,
+                    if !item.presentationData.isPreview, !overrideEffectiveAuthor, !isEphemeralMessage,
+                       firstMessage.forwardInfo == nil, firstMessage.adAttribute == nil,
                        !firstMessage.attributes.contains(where: { $0 is InlineBotMessageAttribute || $0 is GuestChatMessageAttribute }) {
                         let appearance = AstroAppearancePreferences().options.resolved(increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled)
                         switch appearance.senderColors {
