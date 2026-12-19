@@ -92,6 +92,32 @@ final class AstroLocalMessageHistoryTests: XCTestCase {
         }
     }
 
+    func testOnlyExactRecentlyObservedDeletionGetsExplicitAttribution() throws {
+        try self.testStore { store, _ in
+            store.setEnabled(true, accountId: 1)
+            let generation = try XCTUnwrap(store.activeGeneration(accountId: 1))
+            store.setEnabled(true, accountId: 2)
+            let own = self.observation(id: 1, revision: 1, text: "own visible")
+            let unseen = self.observation(id: 2, revision: 2, text: "unseen")
+            let changed = self.observation(id: 1, revision: 1, text: "does not match")
+            store.observe([own], accountId: 1, generation: generation)
+            XCTAssertEqual(store.deletionObservations(keys: [own.key, unseen.key], accountId: 1, generation: generation), [own])
+            store.markDeletedByYou(validated: [unseen, changed], accountId: 1, generation: generation)
+            XCTAssertTrue(store.entries(accountId: 1).isEmpty)
+            store.markDeletedByYou(validated: [own], accountId: 2, generation: generation)
+            XCTAssertTrue(store.entries(accountId: 2).isEmpty)
+            store.markDeletedByYou(validated: [own], accountId: 1, generation: generation)
+            store.markDeleted(keys: [own.key], globalIds: [], accountId: 1, generation: generation)
+            XCTAssertEqual(store.entries(accountId: 1).map(\.kind), [.deletedByYou])
+            XCTAssertEqual(store.entries(accountId: 1).map(\.text), [own.text])
+            store.setEnabled(false, accountId: 1)
+            store.setEnabled(true, accountId: 1)
+            store.observe([own], accountId: 1)
+            store.markDeletedByYou(validated: [own], accountId: 1, generation: generation)
+            XCTAssertTrue(store.entries(accountId: 1).isEmpty)
+        }
+    }
+
     func testExpiryAndRemovingNewlyProtectedChat() throws {
         try self.testStore { store, _ in
             let now = Date(timeIntervalSince1970: 1_000_000)

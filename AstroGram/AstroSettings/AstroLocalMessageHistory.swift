@@ -30,6 +30,7 @@ public struct AstroHistoryEntry: Codable, Equatable {
     public enum Kind: String, Codable {
         case previousEdit
         case deleted
+        case deletedByYou
     }
 
     public let id: UUID
@@ -123,29 +124,44 @@ public final class AstroLocalMessageHistory {
     }
 
     public func deletionCandidates(keys: Set<AstroHistoryMessageKey>, globalIds: Set<Int32>, accountId: Int64, generation expected: UUID? = nil, now: Date = Date()) -> Set<AstroHistoryMessageKey> {
+        return Set(self.deletionObservations(keys: keys, globalIds: globalIds, accountId: accountId, generation: expected, now: now).map(\.key))
+    }
+
+    /// Only previously shown snapshots are eligible. No new or old unseen message is fetched here.
+    public func deletionObservations(keys: Set<AstroHistoryMessageKey>, globalIds: Set<Int32> = [], accountId: Int64, generation expected: UUID? = nil, now: Date = Date()) -> [AstroHistoryObservation] {
         return self.queue.sync {
             guard self.accepts(accountId: accountId, expected: expected) else { return [] }
-            return Set(self.observed[accountId, default: []].filter { observed in
+            return self.observed[accountId, default: []].filter { observed in
                 let key = observed.message.key
                 return now.timeIntervalSince(observed.date) <= Self.retention
                     && (keys.contains(key) || (key.usesGlobalId && globalIds.contains(key.messageId)))
-            }.map { $0.message.key })
+            }.map(\.message)
         }
     }
 
     public func markDeleted(keys: Set<AstroHistoryMessageKey>, globalIds: Set<Int32>, accountId: Int64, generation expected: UUID? = nil, now: Date = Date()) {
+        self.recordDeletion(kind: .deleted, accountId: accountId, expected: expected, now: now) { observation in
+            let key = observation.key
+            return keys.contains(key) || (key.usesGlobalId && globalIds.contains(key.messageId))
+        }
+    }
+
+    public func markDeletedByYou(validated: [AstroHistoryObservation], accountId: Int64, generation expected: UUID, now: Date = Date()) {
+        self.recordDeletion(kind: .deletedByYou, accountId: accountId, expected: expected, now: now) { observation in
+            // A refreshed or replaced visible version cannot acquire an outdated attribution.
+            return validated.contains(observation)
+        }
+    }
+
+    private func recordDeletion(kind: AstroHistoryEntry.Kind, accountId: Int64, expected: UUID?, now: Date, matching: @escaping (AstroHistoryObservation) -> Bool) {
         self.queue.async {
             guard self.accepts(accountId: accountId, expected: expected), var account = self.observed[accountId] else { return }
-            let matches: (Observed) -> Bool = { item in
-                let key = item.message.key
-                return keys.contains(key) || (key.usesGlobalId && globalIds.contains(key.messageId))
-            }
             account.removeAll { now.timeIntervalSince($0.date) > Self.retention }
-            let removed = account.filter(matches)
-            account.removeAll(where: matches)
+            let removed = account.filter { matching($0.message) }
+            account.removeAll { matching($0.message) }
             self.observed[accountId] = account
             guard !removed.isEmpty else { return }
-            let added = removed.map { self.entry(from: $0.message, kind: .deleted, date: now) }
+            let added = removed.map { self.entry(from: $0.message, kind: kind, date: now) }
             self.save(self.read(accountId, now: now) + added, accountId: accountId, now: now)
         }
     }
