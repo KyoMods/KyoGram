@@ -1759,11 +1759,14 @@ public extension EmojiPagerContentComponent {
             
             var savedStickers: OrderedItemListView?
             var recentStickers: OrderedItemListView?
+            var deviceFavorites: [AstroDeviceStickerFavorite] = []
             for orderedView in view.orderedItemListsViews {
                 if orderedView.collectionId == Namespaces.OrderedItemList.CloudRecentStickers {
                     recentStickers = orderedView
                 } else if orderedView.collectionId == Namespaces.OrderedItemList.CloudSavedStickers {
                     savedStickers = orderedView
+                } else if case .chatStickers = subject, orderedView.collectionId == AstroDeviceStickerFavorite.collectionId {
+                    deviceFavorites = orderedView.items.compactMap { $0.contents.get(AstroDeviceStickerFavorite.self) }
                 }
             }
             
@@ -1894,6 +1897,29 @@ public extension EmojiPagerContentComponent {
                 }
             }
             
+            if !deviceFavorites.isEmpty {
+                // Use the existing installed-pack view. Device favorites themselves only hold IDs.
+                let wanted = Dictionary(deviceFavorites.map { ($0.fileId, $0.packId) }, uniquingKeysWith: { first, _ in first })
+                var found: [Int64: EmojiPagerContentComponent.Item] = [:]
+                var availableInPack: [Int64: Set<Int64>] = [:]
+                for entry in view.entries {
+                    let collectionId = entry.index.collectionId
+                    guard collectionId.namespace == Namespaces.ItemCollection.CloudStickerPacks,
+                          installedCollectionIds.contains(collectionId), let item = entry.item as? StickerPackItem,
+                          wanted[item.file.fileId.id] == collectionId.id, item.file.isSticker,
+                          item.file.fileId.namespace == Namespaces.Media.CloudFile,
+                          !item.file.isCustomEmoji, !item.file.isPremiumSticker else { continue }
+                    let data = EntityKeyboardAnimationData(file: item.file)
+                    found[item.file.fileId.id] = EmojiPagerContentComponent.Item(animationData: data, content: .animation(data), itemFile: item.file, subgroupId: nil, icon: .none, tintMode: .none)
+                    availableInPack[collectionId.id, default: []].insert(item.file.fileId.id)
+                }
+                let deviceItems = AstroDeviceStickerFavorite.displayOrder(references: deviceFavorites, availableInPack: availableInPack).compactMap { found[$0.fileId] }
+                if !deviceItems.isEmpty {
+                    let id = AstroDeviceStickerFavorite.groupId
+                    itemGroups.append(ItemGroup(supergroupId: id, id: id, title: AstroDeviceStickerFavorite.title, subtitle: nil, actionButtonTitle: nil, isPremiumLocked: false, isFeatured: false, displayPremiumBadges: false, hasEdit: false, headerItem: nil, items: deviceItems))
+                }
+            }
+
             var addedCreateStickerButton = false
             if let recentStickers = recentStickers {
                 let groupId = "recent"
