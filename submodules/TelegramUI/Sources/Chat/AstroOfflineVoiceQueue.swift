@@ -14,6 +14,27 @@ func astroCancelPendingVoiceQueue() {
     AstroVoiceQueueRequest.load.set(nil)
 }
 
+private final class AstroVoiceQueueGate {
+    private let state = Atomic<Bool?>(value: nil)
+    private let updates = Promise<Bool>()
+    private let observation = MetaDisposable()
+
+    var canPlay: Bool { self.state.with { $0 == true } }
+    var changes: Signal<Bool, NoError> { self.updates.get() }
+
+    init(_ authorization: Signal<Bool, NoError>) {
+        self.observation.set((authorization |> deliverOnMainQueue).startStrict(next: { [weak self] canPlay in
+            guard let self else { return }
+            let allowed = self.state.modify { AstroOfflineQueueSelection.authorization(previous: $0, current: canPlay) } ?? false
+            self.updates.set(.single(allowed))
+        }))
+    }
+
+    deinit {
+        self.observation.dispose()
+    }
+}
+
 private func astroQueueFile(_ message: Message) -> TelegramMediaFile? {
     guard message.id.namespace == Namespaces.Message.Cloud, message.id.peerId.namespace != Namespaces.Peer.SecretChat,
           message.threadId == nil, !message.isCopyProtected(), !message.containsSecretMedia,
@@ -30,7 +51,7 @@ func astroCanQueueDownloadedVoice(_ params: OpenChatMessageParams) -> Bool {
     return astroQueueFile(params.message) != nil
 }
 
-private func astroVoicePeerAllowsLocalQueue(_ transaction: Transaction, _ peerId: EnginePeer.Id) -> Bool {
+private func astroVoicePeerAllowsLocalQueue(_ transaction: Transaction, _ peerId: EnginePeer.Id, accountPeerId: EnginePeer.Id) -> Bool {
     guard let peer = transaction.getPeer(peerId) else { return false }
     if let group = peer as? TelegramGroup {
         return !group.flags.contains(.copyProtectionEnabled)
@@ -39,7 +60,7 @@ private func astroVoicePeerAllowsLocalQueue(_ transaction: Transaction, _ peerId
     } else if let cached = transaction.getPeerCachedData(peerId: peerId) as? CachedUserData {
         return !cached.flags.contains(.copyProtectionEnabled) && !cached.flags.contains(.myCopyProtectionEnabled)
     }
-    return peer is TelegramUser
+    return peer is TelegramUser && peerId == accountPeerId
 }
 
 private struct AstroQueuedVoice {
@@ -64,10 +85,12 @@ func astroStartDownloadedVoiceQueue(_ params: OpenChatMessageParams, control: Sh
     |> map { accounts, isLocked, isCopyProtected, isMyCopyProtected in
         accounts.primary?.account.id == accountId && !isLocked && !isCopyProtected && !isMyCopyProtected
     }
+    let gate = AstroVoiceQueueGate(authorization)
     let entries = context.account.postbox.transaction { transaction -> [MessageId: AstroQueuedVoice] in
         let peerId = anchor.id.peerId
-        guard astroVoicePeerAllowsLocalQueue(transaction, peerId) else { return [:] }
-        let indices = [anchor] + AstroOfflineQueueSelection.newer(transaction.getMessageIndicesWithTag(peerId: peerId, threadId: nil, namespace: Namespaces.Message.Cloud, tag: .voiceOrInstantVideo), than: anchor, maximum: 60)
+        guard astroVoicePeerAllowsLocalQueue(transaction, peerId, accountPeerId: context.account.peerId) else { return [:] }
+        let nearby = transaction.getMessages(peerId: peerId, namespace: Namespaces.Message.Cloud, from: anchor, includeFrom: false, to: .upperBound(peerId: peerId, namespace: Namespaces.Message.Cloud), limit: 400)
+        let indices = [anchor] + AstroOfflineQueueSelection.newer(nearby.filter { $0.tags.contains(.voiceOrInstantVideo) }.map(\.index), than: anchor, maximum: 60)
         var snapshot: [MessageId: AstroQueuedVoice] = [:]
         for index in indices {
             guard let message = transaction.getMessage(index.id), let file = astroQueueFile(message),
@@ -82,12 +105,18 @@ func astroStartDownloadedVoiceQueue(_ params: OpenChatMessageParams, control: Sh
         }
         return snapshot
     }
-    AstroVoiceQueueRequest.load.set((combineLatest(entries, authorization |> take(1))
+    AstroVoiceQueueRequest.load.set((combineLatest(entries, gate.changes)
     |> take(1)
     |> deliverOnMainQueue).startStrict(next: { snapshot, isAuthorized in
-        guard isAuthorized, snapshot[anchor.id] != nil else { return }
+        guard isAuthorized, gate.canPlay else { return }
+        guard snapshot[anchor.id] != nil else {
+            // The chosen clip may still use its usual single-message player.
+            let fallback = PeerMessagesMediaPlaylist(context: context, location: .singleMessage(anchor.id), chatLocationContextHolder: nil)
+            context.sharedContext.mediaManager.setPlaylist((context, fallback), type: .voice, control: control)
+            return
+        }
         let localMessages = context.account.postbox.transaction { transaction -> ([EngineRawMessage], Int32, Bool) in
-            guard astroVoicePeerAllowsLocalQueue(transaction, anchor.id.peerId) else { return ([], 0, false) }
+            guard astroVoicePeerAllowsLocalQueue(transaction, anchor.id.peerId, accountPeerId: context.account.peerId) else { return ([], 0, false) }
             let live = snapshot.compactMap { id, entry -> Message? in
                 guard let message = transaction.getMessage(id), let file = astroQueueFile(message), file.resource.id == entry.sourceId,
                       let resource = entry.snapshot.resource as? LocalFileReferenceMediaResource,
@@ -96,13 +125,15 @@ func astroStartDownloadedVoiceQueue(_ params: OpenChatMessageParams, control: Sh
             }.sorted { $0.index > $1.index }
             return (live, Int32(live.count), false)
         }
-        let messages = combineLatest(localMessages, authorization |> take(1))
+        let messages = combineLatest(localMessages, gate.changes)
+        |> deliverOnMainQueue
         |> map { messages, authorized -> ([EngineRawMessage], Int32, Bool) in
-            return authorized ? messages : ([], 0, false)
+            return authorized && gate.canPlay ? messages : ([], 0, false)
         }
         let location = PeerMessagesPlaylistLocation.custom(messages: messages, canReorder: false, at: anchor.id, loadMore: nil, hidePanel: false)
         // The normal player handles both Opus voice messages and round-video UI.
-        let playlist = PeerMessagesMediaPlaylist(context: context, location: location, chatLocationContextHolder: nil, astroOfflineAuthorization: authorization)
+        let ephemeralResources = snapshot.values.map { EngineMediaResource.Id($0.snapshot.resource.id) }
+        let playlist = PeerMessagesMediaPlaylist(context: context, location: location, chatLocationContextHolder: nil, astroOfflineAuthorization: gate.changes, astroCanPlayOffline: { gate.canPlay }, astroEphemeralResourceIds: ephemeralResources)
         context.sharedContext.mediaManager.setPlaylist((context, playlist), type: .voice, control: control)
     }))
     return true

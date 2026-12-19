@@ -489,6 +489,11 @@ final class SharedMediaPlayer {
     }
     
     private func updatePrefetchItems(item: SharedMediaPlaylistItem?, previousItem: SharedMediaPlaylistItem?, nextItem: SharedMediaPlaylistItem?, ordering: MusicPlaybackSettingsOrder) {
+        if let playlist = self.playlist as? PeerMessagesMediaPlaylist, playlist.astroIsOfflineQueue {
+            self.currentPrefetchItems = nil
+            self.prefetchDisposable.set(nil)
+            return
+        }
         var prefetchItems: (SharedMediaPlaybackDataSource, SharedMediaPlaybackDataSource)?
         if let playbackData = item?.playbackData {
             switch ordering {

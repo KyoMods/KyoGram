@@ -396,7 +396,8 @@ private struct PlaybackStack {
 
 public final class PeerMessagesMediaPlaylist: SharedMediaPlaylist {
     public let context: AccountContext
-    private let astroOfflineAuthorization: Signal<Bool, NoError>?
+    private let astroCanPlayOffline: (() -> Bool)?
+    private let astroEphemeralResourceIds: [EngineMediaResource.Id]
     private let astroAuthorizationDisposable = MetaDisposable()
     private let messagesLocation: PeerMessagesPlaylistLocation
     private let chatLocationContextHolder: Atomic<ChatLocationContextHolder?>?
@@ -405,7 +406,17 @@ public final class PeerMessagesMediaPlaylist: SharedMediaPlaylist {
         return self.messagesLocation
     }
     
-    public var currentItemDisappeared: (() -> Void)?
+    public var currentItemDisappeared: (() -> Void)? {
+        didSet {
+            if self.currentItemDisappeared != nil, self.astroCanPlayOffline?() == false {
+                Queue.mainQueue().async { [weak self] in self?.currentItemDisappeared?() }
+            }
+        }
+    }
+
+    public var astroIsOfflineQueue: Bool {
+        return self.astroCanPlayOffline != nil
+    }
     
     private let navigationDisposable = MetaDisposable()
     private let loadMoreDisposable = MetaDisposable()
@@ -425,10 +436,17 @@ public final class PeerMessagesMediaPlaylist: SharedMediaPlaylist {
     
     private let stateValue = Promise<SharedMediaPlaylistState>()
     public var state: Signal<SharedMediaPlaylistState, NoError> {
-        return self.stateValue.get()
+        let signal = self.stateValue.get()
+        guard let astroCanPlayOffline = self.astroCanPlayOffline else { return signal }
+        return signal |> map { state in
+            guard astroCanPlayOffline() else {
+                return SharedMediaPlaylistState(loading: false, playedToEnd: true, item: nil, nextItem: nil, previousItem: nil, order: state.order, looping: state.looping)
+            }
+            return state
+        }
     }
     
-    public init(context: AccountContext, location: PeerMessagesPlaylistLocation, chatLocationContextHolder: Atomic<ChatLocationContextHolder?>?, astroOfflineAuthorization: Signal<Bool, NoError>? = nil) {
+    public init(context: AccountContext, location: PeerMessagesPlaylistLocation, chatLocationContextHolder: Atomic<ChatLocationContextHolder?>?, astroOfflineAuthorization: Signal<Bool, NoError>? = nil, astroCanPlayOffline: (() -> Bool)? = nil, astroEphemeralResourceIds: [EngineMediaResource.Id] = []) {
         assert(Queue.mainQueue().isCurrent())
         
         if astroOfflineAuthorization != nil, let messageId = location.messageId {
@@ -441,7 +459,8 @@ public final class PeerMessagesMediaPlaylist: SharedMediaPlaylist {
         self.context = context
         self.chatLocationContextHolder = chatLocationContextHolder
         self.messagesLocation = location
-        self.astroOfflineAuthorization = astroOfflineAuthorization
+        self.astroCanPlayOffline = astroCanPlayOffline
+        self.astroEphemeralResourceIds = astroEphemeralResourceIds
         if let astroOfflineAuthorization {
             self.astroAuthorizationDisposable.set((astroOfflineAuthorization
             |> filter { !$0 }
@@ -469,6 +488,10 @@ public final class PeerMessagesMediaPlaylist: SharedMediaPlaylist {
         self.navigationDisposable.dispose()
         self.loadMoreDisposable.dispose()
         self.currentlyObservedMessageDisposable.dispose()
+        if !self.astroEphemeralResourceIds.isEmpty {
+            // These random IDs belong to the temporary local playback copies, not the originals.
+            let _ = self.context.engine.resources.removeCachedResources(ids: self.astroEphemeralResourceIds, force: true).startStandalone()
+        }
     }
     
     public func control(_ action: SharedMediaPlaylistControlAction) {
@@ -555,12 +578,12 @@ public final class PeerMessagesMediaPlaylist: SharedMediaPlaylist {
             }
         }
         self.stateValue.set(.single(SharedMediaPlaylistState(loading: self.loadingItem, playedToEnd: self.playedToEnd, item: item, nextItem: nextItem, previousItem: previousItem, order: self.order, looping: self.looping)))
-        if case .custom = self.messagesLocation.effectiveLocation(context: self.context), self.astroOfflineAuthorization == nil {
+        if case .custom = self.messagesLocation.effectiveLocation(context: self.context), !self.astroIsOfflineQueue {
         } else if item?.message.id != self.currentlyObservedMessageId {
             self.currentlyObservedMessageId = item?.message.id
             if let id = item?.message.id {
                 self.currentlyObservedMessageDisposable.set((self.context.engine.data.subscribe(TelegramEngine.EngineData.Item.Messages.Message(id: id))
-                |> filter { [isOffline = self.astroOfflineAuthorization != nil] message in
+                |> filter { [isOffline = self.astroIsOfflineQueue] message in
                     if let message {
                         return isOffline && (message._asMessage().isCopyProtected() || message._asMessage().minAutoremoveOrClearTimeout != nil || message._asMessage().paidContent != nil)
                     } else {
@@ -928,7 +951,7 @@ public final class PeerMessagesMediaPlaylist: SharedMediaPlaylist {
     }
     
     public func onItemPlaybackStarted(_ item: SharedMediaPlaylistItem) {
-        guard self.astroOfflineAuthorization == nil else { return }
+        guard self.astroCanPlayOffline?() ?? true else { return }
         if let item = item as? MessageMediaPlaylistItem {
             switch self.messagesLocation {
                 case .recentActions:

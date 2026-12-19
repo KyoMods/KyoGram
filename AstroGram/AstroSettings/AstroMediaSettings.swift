@@ -119,6 +119,11 @@ public enum AstroOfflineQueueSelection {
         return Array(orderedUniqueValues(entries).filter { $0 > anchor }.prefix(maximum))
     }
 
+    public static func authorization(previous: Bool?, current: Bool) -> Bool {
+        // A queue that ever lost its authorization must be rebuilt by another tap.
+        return previous != false && current
+    }
+
     private static func orderedUniqueValues<Index: Comparable>(_ values: [Index]) -> [Index] {
         var result: [Index] = []
         for value in values.sorted() where result.last != value {

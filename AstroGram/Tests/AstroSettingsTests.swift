@@ -95,6 +95,9 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertEqual(AstroOfflineQueueSelection.newer([42, 12, 31, 31, 51, 35, 20], than: 20, maximum: 3), [31, 35, 42])
         XCTAssertEqual(AstroOfflineQueueSelection.newer([5, 6], than: 6, maximum: 60), [])
         XCTAssertEqual(AstroOfflineQueueSelection.newer([5, 6], than: 2, maximum: 0), [])
+        XCTAssertTrue(AstroOfflineQueueSelection.authorization(previous: nil, current: true))
+        XCTAssertFalse(AstroOfflineQueueSelection.authorization(previous: true, current: false))
+        XCTAssertFalse(AstroOfflineQueueSelection.authorization(previous: false, current: true))
         let suite = "AstroOfflineVoiceQueueTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
