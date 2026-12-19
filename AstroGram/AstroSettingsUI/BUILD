@@ -3,7 +3,7 @@ load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
 swift_library(
     name = "AstroSettingsUI",
     module_name = "AstroSettingsUI",
-    srcs = ["AstroSettingsController.swift", "AstroSettingsHeader.swift", "AstroChatListPreferencesController.swift"],
+    srcs = ["AstroSettingsController.swift", "AstroSettingsHeader.swift", "AstroChatListPreferencesController.swift", "AstroProfilePreferencesController.swift"],
     deps = [
         "//AstroGram/AstroLiveActivity",
         "//AstroGram/AstroSettings",

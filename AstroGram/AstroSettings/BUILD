@@ -6,6 +6,7 @@ swift_library(
     srcs = [
         "AstroSettings.swift",
         "AstroChatListPreferences.swift",
+        "AstroProfilePreferences.swift",
         "AstroPasscodeMigration.swift",
         "AstroStorageCopy.swift",
         "AstroStartupStorage.swift",
