@@ -11,6 +11,32 @@ public enum AstroProfileDecoration: String, CaseIterable {
     case floatingBubbles
 }
 
+/// Keeps the early UIKit "will deactivate" and window-visibility events authoritative
+/// while the corresponding UIKit properties are still catching up.
+public struct AstroProfileBubbleHostActivity {
+    private var windowVisible = false
+    private var sceneActive = false
+
+    public init() {}
+
+    public mutating func reset(windowVisible: Bool, sceneActive: Bool) {
+        self.windowVisible = windowVisible
+        self.sceneActive = sceneActive
+    }
+
+    public mutating func setWindowVisible(_ value: Bool) {
+        self.windowVisible = value
+    }
+
+    public mutating func setSceneActive(_ value: Bool) {
+        self.sceneActive = value
+    }
+
+    public func allowsMotion(currentWindowVisible: Bool, currentSceneActive: Bool) -> Bool {
+        return self.windowVisible && self.sceneActive && currentWindowVisible && currentSceneActive
+    }
+}
+
 public struct AstroProfilePreferences {
     public static let decorationDidChange = Notification.Name("AstroGram.profileDecoration.changed")
     private let defaults: UserDefaults

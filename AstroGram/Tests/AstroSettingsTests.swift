@@ -505,6 +505,26 @@ final class AstroSettingsTests: XCTestCase {
         }
     }
 
+    func testAstroProfileBubbleHostBlocksBeforeUIKitStateUpdatesAndRecovers() {
+        var host = AstroProfileBubbleHostActivity()
+        XCTAssertFalse(host.allowsMotion(currentWindowVisible: true, currentSceneActive: true))
+        host.reset(windowVisible: true, sceneActive: true)
+        XCTAssertTrue(host.allowsMotion(currentWindowVisible: true, currentSceneActive: true))
+
+        host.setSceneActive(false)
+        XCTAssertFalse(host.allowsMotion(currentWindowVisible: true, currentSceneActive: true))
+        host.setSceneActive(true)
+        XCTAssertFalse(host.allowsMotion(currentWindowVisible: true, currentSceneActive: false))
+        host.setWindowVisible(false)
+        XCTAssertFalse(host.allowsMotion(currentWindowVisible: true, currentSceneActive: true))
+        host.setWindowVisible(true)
+        XCTAssertFalse(host.allowsMotion(currentWindowVisible: false, currentSceneActive: true))
+        XCTAssertTrue(host.allowsMotion(currentWindowVisible: true, currentSceneActive: true))
+
+        host.reset(windowVisible: false, sceneActive: false)
+        XCTAssertFalse(host.allowsMotion(currentWindowVisible: true, currentSceneActive: true))
+    }
+
     func testAstroAvatarRingOnlyDecoratesOwnPhotoWithoutStoryOrExpansion() throws {
         let suite = "AstroProfileRing.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

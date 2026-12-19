@@ -4,11 +4,25 @@ import AccountContext
 import AstroSettings
 import SwiftSignalKit
 
+/// The profile banner's ordinary view, with a window-change callback that fires even
+/// when reattachment/detachment does not cause a profile layout pass.
+final class AstroProfileBubbleBackdropView: UIView {
+    var windowChanged: (() -> Void)?
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        self.windowChanged?()
+    }
+}
+
 /// Compositor-only decorations behind the avatar. This object exists only while
 /// the My Profile screen is presented; it never handles input or media.
 final class AstroOwnProfileBubbles {
     private let accountRecordId: Int64
-    private weak var backdrop: CALayer?
+    private weak var backdrop: AstroProfileBubbleBackdropView?
+    private weak var observedWindow: UIWindow?
+    private weak var observedScene: UIWindowScene?
+    private var hostActivity = AstroProfileBubbleHostActivity()
     private var container: CALayer?
     private var bubbles: [CALayer] = []
     private var observers: [NSObjectProtocol] = []
@@ -18,9 +32,11 @@ final class AstroOwnProfileBubbles {
     private var region: CGRect?
     private var tint: UIColor?
 
-    init(context: AccountContext, backdrop: CALayer) {
+    init(context: AccountContext, backdrop: AstroProfileBubbleBackdropView) {
         self.accountRecordId = context.account.id.int64
         self.backdrop = backdrop
+        backdrop.windowChanged = { [weak self] in self?.reconcile() }
+        self.synchronizeHost()
         let names: [Notification.Name] = [
             AstroProfilePreferences.decorationDidChange,
             AstroPowerPreferences.didChange,
@@ -34,6 +50,23 @@ final class AstroOwnProfileBubbles {
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                 self?.reconcile()
             }
+        }
+        let center = NotificationCenter.default
+        for name in [UIWindow.didBecomeHiddenNotification, UIWindow.didBecomeVisibleNotification] {
+            self.observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                guard let self, let window = note.object as? UIWindow, self.backdrop?.window === window else { return }
+                self.synchronizeHost()
+                self.hostActivity.setWindowVisible(note.name == UIWindow.didBecomeVisibleNotification)
+                self.reconcile()
+            })
+        }
+        for name in [UIScene.willDeactivateNotification, UIScene.didEnterBackgroundNotification, UIScene.didDisconnectNotification, UIScene.didActivateNotification] {
+            self.observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                guard let self, let scene = note.object as? UIWindowScene, self.backdrop?.window?.windowScene === scene else { return }
+                self.synchronizeHost()
+                self.hostActivity.setSceneActive(note.name == UIScene.didActivateNotification)
+                self.reconcile()
+            })
         }
         let accountRecordId = context.account.id.int64
         let isPrimary = context.sharedContext.activeAccountsWithInfo |> map { $0.primary?.int64 == accountRecordId } |> distinctUntilChanged
@@ -76,11 +109,24 @@ final class AstroOwnProfileBubbles {
         self.bubbles.removeAll()
     }
 
+    private func synchronizeHost() {
+        let window = self.backdrop?.window
+        let scene = window?.windowScene
+        guard self.observedWindow !== window || self.observedScene !== scene else { return }
+        self.observedWindow = window
+        self.observedScene = scene
+        self.hostActivity.reset(windowVisible: window?.isHidden == false, sceneActive: scene?.activationState == .foregroundActive)
+        self.remove()
+    }
+
     private func reconcile() {
+        self.synchronizeHost()
         let thermal = ProcessInfo.processInfo.thermalState
         let powerPrefersStill = ProcessInfo.processInfo.isLowPowerModeEnabled || thermal == .serious || thermal == .critical || AstroPowerPreferences()[.cap60]
         let accessibilityPrefersStill = self.appReduceMotion || UIAccessibility.isReduceMotionEnabled || UIAccessibility.isReduceTransparencyEnabled || UIAccessibility.isDarkerSystemColorsEnabled
-        guard let backdrop = self.backdrop, let tint = self.tint, let region = self.region,
+        guard let backdrop = self.backdrop, let window = backdrop.window, let scene = window.windowScene,
+              self.hostActivity.allowsMotion(currentWindowVisible: !window.isHidden, currentSceneActive: scene.activationState == .foregroundActive),
+              let tint = self.tint, let region = self.region,
               region.origin.x.isFinite, region.origin.y.isFinite,
               AstroProfilePreferences().playsOwnProfileBubbles(accountRecordId: self.accountRecordId, ownVisibleProfile: true, primaryActiveAndUnlocked: self.primaryActiveAndUnlocked, accessibilityPrefersStill: accessibilityPrefersStill, powerPrefersStill: powerPrefersStill) else {
             self.remove()
@@ -101,7 +147,7 @@ final class AstroOwnProfileBubbles {
             container = CALayer()
             container.zPosition = 1.0 // Above the native cover, inside its already-clipped backdrop.
             container.masksToBounds = true
-            backdrop.addSublayer(container)
+            backdrop.layer.addSublayer(container)
             self.container = container
         }
         container.frame = region

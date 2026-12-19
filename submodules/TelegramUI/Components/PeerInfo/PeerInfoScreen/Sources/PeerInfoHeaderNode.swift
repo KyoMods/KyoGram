@@ -129,7 +129,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     let avatarClippingNode: SparseNode
     let avatarListNode: PeerInfoAvatarListNode
     
-    let backgroundBannerView: UIView
+    let backgroundBannerView: AstroProfileBubbleBackdropView
     private var astroProfileBubbles: AstroOwnProfileBubbles?
     private var astroProfileBubbleRegion: CGRect?
     let backgroundCover = ComponentView<Empty>()
@@ -289,7 +289,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         self.usernameNode = MultiScaleTextNode(stateKeys: [TitleNodeStateRegular, TitleNodeStateExpanded])
         self.usernameNode.displaysAsynchronously = false
         
-        self.backgroundBannerView = UIView()
+        self.backgroundBannerView = AstroProfileBubbleBackdropView(frame: .zero)
         self.backgroundBannerView.clipsToBounds = true
         self.backgroundBannerView.isUserInteractionEnabled = false
         self.backgroundBannerView.layer.allowsGroupOpacity = true
@@ -455,13 +455,13 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         }
         if self.astroProfileBubbles == nil {
             guard AstroProfilePreferences().decoration(.floatingBubbles, accountRecordId: self.context.account.id.int64) else { return }
-            self.astroProfileBubbles = AstroOwnProfileBubbles(context: self.context, backdrop: self.backgroundBannerView.layer)
+            self.astroProfileBubbles = AstroOwnProfileBubbles(context: self.context, backdrop: self.backgroundBannerView)
         }
         self.refreshAstroProfileBubbles()
     }
 
     private func refreshAstroProfileBubbles() {
-        let region = self.isAvatarExpanded || self.backgroundBannerView.window == nil ? nil : self.astroProfileBubbleRegion
+        let region = self.isAvatarExpanded ? nil : self.astroProfileBubbleRegion
         let color = self.presentationData?.theme.list.itemAccentColor
         self.astroProfileBubbles?.update(region: region, tint: color)
     }
