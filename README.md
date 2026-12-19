@@ -1,3 +1,9 @@
+# KyoGram for iOS
+
+KyoGram is an unofficial Telegram client. See the [build guide](KyoGram/BUILDING.md) for this fork and its unsigned iOS workflow. The upstream compilation guide follows.
+
+To work on this fork, clone the URL from this repository’s **Code** menu. Some upstream submodules use relative URLs; the [build workflow](.github/workflows/astrogram.yml) shows how to restore them from Telegram’s repositories at their pinned commits.
+
 # Telegram iOS Source Code Compilation Guide
 
 We welcome all developers to use our API and source code to create applications on our platform.

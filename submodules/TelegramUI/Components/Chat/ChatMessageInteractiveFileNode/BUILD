@@ -11,7 +11,7 @@ swift_library(
     ],
     deps = [
         "//submodules/AsyncDisplayKit",
-        "//AstroGram/AstroSettings",  # ASTROGRAM: local transcript formatting
+        "//KyoGram/AstroSettings",  # KYOGRAM: local transcript formatting
         "//submodules/Postbox",
         "//submodules/SSignalKit/SwiftSignalKit",
         "//submodules/Display",

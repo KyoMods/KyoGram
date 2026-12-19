@@ -32,7 +32,7 @@ struct AstroBananaActivity: Widget {
             HStack(spacing: 16) {
                 Banana().frame(width: 54, height: 50)
                 VStack(alignment: .leading) {
-                    Text("AstroGram").font(.headline)
+                    Text("KyoGram").font(.headline)
                     Text("Background notifications").font(.caption)
                 }
                 Spacer()
@@ -41,7 +41,7 @@ struct AstroBananaActivity: Widget {
         } dynamicIsland: { _ in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) { Banana().frame(width: 38, height: 36) }
-                DynamicIslandExpandedRegion(.trailing) { Text("AstroGram").font(.caption) }
+                DynamicIslandExpandedRegion(.trailing) { Text("KyoGram").font(.caption) }
             } compactLeading: {
                 Banana().frame(width: 20, height: 18)
             } compactTrailing: {

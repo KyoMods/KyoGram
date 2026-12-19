@@ -1,6 +1,6 @@
 # Alternative profile card
 
-**AstroGram Settings → Profile Information → Alternative Profile Card** lets you
+**KyoGram Settings → Profile Information → Alternative Profile Card** lets you
 switch between the existing profile and a more spacious portrait card. It is
 off by default and affects what the current account sees only. It doesn't
 change the other person's profile or publish your settings.

@@ -11,7 +11,7 @@ filegroup(
 )
 """
 
-# ASTROGRAM: WASI clang runs on the host even when the iOS target is ARM64.
+# KYOGRAM: WASI clang runs on the host even when the iOS target is ARM64.
 wasi_sdk_macos = use_repo_rule("//build-system/bazel-utils:wasi_sdk_macos.bzl", "wasi_sdk_macos")
 
 wasi_sdk_macos(

@@ -1,6 +1,6 @@
 # Device touch sounds
 
-AstroGram Settings → Touch Sounds is off by default. Choose Soft Click or
+KyoGram Settings → Touch Sounds is off by default. Choose Soft Click or
 Low Tap, then use Preview Selected Sound. The same sound confirms successful
 device-only text-size and favorite-reaction choices. It does not accompany
 message sending, received content, gestures, typing, or any separate haptic.

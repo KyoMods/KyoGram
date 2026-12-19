@@ -5,7 +5,7 @@ load("@build_bazel_rules_apple//apple/testing/default_runner:ios_test_runner.bzl
 swift_test(
     name = "AstroSettingsTests",
     srcs = ["AstroSettingsTests.swift", "AstroChatOptionsTests.swift", "AstroLocalMessageHistoryTests.swift", "AstroContactNotesTests.swift", "AstroReplyReminderTests.swift", "AstroChatExcerptTests.swift", "AstroDeviceChatPinsTests.swift", "AstroSearchWeekTests.swift", "AstroChatTextScaleTests.swift", "AstroChatFavoriteReactionsTests.swift", "AstroTouchSoundsTests.swift"],
-    deps = ["//AstroGram/AstroSettings"],
+    deps = ["//KyoGram/AstroSettings"],
 )
 
 swift_test(
@@ -27,25 +27,25 @@ swift_test(
 swift_test(
     name = "AstroPrivacySettingsTests",
     srcs = ["AstroPrivacySettingsTests.swift"],
-    deps = ["//AstroGram/AstroSettings"],
+    deps = ["//KyoGram/AstroSettings"],
 )
 
 swift_test(
     name = "AstroChatArchiveTests",
     srcs = ["AstroChatArchiveTests.swift", "AstroArchiveTemporaryStoreTests.swift"],
-    deps = ["//AstroGram/AstroChatArchive"],
+    deps = ["//KyoGram/AstroChatArchive"],
 )
 
 swift_test(
     name = "AstroAppearancePresetTests",
     srcs = ["AstroAppearancePresetTests.swift"],
-    deps = ["//AstroGram/AstroSettings"],
+    deps = ["//KyoGram/AstroSettings"],
 )
 
 swift_test(
     name = "AstroLocalSendDaysTests",
     srcs = ["AstroLocalSendDaysTests.swift"],
-    deps = ["//AstroGram/AstroSettings"],
+    deps = ["//KyoGram/AstroSettings"],
 )
 
 swift_library(
@@ -73,22 +73,22 @@ swift_test(
     srcs = [
         "AstroSettingsDiscoveryTests.swift",
         "AstroOrbitGeometryTests.swift",
-        "//AstroGram/AstroSettingsUI:AstroOrbitGeometry.swift",
-        "//AstroGram/AstroSettingsUI:AstroSettingsDiscovery.swift",
-        "//AstroGram/AstroSettingsUI:AstroSettingsIndex.swift",
-        "//AstroGram/AstroSettingsUI:AstroSettingsLabels.swift",
+        "//KyoGram/AstroSettingsUI:AstroOrbitGeometry.swift",
+        "//KyoGram/AstroSettingsUI:AstroSettingsDiscovery.swift",
+        "//KyoGram/AstroSettingsUI:AstroSettingsIndex.swift",
+        "//KyoGram/AstroSettingsUI:AstroSettingsLabels.swift",
     ],
-    deps = ["//AstroGram/AstroSettings", "//submodules/MergeLists"],
+    deps = ["//KyoGram/AstroSettings", "//submodules/MergeLists"],
 )
 
 swift_test(
     name = "AstroAppearanceProfilesTests",
     srcs = ["AstroAppearanceProfilesTests.swift"],
-    deps = ["//AstroGram/AstroSettings"],
+    deps = ["//KyoGram/AstroSettings"],
 )
 
 swift_test(
     name = "AstroProfileCardLayoutTests",
     srcs = ["AstroProfileCardLayoutTests.swift"],
-    deps = ["//AstroGram/AstroSettings"],
+    deps = ["//KyoGram/AstroSettings"],
 )

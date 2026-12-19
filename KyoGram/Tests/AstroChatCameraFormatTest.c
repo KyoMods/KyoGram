@@ -1,5 +1,5 @@
 /* Run from the repository root with:
- * cc -std=c11 -Wall -Wextra -Werror AstroGram/Tests/AstroChatCameraFormatTest.c -o /tmp/AstroChatCameraFormatTest
+ * cc -std=c11 -Wall -Wextra -Werror KyoGram/Tests/AstroChatCameraFormatTest.c -o /tmp/AstroChatCameraFormatTest
  */
 #include <assert.h>
 #include "../../submodules/LegacyComponents/Sources/AstroChatCameraFormat.h"

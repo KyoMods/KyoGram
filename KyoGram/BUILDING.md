@@ -1,4 +1,4 @@
-# Building AstroGram
+# Building KyoGram
 
 Use the versions in `versions.json`. Telegram 13.0 pins Xcode 26.6 and
 Bazel 9.2.0. Run commands from the repository root with Xcode selected by
@@ -9,7 +9,7 @@ Bazel 9.2.0. Run commands from the repository root with Xcode selected by
 Prepare an ignored offline build configuration. The API values below are
 placeholders for compilation. For sign-in and a Settings smoke test, use
 your own [Telegram application credentials](https://core.telegram.org/api/obtaining_api_id)
-in an ignored copy of the configuration. Keep the AstroGram bundle ID
+in an ignored copy of the configuration. Keep the KyoGram bundle ID
 distinct from Telegram's. Do not run the profile-free build on a physical
 device.
 
@@ -19,7 +19,7 @@ jq '.bundle_id = "org.astrogram.local"
     | .api_id = "0"
     | .api_hash = ""
     | .team_id = ""
-    | .app_specific_url_scheme = "astrogram"' \
+    | .app_specific_url_scheme = "kyogram"' \
   build-system/template_minimal_development_configuration.json \
   > build-input/astrogram-offline.json
 
@@ -129,10 +129,10 @@ on Intel; the observed WMO passes for `TelegramApi`, `TelegramCore` and
 
 For signing, configure the same authorized App Group for the app and each
 extension. The local `app_group_id` is preferred when accessible; otherwise
-AstroGram checks the groups listed in the embedded profile against actual
+KyoGram checks the groups listed in the embedded profile against actual
 container access. A dedicated group is preferable, but iOS does not let the app
 reliably determine whether other apps share a group. Any member can read the
-shared container. AstroGram uses an app-specific directory to avoid accidental
+shared container. KyoGram uses an app-specific directory to avoid accidental
 collisions, not to provide confidentiality from other members.
 
 Keychain access is checked separately. The original team-prefixed group is used
@@ -161,18 +161,18 @@ same architecture, flags, cache and host conditions for timing comparisons.
 
 ```sh
 xctest_dir="$(xcode-select -p)/Platforms/MacOSX.platform/Developer"
-"$bazel" test //AstroGram/Tests:AstroSettingsTests \
+"$bazel" test //KyoGram/Tests:AstroSettingsTests \
   --disk_cache="$cache_dir" --test_output=errors \
   --test_env="DYLD_LIBRARY_PATH=$xctest_dir/usr/lib" \
   --test_env="DYLD_FRAMEWORK_PATH=$xctest_dir/Library/Frameworks:$xctest_dir/Library/PrivateFrameworks"
 
 peer_info=//submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen:PeerInfoScreen
-"$bazel" cquery "somepath(//Telegram:Telegram, //AstroGram/AstroSettingsUI)" \
+"$bazel" cquery "somepath(//Telegram:Telegram, //KyoGram/AstroSettingsUI)" \
   -c dbg --ios_multi_cpus="$sim_arch" --watchos_cpus=arm64_32 \
   --//Telegram:disableProvisioningProfiles --define=buildNumber=1
 
-"$bazel" query "labels(deps, $peer_info) intersect //AstroGram/..."
-"$bazel" query 'labels(deps, //AstroGram/AstroSettingsUI)'
+"$bazel" query "labels(deps, $peer_info) intersect //KyoGram/..."
+"$bazel" query 'labels(deps, //KyoGram/AstroSettingsUI)'
 ```
 
 The XCTest paths are scoped to the test process. The pinned rules_swift
@@ -197,7 +197,7 @@ xcrun simctl install SIMULATOR_UDID "$app"
 xcrun simctl launch SIMULATOR_UDID "$bundle_id"
 ```
 
-In a signed-in build, open Settings, then AstroGram Settings and verify
+In a signed-in build, open Settings, then KyoGram Settings and verify
 the available preferences and Dev Settings.
 
 ## Validation on Intel
@@ -247,12 +247,14 @@ launch and Telegram sign-in were not verified.
 
 ## GitHub Actions
 
-The manual `AstroGram iOS` workflow builds an unsigned ARM64 device IPA on a
-GitHub-hosted macOS runner. Its API credentials are placeholders, so the
-artifact cannot log in. It caches downloaded public dependencies only; the
-local Bazel action cache is not uploaded because it can contain compiled API
-credentials. `rules_apple` is copied and receives the same narrowly scoped
-unsigned-packaging compatibility change used by the local build. The workflow
-requires Xcode 26.6 on the selected runner and has not yet been validated on
-GitHub. Provision actual credentials securely before producing a usable build;
-the IPA itself contains those credentials and must be treated accordingly.
+The manual `KyoGram iOS` workflow (`.github/workflows/astrogram.yml`) builds an
+unsigned ARM64 device IPA on a GitHub-hosted macOS runner. It checks the main
+application display name before publishing `KyoGram.ipa` in the `KyoGram-unsigned`
+artifact. The existing bundle ID, signing inputs and `astrogram://` route are
+retained for upgrades; the new route is `kyogram://`.
+
+Without configured API credentials the workflow uses placeholders and the IPA
+cannot sign in. The previous `ASTRO_API_ID`, `ASTRO_API_HASH`, `ASTRO_TEAM_ID`
+and `ASTRO_BUNDLE_ID` repository settings still apply. The workflow caches only
+downloaded public dependencies, not compiled application outputs. An IPA built
+with real credentials contains them; limit artifact access accordingly.

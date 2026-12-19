@@ -5,8 +5,8 @@ swift_library(
     module_name = "AstroChatArchive",
     srcs = ["AstroChatArchive.swift", "AstroExportTemporaryFile.swift"],
     visibility = [
-        "//AstroGram/AstroSettingsUI:__pkg__",
-        "//AstroGram/Tests:__pkg__",
+        "//KyoGram/AstroSettingsUI:__pkg__",
+        "//KyoGram/Tests:__pkg__",
         "//submodules/TelegramUI:__pkg__",
     ],
 )

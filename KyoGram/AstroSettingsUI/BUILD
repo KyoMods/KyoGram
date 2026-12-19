@@ -31,10 +31,10 @@ swift_library(
     ],
     deps = [
         "//submodules/LegacyComponents:LegacyComponents",
-        "//AstroGram/AstroChatArchive",
+        "//KyoGram/AstroChatArchive",
         "//submodules/LegacyMediaPickerUI",
-        "//AstroGram/AstroLiveActivity",
-        "//AstroGram/AstroSettings",
+        "//KyoGram/AstroLiveActivity",
+        "//KyoGram/AstroSettings",
         "//submodules/AsyncDisplayKit:AsyncDisplayKit",
         "//submodules/AccountContext",
         "//submodules/AlertUI",
@@ -54,5 +54,5 @@ swift_library(
 
 exports_files(
     ["AstroOrbitGeometry.swift", "AstroSettingsDiscovery.swift", "AstroSettingsIndex.swift", "AstroSettingsLabels.swift"],
-    visibility = ["//AstroGram/Tests:__pkg__"],
+    visibility = ["//KyoGram/Tests:__pkg__"],
 )

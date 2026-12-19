@@ -10,7 +10,7 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
-        "//AstroGram/AstroSettings:AstroSettings",  # ASTROGRAM: observed activity preference
+        "//KyoGram/AstroSettings:AstroSettings",  # KYOGRAM: observed activity preference
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/AsyncDisplayKit:AsyncDisplayKit",
         "//submodules/Display:Display",

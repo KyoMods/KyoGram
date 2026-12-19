@@ -12,8 +12,8 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
-        # ASTROGRAM: Navigation visibility preference.
-        "//AstroGram/AstroSettings",
+        # KYOGRAM: Navigation visibility preference.
+        "//KyoGram/AstroSettings",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/LottieSettings:LottieSettings",
         "//submodules/AsyncDisplayKit:AsyncDisplayKit",

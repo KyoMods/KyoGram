@@ -1,6 +1,6 @@
 # My Local Activity (features 132–133, scoped MVP)
 
-Open **Settings → AstroGram Settings → My Local Activity** and turn on
+Open **Settings → KyoGram Settings → My Local Activity** and turn on
 **Keep Local Activity**. It starts empty and has no historical backfill.
 The screen shows active days and the longest consecutive run in a rolling
 window of 30 UTC days (today and the previous 29), plus the current run.

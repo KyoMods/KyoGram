@@ -1,7 +1,7 @@
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
 
-# ASTROGRAM: Host tests cover notification privacy decisions.
-exports_files(["Sources/AstroNotificationPrivacy.swift"], visibility = ["//AstroGram/Tests:__pkg__"])
+# KYOGRAM: Host tests cover notification privacy decisions.
+exports_files(["Sources/AstroNotificationPrivacy.swift"], visibility = ["//KyoGram/Tests:__pkg__"])
 
 load(
     "@build_configuration//:variables.bzl",
@@ -67,10 +67,10 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
-        "//AstroGram/AstroLiveActivity:AstroLiveActivity",  # ASTROGRAM: restore active Live Activity
-        "//AstroGram/AstroSettingsUI",
-        "//AstroGram/AstroChatArchive",
-        "//AstroGram/AstroSettings:AstroSettings",  # ASTROGRAM: stable private storage identity for sideloaded builds
+        "//KyoGram/AstroLiveActivity:AstroLiveActivity",  # KYOGRAM: restore active Live Activity
+        "//KyoGram/AstroSettingsUI",
+        "//KyoGram/AstroChatArchive",
+        "//KyoGram/AstroSettings:AstroSettings",  # KYOGRAM: stable private storage identity for sideloaded builds
         "//third-party/recaptcha:RecaptchaEnterprise",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/SSignalKit/SSignalKit:SSignalKit",

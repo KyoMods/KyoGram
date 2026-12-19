@@ -2,8 +2,8 @@ load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
 load("@build_bazel_rules_apple//apple:ios.bzl", "ios_unit_test")
 load("@build_bazel_rules_apple//apple/testing/default_runner:ios_test_runner.bzl", "ios_test_runner")
 
-# ASTROGRAM: Exercise the initialization decision in the host regression tests.
-exports_files(["Sources/AccountManager/AstroAtomicStateInitialization.swift"], visibility = ["//AstroGram/Tests:__pkg__"])
+# KYOGRAM: Exercise the initialization decision in the host regression tests.
+exports_files(["Sources/AccountManager/AstroAtomicStateInitialization.swift"], visibility = ["//KyoGram/Tests:__pkg__"])
 
 swift_library(
     name = "TelegramCore",
@@ -15,7 +15,7 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
-        "//AstroGram/AstroSettings:AstroSettings",  # ASTROGRAM: observation preferences
+        "//KyoGram/AstroSettings:AstroSettings",  # KYOGRAM: observation preferences
         "//submodules/TelegramApi:TelegramApi",
         "//submodules/MtProtoKit:MtProtoKit",
         "//submodules/MediaPreuploadRegistry:MediaPreuploadRegistry",

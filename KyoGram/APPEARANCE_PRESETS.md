@@ -1,6 +1,6 @@
-# AstroGram appearance presets (147)
+# KyoGram appearance presets (147)
 
-Open **Settings → AstroGram Settings → Appearance Presets**. Use **Export
+Open **Settings → KyoGram Settings → Appearance Presets**. Use **Export
 Appearance Preset…** to choose a destination in Files. Use **Import Appearance
 Preset…** to open a matching .txt, see the exact values, then choose
 **Apply This Preset** and confirm. Choosing a file or closing the preview never
@@ -15,10 +15,10 @@ tokens, privacy settings or other app preferences. Upstream rendering,
 accessibility and device capability checks still apply. Reopen an existing
 chat to refresh settings that are read when its controls are created.
 
-The format is a bounded UTF-8 text file headed “AstroGram Appearance Preset 1”.
+The format is a bounded UTF-8 text file headed “KyoGram Appearance Preset 1”.
 Each named setting occurs exactly once and has only a boolean value (or
 “stock”, “system” or “tinted” for inline buttons). Unknown, duplicate,
 missing or malformed fields and unsupported versions are rejected as a
-whole. Files is the only access path; AstroGram does not upload, sync or fetch
+whole. Files is the only access path; KyoGram does not upload, sync or fetch
 presets. Selecting a cloud Files location delegates reads or writes there to
 that provider.

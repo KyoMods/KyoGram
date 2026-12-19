@@ -35,8 +35,8 @@ swift_library(
         "AstroStartupStorage.swift",
     ],
     visibility = [
-        "//AstroGram/AstroSettingsUI:__pkg__",
-        "//AstroGram/Tests:__pkg__",
+        "//KyoGram/AstroSettingsUI:__pkg__",
+        "//KyoGram/Tests:__pkg__",
         "//submodules/TelegramUI/Components/VideoMessageCameraScreen:__pkg__",
         "//submodules/ChatListUI:__pkg__",
         "//submodules/SettingsUI:__pkg__",

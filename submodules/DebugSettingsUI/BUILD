@@ -10,7 +10,7 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
-        "//submodules/BuildConfig:BuildConfig", # ASTROGRAM: The debug import marker follows the configured App Group.
+        "//submodules/BuildConfig:BuildConfig", # KYOGRAM: The debug import marker follows the configured App Group.
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/Display:Display",
         "//submodules/TelegramCore:TelegramCore",

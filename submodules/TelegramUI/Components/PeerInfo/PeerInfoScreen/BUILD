@@ -10,9 +10,9 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
-        # ASTROGRAM: Settings entry point.
-        "//AstroGram/AstroSettingsUI",
-        "//AstroGram/AstroSettings:AstroSettings",  # ASTROGRAM: observed presence preference
+        # KYOGRAM: Settings entry point.
+        "//KyoGram/AstroSettingsUI",
+        "//KyoGram/AstroSettings:AstroSettings",  # KYOGRAM: observed presence preference
         "//submodules/UrlWhitelist",
         "//submodules/AccountContext",
         "//submodules/LottieSettings:LottieSettings",

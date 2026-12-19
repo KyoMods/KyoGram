@@ -4,5 +4,5 @@ swift_library(
     name = "AstroLiveActivity",
     module_name = "AstroLiveActivity",
     srcs = ["AstroLiveActivity.swift"],
-    visibility = ["//AstroGram/AstroSettingsUI:__pkg__", "//Telegram:__pkg__", "//submodules/TelegramUI:__pkg__"],
+    visibility = ["//KyoGram/AstroSettingsUI:__pkg__", "//Telegram:__pkg__", "//submodules/TelegramUI:__pkg__"],
 )

@@ -13,7 +13,7 @@ matches the peeled remote tag. Upstream files, history, license notices and
 all 13 pinned submodule revisions are retained. The official source listing
 identifies the iOS client as GPL v2 or later.
 
-Start from a clean AstroGram checkout. Verify the tag and its toolchain
+Start from a clean KyoGram checkout. Verify the tag and its toolchain
 requirements before merging.
 
 ```sh
@@ -27,7 +27,7 @@ git merge --no-ff --no-commit release-VERSION
 ```
 
 Review the merge and any recorded rerere resolutions. Review all
-`ASTROGRAM:` sites and confirm that Telegram's settings route, settings
+`KYOGRAM:` and legacy `ASTROGRAM:` sites and confirm that Telegram's settings route, settings
 list still fit the integration. Resolve conflicts according
 to the intended behavior, then stage the resolutions.
 

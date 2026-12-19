@@ -48,7 +48,7 @@ load("//build-system/bazel-utils:plist_fragment.bzl",
     "plist_fragment",
 )
 
-load(":astrogram_entitlements.bzl", "define_extension_entitlements")
+load(":kyogram_entitlements.bzl", "define_extension_entitlements")
 
 load(
     "@build_configuration//:variables.bzl",
@@ -60,7 +60,7 @@ load(
     "telegram_team_id",
     "telegram_enable_icloud",
     "telegram_enable_siri",
-    "telegram_enable_communication_notifications",  # ASTROGRAM: Optional signing capability.
+    "telegram_enable_communication_notifications",  # KYOGRAM: Optional signing capability.
 )
 
 load("@build_bazel_rules_apple//apple:resources.bzl",
@@ -440,6 +440,7 @@ plist_fragment(
             <key>CFBundleURLSchemes</key>
             <array>
                 <string>tg</string>
+                <string>kyogram</string>
                 <string>astrogram</string>
                 <string>tonsite</string>
                 <string>ton</string>
@@ -547,7 +548,7 @@ aps_fragment = "" if telegram_aps_environment == "" else """
 <string>{telegram_aps_environment}</string>
 """.format(telegram_aps_environment=telegram_aps_environment)
 
-# ASTROGRAM: Separate the profile-selected App Group from the signing team's Keychain group.
+# KYOGRAM: Separate the profile-selected App Group from the signing team's Keychain group.
 app_identifier_fragment = "" if telegram_team_id == "" else """
     <key>application-identifier</key>
     <string>{telegram_team_id}.{telegram_bundle_id}</string>
@@ -562,7 +563,7 @@ app_identifier_fragment = "" if telegram_team_id == "" else """
     telegram_bundle_id=telegram_bundle_id,
 )
 
-# ASTROGRAM: Separate the profile-selected App Group from the signing team's Keychain group.
+# KYOGRAM: Separate the profile-selected App Group from the signing team's Keychain group.
 app_groups_fragment = """
     <key>com.apple.security.application-groups</key>
     <array>
@@ -578,7 +579,7 @@ official_communication_notifications_fragment = """
 <key>com.apple.developer.usernotifications.communication</key>
 <true/>
 """
-# ASTROGRAM: Other signing profiles can explicitly enable communication notifications.
+# KYOGRAM: Other signing profiles can explicitly enable communication notifications.
 communication_notifications_fragment = official_communication_notifications_fragment if telegram_bundle_id in official_bundle_ids or telegram_enable_communication_notifications else ""
 
 official_notification_filtering_fragment = """
@@ -657,7 +658,7 @@ plist_fragment(
     template =
     """
     <key>CFBundleDisplayName</key>
-    <string>Telegram</string>
+    <string>KyoGram</string>
     """
 )
 
@@ -1069,7 +1070,7 @@ ios_extension(
         ":AppNameInfoPlist",
     ],
     minimum_os_version = minimum_os_version,
-    entitlements = ":ShareExtensionEntitlements.entitlements", # ASTROGRAM: Claim the configured App Group and shared Keychain group.
+    entitlements = ":ShareExtensionEntitlements.entitlements", # KYOGRAM: Claim the configured App Group and shared Keychain group.
     provisioning_profile = select({
         ":disableProvisioningProfilesSetting": None,
         "//conditions:default": "@build_configuration//provisioning:Share.mobileprovision",
@@ -1178,7 +1179,7 @@ ios_extension(
     ],
     minimum_os_version = minimum_os_version, # maintain the same minimum OS version across extensions
     #ipa_post_processor = ":SetMinOsVersionNotificationContentExtension",
-    entitlements = ":NotificationContentExtensionEntitlements.entitlements", # ASTROGRAM: Claim the configured App Group and shared Keychain group.
+    entitlements = ":NotificationContentExtensionEntitlements.entitlements", # KYOGRAM: Claim the configured App Group and shared Keychain group.
     provisioning_profile = select({
         ":disableProvisioningProfilesSetting": None,
         "//conditions:default": "@build_configuration//provisioning:NotificationContent.mobileprovision",
@@ -1235,7 +1236,7 @@ swift_library(
         ":WidgetAssets",
     ],
     deps = [
-        "//AstroGram/AstroLiveActivity",  # ASTROGRAM: Shared Live Activity attributes.
+        "//KyoGram/AstroLiveActivity",  # KYOGRAM: Shared Live Activity attributes.
         "//submodules/BuildConfig:BuildConfig",
         "//submodules/WidgetItems:WidgetItems_iOS14",
         "//submodules/WidgetItemsUtils:WidgetItemsUtils",
@@ -1291,7 +1292,7 @@ ios_extension(
     # (error 90208). Same reason the other extensions' patches are commented out.
     #ipa_post_processor = ":SetMinOsVersionWidgetExtension",
     #provides_main = True,
-    entitlements = ":WidgetExtensionEntitlements.entitlements", # ASTROGRAM: Claim the configured App Group and shared Keychain group.
+    entitlements = ":WidgetExtensionEntitlements.entitlements", # KYOGRAM: Claim the configured App Group and shared Keychain group.
     provisioning_profile = select({
         ":disableProvisioningProfilesSetting": None,
         "//conditions:default": "@build_configuration//provisioning:Widget.mobileprovision",
@@ -1461,7 +1462,7 @@ ios_extension(
     ],
     minimum_os_version = minimum_os_version, # maintain the same minimum OS version across extensions
     #ipa_post_processor = ":SetMinOsVersionIntentsExtension",
-    entitlements = ":IntentsExtensionEntitlements.entitlements", # ASTROGRAM: Claim the configured App Group and shared Keychain group.
+    entitlements = ":IntentsExtensionEntitlements.entitlements", # KYOGRAM: Claim the configured App Group and shared Keychain group.
     provisioning_profile = select({
         ":disableProvisioningProfilesSetting": None,
         "//conditions:default": "@build_configuration//provisioning:Intents.mobileprovision",
@@ -1557,7 +1558,7 @@ ios_extension(
     ],
     minimum_os_version = minimum_os_version, # maintain the same minimum OS version across extensions
     #ipa_post_processor = ":SetMinOsVersionBroadcastUploadExtension",
-    entitlements = ":BroadcastUploadExtensionEntitlements.entitlements", # ASTROGRAM: Claim the configured App Group and shared Keychain group.
+    entitlements = ":BroadcastUploadExtensionEntitlements.entitlements", # KYOGRAM: Claim the configured App Group and shared Keychain group.
     provisioning_profile = select({
         ":disableProvisioningProfilesSetting": None,
         "//conditions:default": "@build_configuration//provisioning:BroadcastUpload.mobileprovision",
@@ -1618,7 +1619,7 @@ ios_extension(
         ":AppNameInfoPlist",
     ],
     minimum_os_version = minimum_os_version, # maintain the same minimum OS version across extensions
-    entitlements = ":NotificationServiceExtensionEntitlements.entitlements", # ASTROGRAM: Claim the configured App Group and shared Keychain group.
+    entitlements = ":NotificationServiceExtensionEntitlements.entitlements", # KYOGRAM: Claim the configured App Group and shared Keychain group.
     provisioning_profile = select({
         ":disableProvisioningProfilesSetting": None,
         "//conditions:default": "@build_configuration//provisioning:NotificationService.mobileprovision",
@@ -1634,7 +1635,7 @@ ios_extension(
 )
 
 plist_fragment(
-    # ASTROGRAM: Identify the standalone app on the Home Screen.
+    # KYOGRAM: Identify the standalone app on the Home Screen.
     name = "TelegramInfoPlist",
     extension = "plist",
     template = 
@@ -1652,7 +1653,7 @@ plist_fragment(
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleDisplayName</key>
-    <string>AstroGram</string>
+    <string>KyoGram</string>
     <key>CFBundleIdentifier</key>
     <string>{telegram_bundle_id}</string>
     <key>CFBundleName</key>
