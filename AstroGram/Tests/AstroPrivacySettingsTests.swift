@@ -34,6 +34,17 @@ final class AstroPrivacySettingsTests: XCTestCase {
         XCTAssertFalse(account.publishes(.uploading))
     }
 
+    func testHidePhoneIsNotSharedWithAnotherAccount() throws {
+        let (defaults, suite) = try self.makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let first = AstroPrivacySettings(accountId: 101, defaults: defaults)
+        let second = AstroPrivacySettings(accountId: 202, defaults: defaults)
+        XCTAssertFalse(first.hidePhoneInSettings)
+        first.hidePhoneInSettings = true
+        XCTAssertTrue(AstroPrivacySettings(accountId: 101, defaults: defaults).hidePhoneInSettings)
+        XCTAssertFalse(second.hidePhoneInSettings)
+    }
+
     func testSilentSendUsesOnlyTheSelectedMode() throws {
         let (defaults, suite) = try self.makeDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }

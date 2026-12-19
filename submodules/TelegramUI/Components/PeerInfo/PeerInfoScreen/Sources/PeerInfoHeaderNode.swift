@@ -1,3 +1,4 @@
+import AstroSettings
 import Foundation
 import UIKit
 import AsyncDisplayKit
@@ -400,8 +401,12 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         }
     }
     
+    private var astroHidesPhoneInSettings: Bool {
+        return self.isSettings && AstroPrivacySettings(accountId: self.context.account.peerId.toInt64()).hidePhoneInSettings
+    }
+
     @objc private func handlePhoneLongPress(_ gestureRecognizer: UILongPressGestureRecognizer) {
-        if gestureRecognizer.state == .began {
+        if gestureRecognizer.state == .began && !self.astroHidesPhoneInSettings {
             self.displayCopyContextMenu?(self.subtitleNodeRawContainer, true, !self.isAvatarExpanded)
         }
     }
@@ -1213,7 +1218,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                 title = "" //"\u{00A0}"
             }
             if title.isEmpty {
-                if case let .user(user) = peer, let phone = user.phone {
+                if !self.astroHidesPhoneInSettings, case let .user(user) = peer, let phone = user.phone {
                     title = formatPhoneNumber(context: self.context, number: phone)
                 } else if let addressName = peer.addressName {
                     title = "@\(addressName)"
@@ -1227,10 +1232,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             smallTitleAttributes = MultiScaleTextState.Attributes(font: Font.medium(28.0), color: .white, shadowColor: titleShadowColor)
             
             if self.isSettings, case let .user(user) = peer {
-                var subtitle = formatPhoneNumber(context: self.context, number: user.phone ?? "")
-                
+                var subtitle = self.astroHidesPhoneInSettings ? "" : formatPhoneNumber(context: self.context, number: user.phone ?? "")
                 if let mainUsername = user.addressName, !mainUsername.isEmpty {
-                    subtitle = "\(subtitle) • @\(mainUsername)"
+                    subtitle = subtitle.isEmpty ? "@\(mainUsername)" : "\(subtitle) • @\(mainUsername)"
                 }
                 subtitleStringText = subtitle
                 subtitleAttributes = MultiScaleTextState.Attributes(font: Font.regular(17.0), color: .white)

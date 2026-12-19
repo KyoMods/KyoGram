@@ -41,7 +41,8 @@ final class AstroBackgroundNotifications {
             |> take(1)
             |> map { $0.entries[ApplicationSpecificSharedDataKeys.inAppNotificationSettings]?.get(InAppNotificationSettings.self) ?? .defaultSettings }
             let accountInfo = context.sharedContext.activeAccountsWithInfo |> take(1)
-            let _ = (combineLatest(locked, settings, inApp, accountInfo) |> deliverOnMainQueue).startStandalone(next: { [weak self, weak context] isLocked, settings, inApp, accountInfo in
+            let accountPrivacy = astroNotificationDisplaySettings(engine: engine) |> take(1)
+            let _ = (combineLatest(locked, settings, inApp, accountInfo, accountPrivacy) |> deliverOnMainQueue).startStandalone(next: { [weak self, weak context] isLocked, settings, inApp, accountInfo, hideRecipientAccount in
                 guard let self, let context, UIApplication.shared.applicationState == .background, AstroSettings().backgroundNotifications else { return }
                 let (global, peerSettings, readCounters) = settings
                 for (batch, _, notify, threadData) in messages {
@@ -75,7 +76,7 @@ final class AstroBackgroundNotifications {
                     let privacy = astroNotificationPrivacy(isPasscodeLocked: isLocked, displayName: inApp.displayNameOnLockscreen, displayPreviews: inApp.displayPreviews, peerPreviews: previews, isSecretChat: peerId.namespace == Namespaces.Peer.SecretChat)
                     let presentation = context.sharedContext.currentPresentationData.with { $0 }
                     let recipientName: String?
-                    if privacy.showText, accountInfo.accounts.count > 1, let recipient = accountInfo.accounts.first(where: { $0.account.id == accountId })?.peer {
+                    if astroNotificationShowsRecipient(showPreviews: privacy.showText, accountCount: accountInfo.accounts.count, hideRecipientAccount: hideRecipientAccount), let recipient = accountInfo.accounts.first(where: { $0.account.id == accountId })?.peer {
                         recipientName = recipient.addressName.flatMap { $0.isEmpty ? nil : $0 } ?? recipient.debugDisplayTitle
                     } else {
                         recipientName = nil

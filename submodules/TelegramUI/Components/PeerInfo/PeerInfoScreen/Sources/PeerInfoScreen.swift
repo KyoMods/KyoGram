@@ -1,3 +1,4 @@
+import AstroSettings
 import Foundation
 import UIKit
 import Display
@@ -2082,7 +2083,8 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                     return
                 }
                 var actions: [ContextMenuAction] = []
-                if copyPhone, let phone = user.phone, !phone.isEmpty {
+                let hidePhone = strongSelf.isSettings && AstroPrivacySettings(accountId: strongSelf.context.account.peerId.toInt64()).hidePhoneInSettings
+                if copyPhone, !hidePhone, let phone = user.phone, !phone.isEmpty {
                     actions.append(ContextMenuAction(content: .text(title: strongSelf.presentationData.strings.Settings_CopyPhoneNumber, accessibilityLabel: strongSelf.presentationData.strings.Settings_CopyPhoneNumber), action: { [weak self] in
                         if let strongSelf = self {
                             UIPasteboard.general.string = formatPhoneNumber(context: strongSelf.context, number: phone)
@@ -4478,6 +4480,10 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
         self.context.sharedContext.handleTextLinkAction(context: self.context, peerId: peer.id, navigateDisposable: self.resolveUrlDisposable, controller: controller, action: action, itemLink: item)
     }
     
+    fileprivate func astroRefreshLocalSettings() {
+        self.requestLayout()
+    }
+
     private func requestLayout(animated: Bool = false) {
         self.headerNode.requestUpdateLayout?(animated)
     }
@@ -7074,6 +7080,9 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
     
     override public func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        if self.isSettings {
+            self.controllerNode.astroRefreshLocalSettings()
+        }
         
         DispatchQueue.main.async { [weak self] in
             self?.didAppear = true

@@ -991,6 +991,10 @@ private final class NotificationServiceHandler {
                 let recipientAccountName: Signal<String?, NoError>
                 if notificationsNameRecipientAccount(records: records.records) {
                     recipientAccountName = stateManager.postbox.transaction { transaction -> String? in
+                        let display = transaction.getPreferencesEntry(key: ApplicationSpecificPreferencesKeys.astroNotificationDisplaySettings)
+                        guard !AstroNotificationDisplaySettings.hideRecipientAccount(in: display) else {
+                            return nil
+                        }
                         return notificationRecipientAccountName(accountPeer: transaction.getPeer(accountPeerId))
                     }
                 } else {
