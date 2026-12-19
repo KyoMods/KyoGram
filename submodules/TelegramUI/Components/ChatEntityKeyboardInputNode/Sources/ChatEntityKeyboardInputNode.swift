@@ -201,7 +201,7 @@ public final class ChatEntityKeyboardInputNode: ChatInputNode {
         )
 
         let stickerNamespaces: [ItemCollectionId.Namespace] = [Namespaces.ItemCollection.CloudStickerPacks]
-        let stickerOrderedItemListCollectionIds: [Int32] = [Namespaces.OrderedItemList.CloudSavedStickers, Namespaces.OrderedItemList.CloudRecentStickers, Namespaces.OrderedItemList.CloudAllPremiumStickers]
+        let stickerOrderedItemListCollectionIds: [Int32] = [Namespaces.OrderedItemList.CloudSavedStickers, Namespaces.OrderedItemList.CloudRecentStickers, Namespaces.OrderedItemList.CloudAllPremiumStickers, AstroDeviceStickerFavorite.collectionId]
 
         let strings = context.sharedContext.currentPresentationData.with({ $0 }).strings
 
@@ -2976,6 +2976,13 @@ public final class EmojiContentPeekBehaviorImpl: EmojiContentPeekBehavior {
                         sendPaidMessageStars = .single(nil)
                     }
 
+                    let installedPack = groupId.base as? ItemCollectionId
+                    let isLocalGroup = groupId == AnyHashable(AstroDeviceStickerFavorite.groupId)
+                    let canShowLocalFavorite = chatPeerId != nil && file.isSticker && !file.isPremiumSticker
+                        && (isLocalGroup || installedPack?.namespace == Namespaces.ItemCollection.CloudStickerPacks)
+                    let localFavoriteState: Signal<(saved: Bool, canAdd: Bool), NoError> = canShowLocalFavorite
+                        ? astroDeviceStickerFavoriteState(postbox: context.account.postbox, fileId: file.fileId, installedPack: installedPack) : .single((false, false))
+
                     return combineLatest(
                         context.engine.stickers.isStickerSaved(id: file.fileId),
                         context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: accountPeerId)) |> map { peer -> Bool in
@@ -2985,10 +2992,11 @@ public final class EmojiContentPeekBehaviorImpl: EmojiContentPeekBehavior {
                             }
                             return hasPremium
                         },
-                        sendPaidMessageStars
+                        sendPaidMessageStars,
+                        localFavoriteState
                     )
                     |> deliverOnMainQueue
-                    |> map { [weak itemLayer] isStarred, hasPremium, sendPaidMessageStars -> (UIView, CGRect, PeekControllerContent)? in
+                    |> map { [weak itemLayer] isStarred, hasPremium, sendPaidMessageStars, localFavoriteState -> (UIView, CGRect, PeekControllerContent)? in
                         guard let strongSelf = self, let itemLayer = itemLayer else {
                             return nil
                         }
@@ -3064,6 +3072,26 @@ public final class EmojiContentPeekBehaviorImpl: EmojiContentPeekBehavior {
                                     })
                                 }))
                             )
+
+                            if canShowLocalFavorite && (localFavoriteState.saved || localFavoriteState.canAdd) {
+                                let isLocalFavorite = localFavoriteState.saved
+                                menuItems.append(.action(ContextMenuActionItem(text: isLocalFavorite ? "Remove from Device Favorites" : "Favorite on This Device", icon: { _ in nil }, action: { _, dismiss in
+                                    dismiss(.default)
+                                    let _ = (astroSetDeviceStickerFavorite(postbox: context.account.postbox, fileId: file.fileId, installedPack: installedPack, saved: !isLocalFavorite)
+                                    |> deliverOnMainQueue).startStandalone(next: { result in
+                                        let text: String
+                                        switch result {
+                                        case .saved:
+                                            text = isLocalFavorite ? "Removed from device favorites." : "Saved on this device only."
+                                        case .limitReached:
+                                            text = "Device favorites are full. Remove one to add another."
+                                        case .unavailable:
+                                            text = "Device favorites only support ordinary stickers from installed packs."
+                                        }
+                                        interaction.presentGlobalOverlayController(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: text, timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), nil)
+                                    })
+                                })))
+                            }
 
                             if !file.isPremiumSticker {
                                 menuItems.append(.action(ContextMenuActionItem(text: presentationData.strings.Stickers_EditSticker, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Draw"), color: theme.contextMenu.primaryColor) }, action: { [weak self] _, f in

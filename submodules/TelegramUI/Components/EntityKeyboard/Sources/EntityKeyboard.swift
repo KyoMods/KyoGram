@@ -477,12 +477,14 @@ public final class EntityKeyboardComponent: Component {
                         } else {
                             let iconMapping: [String: EntityKeyboardIconTopPanelComponent.Icon] = [
                                 "saved": .saved,
+                                AstroDeviceStickerFavorite.groupId: .saved,
                                 "recent": .recent,
                                 "liked": .liked,
                                 "premium": .premium
                             ]
                             let titleMapping: [String: String] = [
                                 "saved": component.strings.Stickers_Favorites,
+                                AstroDeviceStickerFavorite.groupId: AstroDeviceStickerFavorite.title,
                                 "recent": component.strings.Stickers_Recent,
                                 "premium": component.strings.EmojiInput_PanelTitlePremium
                             ]
