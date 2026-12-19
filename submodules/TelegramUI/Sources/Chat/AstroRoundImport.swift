@@ -425,8 +425,13 @@ private final class AstroRoundImportEditor: UIViewController, UIDocumentPickerDe
 
     @objc private func cancel() {
         guard !self.invalidated else { return }
+        let navigation = self.navigationController
+        let root = self.viewIfLoaded?.window?.rootViewController ?? navigation?.presentingViewController
         self.invalidate()
-        self.dismiss(animated: true)
+        if let navigation, let root, root.presentedViewController === navigation {
+            // Close the editor and an open Files sheet together, without dismissing another modal.
+            root.dismiss(animated: true)
+        }
     }
 
     @objc private func send() {
@@ -468,7 +473,7 @@ private final class AstroRoundImportEditor: UIViewController, UIDocumentPickerDe
                     let picker = UIDocumentPickerViewController(forExporting: [result.file.url], asCopy: true)
                     picker.delegate = self
                     picker.isModalInPresentation = true
-                    root.present(picker, animated: true)
+                    self.present(picker, animated: true)
                 } else if self.completion(self, result) {
                     self.dismiss(animated: true)
                 } else {
@@ -681,6 +686,6 @@ extension ChatControllerImpl {
         picker.isModalInPresentation = true
         picker.delegate = delegate
         self.astroRoundVideoPickerDelegate = delegate
-        self.present(picker, animated: true)
+        root.present(picker, animated: true)
     }
 }
