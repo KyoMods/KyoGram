@@ -265,9 +265,16 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
     fileprivate let astroShowAttachmentCamera: Bool
     fileprivate let astroLiveAttachmentCameraPreview: Bool
 
+    fileprivate var astroShowCameraForPicker: Bool {
+        if case .assets(nil, .default) = self.subject {
+            return self.astroShowAttachmentCamera && (self.bannedSendPhotos == nil || self.bannedSendVideos == nil)
+        }
+        return true
+    }
+
     fileprivate var astroCanRequestCameraForPicker: Bool {
         if case .assets(nil, .default) = self.subject {
-            return self.astroShowAttachmentCamera && self.astroLiveAttachmentCameraPreview && (self.bannedSendPhotos == nil || self.bannedSendVideos == nil)
+            return self.astroShowCameraForPicker && self.astroLiveAttachmentCameraPreview
         }
         return true
     }
@@ -753,7 +760,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             
             var useLegacyCamera = false
             var useModernCamera = false
-            if case .assets(nil, .default) = controller.subject, controller.astroShowAttachmentCamera, controller.bannedSendPhotos == nil || controller.bannedSendVideos == nil {
+            if case .assets(nil, .default) = controller.subject, controller.astroShowCameraForPicker {
                 useLegacyCamera = controller.astroLiveAttachmentCameraPreview
                 if !useLegacyCamera {
                     // ASTROGRAM: a normal button must not create or start an AVCaptureSession.
@@ -1854,7 +1861,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                         }
                         manageHeight = manageNode.update(layout: layout, theme: self.presentationData.theme, strings: self.presentationData.strings, subject: .limitedMedia, transition: transition)
                         transition.updateFrame(node: manageNode, frame: CGRect(origin: CGPoint(x: 0.0, y: -manageHeight), size: CGSize(width: layout.size.width, height: manageHeight)))
-                    } else if [.denied, .restricted].contains(cameraAccess) {
+                    } else if controller.astroShowCameraForPicker, [.denied, .restricted].contains(cameraAccess) {
                         cameraRect = nil
                         
                         let manageNode: MediaPickerManageNode
@@ -2009,7 +2016,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             if case let .noAccess(cameraAccess) = self.state {
                 self.controller?.titleView.isEnabled = false
                 
-                var hasCamera = controller.astroShowAttachmentCamera && (cameraAccess == .authorized || (self.astroStaticCameraButton != nil && cameraAccess == .notDetermined))
+                var hasCamera = controller.astroShowCameraForPicker && (cameraAccess == .authorized || (self.astroStaticCameraButton != nil && cameraAccess == .notDetermined))
                 var story = false
                 if let subject = self.controller?.subject {
                     if case .assets(_, .story) = subject {
