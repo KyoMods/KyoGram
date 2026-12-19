@@ -31,6 +31,9 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
     case roundBitrateDescription
     case bottomVideoControls(Bool)
     case combineGalleryMedia(Bool)
+    case translationHeader
+    case quickTranslation(Bool)
+    case quickTranslationDescription
     case videoHeader
     case higherVideoQuality(Bool)
     case callHeader
@@ -46,6 +49,7 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
         case .attachmentPhotoHeader, .attachmentPhotoHD, .attachmentPhotoJPEG, .attachmentPhotoDescription: return 5
         case .videoHeader, .higherVideoQuality: return 6
         case .roundVideoQualityHeader, .roundBitrate, .roundBitrateDescription: return 7
+        case .translationHeader, .quickTranslation, .quickTranslationDescription: return 8
         }
     }
 
@@ -78,6 +82,9 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
         case .roundVideoQualityHeader: return 70
         case let .roundBitrate(value, _): return 71 + (AstroRoundBitrate.allCases.firstIndex(of: value) ?? 0)
         case .roundBitrateDescription: return 75
+        case .translationHeader: return 80
+        case .quickTranslation: return 81
+        case .quickTranslationDescription: return 82
         }
     }
 
@@ -161,6 +168,12 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Browse Photos, Videos and GIFs Together", value: value, sectionId: self.section, style: .blocks, updated: { update(.combineGalleryMedia($0)) })
         case let .bottomVideoControls(value):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Video Controls Near Bottom", value: value, sectionId: self.section, style: .blocks, updated: { update(.bottomVideoControls($0)) })
+        case .translationHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: "Chat Translation", sectionId: self.section)
+        case let .quickTranslation(value):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Quick Translate Button", value: value, sectionId: self.section, style: .blocks, updated: { update(.quickTranslation($0)) })
+        case .quickTranslationDescription:
+            return ItemListTextItem(presentationData: presentationData, text: .plain("Opens Telegram or iOS translation for eligible incoming text when you tap Translate. No text is sent automatically."), sectionId: self.section)
         case .videoHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: "Ordinary Videos", sectionId: self.section)
         case let .higherVideoQuality(value):
@@ -194,7 +207,8 @@ func astroMediaSettingsController(context: AccountContext) -> ViewController {
         case let .bottomVideoControls(value): settings.bottomVideoControls = value
         case let .combineGalleryMedia(value): settings.combineGalleryMedia = value
         case let .roundBitrate(value, _): settings.roundBitrate = value
-        case .roundHeader, .storyHeader, .voiceHeader, .callHeader, .galleryHeader, .attachmentPhotoHeader, .attachmentPhotoDescription, .videoHeader, .roundVideoQualityHeader, .roundBitrateDescription: return
+        case let .quickTranslation(value): settings.showQuickTranslation = value
+        case .roundHeader, .storyHeader, .voiceHeader, .callHeader, .galleryHeader, .attachmentPhotoHeader, .attachmentPhotoDescription, .videoHeader, .roundVideoQualityHeader, .roundBitrateDescription, .translationHeader, .quickTranslationDescription: return
         }
         version += 1
         changes.set(version)
@@ -220,6 +234,7 @@ func astroMediaSettingsController(context: AccountContext) -> ViewController {
         entries += [.videoHeader, .higherVideoQuality(settings.higherVideoQuality), .roundVideoQualityHeader]
         entries += AstroRoundBitrate.allCases.map { .roundBitrate($0, $0 == settings.roundBitrate) }
         entries.append(.roundBitrateDescription)
+        entries += [.translationHeader, .quickTranslation(settings.showQuickTranslation), .quickTranslationDescription]
         return (controller, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), update))
     }
     return ItemListController(context: context, state: state)

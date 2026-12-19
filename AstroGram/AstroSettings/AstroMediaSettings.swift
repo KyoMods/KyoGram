@@ -161,6 +161,7 @@ public struct AstroMediaSettings {
     private static let combineGalleryMediaKey = "AstroGram.combineGalleryMedia"
     private static let bottomVideoControlsKey = "AstroGram.bottomVideoControls"
     private static let higherVideoQualityKey = "AstroGram.higherVideoQuality"
+    private static let showQuickTranslationKey = "AstroGram.showQuickTranslation"
     private static let splitTranscriptionKey = "AstroGram.splitTranscription"
     private static let confirmCallKey = "AstroGram.confirmOutgoingCall"
 
@@ -248,6 +249,11 @@ public struct AstroMediaSettings {
     public var higherVideoQuality: Bool {
         get { self.defaults.bool(forKey: Self.higherVideoQualityKey) }
         nonmutating set { self.defaults.set(newValue, forKey: Self.higherVideoQualityKey) }
+    }
+
+    public var showQuickTranslation: Bool {
+        get { self.defaults.bool(forKey: Self.showQuickTranslationKey) }
+        nonmutating set { self.defaults.set(newValue, forKey: Self.showQuickTranslationKey) }
     }
 
     public var splitTranscription: Bool {

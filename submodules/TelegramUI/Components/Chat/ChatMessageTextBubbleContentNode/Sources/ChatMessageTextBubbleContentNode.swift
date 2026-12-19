@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings // ASTROGRAM
 import LottieSettings
 import UIKit
 import AsyncDisplayKit
@@ -92,6 +93,7 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
     private let textNode: InteractiveTextNodeWithEntities
 
     private let textAccessibilityOverlayNode: TextAccessibilityOverlayNode
+    private var astroQuickTranslateButton: HighlightableButtonNode?
     public var statusNode: ChatMessageDateAndStatusNode?
     private var linkHighlightingNode: LinkHighlightingNode?
     private var shimmeringNode: ShimmeringLinkNode?
@@ -226,7 +228,7 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
         let currentMaxGlyphCount: Int? = self.textRevealController?.currentGlyphCount
         let previousGlyphCount = self.textNode.textNode.cachedLayout?.attributedString?.length ?? 0
         
-        return { [weak self] item, layoutConstants, _, _, _, _ in
+        return { [weak self] item, layoutConstants, _, messageSelection, _, _ in
             let contentProperties = ChatMessageBubbleContentProperties(hidesSimpleAuthorHeader: false, headerSpacing: 0.0, hidesBackground: .never, forceFullCorners: false, forceAlignment: .none)
             
             return (contentProperties, nil, CGFloat.greatestFiniteMagnitude, { [weak self] constrainedSize, position in
@@ -749,7 +751,12 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
                 
                 textFrameWithoutInsets = textFrameWithoutInsets.offsetBy(dx: layoutConstants.text.bubbleInsets.left, dy: topInset)
                 
-                var suggestedBoundingWidth: CGFloat = textFrameWithoutInsets.width
+                let quickText = messageSelection == nil ? Self.astroEligibleQuickTranslation(item) : nil
+                let quickTitle = item.presentationData.strings.Conversation_ContextMenuTranslate
+                let quickFont = Font.semibold(13.0)
+                let quickWidth = quickText != nil ? max(44.0, ceil((quickTitle as NSString).size(withAttributes: [.font: quickFont]).width) + 10.0) : 0.0
+                let quickHeight: CGFloat = quickText != nil ? 44.0 : 0.0
+                var suggestedBoundingWidth: CGFloat = max(textFrameWithoutInsets.width, quickWidth)
                 if let statusSuggestedWidthAndContinue = statusSuggestedWidthAndContinue, !hasDraft {
                     suggestedBoundingWidth = max(suggestedBoundingWidth, statusSuggestedWidthAndContinue.0)
                 }
@@ -766,13 +773,33 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
                         boundingSize.height += statusSizeAndApply.0.height
                     }
 
+                    boundingSize.width = max(boundingSize.width, quickWidth)
                     boundingSize.width += layoutConstants.text.bubbleInsets.left + layoutConstants.text.bubbleInsets.right
                     
-                    boundingSize.height += topInset + bottomInset
+                    boundingSize.height += topInset + bottomInset + quickHeight
                     
                     return (boundingSize, { [weak self] animation, synchronousLoads, itemApply in
                         if let strongSelf = self {
                             strongSelf.item = item
+                            if quickText != nil {
+                                let button: HighlightableButtonNode
+                                if let current = strongSelf.astroQuickTranslateButton {
+                                    button = current
+                                } else {
+                                    button = HighlightableButtonNode()
+                                    button.addTarget(strongSelf, action: #selector(self.astroQuickTranslatePressed), forControlEvents: .touchUpInside)
+                                    button.isAccessibilityElement = true
+                                    button.accessibilityTraits = .button
+                                    strongSelf.astroQuickTranslateButton = button
+                                    strongSelf.addSubnode(button)
+                                }
+                                button.accessibilityLabel = quickTitle
+                                button.setTitle(quickTitle, with: quickFont, with: item.presentationData.theme.theme.chat.message.incoming.accentTextColor, for: .normal)
+                                button.frame = CGRect(x: layoutConstants.text.bubbleInsets.left, y: boundingSize.height - bottomInset - quickHeight, width: quickWidth, height: quickHeight)
+                            } else if let button = strongSelf.astroQuickTranslateButton {
+                                button.removeFromSupernode()
+                                strongSelf.astroQuickTranslateButton = nil
+                            }
                             if let updatedCachedChatMessageText = updatedCachedChatMessageText {
                                 strongSelf.cachedChatMessageText = updatedCachedChatMessageText
                             }
@@ -1121,7 +1148,31 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
         }
     }
     
+    // ASTROGRAM: don't disclose spoilers or private/restricted text to a translation provider.
+    private static func astroEligibleQuickTranslation(_ item: ChatMessageBubbleContentItem) -> (String, [MessageTextEntity])? {
+        let message = item.message
+        guard AstroMediaSettings().showQuickTranslation, AstroSettings().translationProvider != .google,
+              item.associatedData.subject == nil, !item.presentationData.isPreview,
+              item.associatedData.translateToLanguage == nil, !item.associatedData.showTextAsPlaceholder,
+              !item.associatedData.isCopyProtectionEnabled, !message.isCopyProtected(),
+              message.id.peerId.namespace != Namespaces.Peer.SecretChat, !message.containsSecretMedia,
+              message.minAutoremoveOrClearTimeout == nil, message.paidContent == nil,
+              message.effectivelyIncoming(item.context.account.peerId), message.media.isEmpty,
+              message.text.unicodeScalars.lazy.filter({ CharacterSet.letters.contains($0) }).prefix(3).count == 3 else { return nil }
+        let entities = message.attributes.compactMap { ($0 as? TextEntitiesMessageAttribute)?.entities }.first ?? []
+        guard !entities.contains(where: { $0.type == .Spoiler }) else { return nil }
+        return (message.text, entities)
+    }
+
+    @objc private func astroQuickTranslatePressed() {
+        guard let item = self.item, let (text, entities) = Self.astroEligibleQuickTranslation(item) else { return }
+        item.controllerInteraction.performTextSelectionAction(item.message, true, NSAttributedString(string: text), entities, .translate)
+    }
+
     override public func tapActionAtPoint(_ point: CGPoint, gesture: TapLongTapOrDoubleTapGesture, isEstimating: Bool) -> ChatMessageBubbleContentTapAction {
+        if let button = self.astroQuickTranslateButton, button.frame.contains(point) {
+            return ChatMessageBubbleContentTapAction(content: .ignore)
+        }
         if case .tap = gesture {
         } else {
             if let item = self.item, let subject = item.associatedData.subject, case .messageOptions = subject {
