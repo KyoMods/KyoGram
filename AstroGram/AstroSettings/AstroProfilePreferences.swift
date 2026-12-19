@@ -8,9 +8,37 @@ public enum AstroProfileDecoration: String, CaseIterable {
     case statusGlass
     case giftGlass
     case avatarRing
+    case floatingBubbles
+}
+
+/// Keeps the early UIKit "will deactivate" and window-visibility events authoritative
+/// while the corresponding UIKit properties are still catching up.
+public struct AstroProfileBubbleHostActivity {
+    private var windowVisible = false
+    private var sceneActive = false
+
+    public init() {}
+
+    public mutating func reset(windowVisible: Bool, sceneActive: Bool) {
+        self.windowVisible = windowVisible
+        self.sceneActive = sceneActive
+    }
+
+    public mutating func setWindowVisible(_ value: Bool) {
+        self.windowVisible = value
+    }
+
+    public mutating func setSceneActive(_ value: Bool) {
+        self.sceneActive = value
+    }
+
+    public func allowsMotion(currentWindowVisible: Bool, currentSceneActive: Bool) -> Bool {
+        return self.windowVisible && self.sceneActive && currentWindowVisible && currentSceneActive
+    }
 }
 
 public struct AstroProfilePreferences {
+    public static let decorationDidChange = Notification.Name("AstroGram.profileDecoration.changed")
     private let defaults: UserDefaults
 
     public init(defaults: UserDefaults = .standard) {
@@ -27,7 +55,30 @@ public struct AstroProfilePreferences {
     }
 
     public func setDecoration(_ option: AstroProfileDecoration, enabled: Bool, accountRecordId: Int64) {
+        guard enabled != self.decoration(option, accountRecordId: accountRecordId) else { return }
         self.defaults.set(enabled, forKey: "AstroGram.profileDecoration.\(accountRecordId).\(option.rawValue)")
+        if self.defaults === UserDefaults.standard {
+            NotificationCenter.default.post(name: Self.decorationDidChange, object: nil)
+        }
+    }
+
+    public func playsOwnProfileBubbles(accountRecordId: Int64, ownVisibleProfile: Bool, primaryActiveAndUnlocked: Bool, accessibilityPrefersStill: Bool, powerPrefersStill: Bool) -> Bool {
+        return ownVisibleProfile && primaryActiveAndUnlocked && !accessibilityPrefersStill && !powerPrefersStill
+            && self.decoration(.floatingBubbles, accountRecordId: accountRecordId)
+    }
+
+    /// Returns at most four bubbles, with room for their small, vertical compositor motion.
+    public static func floatingBubbleLayout(size: CGSize) -> [CGRect] {
+        guard size.width.isFinite, size.height.isFinite, size.width >= 150.0, size.height >= 62.0 else { return [] }
+        let relativePositions: [(CGFloat, CGFloat, CGFloat)] = [
+            (0.18, 0.60, 33.0), (0.28, 0.32, 19.0), (0.76, 0.43, 41.0), (0.87, 0.71, 23.0)
+        ]
+        return relativePositions.map { horizontal, vertical, diameter in
+            let x = min(max(diameter / 2.0, size.width * horizontal), size.width - diameter / 2.0)
+            let floor = diameter / 2.0 + 7.0
+            let y = min(max(floor, size.height * vertical), size.height - floor)
+            return CGRect(x: x - diameter / 2.0, y: y - diameter / 2.0, width: diameter, height: diameter)
+        }
     }
 
     public func usesDecoration(_ option: AstroProfileDecoration, accountRecordId: Int64, hasExistingContent: Bool, reduceTransparency: Bool, increaseContrast: Bool) -> Bool {

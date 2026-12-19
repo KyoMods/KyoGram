@@ -129,7 +129,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     let avatarClippingNode: SparseNode
     let avatarListNode: PeerInfoAvatarListNode
     
-    let backgroundBannerView: UIView
+    let backgroundBannerView: AstroProfileBubbleBackdropView
+    private var astroProfileBubbles: AstroOwnProfileBubbles?
+    private var astroProfileBubbleRegion: CGRect?
     let backgroundCover = ComponentView<Empty>()
     let giftsCover = ComponentView<Empty>()
     var didSetupBackgroundCover = false
@@ -287,7 +289,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         self.usernameNode = MultiScaleTextNode(stateKeys: [TitleNodeStateRegular, TitleNodeStateExpanded])
         self.usernameNode.displaysAsynchronously = false
         
-        self.backgroundBannerView = UIView()
+        self.backgroundBannerView = AstroProfileBubbleBackdropView(frame: .zero)
         self.backgroundBannerView.clipsToBounds = true
         self.backgroundBannerView.isUserInteractionEnabled = false
         self.backgroundBannerView.layer.allowsGroupOpacity = true
@@ -446,6 +448,24 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         self.displayPremiumIntro?(self.isAvatarExpanded ? self.titleExpandedCredibilityIconView : self.titleCredibilityIconView, nil, .never(), self.isAvatarExpanded)
     }
     
+    func setAstroProfileBubblesVisible(_ visible: Bool) {
+        guard visible, self.isMyProfile, !self.isSettings, self.context.sharedContext.applicationBindings.isMainApp else {
+            self.astroProfileBubbles = nil
+            return
+        }
+        if self.astroProfileBubbles == nil {
+            guard AstroProfilePreferences().decoration(.floatingBubbles, accountRecordId: self.context.account.id.int64) else { return }
+            self.astroProfileBubbles = AstroOwnProfileBubbles(context: self.context, backdrop: self.backgroundBannerView)
+        }
+        self.refreshAstroProfileBubbles()
+    }
+
+    private func refreshAstroProfileBubbles() {
+        let region = self.isAvatarExpanded ? nil : self.astroProfileBubbleRegion
+        let color = self.presentationData?.theme.list.itemAccentColor
+        self.astroProfileBubbles?.update(region: region, tint: color)
+    }
+
     private func updateAstroStatusGlass() {
         let status: PeerEmojiStatus?
         let decoration: AstroProfileDecoration?
@@ -2571,6 +2591,18 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             transition.updateFrame(view: self.backgroundBannerView, frame: bannerFrame)
         }
                         
+        if self.isMyProfile, !self.isSettings, peer?.id == self.context.account.peerId,
+           !isSearching, !state.isEditing, !self.isAvatarExpanded, !isMediaOnly,
+           self.navigationTransition == nil, backgroundBannerAlpha > 0.0 {
+            // Trace the avatar's visible band, never the editable content, badges, or name area.
+            let top = max(apparentAvatarFrame.minY, navigationHeight + 2.0)
+            let bottom = min(apparentAvatarFrame.maxY, apparentBackgroundHeight)
+            self.astroProfileBubbleRegion = CGRect(x: bannerInset, y: top - bannerFrame.minY, width: width, height: max(0.0, bottom - top))
+        } else {
+            self.astroProfileBubbleRegion = nil
+        }
+        self.refreshAstroProfileBubbles()
+
         let backgroundCoverSize = self.backgroundCover.update(
             transition: ComponentTransition(transition),
             component: AnyComponent(PeerInfoCoverComponent(
