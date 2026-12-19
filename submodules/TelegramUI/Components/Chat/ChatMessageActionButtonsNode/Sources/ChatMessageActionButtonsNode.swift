@@ -238,13 +238,21 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
             
             let messageTheme = incoming ? theme.theme.chat.message.incoming : theme.theme.chat.message.outgoing
             
-            let allowsRestyling: Bool
+            // Positive list: preserve the stock appearance for permission requests, auth,
+            // payments, mini-app launches, disabled actions and server-semantic colors.
+            let isOrdinaryAction: Bool
             switch button.action {
-            case .payment, .urlAuth, .requestPhone, .requestMap:
-                allowsRestyling = false
-            default:
-                allowsRestyling = customInfo == nil && button.style?.color == nil
+            case .text, .switchInline, .copyText, .openUserProfile:
+                isOrdinaryAction = true
+            case let .callback(requiresPassword, _):
+                isOrdinaryAction = !requiresPassword
+            case let .url(value):
+                let scheme = URLComponents(string: value)?.scheme?.lowercased()
+                isOrdinaryAction = (scheme == "http" || scheme == "https") && !isTelegramMeLink(value)
+            case .requestPhone, .requestMap, .openWebApp, .payment, .urlAuth, .setupPoll, .openWebView, .requestPeer, .disabled:
+                isOrdinaryAction = false
             }
+            let allowsRestyling = isOrdinaryAction && customInfo == nil && button.style?.color == nil
             let glassStyle = AstroChatEffectsPreferences.shared.resolvedInlineButtonGlass(accountId: context.account.id.int64, allowsRestyling: allowsRestyling, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled)
             var titleColor = glassStyle == .stock
                 ? bubbleVariableColor(variableColor: messageTheme.actionButtonsTextColor, wallpaper: theme.wallpaper)
