@@ -24,4 +24,12 @@ final class AstroNotificationPrivacyTests: XCTestCase {
         let peerHidden = astroNotificationPrivacy(isPasscodeLocked: false, displayName: true, displayPreviews: true, peerPreviews: false, isSecretChat: false)
         XCTAssertFalse(peerHidden.showText)
     }
+    func testRecipientNameRespectsPreferencesAndNeverWidensLockScreenDisclosure() {
+        XCTAssertTrue(astroNotificationShowsRecipient(showPreviews: true, accountCount: 2, hideRecipientAccount: false))
+        XCTAssertFalse(astroNotificationShowsRecipient(showPreviews: true, accountCount: 2, hideRecipientAccount: true))
+        XCTAssertFalse(astroNotificationShowsRecipient(showPreviews: false, accountCount: 2, hideRecipientAccount: false))
+        XCTAssertFalse(astroNotificationShowsRecipient(showPreviews: false, accountCount: 2, hideRecipientAccount: true))
+        XCTAssertFalse(astroNotificationShowsRecipient(showPreviews: true, accountCount: 1, hideRecipientAccount: false))
+    }
+
 }

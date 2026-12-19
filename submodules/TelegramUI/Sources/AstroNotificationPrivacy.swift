@@ -7,3 +7,7 @@ func astroNotificationTitle(_ title: String, recipientAccountName: String?) -> S
     guard let recipientAccountName, !recipientAccountName.isEmpty else { return title }
     return "\(title) → \(recipientAccountName)"
 }
+
+func astroNotificationShowsRecipient(showPreviews: Bool, accountCount: Int, hideRecipientAccount: Bool) -> Bool {
+    return showPreviews && accountCount > 1 && !hideRecipientAccount
+}

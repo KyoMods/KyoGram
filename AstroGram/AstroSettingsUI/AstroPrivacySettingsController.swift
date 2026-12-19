@@ -5,6 +5,7 @@ import Display
 import ItemListUI
 import PresentationDataUtils
 import SwiftSignalKit
+import TelegramUIPreferences
 
 private struct AstroPrivacyEntry: ItemListNodeEntry {
     let stableId: Int
@@ -65,13 +66,15 @@ func astroPrivacySettingsController(context: AccountContext) -> ViewController {
             }
         case 11:
             privacy.hidePhoneInSettings = value
+        case 12:
+            let _ = updateAstroNotificationDisplaySettings(engine: context.engine, hideRecipientAccount: value).startStandalone()
         default:
             break
         }
     }
-    let state = combineLatest(context.sharedContext.presentationData, change)
+    let state = combineLatest(context.sharedContext.presentationData, change, astroNotificationDisplaySettings(engine: context.engine))
     |> deliverOnMainQueue
-    |> map { presentationData, _ -> (ItemListControllerState, (ItemListNodeState, (Int, Bool) -> Void)) in
+    |> map { presentationData, _, hideRecipientAccount -> (ItemListControllerState, (ItemListNodeState, (Int, Bool) -> Void)) in
         let data = ItemListPresentationData(presentationData)
         let controller = ItemListControllerState(presentationData: data, title: .text("Activity Privacy"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
         let ghost = privacy.ghostMode
@@ -87,7 +90,8 @@ func astroPrivacySettingsController(context: AccountContext) -> ViewController {
             AstroPrivacyEntry(stableId: 8, title: "Send Without Sound in Ghost Mode", value: privacy.silentSend == .ghostOnly, enabled: true),
             AstroPrivacyEntry(stableId: 9, title: "Always Send Without Sound", value: privacy.silentSend == .always, enabled: true),
             AstroPrivacyEntry(stableId: 10, title: "Sending without sound uses Telegram’s muted delivery in supported chats. Scheduling remains available from Telegram’s existing Send menu when the chat supports it.", value: false, enabled: false),
-            AstroPrivacyEntry(stableId: 11, title: "Hide My Number in Settings", value: privacy.hidePhoneInSettings, enabled: true)
+            AstroPrivacyEntry(stableId: 11, title: "Hide My Number in Settings", value: privacy.hidePhoneInSettings, enabled: true),
+            AstroPrivacyEntry(stableId: 12, title: "Hide Account Name in New Notifications", value: hideRecipientAccount, enabled: true)
         ]
         return (controller, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), update))
     }
