@@ -20,7 +20,7 @@ private struct AstroPrivacyEntry: ItemListNodeEntry {
     }
 
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
-        if self.stableId == 0 || self.stableId == 7 || self.stableId == 10 {
+        if self.stableId == 0 || self.stableId == 7 || self.stableId == 10 || self.stableId == 14 {
             return ItemListTextItem(presentationData: presentationData, text: .plain(self.title), sectionId: self.section)
         }
         let update = arguments as! (Int, Bool) -> Void
@@ -68,6 +68,8 @@ func astroPrivacySettingsController(context: AccountContext) -> ViewController {
             privacy.hidePhoneInSettings = value
         case 12:
             let _ = updateAstroNotificationDisplaySettings(engine: context.engine, hideRecipientAccount: value).startStandalone()
+        case 13:
+            privacy.markPrivateChatReadAfterReply = value
         default:
             break
         }
@@ -91,7 +93,9 @@ func astroPrivacySettingsController(context: AccountContext) -> ViewController {
             AstroPrivacyEntry(stableId: 9, title: "Always Send Without Sound", value: privacy.silentSend == .always, enabled: true),
             AstroPrivacyEntry(stableId: 10, title: "Sending without sound uses Telegram’s muted delivery in supported chats. Scheduling remains available from Telegram’s existing Send menu when the chat supports it.", value: false, enabled: false),
             AstroPrivacyEntry(stableId: 11, title: "Hide My Number in Settings", value: privacy.hidePhoneInSettings, enabled: true),
-            AstroPrivacyEntry(stableId: 12, title: "Hide Account Name in New Notifications", value: hideRecipientAccount, enabled: true)
+            AstroPrivacyEntry(stableId: 12, title: "Hide Account Name in New Notifications", value: hideRecipientAccount, enabled: true),
+            AstroPrivacyEntry(stableId: 13, title: "Mark Private Chats Read After Replying", value: privacy.markPrivateChatReadAfterReply, enabled: true),
+            AstroPrivacyEntry(stableId: 14, title: "Once Telegram delivers an ordinary reply, send a read receipt through the message you replied to. Scheduled replies and secret chats are unchanged.", value: false, enabled: false)
         ]
         return (controller, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), update))
     }

@@ -55,6 +55,11 @@ public struct AstroPrivacySettings {
         nonmutating set { self.set(newValue, option: "hidePhoneInSettings") }
     }
 
+    public var markPrivateChatReadAfterReply: Bool {
+        get { self.defaults.bool(forKey: self.key("markPrivateChatReadAfterReply")) }
+        nonmutating set { self.set(newValue, option: "markPrivateChatReadAfterReply") }
+    }
+
     public var confirmManualRead: Bool {
         get { self.defaults.bool(forKey: self.key("confirmManualRead")) }
         nonmutating set { self.set(newValue, option: "confirmManualRead") }

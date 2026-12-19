@@ -1,3 +1,4 @@
+import AstroSettings
 import Foundation
 import TelegramApi
 import Postbox
@@ -162,6 +163,32 @@ func applyMediaResourceChanges(from: [InstantPageBlock], fromMedia: [MediaId: Me
 
 func applyMediaResourceChanges(from: RichTextMessageAttribute, to: RichTextMessageAttribute, postbox: Postbox, force: Bool, skipPreviews: Bool = false) {
     applyMediaResourceChanges(from: from.instantPage.blocks, fromMedia: from.instantPage.media, to: to.instantPage.blocks, toMedia: to.instantPage.media, postbox: postbox, force: force, skipPreviews: skipPreviews)
+}
+
+/// A successful ordinary private reply is an opt-in acknowledgement of the
+/// incoming message it directly addresses; never infer that newer messages were read.
+private func astroMarkReadAfterDeliveredReply(
+    transaction: Transaction,
+    stateManager: AccountStateManager,
+    accountPeerId: PeerId,
+    sentMessage: Message,
+    deliveredId: MessageId,
+    isPendingProcessing: Bool
+) {
+    let peerId = deliveredId.peerId
+    guard !isPendingProcessing, deliveredId.namespace == Namespaces.Message.Cloud,
+          peerId == sentMessage.id.peerId, peerId.namespace == Namespaces.Peer.CloudUser,
+          peerId != accountPeerId, !peerId.isRepliesOrVerificationCodes,
+          sentMessage.id.namespace == Namespaces.Message.Local, sentMessage.scheduleTime == nil,
+          sentMessage.threadId == nil, sentMessage.forwardInfo == nil,
+          AstroPrivacySettings(accountId: accountPeerId.toInt64()).markPrivateChatReadAfterReply,
+          let reply = sentMessage.attributes.compactMap({ $0 as? ReplyMessageAttribute }).first,
+          reply.messageId.peerId == peerId, reply.messageId.namespace == Namespaces.Message.Cloud,
+          let incoming = transaction.getMessage(reply.messageId), incoming.flags.contains(.Incoming),
+          !incoming.containsSecretMedia else {
+        return
+    }
+    _internal_applyMaxReadIndexInteractively(transaction: transaction, stateManager: stateManager, index: incoming.index)
 }
 
 func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, message: Message, cacheReferenceKey: CachedSentMediaReferenceKey?, result: Api.Updates, accountPeerId: PeerId, pendingMessageEvent: @escaping (PeerPendingMessageDelivered) -> Void) -> Signal<Void, NoError> {
@@ -485,6 +512,8 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
         stateManager.addUpdateGroups([.ensurePeerHasLocalState(id: message.id.peerId)])
         
         if let updatedMessage, case let .Id(id) = updatedMessage.id {
+            let isPendingProcessing = updatedMessage.attributes.contains { $0 is PendingProcessingMessageAttribute }
+            astroMarkReadAfterDeliveredReply(transaction: transaction, stateManager: stateManager, accountPeerId: accountPeerId, sentMessage: message, deliveredId: id, isPendingProcessing: isPendingProcessing)
             pendingMessageEvent(PeerPendingMessageDelivered(
                 id: id,
                 isSilent: updatedMessage.attributes.contains(where: { attribute in
@@ -494,7 +523,7 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
                         return false
                     }
                 }),
-                isPendingProcessing: updatedMessage.attributes.contains(where: { $0 is PendingProcessingMessageAttribute })
+                isPendingProcessing: isPendingProcessing
             ))
         }
     }
@@ -686,6 +715,8 @@ func applyUpdateGroupMessages(postbox: Postbox, stateManager: AccountStateManage
             guard case let .Id(id) = updatedMessage.id else {
                 return nil
             }
+            let isPendingProcessing = updatedMessage.attributes.contains { $0 is PendingProcessingMessageAttribute }
+            astroMarkReadAfterDeliveredReply(transaction: transaction, stateManager: stateManager, accountPeerId: stateManager.accountPeerId, sentMessage: message, deliveredId: id, isPendingProcessing: isPendingProcessing)
             return PeerPendingMessageDelivered(
                 id: id,
                 isSilent: updatedMessage.attributes.contains(where: { attribute in
@@ -695,7 +726,7 @@ func applyUpdateGroupMessages(postbox: Postbox, stateManager: AccountStateManage
                         return false
                     }
                 }),
-                isPendingProcessing: updatedMessage.attributes.contains(where: { $0 is PendingProcessingMessageAttribute })
+                isPendingProcessing: isPendingProcessing
             )
         })
     }
