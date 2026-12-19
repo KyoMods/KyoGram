@@ -2382,21 +2382,21 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             guard let strongSelf = self else {
                 return false
             }
-            
+
             if let _ = strongSelf.presentationInterfaceState.slowmodeState, strongSelf.presentationInterfaceState.subject != .scheduledMessages {
                 if let sourceView, let sourceRect {
                     strongSelf.interfaceInteraction?.displaySlowmodeTooltip(sourceView, sourceRect)
                 }
                 return false
             }
-            
+
             if let peer = strongSelf.presentationInterfaceState.renderedPeer?.peer as? TelegramChannel, peer.hasBannedPermission(.banSendStickers) != nil {
                 if !canBypassRestrictions(chatPresentationInterfaceState: strongSelf.presentationInterfaceState) {
                     strongSelf.interfaceInteraction?.openBoostToUnrestrict()
                     return false
                 }
             }
-            
+
             var attributes: [MessageAttribute] = []
             if let query = query {
                 attributes.append(EmojiSearchQueryMessageAttribute(query: query))
@@ -2413,162 +2413,65 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             if let _ = sourceView?.asyncdisplaykit_node as? ChatEmptyNodeStickerContentNode {
                 shouldAnimateMessageTransition = true
             }
-            
-            strongSelf.presentPaidMessageAlertIfNeeded(completion: { [weak strongSelf] postpone in
-                guard let strongSelf else {
-                    return
-                }
-                
-                let addToTransitionNodeIfNeeded: () -> Void = {
-                    guard let strongSelf = self else {
+
+            strongSelf.astroConfirmMediaSendIfNeeded(.confirmStickers, title: "Send this sticker?") { [weak strongSelf] in
+                guard let strongSelf else { return }
+                strongSelf.presentPaidMessageAlertIfNeeded(completion: { [weak strongSelf] postpone in
+                    guard let strongSelf else {
                         return
                     }
-                    if shouldAnimateMessageTransition {
-                        if let sourceNode = sourceView?.asyncdisplaykit_node as? ChatMediaInputStickerGridItemNode {
-                            strongSelf.chatDisplayNode.messageTransitionNode.add(correlationId: correlationId, source: .stickerMediaInput(input: .inputPanel(itemNode: sourceNode), replyPanel: replyPanel), initiated: {
-                                guard let strongSelf = self else {
-                                    return
-                                }
-                                strongSelf.updateChatPresentationInterfaceState(animated: true, interactive: false, { current in
-                                    var current = current
-                                    current = current.updatedInputMode { current in
-                                        if case let .media(mode, maybeExpanded, focused) = current, maybeExpanded != nil {
-                                            return .media(mode: mode, expanded: nil, focused: focused)
-                                        }
-                                        return current
-                                    }
-                                    
-                                    return current
-                                })
-                            })
-                        } else if let sourceNode = sourceView?.asyncdisplaykit_node as? HorizontalStickerGridItemNode {
-                            strongSelf.chatDisplayNode.messageTransitionNode.add(correlationId: correlationId, source: .stickerMediaInput(input: .mediaPanel(itemNode: sourceNode), replyPanel: replyPanel), initiated: {})
-                        } else if let sourceNode = sourceView?.asyncdisplaykit_node as? ChatEmptyNodeStickerContentNode {
-                            strongSelf.chatDisplayNode.messageTransitionNode.add(correlationId: correlationId, source: .stickerMediaInput(input: .emptyPanel(itemNode: sourceNode), replyPanel: nil), initiated: {})
-                        } else if let sourceLayer, let sourceView, let sourceRect {
-                            strongSelf.chatDisplayNode.messageTransitionNode.add(correlationId: correlationId, source: .stickerMediaInput(input: .universal(sourceContainerView: sourceView, sourceRect: sourceRect, sourceLayer: sourceLayer), replyPanel: replyPanel), initiated: {
-                                guard let strongSelf = self else {
-                                    return
-                                }
-                                strongSelf.updateChatPresentationInterfaceState(animated: true, interactive: false, { current in
-                                    var current = current
-                                    current = current.updatedInputMode { current in
-                                        if case let .media(mode, maybeExpanded, focused) = current, maybeExpanded != nil {
-                                            return .media(mode: mode, expanded: nil, focused: focused)
-                                        }
-                                        return current
-                                    }
-                                    
-                                    return current
-                                })
-                            })
-                        }
-                    }
-                }
-                
-                let replyMessageSubject = strongSelf.presentationInterfaceState.interfaceState.replyMessageSubject
-                
-                let messages: [EnqueueMessage]  = [.message(text: "", attributes: attributes, inlineStickers: [:], mediaReference: fileReference.abstract, threadId: strongSelf.chatLocation.threadId, replyToMessageId: replyMessageSubject?.subjectModel, replyToStoryId: nil, localGroupingKey: nil, correlationId: correlationId, bubbleUpEmojiOrStickersets: bubbleUpEmojiOrStickersets)]
-                if silentPosting {
-                    strongSelf.chatDisplayNode.setupSendActionOnViewUpdate({
-                        if let strongSelf = self {
-                            strongSelf.chatDisplayNode.collapseInput()
-                            
-                            strongSelf.updateChatPresentationInterfaceState(animated: true, interactive: false, { current in
-                                var current = current
-                                current = current.updatedInterfaceState { interfaceState in
-                                    var interfaceState = interfaceState
-                                    interfaceState = interfaceState.withUpdatedReplyMessageSubject(nil).withUpdatedSendMessageEffect(nil).withUpdatedPostSuggestionState(nil)
-                                    if clearInput {
-                                        interfaceState = interfaceState.withUpdatedComposeInputState(ChatTextInputState(inputText: NSAttributedString()))
-                                    }
-                                    return interfaceState
-                                }.updatedInputMode { current in
-                                    if case let .media(mode, maybeExpanded, focused) = current, maybeExpanded != nil {
-                                        return .media(mode: mode, expanded: nil, focused: focused)
-                                    }
-                                    return current
-                                }
-                                
-                                return current
-                            })
-                        }
-                    }, shouldAnimateMessageTransition ? correlationId : nil)
-                    
-                    addToTransitionNodeIfNeeded()
-                    let transformedMessages = strongSelf.transformEnqueueMessages(messages, silentPosting: silentPosting, postpone: postpone)
-                    strongSelf.sendMessages(transformedMessages)
-                } else if schedule {
-                    strongSelf.chatDisplayNode.setupSendActionOnViewUpdate({
-                        if let strongSelf = self {
-                            strongSelf.chatDisplayNode.collapseInput()
-                            
-                            strongSelf.updateChatPresentationInterfaceState(animated: true, interactive: false, { current in
-                                var current = current
-                                current = current.updatedInterfaceState { interfaceState in
-                                    var interfaceState = interfaceState
-                                    interfaceState = interfaceState.withUpdatedReplyMessageSubject(nil).withUpdatedSendMessageEffect(nil).withUpdatedPostSuggestionState(nil)
-                                    if clearInput {
-                                        interfaceState = interfaceState.withUpdatedComposeInputState(ChatTextInputState(inputText: NSAttributedString()))
-                                    }
-                                    return interfaceState
-                                }.updatedInputMode { current in
-                                    if case let .media(mode, maybeExpanded, focused) = current, maybeExpanded != nil {
-                                        return .media(mode: mode, expanded: nil, focused: focused)
-                                    }
-                                    return current
-                                }
-                                
-                                return current
-                            })
-                        }
-                    }, shouldAnimateMessageTransition ? correlationId : nil)
-                    
-                    strongSelf.presentScheduleTimePicker(completion: { [weak self] result in
-                        if let strongSelf = self {
-                            let transformedMessages = strongSelf.transformEnqueueMessages(messages, silentPosting: result.silentPosting, scheduleTime: result.time, repeatPeriod: result.repeatPeriod, postpone: postpone)
-                            strongSelf.sendMessages(transformedMessages)
-                        }
-                    })
-                } else {
-                    let messages = strongSelf.transformEnqueueMessages(messages, postpone: postpone)
-                    
-                    var targetThreadId: Int64?
-                    var clearMainThreadForward = false
-                    if strongSelf.chatLocation.threadId == nil, let user = strongSelf.presentationInterfaceState.renderedPeer?.peer as? TelegramUser, let botInfo = user.botInfo, botInfo.flags.contains(.hasForum), botInfo.flags.contains(.forumManagedByUser) {
-                        if let message = messages.first {
-                            switch message {
-                            case let .message(_, _, _, _, _, replyToMessageId, _, _, _, _):
-                                if let _ = replyToMessageId {
-                                    if let replyMessage = strongSelf.presentationInterfaceState.replyMessage {
-                                        targetThreadId = replyMessage.threadId
-                                    }
-                                } else {
-                                    targetThreadId = EngineMessage.newTopicThreadId
-                                }
-                            case let .forward(_, threadId, _, _, _):
-                                if let threadId {
-                                    targetThreadId = threadId
-                                } else {
-                                    targetThreadId = EngineMessage.newTopicThreadId
-                                    clearMainThreadForward = true
-                                }
-                            }
-                        }
-                    }
-                    
-                    let doSend: (Int64?) -> Void = { [weak self] overrideThreadId in
+
+                    let addToTransitionNodeIfNeeded: () -> Void = {
                         guard let strongSelf = self else {
                             return
                         }
+                        if shouldAnimateMessageTransition {
+                            if let sourceNode = sourceView?.asyncdisplaykit_node as? ChatMediaInputStickerGridItemNode {
+                                strongSelf.chatDisplayNode.messageTransitionNode.add(correlationId: correlationId, source: .stickerMediaInput(input: .inputPanel(itemNode: sourceNode), replyPanel: replyPanel), initiated: {
+                                    guard let strongSelf = self else {
+                                        return
+                                    }
+                                    strongSelf.updateChatPresentationInterfaceState(animated: true, interactive: false, { current in
+                                        var current = current
+                                        current = current.updatedInputMode { current in
+                                            if case let .media(mode, maybeExpanded, focused) = current, maybeExpanded != nil {
+                                                return .media(mode: mode, expanded: nil, focused: focused)
+                                            }
+                                            return current
+                                        }
 
-                        var messages = messages
-                        if let overrideThreadId {
-                            messages = messages.map { message in
-                                return message.withUpdatedThreadId(overrideThreadId)
+                                        return current
+                                    })
+                                })
+                            } else if let sourceNode = sourceView?.asyncdisplaykit_node as? HorizontalStickerGridItemNode {
+                                strongSelf.chatDisplayNode.messageTransitionNode.add(correlationId: correlationId, source: .stickerMediaInput(input: .mediaPanel(itemNode: sourceNode), replyPanel: replyPanel), initiated: {})
+                            } else if let sourceNode = sourceView?.asyncdisplaykit_node as? ChatEmptyNodeStickerContentNode {
+                                strongSelf.chatDisplayNode.messageTransitionNode.add(correlationId: correlationId, source: .stickerMediaInput(input: .emptyPanel(itemNode: sourceNode), replyPanel: nil), initiated: {})
+                            } else if let sourceLayer, let sourceView, let sourceRect {
+                                strongSelf.chatDisplayNode.messageTransitionNode.add(correlationId: correlationId, source: .stickerMediaInput(input: .universal(sourceContainerView: sourceView, sourceRect: sourceRect, sourceLayer: sourceLayer), replyPanel: replyPanel), initiated: {
+                                    guard let strongSelf = self else {
+                                        return
+                                    }
+                                    strongSelf.updateChatPresentationInterfaceState(animated: true, interactive: false, { current in
+                                        var current = current
+                                        current = current.updatedInputMode { current in
+                                            if case let .media(mode, maybeExpanded, focused) = current, maybeExpanded != nil {
+                                                return .media(mode: mode, expanded: nil, focused: focused)
+                                            }
+                                            return current
+                                        }
+
+                                        return current
+                                    })
+                                })
                             }
                         }
+                    }
 
+                    let replyMessageSubject = strongSelf.presentationInterfaceState.interfaceState.replyMessageSubject
+
+                    let messages: [EnqueueMessage]  = [.message(text: "", attributes: attributes, inlineStickers: [:], mediaReference: fileReference.abstract, threadId: strongSelf.chatLocation.threadId, replyToMessageId: replyMessageSubject?.subjectModel, replyToStoryId: nil, localGroupingKey: nil, correlationId: correlationId, bubbleUpEmojiOrStickersets: bubbleUpEmojiOrStickersets)]
+                    if silentPosting {
                         strongSelf.chatDisplayNode.setupSendActionOnViewUpdate({
                             if let strongSelf = self {
                                 strongSelf.chatDisplayNode.collapseInput()
@@ -2595,28 +2498,128 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                         }, shouldAnimateMessageTransition ? correlationId : nil)
 
                         addToTransitionNodeIfNeeded()
+                        let transformedMessages = strongSelf.transformEnqueueMessages(messages, silentPosting: silentPosting, postpone: postpone)
+                        strongSelf.sendMessages(transformedMessages)
+                    } else if schedule {
+                        strongSelf.chatDisplayNode.setupSendActionOnViewUpdate({
+                            if let strongSelf = self {
+                                strongSelf.chatDisplayNode.collapseInput()
 
-                        strongSelf.sendMessages(messages.map { $0.withUpdatedReplyToMessageId(replyMessageSubject?.subjectModel) })
-                    }
-                    
-                    if let targetThreadId {
-                        strongSelf.chatDisplayNode.historyNode.stopHistoryUpdates()
-                        strongSelf.updateChatLocationThread(threadId: targetThreadId, animationDirection: .right, transferInputState: true, completion: { [weak strongSelf] in
-                            guard let strongSelf else {
-                                return
+                                strongSelf.updateChatPresentationInterfaceState(animated: true, interactive: false, { current in
+                                    var current = current
+                                    current = current.updatedInterfaceState { interfaceState in
+                                        var interfaceState = interfaceState
+                                        interfaceState = interfaceState.withUpdatedReplyMessageSubject(nil).withUpdatedSendMessageEffect(nil).withUpdatedPostSuggestionState(nil)
+                                        if clearInput {
+                                            interfaceState = interfaceState.withUpdatedComposeInputState(ChatTextInputState(inputText: NSAttributedString()))
+                                        }
+                                        return interfaceState
+                                    }.updatedInputMode { current in
+                                        if case let .media(mode, maybeExpanded, focused) = current, maybeExpanded != nil {
+                                            return .media(mode: mode, expanded: nil, focused: focused)
+                                        }
+                                        return current
+                                    }
+
+                                    return current
+                                })
                             }
-                            doSend(targetThreadId)
-                            if clearMainThreadForward, let peerId = strongSelf.chatLocation.peerId {
-                                let _ = ChatInterfaceState.update(engine: strongSelf.context.engine, peerId: peerId, threadId: nil, { current in
-                                    return current.withUpdatedForwardMessageIds(nil)
-                                }).startStandalone()
+                        }, shouldAnimateMessageTransition ? correlationId : nil)
+
+                        strongSelf.presentScheduleTimePicker(completion: { [weak self] result in
+                            if let strongSelf = self {
+                                let transformedMessages = strongSelf.transformEnqueueMessages(messages, silentPosting: result.silentPosting, scheduleTime: result.time, repeatPeriod: result.repeatPeriod, postpone: postpone)
+                                strongSelf.sendMessages(transformedMessages)
                             }
                         })
                     } else {
-                        doSend(nil)
+                        let messages = strongSelf.transformEnqueueMessages(messages, postpone: postpone)
+
+                        var targetThreadId: Int64?
+                        var clearMainThreadForward = false
+                        if strongSelf.chatLocation.threadId == nil, let user = strongSelf.presentationInterfaceState.renderedPeer?.peer as? TelegramUser, let botInfo = user.botInfo, botInfo.flags.contains(.hasForum), botInfo.flags.contains(.forumManagedByUser) {
+                            if let message = messages.first {
+                                switch message {
+                                case let .message(_, _, _, _, _, replyToMessageId, _, _, _, _):
+                                    if let _ = replyToMessageId {
+                                        if let replyMessage = strongSelf.presentationInterfaceState.replyMessage {
+                                            targetThreadId = replyMessage.threadId
+                                        }
+                                    } else {
+                                        targetThreadId = EngineMessage.newTopicThreadId
+                                    }
+                                case let .forward(_, threadId, _, _, _):
+                                    if let threadId {
+                                        targetThreadId = threadId
+                                    } else {
+                                        targetThreadId = EngineMessage.newTopicThreadId
+                                        clearMainThreadForward = true
+                                    }
+                                }
+                            }
+                        }
+
+                        let doSend: (Int64?) -> Void = { [weak self] overrideThreadId in
+                            guard let strongSelf = self else {
+                                return
+                            }
+
+                            var messages = messages
+                            if let overrideThreadId {
+                                messages = messages.map { message in
+                                    return message.withUpdatedThreadId(overrideThreadId)
+                                }
+                            }
+
+                            strongSelf.chatDisplayNode.setupSendActionOnViewUpdate({
+                                if let strongSelf = self {
+                                    strongSelf.chatDisplayNode.collapseInput()
+
+                                    strongSelf.updateChatPresentationInterfaceState(animated: true, interactive: false, { current in
+                                        var current = current
+                                        current = current.updatedInterfaceState { interfaceState in
+                                            var interfaceState = interfaceState
+                                            interfaceState = interfaceState.withUpdatedReplyMessageSubject(nil).withUpdatedSendMessageEffect(nil).withUpdatedPostSuggestionState(nil)
+                                            if clearInput {
+                                                interfaceState = interfaceState.withUpdatedComposeInputState(ChatTextInputState(inputText: NSAttributedString()))
+                                            }
+                                            return interfaceState
+                                        }.updatedInputMode { current in
+                                            if case let .media(mode, maybeExpanded, focused) = current, maybeExpanded != nil {
+                                                return .media(mode: mode, expanded: nil, focused: focused)
+                                            }
+                                            return current
+                                        }
+
+                                        return current
+                                    })
+                                }
+                            }, shouldAnimateMessageTransition ? correlationId : nil)
+
+                            addToTransitionNodeIfNeeded()
+
+                            strongSelf.sendMessages(messages.map { $0.withUpdatedReplyToMessageId(replyMessageSubject?.subjectModel) })
+                        }
+
+                        if let targetThreadId {
+                            strongSelf.chatDisplayNode.historyNode.stopHistoryUpdates()
+                            strongSelf.updateChatLocationThread(threadId: targetThreadId, animationDirection: .right, transferInputState: true, completion: { [weak strongSelf] in
+                                guard let strongSelf else {
+                                    return
+                                }
+                                doSend(targetThreadId)
+                                if clearMainThreadForward, let peerId = strongSelf.chatLocation.peerId {
+                                    let _ = ChatInterfaceState.update(engine: strongSelf.context.engine, peerId: peerId, threadId: nil, { current in
+                                        return current.withUpdatedForwardMessageIds(nil)
+                                    }).startStandalone()
+                                }
+                            })
+                        } else {
+                            doSend(nil)
+                        }
                     }
-                }
-            })
+                })
+            }
             return true
         }, sendEmoji: { [weak self] text, attribute, immediately in
             if let strongSelf = self {
@@ -2662,49 +2665,52 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     strongSelf.interfaceInteraction?.displaySlowmodeTooltip(sourceView, sourceRect)
                     return false
                 }
-                
+
                 if let peer = strongSelf.presentationInterfaceState.renderedPeer?.peer as? TelegramChannel, peer.hasBannedPermission(.banSendGifs) != nil {
                     if !canBypassRestrictions(chatPresentationInterfaceState: strongSelf.presentationInterfaceState) {
                         strongSelf.interfaceInteraction?.openBoostToUnrestrict()
                         return false
                     }
                 }
-                
-                strongSelf.presentPaidMessageAlertIfNeeded(completion: { [weak self] postpone in
-                    guard let strongSelf = self else {
-                        return
-                    }
-                    strongSelf.chatDisplayNode.setupSendActionOnViewUpdate({
-                        if let strongSelf = self {
-                            strongSelf.chatDisplayNode.collapseInput()
-                            
-                            strongSelf.updateChatPresentationInterfaceState(animated: true, interactive: false, {
-                                $0.updatedInterfaceState { $0.withUpdatedReplyMessageSubject(nil).withUpdatedSendMessageEffect(nil).withUpdatedPostSuggestionState(nil) }.updatedInputMode { current in
-                                    if case let .media(mode, maybeExpanded, focused) = current, maybeExpanded != nil  {
-                                        return .media(mode: mode, expanded: nil, focused: focused)
+
+                strongSelf.astroConfirmMediaSendIfNeeded(.confirmGIFs, title: "Send this GIF?") { [weak strongSelf] in
+                    guard let strongSelf else { return }
+                    strongSelf.presentPaidMessageAlertIfNeeded(completion: { [weak self] postpone in
+                        guard let strongSelf = self else {
+                            return
+                        }
+                        strongSelf.chatDisplayNode.setupSendActionOnViewUpdate({
+                            if let strongSelf = self {
+                                strongSelf.chatDisplayNode.collapseInput()
+
+                                strongSelf.updateChatPresentationInterfaceState(animated: true, interactive: false, {
+                                    $0.updatedInterfaceState { $0.withUpdatedReplyMessageSubject(nil).withUpdatedSendMessageEffect(nil).withUpdatedPostSuggestionState(nil) }.updatedInputMode { current in
+                                        if case let .media(mode, maybeExpanded, focused) = current, maybeExpanded != nil  {
+                                            return .media(mode: mode, expanded: nil, focused: focused)
+                                        }
+                                        return current
                                     }
-                                    return current
+                                })
+                            }
+                        }, nil)
+
+                        var messages = [EnqueueMessage.message(text: "", attributes: [], inlineStickers: [:], mediaReference: fileReference.abstract, threadId: strongSelf.chatLocation.threadId, replyToMessageId: strongSelf.presentationInterfaceState.interfaceState.replyMessageSubject?.subjectModel, replyToStoryId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: [])]
+                        if silentPosting {
+                            messages = strongSelf.transformEnqueueMessages(messages, silentPosting: true)
+                            strongSelf.sendMessages(messages)
+                        } else if schedule {
+                            strongSelf.presentScheduleTimePicker(completion: { [weak self] result in
+                                if let strongSelf = self {
+                                    let transformedMessages = strongSelf.transformEnqueueMessages(messages, silentPosting: result.silentPosting, scheduleTime: result.time, repeatPeriod: result.repeatPeriod)
+                                    strongSelf.sendMessages(transformedMessages)
                                 }
                             })
+                        } else {
+                            messages = strongSelf.transformEnqueueMessages(messages)
+                            strongSelf.sendMessages(messages)
                         }
-                    }, nil)
-                    
-                    var messages = [EnqueueMessage.message(text: "", attributes: [], inlineStickers: [:], mediaReference: fileReference.abstract, threadId: strongSelf.chatLocation.threadId, replyToMessageId: strongSelf.presentationInterfaceState.interfaceState.replyMessageSubject?.subjectModel, replyToStoryId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: [])]
-                    if silentPosting {
-                        messages = strongSelf.transformEnqueueMessages(messages, silentPosting: true)
-                        strongSelf.sendMessages(messages)
-                    } else if schedule {
-                        strongSelf.presentScheduleTimePicker(completion: { [weak self] result in
-                            if let strongSelf = self {
-                                let transformedMessages = strongSelf.transformEnqueueMessages(messages, silentPosting: result.silentPosting, scheduleTime: result.time, repeatPeriod: result.repeatPeriod)
-                                strongSelf.sendMessages(transformedMessages)
-                            }
-                        })
-                    } else {
-                        messages = strongSelf.transformEnqueueMessages(messages)
-                        strongSelf.sendMessages(messages)
-                    }
-                })
+                    })
+                }
             }
             return true
         }, sendBotContextResultAsGif: { [weak self] collection, result, sourceView, sourceRect, silentPosting, resetTextInputState in
@@ -2726,7 +2732,9 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 }
             }
             
-            strongSelf.enqueueChatContextResult(collection, result, hideVia: true, closeMediaInput: true, silentPosting: silentPosting, resetTextInputState: resetTextInputState)
+            strongSelf.astroConfirmMediaSendIfNeeded(.confirmGIFs, title: "Send this GIF?") { [weak strongSelf] in
+                strongSelf?.enqueueChatContextResult(collection, result, hideVia: true, closeMediaInput: true, silentPosting: silentPosting, resetTextInputState: resetTextInputState)
+            }
             
             return true
         }, editGif: { [weak self] file, addCaption in
@@ -11136,6 +11144,22 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         return self.presentationData.strings.Chat_SendAllowedContentText(itemListString).string
     }
     
+    private func astroConfirmMediaSendIfNeeded(_ option: AstroChatOption, title: String, perform: @escaping () -> Void) {
+        guard AstroChatOptions().contains(option, accountId: self.context.account.peerId.toInt64()) else {
+            perform()
+            return
+        }
+        let peerId = self.chatLocation.peerId
+        let threadId = self.chatLocation.threadId
+        self.present(textAlertController(context: self.context, updatedPresentationData: self.updatedPresentationData, title: title, text: "", actions: [
+            TextAlertAction(type: .genericAction, title: self.presentationData.strings.Common_Cancel, action: {}),
+            TextAlertAction(type: .defaultAction, title: "Send", action: { [weak self] in
+                guard let self, self.chatLocation.peerId == peerId, self.chatLocation.threadId == threadId else { return }
+                perform()
+            })
+        ]), in: .window(.root))
+    }
+
     func updateNextChannelToReadVisibility() {
         guard let contentData = self.contentData else {
             return

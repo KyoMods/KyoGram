@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings
 import LottieSettings
 import UIKit
 import AsyncDisplayKit
@@ -1709,6 +1710,11 @@ public final class ChatEmptyNode: ASDisplayNode {
             }
         }
       
+        if case .greeting = contentType, interfaceState.businessIntro == nil,
+           AstroChatOptions().contains(.hideGreetingSticker, accountId: self.context.account.peerId.toInt64()) {
+            contentType = .regular
+        }
+
         var updateGreetingSticker = false
         var contentTransition = transition
         if self.content?.0 != contentType {

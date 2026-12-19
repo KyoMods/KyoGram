@@ -53,6 +53,9 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
             let title: String
             switch option {
             case .fadeDeletedHistory: title = "Dim Deleted Text in Local History"
+            case .confirmStickers: title = "Confirm Before Sending Stickers"
+            case .confirmGIFs: title = "Confirm Before Sending GIFs"
+            case .hideGreetingSticker: title = "Hide Greeting Stickers"
             case .disableNextChannel: title = "Don't Swipe to the Next Channel"
             case .disableNextTopic: title = "Don't Swipe to the Next Topic"
             case .timestampSeconds: title = "Show Seconds in Message Times"

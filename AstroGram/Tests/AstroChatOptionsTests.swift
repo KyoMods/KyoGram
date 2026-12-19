@@ -17,6 +17,23 @@ final class AstroChatOptionsTests: XCTestCase {
         XCTAssertTrue(options.enabledOptions(accountId: 10).isEmpty)
     }
 
+    func testMediaConfirmationOptionsAreSeparateAndDisabledByDefault() throws {
+        let suite = "AstroChatOptionsTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let options = AstroChatOptions(defaults: defaults)
+        XCTAssertFalse(options.contains(.confirmStickers, accountId: 10))
+        XCTAssertFalse(options.contains(.confirmGIFs, accountId: 10))
+        options.set(.confirmStickers, enabled: true, accountId: 10)
+        XCTAssertTrue(options.contains(.confirmStickers, accountId: 10))
+        XCTAssertFalse(options.contains(.confirmGIFs, accountId: 10))
+        XCTAssertFalse(options.contains(.confirmStickers, accountId: 20))
+        options.set(.confirmGIFs, enabled: true, accountId: 10)
+        options.set(.confirmStickers, enabled: false, accountId: 10)
+        XCTAssertFalse(options.contains(.confirmStickers, accountId: 10))
+        XCTAssertTrue(options.contains(.confirmGIFs, accountId: 10))
+    }
+
     func testTopicAndChannelNavigationAreIndependent() throws {
         let suite = "AstroChatOptionsTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
