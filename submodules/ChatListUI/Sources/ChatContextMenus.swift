@@ -137,6 +137,9 @@ func chatContextMenuItems(context: AccountContext, peerId: EnginePeer.Id, promoI
                     }
 
                     var items: [ContextMenuItem] = []
+                    if case .chatList(filter: nil) = source, peerGroup == .root, let chatListController {
+                        items.append(contentsOf: astroDeviceChatPinMenuItems(context: context, peer: peer, isServerPinned: isPinned, parentController: chatListController))
+                    }
 
                     if case let .search(search) = source {
                         switch search {

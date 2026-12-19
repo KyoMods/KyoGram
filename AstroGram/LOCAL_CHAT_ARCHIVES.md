@@ -33,3 +33,12 @@ existing delete and Undo behavior is unchanged. The archive only records an
 exact previously visible snapshot after the existing removal took effect in the
 local chat database, not that remote deletion was acknowledged. It does not
 query server history or cover older, other-device, protected, or secret messages.
+
+### Device-only chat pins
+
+In All Chats, long-press an eligible normal chat and choose “Pin on This
+Device”. Up to 32 device pins are ordered most recent first, below synchronized
+Telegram pins and above ordinary chats. No server pin or pin limit changes.
+Individual pins and all local pins can be removed from the same context
+menu. A local pin for an archived, inaccessible, or no-longer-eligible chat is
+not shown; logout clears the account’s local references.
