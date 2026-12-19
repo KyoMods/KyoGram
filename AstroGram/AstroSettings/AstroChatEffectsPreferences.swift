@@ -7,6 +7,12 @@ public enum AstroChatEffect: String, CaseIterable {
     case risingMessageText
 }
 
+public enum AstroInlineButtonGlass: String, CaseIterable {
+    case stock
+    case system
+    case tinted
+}
+
 public struct AstroChatEffectsPreferences {
     public static let shared = AstroChatEffectsPreferences()
 
@@ -30,6 +36,20 @@ public struct AstroChatEffectsPreferences {
 
     public func usesDeleteParticles(accountId: Int64, supported: Bool, reduceMotion: Bool) -> Bool {
         return supported && !reduceMotion && !self.isEnabled(.hideDeleteParticles, accountId: accountId)
+    }
+
+    public func inlineButtonGlass(accountId: Int64) -> AstroInlineButtonGlass {
+        let raw = self.defaults.string(forKey: "AstroGram.chatEffects.\(accountId).inlineButtonGlass")
+        return raw.flatMap(AstroInlineButtonGlass.init(rawValue:)) ?? .stock
+    }
+
+    public func setInlineButtonGlass(_ style: AstroInlineButtonGlass, accountId: Int64) {
+        self.defaults.set(style.rawValue, forKey: "AstroGram.chatEffects.\(accountId).inlineButtonGlass")
+    }
+
+    public func resolvedInlineButtonGlass(accountId: Int64, allowsRestyling: Bool, reduceTransparency: Bool, increaseContrast: Bool) -> AstroInlineButtonGlass {
+        guard allowsRestyling, !reduceTransparency, !increaseContrast else { return .stock }
+        return self.inlineButtonGlass(accountId: accountId)
     }
 
     public func usesMotionEffect(_ effect: AstroChatEffect, accountId: Int64, reduceMotion: Bool) -> Bool {

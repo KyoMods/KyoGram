@@ -31,6 +31,23 @@ final class AstroSettingsTests: XCTestCase {
         }
     }
 
+    func testAstroInlineGlassKeepsSemanticAndAccessibleButtonsStock() throws {
+        let suite = "AstroInlineGlass.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let effects = AstroChatEffectsPreferences(defaults: defaults)
+        XCTAssertEqual(effects.inlineButtonGlass(accountId: 1), .stock)
+        for style in [AstroInlineButtonGlass.system, .tinted, .stock] {
+            effects.setInlineButtonGlass(style, accountId: 1)
+            let restored = AstroChatEffectsPreferences(defaults: defaults)
+            XCTAssertEqual(restored.resolvedInlineButtonGlass(accountId: 1, allowsRestyling: true, reduceTransparency: false, increaseContrast: false), style)
+            XCTAssertEqual(restored.resolvedInlineButtonGlass(accountId: 1, allowsRestyling: false, reduceTransparency: false, increaseContrast: false), .stock)
+            XCTAssertEqual(restored.resolvedInlineButtonGlass(accountId: 1, allowsRestyling: true, reduceTransparency: true, increaseContrast: false), .stock)
+            XCTAssertEqual(restored.resolvedInlineButtonGlass(accountId: 1, allowsRestyling: true, reduceTransparency: false, increaseContrast: true), .stock)
+            XCTAssertEqual(restored.inlineButtonGlass(accountId: 2), .stock)
+        }
+    }
+
     func testAstroPreviewCleanupIsOptInAndClaimsOnlyOncePerInterval() throws {
         let suite = "AstroPreviewCache.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

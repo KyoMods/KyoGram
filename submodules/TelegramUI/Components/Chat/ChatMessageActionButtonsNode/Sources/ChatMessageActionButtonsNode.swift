@@ -12,6 +12,8 @@ import TextLoadingEffect
 import ComponentFlow
 import ComponentDisplayAdapters
 import EmojiStatusComponent
+import AstroSettings
+import GlassBackgroundComponent
 
 private let titleFont = Font.medium(16.0)
 
@@ -67,6 +69,7 @@ private extension UIBezierPath {
 
 private final class ChatMessageActionButtonNode: ASDisplayNode {
     private var backgroundBlurView: PortalView?
+    private var localGlassView: GlassBackgroundView?
     
     private var titleNode: TextNode?
     private var iconNode: ASImageNode?
@@ -137,6 +140,8 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
                     
                     strongSelf.backgroundContent?.layer.removeAnimation(forKey: "opacity")
                     strongSelf.backgroundContent?.alpha = 0.55
+                    strongSelf.localGlassView?.layer.removeAnimation(forKey: "opacity")
+                    strongSelf.localGlassView?.alpha = 0.75
                 } else {
                     //strongSelf.backgroundBlurNode.alpha = 1.0
                     //strongSelf.backgroundBlurNode.layer.animateAlpha(from: 0.55, to: 1.0, duration: 0.2)
@@ -148,6 +153,8 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
                     
                     strongSelf.backgroundContent?.alpha = 1.0
                     strongSelf.backgroundContent?.layer.animateAlpha(from: 0.55, to: 1.0, duration: 0.2)
+                    strongSelf.localGlassView?.alpha = 1.0
+                    strongSelf.localGlassView?.layer.animateAlpha(from: 0.75, to: 1.0, duration: 0.2)
                 }
             }
         }
@@ -231,7 +238,17 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
             
             let messageTheme = incoming ? theme.theme.chat.message.incoming : theme.theme.chat.message.outgoing
             
-            var titleColor = bubbleVariableColor(variableColor: messageTheme.actionButtonsTextColor, wallpaper: theme.wallpaper)
+            let allowsRestyling: Bool
+            switch button.action {
+            case .payment, .urlAuth, .requestPhone, .requestMap:
+                allowsRestyling = false
+            default:
+                allowsRestyling = customInfo == nil && button.style?.color == nil
+            }
+            let glassStyle = AstroChatEffectsPreferences.shared.resolvedInlineButtonGlass(accountId: context.account.id.int64, allowsRestyling: allowsRestyling, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled)
+            var titleColor = glassStyle == .stock
+                ? bubbleVariableColor(variableColor: messageTheme.actionButtonsTextColor, wallpaper: theme.wallpaper)
+                : theme.theme.rootController.navigationBar.primaryTextColor
             if case .disabled = button.action {
                 // inlineButtonTypeDisabled reads as present-but-unavailable, not absent.
                 titleColor = titleColor.withMultipliedAlpha(0.5)
@@ -364,7 +381,11 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
                         node.longTapRecognizer?.isEnabled = false
                     }
                     
-                    if node.backgroundBlurView == nil {
+                    if glassStyle != .stock {
+                        node.backgroundBlurView?.view.removeFromSuperview()
+                        node.backgroundBlurView = nil
+                    }
+                    if glassStyle == .stock, node.backgroundBlurView == nil {
                         if let backgroundBlurView = backgroundNode?.makeFreeBackground() {
                             node.backgroundBlurView = backgroundBlurView
                             node.view.insertSubview(backgroundBlurView.view, at: 0)
@@ -374,7 +395,7 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
                         animation.animator.updateFrame(layer: backgroundBlurView.view.layer, frame: CGRect(origin: CGPoint(), size: CGSize(width: max(0.0, width), height: 42.0)), completion: nil)
                     }
                     
-                    if backgroundNode?.hasExtraBubbleBackground() == true {
+                    if glassStyle == .stock, backgroundNode?.hasExtraBubbleBackground() == true {
                         if node.backgroundContent == nil, let backgroundContent = backgroundNode?.makeBubbleBackground(for: .free) {
                             backgroundContent.clipsToBounds = true
                             backgroundContent.allowsGroupOpacity = true
@@ -410,6 +431,31 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
                     }
                     
                     let rect = CGRect(origin: CGPoint(), size: CGSize(width: max(0.0, width), height: 42.0))
+                    if glassStyle == .stock {
+                        node.localGlassView?.removeFromSuperview()
+                        node.localGlassView = nil
+                    } else {
+                        let glassView: GlassBackgroundView
+                        if let current = node.localGlassView {
+                            glassView = current
+                        } else {
+                            glassView = GlassBackgroundView()
+                            glassView.isUserInteractionEnabled = false
+                            glassView.isAccessibilityElement = false
+                            node.localGlassView = glassView
+                            node.view.insertSubview(glassView, at: 0)
+                        }
+                        let tint: GlassBackgroundView.TintColor
+                        if glassStyle == .tinted {
+                            let background = theme.theme.rootController.navigationBar.opaqueBackgroundColor
+                            let accent = theme.theme.list.itemAccentColor
+                            tint = .init(kind: .custom(style: .default, color: background.mixedWith(accent, alpha: 0.20).withAlphaComponent(0.73)))
+                        } else {
+                            tint = .init(kind: .panel)
+                        }
+                        animation.animator.updateFrame(layer: glassView.layer, frame: rect, completion: nil)
+                        glassView.update(size: rect.size, cornerRadius: bubbleCorners.auxiliaryRadius, isDark: theme.theme.overallDarkAppearance, tintColor: tint, transition: .immediate)
+                    }
                     let maskPath: CGPath?
                     var needsMask = true
                     switch position {
@@ -486,7 +532,7 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
                             node.addSubnode(iconNode)
                         }
                         node.iconNode?.image = iconImage
-                        node.iconNode?.customTintColor = tintColor
+                        node.iconNode?.customTintColor = glassStyle == .stock ? tintColor : titleColor
                     } else if node.iconNode != nil {
                         node.iconNode?.removeFromSupernode()
                         node.iconNode = nil
@@ -607,6 +653,7 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
                                 backgroundBlurView.view.alpha = isEnabled ? 1.0 : 0.55
                             }
                             node.backgroundContent?.alpha = isEnabled ? 1.0 : 0.55
+                            node.localGlassView?.alpha = isEnabled ? 1.0 : 0.55
                         }
                     }
                     
