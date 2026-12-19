@@ -14,7 +14,18 @@
 - (instancetype)initWithWidth:(int32_t)width height:(int32_t)height fps:(int32_t)fps NS_SWIFT_NAME(init(width:height:fps:));
 @end
 
+typedef enum {
+    PGAstroChatVideoClipIdle,
+    PGAstroChatVideoClipStaged,
+    PGAstroChatVideoClipRecording,
+    PGAstroChatVideoClipFinishing
+} PGAstroChatVideoClipState;
+
 @interface PGCameraCaptureSession : AVCaptureSession
+
+@property (atomic, readonly) PGAstroChatVideoClipState astroChatVideoClipState;
+- (void)astroAbortChatVideoForCaptureStop;
+- (bool)astroStageChatVideoForDelay:(NSTimeInterval)delay begin:(void (^)(void))begin cancelled:(void (^)(void))cancelled;
 
 @property (nonatomic, readonly) AVCaptureDevice *videoDevice;
 

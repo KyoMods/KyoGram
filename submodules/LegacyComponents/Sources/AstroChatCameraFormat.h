@@ -37,4 +37,14 @@ static inline AstroChatCameraLeaseAction AstroChatCameraChooseLeaseAction(
     return previouslyApplied ? AstroChatCameraLeaseRestoreStock : AstroChatCameraLeaseLeaveUnchanged;
 }
 
+static inline bool AstroChatCameraCanBeginStagedClip(
+    bool sameGeneration, bool sameOwner, bool running, bool inputStillInstalled
+) {
+    return sameGeneration && sameOwner && running && inputStillInstalled;
+}
+
+static inline bool AstroChatCameraAcceptClip(bool sameOwner, bool wasCancelled, bool writerSucceeded) {
+    return sameOwner && !wasCancelled && writerSucceeded;
+}
+
 #endif

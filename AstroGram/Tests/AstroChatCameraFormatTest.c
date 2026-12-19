@@ -24,5 +24,15 @@ int main(void) {
     assert(AstroChatCameraChooseLeaseAction(true, false, false, true) == AstroChatCameraLeaseLeaveUnchanged);
     assert(AstroChatCameraChooseLeaseAction(false, false, false, true) == AstroChatCameraLeaseRestoreStock);
     assert(AstroChatCameraChooseLeaseAction(false, true, false, true) == AstroChatCameraLeaseRestoreStock);
+    // A warm-up timer cannot start after release, owner change, pause or input replacement.
+    assert(AstroChatCameraCanBeginStagedClip(true, true, true, true));
+    assert(!AstroChatCameraCanBeginStagedClip(false, true, true, true));
+    assert(!AstroChatCameraCanBeginStagedClip(true, false, true, true));
+    assert(!AstroChatCameraCanBeginStagedClip(true, true, false, true));
+    assert(!AstroChatCameraCanBeginStagedClip(true, true, true, false));
+    assert(AstroChatCameraAcceptClip(true, false, true));
+    assert(!AstroChatCameraAcceptClip(false, false, true));   /* old owner */
+    assert(!AstroChatCameraAcceptClip(true, true, true));     /* stop/cancel */
+    assert(!AstroChatCameraAcceptClip(true, false, false));   /* terminal failure */
     return 0;
 }

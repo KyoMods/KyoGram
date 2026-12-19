@@ -125,6 +125,9 @@ NSString *const PGCameraAdjustingFocusKey = @"adjustingFocus";
     TGLegacyLog(@"ERROR: Camera runtime error: %@", notification.userInfo[AVCaptureSessionErrorKey]);
 
     __weak PGCamera *weakSelf = self;
+    [[PGCameraCaptureSession cameraQueue] dispatch:^{
+        [weakSelf.captureSession astroAbortChatVideoForCaptureStop];
+    }];
     TGDispatchAfter(1.5f, [PGCameraCaptureSession cameraQueue]._dispatch_queue, ^
     {
         __strong PGCamera *strongSelf = weakSelf;
@@ -133,6 +136,7 @@ NSString *const PGCameraAdjustingFocusKey = @"adjustingFocus";
         
         [strongSelf _unsubscribeFromCameraChanges];
         
+        [strongSelf.captureSession astroAbortChatVideoForCaptureStop];
         for (AVCaptureInput *input in strongSelf.captureSession.inputs)
             [strongSelf.captureSession removeInput:input];
         for (AVCaptureOutput *output in strongSelf.captureSession.outputs)
@@ -157,8 +161,13 @@ NSString *const PGCameraAdjustingFocusKey = @"adjustingFocus";
     if (self.captureInterrupted != nil)
         self.captureInterrupted(reason);
     
-    if (self.isRecordingVideo)
+    if (self.captureSession.astroChatVideoClipState != PGAstroChatVideoClipIdle) {
+        [[PGCameraCaptureSession cameraQueue] dispatch:^{
+            [self.captureSession astroAbortChatVideoForCaptureStop];
+        }];
+    } else if (self.isRecordingVideo) {
         [self stopVideoRecording];
+    }
 }
 
 - (void)_subscribeForCameraChanges
@@ -268,6 +277,7 @@ NSString *const PGCameraAdjustingFocusKey = @"adjustingFocus";
     
     [[PGCameraCaptureSession cameraQueue] dispatch:^
     {
+        [self.captureSession astroAbortChatVideoForCaptureStop];
         if (_invalidated)
         {
 #if !TARGET_IPHONE_SIMULATOR
@@ -452,10 +462,16 @@ NSString *const PGCameraAdjustingFocusKey = @"adjustingFocus";
             });
         };
         
-        if (CFAbsoluteTimeGetCurrent() - _captureStartTime > 1.5)
+        if (CFAbsoluteTimeGetCurrent() - _captureStartTime > 1.5) {
             startRecording();
-        else
+        } else if (![self.captureSession astroStageChatVideoForDelay:1.5 begin:startRecording cancelled:^{
+            if (self.finishedVideoRecording != nil)
+                self.finishedVideoRecording(moment);
+            if (completion != nil)
+                completion(nil, CGAffineTransformIdentity, CGSizeZero, 0.0, false);
+        }]) {
             TGDispatchAfter(1.5, [[PGCameraCaptureSession cameraQueue] _dispatch_queue], startRecording);
+        }
         
         TGDispatchOnMainThread(^
         {
@@ -469,8 +485,11 @@ NSString *const PGCameraAdjustingFocusKey = @"adjustingFocus";
 {
     [[PGCameraCaptureSession cameraQueue] dispatch:^
     {
+        const bool wasStaged = self.captureSession.astroChatVideoClipState == PGAstroChatVideoClipStaged;
         [self.captureSession stopVideoRecording];
-        
+        if (wasStaged)
+            return; // the cancelled staged completion owns this UI transition
+
         TGDispatchOnMainThread(^
         {
             if (self.finishedVideoRecording != nil)
@@ -481,7 +500,7 @@ NSString *const PGCameraAdjustingFocusKey = @"adjustingFocus";
 
 - (bool)isRecordingVideo
 {
-    return self.captureSession.movieWriter.isRecording;
+    return self.captureSession.astroChatVideoClipState != PGAstroChatVideoClipIdle || self.captureSession.movieWriter.isRecording;
 }
 
 - (NSTimeInterval)videoRecordingDuration
@@ -683,6 +702,8 @@ NSString *const PGCameraAdjustingFocusKey = @"adjustingFocus";
 
 - (PGCameraPosition)togglePosition
 {
+    if (self.captureSession.astroChatVideoClipState != PGAstroChatVideoClipIdle)
+        return self.captureSession.currentCameraPosition;
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
     if ([AVCaptureDevice devicesWithMediaType:AVMediaTypeVideo].count < 2 || self.disabled)

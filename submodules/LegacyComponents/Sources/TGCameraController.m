@@ -389,9 +389,6 @@ static CGPoint TGCameraControllerClampPointToScreenSize(__unused id self, __unus
         __strong TGCameraController *strongSelf = weakSelf;
         if (strongSelf == nil)
             return;
-        // AVAssetWriter negotiates one video format for a clip.
-        if (strongSelf->_astroChatVideoProfileOwner != nil && strongSelf->_camera.isRecordingVideo)
-            return;
         
         [strongSelf->_camera togglePosition];
     };

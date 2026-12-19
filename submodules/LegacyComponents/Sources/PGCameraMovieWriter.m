@@ -129,6 +129,19 @@
     }];
 }
 
+- (void)astroCancelOwnedClip
+{
+    [_queue dispatch:^{
+        if (self.astroStartupFailed == nil)
+            return;
+        _isRecording = false;
+        _stopIminent = true;
+        if (_assetWriter.status == AVAssetWriterStatusWriting)
+            [_assetWriter cancelWriting];
+        [self _astroNotifyStartupFailure];
+    }];
+}
+
 - (void)stopRecordingWithCompletion:(void (^)(void))completion
 {
     [_queue dispatch:^
