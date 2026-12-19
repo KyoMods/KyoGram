@@ -787,7 +787,7 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
                                     button = current
                                 } else {
                                     button = HighlightableButtonNode()
-                                    button.addTarget(strongSelf, action: #selector(self.astroQuickTranslatePressed), forControlEvents: .touchUpInside)
+                                    button.addTarget(strongSelf, action: #selector(ChatMessageTextBubbleContentNode.astroQuickTranslatePressed), forControlEvents: .touchUpInside)
                                     button.isAccessibilityElement = true
                                     button.accessibilityTraits = .button
                                     strongSelf.astroQuickTranslateButton = button
