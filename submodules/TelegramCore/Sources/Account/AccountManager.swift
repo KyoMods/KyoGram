@@ -369,6 +369,9 @@ public func currentAccount(allocateIfNotExists: Bool, networkArguments: NetworkI
 public func logoutFromAccount(id: AccountRecordId, accountManager: AccountManager<TelegramAccountManagerTypes>, alreadyLoggedOutRemotely: Bool) -> Signal<Void, NoError> {
     AstroLocalMessageHistory.shared.setEnabled(false, accountId: id.int64)
     AstroContactNotes().clear(accountId: id.int64)
+    #if os(iOS)
+    AstroReplyReminderScheduler.shared.clear(accountId: id.int64)
+    #endif
     Logger.shared.log("AccountManager", "logoutFromAccount \(id)")
     return accountManager.transaction { transaction -> Void in
         transaction.updateRecord(id, { current in
