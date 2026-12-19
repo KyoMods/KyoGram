@@ -17,6 +17,20 @@ final class AstroChatOptionsTests: XCTestCase {
         XCTAssertTrue(options.enabledOptions(accountId: 10).isEmpty)
     }
 
+    func testStickerSizesAreAccountLocalAndDefaultToRegular() throws {
+        let suite = "AstroChatOptionsTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let options = AstroChatOptions(defaults: defaults)
+        XCTAssertEqual(options.stickerSize(accountId: 10), .regular)
+        options.setStickerSize(.compact, accountId: 10)
+        options.setStickerSize(.large, accountId: 20)
+        XCTAssertLessThan(options.stickerSize(accountId: 10).scale, 1)
+        XCTAssertGreaterThan(options.stickerSize(accountId: 20).scale, 1)
+        XCTAssertEqual(options.stickerSize(accountId: 30), .regular)
+        XCTAssertFalse(options.contains(.hideStickerTimes, accountId: 10))
+    }
+
     func testMediaConfirmationOptionsAreSeparateAndDisabledByDefault() throws {
         let suite = "AstroChatOptionsTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

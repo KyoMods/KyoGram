@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings
 import UIKit
 import AsyncDisplayKit
 import Display
@@ -419,10 +420,12 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
             let incoming = item.content.effectivelyIncoming(item.context.account.peerId, associatedData: item.associatedData)
             var imageSize: CGSize = CGSize(width: 100.0, height: 100.0)
             if let telegramFile = telegramFile {
+                let scale = telegramFile.isSticker ? CGFloat(AstroChatOptions().stickerSize(accountId: item.context.account.peerId.toInt64()).scale) : 1.0
+                let fittedDisplaySize = CGSize(width: displaySize.width * scale, height: displaySize.height * scale)
                 if let dimensions = telegramFile.dimensions {
-                    imageSize = dimensions.cgSize.aspectFitted(displaySize)
+                    imageSize = dimensions.cgSize.aspectFitted(fittedDisplaySize)
                 } else if let thumbnailSize = telegramFile.previewRepresentations.first?.dimensions {
-                    imageSize = thumbnailSize.cgSize.aspectFitted(displaySize)
+                    imageSize = thumbnailSize.cgSize.aspectFitted(fittedDisplaySize)
                 }
             }
             
@@ -618,7 +621,9 @@ public class ChatMessageStickerItemNode: ChatMessageItemView {
             } else {
                 dateFormat = .regular
             }
-            let dateText = stringForMessageTimestampStatus(context: item.context, message: EngineMessage(item.message), dateTimeFormat: item.presentationData.dateTimeFormat, nameDisplayOrder: item.presentationData.nameDisplayOrder, strings: item.presentationData.strings, format: dateFormat, associatedData: item.associatedData)
+            let options = AstroChatOptions()
+            let hidesTime = (telegramFile?.isSticker ?? false) && options.contains(.hideStickerTimes, accountId: item.context.account.peerId.toInt64())
+            let dateText = hidesTime ? "" : stringForMessageTimestampStatus(context: item.context, message: EngineMessage(item.message), dateTimeFormat: item.presentationData.dateTimeFormat, nameDisplayOrder: item.presentationData.nameDisplayOrder, strings: item.presentationData.strings, format: dateFormat, associatedData: item.associatedData)
             
             var isReplyThread = false
             if case .replyThread = item.chatLocation {
