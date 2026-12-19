@@ -4,6 +4,13 @@ import Darwin
 import XCTest
 
 final class AstroSettingsTests: XCTestCase {
+    func testAstroRenderBudgetPreservesElapsedTimeAndLowerClientRequests() {
+        XCTAssertEqual(AstroPowerPreferences.boundedDisplayFPS(screen: 120, requested: 24, cap: 60), 24)
+        XCTAssertEqual(AstroPowerPreferences.boundedDisplayFPS(screen: 120, requested: 60, cap: 30), 30)
+        XCTAssertEqual(AstroPowerPreferences.callbackDuration(requested: 1.0 / 60.0, elapsed: 1.0 / 30.0, constrained: true), 1.0 / 30.0)
+        XCTAssertEqual(AstroPowerPreferences.callbackDuration(requested: 1.0 / 60.0, elapsed: 1.0 / 30.0, constrained: false), 1.0 / 60.0)
+    }
+
     func testAstroPowerBudgetsOnlyReduceOptionalWork() throws {
         let suite = "AstroPowerTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

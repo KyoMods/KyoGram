@@ -49,6 +49,14 @@ public struct AstroPowerPreferences {
         return self[.cap60] ? 60 : nil
     }
 
+    public static func boundedDisplayFPS(screen: Int, requested: Int, cap: Int) -> Int {
+        return max(1, min(screen, requested, cap))
+    }
+
+    public static func callbackDuration(requested: Double, elapsed: Double, constrained: Bool) -> Double {
+        return constrained ? elapsed : requested
+    }
+
     public func allowsSpeculativeStoryLoading(inForeground: Bool, thermal: AstroThermalLevel) -> Bool {
         if thermal == .critical && self[.protectAtCriticalHeat] { return false }
         return inForeground || !self[.pauseBackgroundPreviewLoading]

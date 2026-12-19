@@ -93,6 +93,7 @@ public final class SharedDisplayLinkDriver {
     private var isInForeground: Bool = false
     private var isProcessingEvent: Bool = false
     private var isUpdateRequested: Bool = false
+    private var hasAstroFrameBudget = false
     
     private init() {
         let _ = NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: nil, using: { [weak self] _ in
@@ -166,10 +167,20 @@ public final class SharedDisplayLinkDriver {
                 self.displayLink = displayLink
                 displayLink.add(to: .main, forMode: .common)
             }
+            let screenFPS = UIScreen.main.maximumFramesPerSecond
+            let clientFPS: Int
+            switch maxFramesPerSecond {
+            case let .fps(value): clientFPS = value
+            case .max: clientFPS = screenFPS
+            }
+            let capped = AstroPowerPreferences().requestedFPS(thermal: .current).map {
+                AstroPowerPreferences.boundedDisplayFPS(screen: screenFPS, requested: clientFPS, cap: $0)
+            }
+            self.hasAstroFrameBudget = capped != nil
             if #available(iOS 15.0, *) {
-                let maxFps = Float(UIScreen.main.maximumFramesPerSecond)
-                if let capped = AstroPowerPreferences().requestedFPS(thermal: .current) {
-                    let fps = Float(min(Int(maxFps), capped))
+                let maxFps = Float(screenFPS)
+                if let capped {
+                    let fps = Float(capped)
                     let range = CAFrameRateRange(minimum: min(30.0, fps), maximum: fps, preferred: fps)
                     if displayLink.preferredFrameRateRange != range {
                         displayLink.preferredFrameRateRange = range
@@ -199,7 +210,7 @@ public final class SharedDisplayLinkDriver {
                     displayLink.preferredFrameRateRange = .default
                 }
             } else {
-                displayLink.preferredFramesPerSecond = AstroPowerPreferences().requestedFPS(thermal: .current) ?? 0
+                displayLink.preferredFramesPerSecond = capped ?? 0
             }
             displayLink.isPaused = false
         } else {
@@ -228,6 +239,7 @@ public final class SharedDisplayLinkDriver {
                         itemDuration = secondsPerFrame
                         request.lastDuration += duration
                         if request.lastDuration >= secondsPerFrame * 0.95 {
+                            itemDuration = AstroPowerPreferences.callbackDuration(requested: secondsPerFrame, elapsed: request.lastDuration, constrained: self.hasAstroFrameBudget)
                             //print("item \(link) accepting cycle: \(request.lastDuration - duration) + \(duration) = \(request.lastDuration) >= \(secondsPerFrame)")
                         } else {
                             //print("item \(link) skipping cycle: \(request.lastDuration - duration) + \(duration) < \(secondsPerFrame)")
