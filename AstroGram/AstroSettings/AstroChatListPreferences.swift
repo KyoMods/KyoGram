@@ -33,6 +33,20 @@ public struct AstroChatListPreferences {
         }
     }
 
+    func applyPortableAppearance(compactFolderTitles: Bool, compactRows: Bool, compactPreview: Bool) {
+        let values: [(AstroChatListOption, Bool)] = [
+            (.compactFolderTitles, compactFolderTitles), (.compactRows, compactRows), (.compactPreview, compactPreview)
+        ]
+        var changed = false
+        for (option, value) in values where self[option] != value {
+            self.defaults.set(value, forKey: "AstroGram.chatList.\(option.rawValue)")
+            changed = true
+        }
+        if changed && self.defaults === UserDefaults.standard {
+            NotificationCenter.default.post(name: Self.didChange, object: nil)
+        }
+    }
+
     public var appearance: AstroChatListAppearance {
         return AstroChatListAppearance(compactRows: self[.compactRows], compactPreview: self[.compactPreview], disableSwipes: self[.disableSwipes], hideDeleteSwipe: self[.hideDeleteSwipe])
     }

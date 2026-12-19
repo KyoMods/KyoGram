@@ -37,6 +37,12 @@ swift_test(
 )
 
 swift_test(
+    name = "AstroAppearancePresetTests",
+    srcs = ["AstroAppearancePresetTests.swift"],
+    deps = ["//AstroGram/AstroSettings"],
+)
+
+swift_test(
     name = "AstroLocalSendDaysTests",
     srcs = ["AstroLocalSendDaysTests.swift"],
     deps = ["//AstroGram/AstroSettings"],

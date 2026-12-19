@@ -19,6 +19,7 @@ swift_library(
         "AstroQuickReplies.swift",
         "AstroPreviewCachePreferences.swift",
         "AstroChatEffectsPreferences.swift",
+        "AstroAppearancePreset.swift",
         "AstroChatExcerpt.swift",
         "AstroDeviceChatPins.swift",
         "AstroSearchWeek.swift",
