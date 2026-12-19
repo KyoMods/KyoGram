@@ -56,6 +56,7 @@ public extension EmojiPagerContentComponent {
         areUnicodeEmojiEnabled: Bool,
         areCustomEmojiEnabled: Bool,
         chatPeerId: EnginePeer.Id?,
+        preferUnicodeFirst: Bool = false,
         selectedItems: Set<AnyHashable> = Set(),
         topStatusTitle: String? = nil,
         topicTitle: String? = nil,
@@ -1537,7 +1538,13 @@ public extension EmojiPagerContentComponent {
                 }
             }
             
-            let allItemGroups = itemGroups.map { group -> EmojiPagerContentComponent.ItemGroup in
+            let orderedItemGroups: [ItemGroup]
+            if preferUnicodeFirst, case .emoji = subject, let unicode = itemGroups.first(where: { $0.id == AnyHashable("static") }) {
+                orderedItemGroups = [unicode] + itemGroups.filter { $0.id != unicode.id }
+            } else {
+                orderedItemGroups = itemGroups
+            }
+            let allItemGroups = orderedItemGroups.map { group -> EmojiPagerContentComponent.ItemGroup in
                 var hasClear = group.isClearable
                 var isEmbedded = false
                 if group.id == AnyHashable("featuredTop") {

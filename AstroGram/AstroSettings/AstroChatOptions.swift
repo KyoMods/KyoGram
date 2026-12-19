@@ -17,6 +17,8 @@ public enum AstroChatOption: Int, CaseIterable {
     case disableNextTopic = 538
     case timestampSeconds = 539
     case hideStickerTimes = 542
+    case defaultEmojiTab = 543
+    case unicodeEmojiFirst = 544
     case exactViewCounts = 545
 }
 

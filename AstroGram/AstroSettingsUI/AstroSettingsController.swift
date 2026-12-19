@@ -77,6 +77,8 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
             case .disableNextTopic: title = "Don't Swipe to the Next Topic"
             case .timestampSeconds: title = "Show Seconds in Message Times"
             case .hideStickerTimes: title = "Hide the Time on Stickers"
+            case .defaultEmojiTab: title = "Open the Emoji Tab by Default"
+            case .unicodeEmojiFirst: title = "Put Standard Emoji First"
             case .exactViewCounts: title = "Show Exact Post View Counts"
             }
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: title, value: enabled, sectionId: self.section, style: .blocks, updated: { update(option.rawValue, $0) })
