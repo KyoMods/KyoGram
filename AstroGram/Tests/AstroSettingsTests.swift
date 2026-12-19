@@ -252,6 +252,24 @@ final class AstroSettingsTests: XCTestCase {
         }
     }
 
+    func testAstroWallpaperGlowStopsOutsideSafeActiveContext() throws {
+        let suite = "AstroWallpaperGlow.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let effects = AstroChatEffectsPreferences(defaults: defaults)
+        func plays(_ id: Int64 = 1, compatible: Bool = true, active: Bool = true, accessibility: Bool = false, power: Bool = false) -> Bool {
+            return effects.playsWallpaperGlow(accountId: id, compatibleWallpaper: compatible, visibleAndActive: active, accessibilityPrefersStill: accessibility, powerPrefersStill: power)
+        }
+        XCTAssertFalse(plays())
+        effects.setEnabled(.wallpaperGlow, enabled: true, accountId: 1)
+        XCTAssertTrue(plays())
+        XCTAssertFalse(plays(2))
+        XCTAssertFalse(plays(compatible: false))
+        XCTAssertFalse(plays(active: false))
+        XCTAssertFalse(plays(accessibility: true))
+        XCTAssertFalse(plays(power: true))
+    }
+
     func testAstroMiniAvatarRequiresOptInAndVisibleGroupAuthor() throws {
         let suite = "AstroMiniAvatar.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
