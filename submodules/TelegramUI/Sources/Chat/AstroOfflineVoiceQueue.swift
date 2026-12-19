@@ -55,9 +55,14 @@ func astroStartDownloadedVoiceQueue(_ params: OpenChatMessageParams, control: Sh
 
     let anchor = params.message.index
     let accountId = context.account.id
-    let authorization = combineLatest(context.sharedContext.activeAccountContexts, context.sharedContext.appLockContext.isPasscodeLocked)
-    |> map { accounts, isLocked in
-        accounts.primary?.account.id == accountId && !isLocked
+    let authorization = combineLatest(
+        context.sharedContext.activeAccountContexts,
+        context.sharedContext.appLockContext.isPasscodeLocked,
+        context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.CopyProtectionEnabled(id: anchor.id.peerId)),
+        context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.MyCopyProtectionEnabled(id: anchor.id.peerId))
+    )
+    |> map { accounts, isLocked, isCopyProtected, isMyCopyProtected in
+        accounts.primary?.account.id == accountId && !isLocked && !isCopyProtected && !isMyCopyProtected
     }
     let entries = context.account.postbox.transaction { transaction -> [MessageId: AstroQueuedVoice] in
         let peerId = anchor.id.peerId

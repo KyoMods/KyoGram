@@ -431,12 +431,26 @@ public final class PeerMessagesMediaPlaylist: SharedMediaPlaylist {
     public init(context: AccountContext, location: PeerMessagesPlaylistLocation, chatLocationContextHolder: Atomic<ChatLocationContextHolder?>?, astroOfflineAuthorization: Signal<Bool, NoError>? = nil) {
         assert(Queue.mainQueue().isCurrent())
         
-        self.id = location.playlistId
+        if astroOfflineAuthorization != nil, let messageId = location.messageId {
+            // Inline play/pause still identifies the original chat's message.
+            self.id = PeerMessagesMediaPlaylistId.peer(messageId.peerId)
+        } else {
+            self.id = location.playlistId
+        }
         
         self.context = context
         self.chatLocationContextHolder = chatLocationContextHolder
         self.messagesLocation = location
         self.astroOfflineAuthorization = astroOfflineAuthorization
+        if let astroOfflineAuthorization {
+            self.astroAuthorizationDisposable.set((astroOfflineAuthorization
+            |> filter { !$0 }
+            |> take(1)
+            |> deliverOnMainQueue).startStrict(next: { [weak self] _ in
+                // Allow the native player to install its cancellation callback.
+                Queue.mainQueue().async { [weak self] in self?.currentItemDisappeared?() }
+            }))
+        }
         
         switch self.messagesLocation.effectiveLocation(context: context) {
         case let .messages(_, _, messageId), let .singleMessage(messageId), let .custom(_, _, messageId, _, _):
@@ -541,14 +555,6 @@ public final class PeerMessagesMediaPlaylist: SharedMediaPlaylist {
             }
         }
         self.stateValue.set(.single(SharedMediaPlaylistState(loading: self.loadingItem, playedToEnd: self.playedToEnd, item: item, nextItem: nextItem, previousItem: previousItem, order: self.order, looping: self.looping)))
-        if let astroOfflineAuthorization = self.astroOfflineAuthorization, self.currentlyObservedMessageId == nil {
-            self.astroAuthorizationDisposable.set((astroOfflineAuthorization
-            |> filter { !$0 }
-            |> take(1)
-            |> deliverOnMainQueue).startStrict(next: { [weak self] _ in
-                self?.currentItemDisappeared?()
-            }))
-        }
         if case .custom = self.messagesLocation.effectiveLocation(context: self.context), self.astroOfflineAuthorization == nil {
         } else if item?.message.id != self.currentlyObservedMessageId {
             self.currentlyObservedMessageId = item?.message.id
