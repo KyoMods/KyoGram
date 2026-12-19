@@ -58,6 +58,12 @@ public struct AstroChatEffectsPreferences {
         return hasVisibleDirectGroupAuthor && availableWidth >= 128.0 && self.isEnabled(.authorMiniAvatar, accountId: accountId)
     }
 
+    public static func miniAvatarNameWidth(availableAfterStockBadges: CGFloat, extraBadgeWidth: CGFloat) -> CGFloat? {
+        // The size of the extra image, its leading gap, and the header's standard padding.
+        let width = availableAfterStockBadges - extraBadgeWidth - 25.0 - 8.0
+        return width >= 44.0 ? width : nil
+    }
+
     public func usesMotionEffect(_ effect: AstroChatEffect, accountId: Int64, reduceMotion: Bool) -> Bool {
         guard effect == .sendLandingPulse || effect == .risingMessageText || effect == .typingWave else { return false }
         return !reduceMotion && self.isEnabled(effect, accountId: accountId)

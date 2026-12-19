@@ -42,6 +42,8 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertFalse(effects.showsAuthorMiniAvatar(accountId: 2, hasVisibleDirectGroupAuthor: true, availableWidth: 180.0))
         XCTAssertFalse(effects.showsAuthorMiniAvatar(accountId: 1, hasVisibleDirectGroupAuthor: false, availableWidth: 180.0))
         XCTAssertFalse(effects.showsAuthorMiniAvatar(accountId: 1, hasVisibleDirectGroupAuthor: true, availableWidth: 110.0))
+        XCTAssertEqual(AstroChatEffectsPreferences.miniAvatarNameWidth(availableAfterStockBadges: 100.0, extraBadgeWidth: 23.0), 44.0)
+        XCTAssertNil(AstroChatEffectsPreferences.miniAvatarNameWidth(availableAfterStockBadges: 100.0, extraBadgeWidth: 24.0))
     }
 
     func testAstroInlineGlassKeepsSemanticAndAccessibleButtonsStock() throws {

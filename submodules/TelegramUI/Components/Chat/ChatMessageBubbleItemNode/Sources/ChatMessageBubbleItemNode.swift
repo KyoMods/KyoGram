@@ -2785,7 +2785,8 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 }
                 
                 if !hasTitleAvatar, incoming, !item.presentationData.isPreview, authorNameString != nil, inlineBotNameString == nil,
-                   !overrideEffectiveAuthor, firstMessage.adAttribute == nil, firstMessage.forwardInfo == nil,
+                   !overrideEffectiveAuthor, !isEphemeralMessage, firstMessage.adAttribute == nil, firstMessage.forwardInfo == nil,
+                   !firstMessage.attributes.contains(where: { $0 is InlineBotMessageAttribute || $0 is GuestChatMessageAttribute }),
                    let author = firstMessage.author as? TelegramUser, author.id == effectiveAuthor?.id,
                    author.id.namespace == Namespaces.Peer.CloudUser, author.id != item.context.account.peerId,
                    !EnginePeer(author).isDeleted,
@@ -2919,8 +2920,18 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 
                 let closeButtonWidth: CGFloat = item.message.adAttribute != nil ? 18.0 : 0.0
                 
-                let avatarExtraWidth = titleAvatarDiameter == 20.0 ? titleAvatarDiameter + 5.0 : 0.0
-                let maxNameWidth = max(0, maximumNodeWidth - layoutConstants.text.bubbleInsets.left - layoutConstants.text.bubbleInsets.right - credibilityIconWidth - rankBadgeSizeAndApply.0.size.width - closeButtonWidth - avatarExtraWidth)
+                let stockNameWidth = max(0, maximumNodeWidth - layoutConstants.text.bubbleInsets.left - layoutConstants.text.bubbleInsets.right - credibilityIconWidth - rankBadgeSizeAndApply.0.size.width - closeButtonWidth)
+                var maxNameWidth = stockNameWidth
+                if titleAvatarDiameter == 20.0 {
+                    let extraBadgeWidth = boostBadgeWidth + (rankBadgeSizeAndApply.0.size.width > 0.0 ? 3.0 : 0.0)
+                    if let width = AstroChatEffectsPreferences.miniAvatarNameWidth(availableAfterStockBadges: stockNameWidth, extraBadgeWidth: extraBadgeWidth) {
+                        maxNameWidth = width
+                    } else {
+                        // Never let the decorative avatar displace the existing sender name.
+                        hasTitleAvatar = false
+                        titleAvatarDiameter = 26.0
+                    }
+                }
                 let sizeAndApply = authorNameLayout(TextNodeLayoutArguments(attributedString: attributedString, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: maxNameWidth, height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
                 nameNodeSizeApply = (sizeAndApply.0.size, {
                     return sizeAndApply.1()
