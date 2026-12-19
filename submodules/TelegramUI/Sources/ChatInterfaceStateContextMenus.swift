@@ -1358,8 +1358,12 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Copy"), color: theme.actionSheet.primaryTextColor)
             }, action: { _, dismiss in
                 dismiss(.default)
-                // Never send or replace the draft automatically. The normal composer and Send retain their checks.
-                interfaceInteraction.insertText(NSAttributedString(string: message.text))
+                // Append structurally instead of rebuilding or replacing the sender's current draft.
+                interfaceInteraction.updateTextInputStateAndMode { current, _ in
+                    let end = current.inputText.length
+                    let plain = end == 0 ? message.text : "\n" + message.text
+                    return (current.replacingFlatRange(NSRange(location: end, length: 0), with: plain), .text)
+                }
             })))
         }
         if !messageText.isEmpty || richMessageMarkdown != nil || (resourceAvailable && isImage) || diceEmoji != nil {

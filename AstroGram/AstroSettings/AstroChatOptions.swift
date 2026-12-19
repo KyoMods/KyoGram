@@ -8,6 +8,7 @@ public enum AstroChatOption: Int, CaseIterable {
     case hideGreetingSticker = 528
     case hideSponsoredMessages = 529
     case doubleTapToEditOwnText = 531
+    case hideReactionChips = 532
     case hideRecordingButton = 533
     case hideSendAsButton = 534
     case wideChannelPosts = 535
