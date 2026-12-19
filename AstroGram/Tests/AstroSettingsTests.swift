@@ -1,5 +1,8 @@
 import AstroSettings
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import Darwin
 import XCTest
 

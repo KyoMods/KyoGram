@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 /// Geometry only. Callers keep native privacy checks, actions, text and photos.
 public struct AstroProfileCardLayout {

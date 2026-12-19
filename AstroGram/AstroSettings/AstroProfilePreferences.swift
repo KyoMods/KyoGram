@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 
 public enum AstroProfileOption: String, CaseIterable {
     case identifiers, creationDate, registrationDate, mutualContact
