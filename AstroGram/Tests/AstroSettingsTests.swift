@@ -4,6 +4,22 @@ import Darwin
 import XCTest
 
 final class AstroSettingsTests: XCTestCase {
+    func testAstroPreviewCleanupIsOptInAndClaimsOnlyOncePerInterval() throws {
+        let suite = "AstroPreviewCache.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = AstroPreviewCachePreferences(defaults: defaults)
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let afterWeek = now.addingTimeInterval(7 * 24 * 60 * 60)
+        preferences.setCategories([.videoFirstFrames], accountId: 1)
+        XCTAssertTrue(preferences.claimDueCategories(accountId: 1, now: afterWeek).isEmpty)
+        preferences.setInterval(.weekly, accountId: 1, now: now)
+        XCTAssertTrue(preferences.claimDueCategories(accountId: 1, now: afterWeek.addingTimeInterval(-1)).isEmpty)
+        XCTAssertTrue(preferences.claimDueCategories(accountId: 2, now: afterWeek).isEmpty)
+        XCTAssertEqual(preferences.claimDueCategories(accountId: 1, now: afterWeek), [.videoFirstFrames])
+        XCTAssertTrue(preferences.claimDueCategories(accountId: 1, now: afterWeek).isEmpty)
+    }
+
     func testAstroLocalFoldersNormalizeAndSeparateAccounts() throws {
         let suite = "AstroFolders.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
