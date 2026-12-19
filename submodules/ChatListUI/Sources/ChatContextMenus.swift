@@ -1,3 +1,4 @@
+import AstroSettings
 import Foundation
 import UIKit
 import SwiftSignalKit
@@ -367,6 +368,17 @@ func chatContextMenuItems(context: AccountContext, peerId: EnginePeer.Id, promoI
                         }
                         
                         if !isCommunity {
+                            if peerId.namespace == Namespaces.Peer.CloudUser, peerId != context.account.peerId, !peerId.isRepliesOrVerificationCodes {
+                                let privacy = AstroPrivacySettings(accountId: context.account.peerId.toInt64())
+                                let isException = privacy.hasGhostException(peerId: peerId.toInt64())
+                                if privacy.ghostMode || isException {
+                                    let title = isException ? "Remove Ghost Exception" : "Exclude Chat from Ghost Mode"
+                                    items.append(.action(ContextMenuActionItem(text: title, icon: { _ in nil }, action: { _, done in
+                                        privacy.setGhostException(!isException, peerId: peerId.toInt64())
+                                        done(.default)
+                                    })))
+                                }
+                            }
                             if isUnread {
                                 items.append(.action(ContextMenuActionItem(text: strings.ChatList_Context_MarkAsRead, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/MarkAsRead"), color: theme.contextMenu.primaryColor) }, action: { _, f in
                                     let _ = context.engine.messages.togglePeersUnreadMarkInteractively(peerIds: [peerId], setToValue: nil).startStandalone()

@@ -81,7 +81,7 @@ func astroPrivacySettingsController(context: AccountContext) -> ViewController {
         let controller = ItemListControllerState(presentationData: data, title: .text("Activity Privacy"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
         let ghost = privacy.ghostMode
         let entries = [
-            AstroPrivacyEntry(stableId: 0, title: "These settings apply to this account on this app. They do not change message delivery. A previously shared indicator may take a moment to disappear.", value: false, enabled: false),
+            AstroPrivacyEntry(stableId: 0, title: "These settings apply to this account on this app. They do not change message delivery. To exempt a private chat from Ghost Mode, use its chat-list menu. Individual switches still apply. A previously shared indicator may take a moment to disappear.", value: false, enabled: false),
             AstroPrivacyEntry(stableId: 1, title: "Ghost Mode", value: ghost, enabled: true),
             AstroPrivacyEntry(stableId: 2, title: "Hide Typing Indicator", value: ghost || privacy.suppressTyping, enabled: !ghost),
             AstroPrivacyEntry(stableId: 3, title: "Hide Recording Indicator", value: ghost || privacy.suppressRecording, enabled: !ghost),

@@ -34,6 +34,30 @@ final class AstroPrivacySettingsTests: XCTestCase {
         XCTAssertFalse(account.publishes(.uploading))
     }
 
+    func testGhostExceptionAffectsOnlyOneChatInOneAccount() throws {
+        let (defaults, suite) = try self.makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let first = AstroPrivacySettings(accountId: 101, defaults: defaults)
+        let second = AstroPrivacySettings(accountId: 202, defaults: defaults)
+        first.ghostMode = true
+        second.ghostMode = true
+        first.silentSend = .ghostOnly
+        first.suppressRecording = true
+        first.setGhostException(true, peerId: 555)
+        XCTAssertTrue(first.publishes(.typing, peerId: 555))
+        XCTAssertFalse(first.publishes(.typing, peerId: 556))
+        XCTAssertFalse(second.publishes(.typing, peerId: 555))
+        XCTAssertFalse(first.publishes(.recording, peerId: 555))
+        XCTAssertTrue(first.automaticallyReadsPrivateChat(peerId: 555))
+        XCTAssertFalse(first.automaticallyReadsPrivateChat(peerId: 556))
+        XCTAssertFalse(first.defaultsToSilentSending(peerId: 555))
+        XCTAssertTrue(first.defaultsToSilentSending(peerId: 556))
+        first.suppressAutomaticRead = true
+        XCTAssertFalse(first.automaticallyReadsPrivateChat(peerId: 555))
+        first.setGhostException(false, peerId: 555)
+        XCTAssertFalse(first.publishes(.typing, peerId: 555))
+    }
+
     func testMarkReadAfterReplyRequiresSeparateOptIn() throws {
         let (defaults, suite) = try self.makeDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }

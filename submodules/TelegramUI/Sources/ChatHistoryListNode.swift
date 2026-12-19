@@ -2672,7 +2672,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         guard case let .peer(peerId) = self.chatLocation, peerId.namespace == Namespaces.Peer.CloudUser, peerId != self.context.account.peerId, !peerId.isRepliesOrVerificationCodes else {
             return true
         }
-        return AstroPrivacySettings(accountId: self.context.account.peerId.toInt64()).automaticallyReadsPrivateChats
+        return AstroPrivacySettings(accountId: self.context.account.peerId.toInt64()).automaticallyReadsPrivateChat(peerId: peerId.toInt64())
     }
 
     private func beginReadHistoryManagement() {

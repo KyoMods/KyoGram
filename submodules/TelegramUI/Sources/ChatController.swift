@@ -9005,7 +9005,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         }
         switch peerId.namespace {
         case Namespaces.Peer.CloudUser, Namespaces.Peer.CloudGroup, Namespaces.Peer.CloudChannel:
-            return AstroPrivacySettings(accountId: self.context.account.peerId.toInt64()).defaultsToSilentSending
+            return AstroPrivacySettings(accountId: self.context.account.peerId.toInt64()).defaultsToSilentSending(peerId: peerId.toInt64())
         default:
             return false
         }
