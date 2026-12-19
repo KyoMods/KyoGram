@@ -70,6 +70,8 @@ func astroPrivacySettingsController(context: AccountContext) -> ViewController {
             let _ = updateAstroNotificationDisplaySettings(engine: context.engine, hideRecipientAccount: value).startStandalone()
         case 13:
             privacy.markPrivateChatReadAfterReply = value
+        case 15:
+            privacy.requireWebWarnings = value
         default:
             break
         }
@@ -95,7 +97,8 @@ func astroPrivacySettingsController(context: AccountContext) -> ViewController {
             AstroPrivacyEntry(stableId: 11, title: "Hide My Number in Settings", value: privacy.hidePhoneInSettings, enabled: true),
             AstroPrivacyEntry(stableId: 12, title: "Hide Account Name in New Notifications", value: hideRecipientAccount, enabled: true),
             AstroPrivacyEntry(stableId: 13, title: "Mark Private Chats Read After Replying", value: privacy.markPrivateChatReadAfterReply, enabled: true),
-            AstroPrivacyEntry(stableId: 14, title: "Once Telegram delivers an ordinary reply, send a read receipt through the message you replied to. Scheduled replies and secret chats are unchanged.", value: false, enabled: false)
+            AstroPrivacyEntry(stableId: 14, title: "Once Telegram delivers an ordinary reply, send a read receipt through the message you replied to. Scheduled replies and secret chats are unchanged.", value: false, enabled: false),
+            AstroPrivacyEntry(stableId: 15, title: "Warn Before HTTP Links and Mini Apps", value: privacy.requireWebWarnings, enabled: true)
         ]
         return (controller, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), update))
     }

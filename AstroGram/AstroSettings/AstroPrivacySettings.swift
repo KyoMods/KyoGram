@@ -62,6 +62,15 @@ public struct AstroPrivacySettings {
         nonmutating set { self.set(newValue, option: "suppressAutomaticRead") }
     }
 
+    public var requireWebWarnings: Bool {
+        get { self.defaults.bool(forKey: self.key("requireWebWarnings")) }
+        nonmutating set { self.set(newValue, option: "requireWebWarnings") }
+    }
+
+    public func warnsAboutWebTransport(scheme: String?) -> Bool {
+        return self.requireWebWarnings && scheme?.lowercased() == "http"
+    }
+
     public var hidePhoneInSettings: Bool {
         get { self.defaults.bool(forKey: self.key("hidePhoneInSettings")) }
         nonmutating set { self.set(newValue, option: "hidePhoneInSettings") }
