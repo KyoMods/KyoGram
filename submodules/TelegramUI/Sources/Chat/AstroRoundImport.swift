@@ -8,6 +8,7 @@ import Display
 import AccountContext
 import ChatPresentationInterfaceState
 import TelegramCore
+import SwiftSignalKit
 import AstroSettings
 
 private enum AstroRoundImportError: Error {
@@ -95,7 +96,8 @@ private struct AstroRoundResult {
 @available(iOS 15.0, *)
 private final class AstroRoundImportEditor: UIViewController {
     private let isRussian: Bool
-    private let completion: (AstroRoundResult) -> Bool
+    private let accountCanExport: Signal<Bool, NoError>
+    private let completion: (AstroRoundResult) async -> Bool
     private let scroll = UIScrollView()
     private let stack = UIStackView()
     private let preview = UIView()
@@ -109,14 +111,17 @@ private final class AstroRoundImportEditor: UIViewController {
     private let sendButton = UIButton(type: .system)
     private let player = AVPlayer()
     private let playerLayer = AVPlayerLayer()
+    private var accountObserver: Disposable?
+    private var invalidated = false
     private var providerProgress: Progress?
     private var prepareTask: Task<Void, Never>?
     private var exportTask: Task<Void, Never>?
     private var source: AstroRoundSource?
     private var selection: Range<Double> = 0.0 ..< 0.0
 
-    init(isRussian: Bool, completion: @escaping (AstroRoundResult) -> Bool) {
+    init(isRussian: Bool, accountCanExport: Signal<Bool, NoError>, completion: @escaping (AstroRoundResult) async -> Bool) {
         self.isRussian = isRussian
+        self.accountCanExport = accountCanExport
         self.completion = completion
         super.init(nibName: nil, bundle: nil)
     }
@@ -124,6 +129,7 @@ private final class AstroRoundImportEditor: UIViewController {
     required init?(coder: NSCoder) { return nil }
 
     deinit {
+        self.accountObserver?.dispose()
         self.providerProgress?.cancel()
         self.prepareTask?.cancel()
         self.exportTask?.cancel()
@@ -191,6 +197,17 @@ private final class AstroRoundImportEditor: UIViewController {
         self.status.text = self.local("Reading the selected clip…", "Открываю выбранное видео…")
         self.stack.addArrangedSubview(self.status)
         self.setEditingEnabled(false)
+        self.accountObserver = (self.accountCanExport |> deliverOnMainQueue).start(next: { [weak self] canExport in
+            if !canExport { self?.cancel() }
+        })
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+        self.player.pause()
+        if self.isBeingDismissed || self.navigationController?.isBeingDismissed == true {
+            self.invalidate()
+        }
     }
 
     private func addButton(_ button: UIButton, title: String, action: Selector) {
@@ -212,6 +229,7 @@ private final class AstroRoundImportEditor: UIViewController {
 
     func load(from provider: NSItemProvider) {
         self.loadViewIfNeeded()
+        guard !self.invalidated else { return }
         guard provider.hasItemConformingToTypeIdentifier(UTType.movie.identifier) else {
             self.displayReadFailure()
             return
@@ -232,7 +250,7 @@ private final class AstroRoundImportEditor: UIViewController {
                 file = nil
             }
             DispatchQueue.main.async { [weak self] in
-                guard let self, self.viewIfLoaded?.window != nil else { return }
+                guard let self, !self.invalidated, self.viewIfLoaded?.window != nil else { return }
                 self.providerProgress = nil
                 guard let file else {
                     self.displayReadFailure()
@@ -243,7 +261,7 @@ private final class AstroRoundImportEditor: UIViewController {
                         if !Task.isCancelled { self?.displayReadFailure() }
                         return
                     }
-                    guard let self else { return }
+                    guard let self, !self.invalidated else { return }
                     self.source = source
                     self.start.maximumValue = Float(source.duration)
                     self.end.maximumValue = Float(source.duration)
@@ -311,16 +329,24 @@ private final class AstroRoundImportEditor: UIViewController {
         self.player.play()
     }
 
-    @objc private func cancel() {
+    private func invalidate() {
+        self.invalidated = true
         self.providerProgress?.cancel()
         self.prepareTask?.cancel()
         self.exportTask?.cancel()
         self.player.pause()
+        self.player.replaceCurrentItem(with: nil)
+        self.source = nil
+    }
+
+    @objc private func cancel() {
+        guard !self.invalidated else { return }
+        self.invalidate()
         self.dismiss(animated: true)
     }
 
     @objc private func send() {
-        guard let source = self.source else { return }
+        guard !self.invalidated, let source = self.source else { return }
         self.player.pause()
         self.setEditingEnabled(false)
         self.status.text = self.local("Preparing the video message…", "Готовлю кружок…")
@@ -331,16 +357,21 @@ private final class AstroRoundImportEditor: UIViewController {
             do {
                 let result = try await Self.export(source: source, range: timeRange, x: x, y: y)
                 try Task.checkCancellation()
-                guard let self, self.view.window != nil else { return }
-                if self.completion(result) {
+                guard let self, !self.invalidated, self.view.window != nil,
+                      self.navigationController?.topViewController === self,
+                      self.presentedViewController == nil,
+                      UIApplication.shared.applicationState == .active else { return }
+                if await self.completion(result) {
                     self.dismiss(animated: true)
                 } else {
                     self.status.text = self.local("Video messages are no longer available in this chat.", "В этом чате больше нельзя отправить кружок.")
                 }
             } catch is CancellationError {
             } catch {
-                self?.setEditingEnabled(true)
-                self?.status.text = self?.local("The clip could not be exported.", "Не удалось экспортировать клип.")
+                if let self, !self.invalidated, !Task.isCancelled {
+                    self.setEditingEnabled(true)
+                    self.status.text = self.local("The clip could not be exported.", "Не удалось экспортировать клип.")
+                }
             }
         }
     }
@@ -367,41 +398,27 @@ private final class AstroRoundImportEditor: UIViewController {
             .concatenating(CGAffineTransform(translationX: -source.orientedRect.minX, y: -source.orientedRect.minY))
             .concatenating(CGAffineTransform(scaleX: scale, y: scale))
             .concatenating(CGAffineTransform(translationX: frame.minX, y: frame.minY))
-        let layer = AVMutableVideoCompositionLayerInstruction(assetTrack: videoTrack)
-        layer.setTransform(transform, at: .zero)
-        let instruction = AVMutableVideoCompositionInstruction()
-        instruction.timeRange = CMTimeRange(start: .zero, duration: range.duration)
-        instruction.layerInstructions = [layer]
-        let videoComposition = AVMutableVideoComposition()
-        videoComposition.renderSize = CGSize(width: side, height: side)
-        videoComposition.frameDuration = CMTime(value: 1, timescale: 30)
-        videoComposition.instructions = [instruction]
+        let videoComposition: AVVideoComposition
+        let compositionRange = CMTimeRange(start: .zero, duration: range.duration)
+        let size = CGSize(width: side, height: side)
+        if #available(iOS 26.0, *) {
+            var layer = AVVideoCompositionLayerInstruction.Configuration(trackID: videoTrack.trackID)
+            layer.setTransform(transform, at: .zero)
+            let instruction = AVVideoCompositionInstruction(configuration: .init(layerInstructions: [.init(configuration: layer)], timeRange: compositionRange))
+            videoComposition = AVVideoComposition(configuration: .init(frameDuration: CMTime(value: 1, timescale: 30), instructions: [instruction], renderSize: size))
+        } else {
+            videoComposition = self.legacyComposition(track: videoTrack, range: compositionRange, size: size, transform: transform)
+        }
         let file = AstroRoundImportFile(fileExtension: "mp4")
-        guard let exporterValue = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetHighestQuality), exporterValue.supportedFileTypes.contains(.mp4) else {
+        guard let exporter = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetHighestQuality), exporter.supportedFileTypes.contains(.mp4) else {
             throw AstroRoundImportError.unsupported
         }
-        #if compiler(>=6.0)
-        nonisolated(unsafe) let exporter = exporterValue
-        #else
-        let exporter = exporterValue
-        #endif
         exporter.videoComposition = videoComposition
         exporter.metadata = []
         exporter.shouldOptimizeForNetworkUse = true
-        exporter.outputURL = file.url
-        exporter.outputFileType = .mp4
         try Task.checkCancellation()
-        try await withTaskCancellationHandler(operation: {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                exporter.exportAsynchronously {
-                    if exporter.status == .completed {
-                        continuation.resume()
-                    } else {
-                        continuation.resume(throwing: exporter.error ?? AstroRoundImportError.unsupported)
-                    }
-                }
-            }
-        }, onCancel: { exporter.cancelExport() })
+        // The current SDK back-deploys this async export; task cancellation also cancels the export.
+        try await exporter.export(to: file.url, as: .mp4)
         try Task.checkCancellation()
         let thumbnailAsset = AVURLAsset(url: file.url)
         let actualDuration = try await thumbnailAsset.load(.duration).seconds
@@ -421,6 +438,21 @@ private final class AstroRoundImportEditor: UIViewController {
         let data = try Data(contentsOf: file.url)
         return AstroRoundResult(data: data, thumbnail: thumbnail, duration: actualDuration)
     }
+
+    @available(iOS, introduced: 15.0, deprecated: 26.0)
+    private static func legacyComposition(track: AVCompositionTrack, range: CMTimeRange, size: CGSize, transform: CGAffineTransform) -> AVVideoComposition {
+        let layer = AVMutableVideoCompositionLayerInstruction(assetTrack: track)
+        layer.setTransform(transform, at: .zero)
+        let instruction = AVMutableVideoCompositionInstruction()
+        instruction.timeRange = range
+        instruction.layerInstructions = [layer]
+        let videoComposition = AVMutableVideoComposition()
+        videoComposition.renderSize = size
+        videoComposition.frameDuration = CMTime(value: 1, timescale: 30)
+        videoComposition.instructions = [instruction]
+        return videoComposition
+    }
+
 }
 
 extension ChatControllerImpl {
@@ -458,9 +490,18 @@ extension ChatControllerImpl {
                 self.astroRoundVideoPickerDelegate = nil
                 guard let provider, self.astroCanImportRoundVideo, self.chatLocation == chatLocation,
                       self.viewIfLoaded?.window != nil, self.presentedViewController == nil else { return }
-                let editor = AstroRoundImportEditor(isRussian: isRussian, completion: { [weak self] result in
-                    guard let self, self.chatLocation == chatLocation,
-                          self.chatLocation.peerId == peerId, self.astroCanImportRoundVideo else { return false }
+                let shared = self.context.sharedContext
+                let accountId = self.context.account.id
+                let accountCanExport = combineLatest(shared.activeAccountContexts, shared.appLockContext.isPasscodeLocked, shared.applicationBindings.applicationIsActive)
+                |> map { accounts, isLocked, isActive in
+                    accounts.primary?.account.id == accountId && !isLocked && isActive
+                }
+                let editor = AstroRoundImportEditor(isRussian: isRussian, accountCanExport: accountCanExport, completion: { [weak self] result in
+                    guard await accountCanExport.get(), !Task.isCancelled,
+                          UIApplication.shared.applicationState == .active,
+                          let self, self.viewIfLoaded?.window != nil, self.presentedViewController != nil,
+                          self.chatLocation == chatLocation, self.chatLocation.peerId == peerId,
+                          self.astroCanImportRoundVideo else { return false }
                     let resource = LocalFileMediaResource(fileId: Int64.random(in: Int64.min ... Int64.max), size: Int64(result.data.count))
                     let thumbnail = LocalFileMediaResource(fileId: Int64.random(in: Int64.min ... Int64.max))
                     self.context.engine.resources.storeResourceData(id: EngineMediaResource.Id(resource.id), data: result.data, synchronous: true)
