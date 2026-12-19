@@ -15,7 +15,7 @@ final class AstroChatWallpaperDecoration {
     private var observers: [NSObjectProtocol] = []
     private let applicationState = MetaDisposable()
     private var focused = false
-    private var foreground = false
+    private var foregroundActiveAndUnlocked = false
     private var appReduceMotion = false
     private var compatibleWallpaper = false
     private var size = CGSize.zero
@@ -40,11 +40,13 @@ final class AstroChatWallpaperDecoration {
         }
         self.applicationState.set((combineLatest(
             context.sharedContext.applicationBindings.applicationInForeground,
+            context.sharedContext.applicationBindings.applicationIsActive,
+            context.sharedContext.appLockContext.isPasscodeLocked,
             context.sharedContext.presentationData |> map { $0.reduceMotion } |> distinctUntilChanged
         )
-        |> deliverOnMainQueue).startStrict(next: { [weak self] foreground, appReduceMotion in
+        |> deliverOnMainQueue).startStrict(next: { [weak self] foreground, active, locked, appReduceMotion in
             guard let self else { return }
-            self.foreground = foreground
+            self.foregroundActiveAndUnlocked = foreground && active && !locked
             self.appReduceMotion = appReduceMotion
             self.reconcile()
         }))
@@ -84,8 +86,9 @@ final class AstroChatWallpaperDecoration {
         let thermal = ProcessInfo.processInfo.thermalState
         let powerPrefersStill = ProcessInfo.processInfo.isLowPowerModeEnabled || thermal == .serious || thermal == .critical || AstroPowerPreferences()[.cap60]
         guard let wallpaperLayer = self.wallpaperLayer, let tint = self.currentTint,
+              self.size.width.isFinite, self.size.height.isFinite,
               self.size.width > 0.0, self.size.height > 0.0,
-              AstroChatEffectsPreferences.shared.playsWallpaperGlow(accountId: self.accountId, compatibleWallpaper: self.compatibleWallpaper, visibleAndActive: self.focused && self.foreground, accessibilityPrefersStill: accessibilityPrefersStill, powerPrefersStill: powerPrefersStill) else {
+              AstroChatEffectsPreferences.shared.playsWallpaperGlow(accountId: self.accountId, compatibleWallpaper: self.compatibleWallpaper, visibleAndActive: self.focused && self.foregroundActiveAndUnlocked, accessibilityPrefersStill: accessibilityPrefersStill, powerPrefersStill: powerPrefersStill) else {
             self.glow?.removeAllAnimations()
             self.glow?.removeFromSuperlayer()
             self.glow = nil
