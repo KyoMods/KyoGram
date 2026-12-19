@@ -411,6 +411,56 @@ public class ChatMessageBackground: ASDisplayNode {
 }
 
 public final class ChatMessageShadowNode: ASDisplayNode {
+    public struct Glow {
+        public let color: UIColor
+        public let minCornerRadius: CGFloat
+        public let maxCornerRadius: CGFloat
+
+        public init(color: UIColor, minCornerRadius: CGFloat, maxCornerRadius: CGFloat) {
+            self.color = color
+            self.minCornerRadius = minCornerRadius
+            self.maxCornerRadius = maxCornerRadius
+        }
+    }
+
+    private static let glowCache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.countLimit = 64
+        cache.totalCostLimit = 4 * 1024 * 1024
+        return cache
+    }()
+
+    static func glowImage(type: ChatMessageBackgroundType, glow: Glow) -> UIImage? {
+        let incoming: Bool
+        let merge: ChatMessageBackgroundMergeType
+        switch type {
+        case .none: return nil
+        case let .incoming(value): incoming = true; merge = value
+        case let .outgoing(value): incoming = false; merge = value
+        }
+        let neighbors: MessageBubbleImageNeighbors
+        let shape: Int
+        switch merge {
+        case .None: neighbors = .none; shape = 0
+        case let .Top(side): neighbors = .top(side: side); shape = side ? 1 : 2
+        case .Bottom: neighbors = .bottom; shape = 3
+        case .Both: neighbors = .both; shape = 4
+        case .Side: neighbors = .side; shape = 5
+        case .Extracted: neighbors = .extracted; shape = 6
+        }
+        let tint = glow.color.withAlphaComponent(0.42)
+        let key = "\(tint.argb)/\(incoming)/\(shape)/\(glow.minCornerRadius)/\(glow.maxCornerRadius)" as NSString
+        if let image = Self.glowCache.object(forKey: key) {
+            return image
+        }
+        // Reuse the renderer's stretched silhouette, including tail, merge geometry and cap insets.
+        // The fabric of the main bubble and its text contrast are left intact.
+        let image = messageBubbleImage(maxCornerRadius: glow.maxCornerRadius, minCornerRadius: glow.minCornerRadius, incoming: incoming, fillColor: .clear, strokeColor: .clear, neighbors: neighbors, shadow: PresentationThemeBubbleShadow(color: tint, radius: 5.0, verticalOffset: 0.0), wallpaper: .color(0), knockout: false, extendedEdges: true, onlyShadow: true)
+        let cost = image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0
+        Self.glowCache.setObject(image, forKey: key, cost: cost)
+        return image
+    }
+
     private let contentNode: ASImageNode
     private var graphics: PrincipalThemeEssentialGraphics?
     
@@ -429,10 +479,12 @@ public final class ChatMessageShadowNode: ASDisplayNode {
         self.addSubnode(self.contentNode)
     }
     
-    public func setType(type: ChatMessageBackgroundType, hasWallpaper: Bool, graphics: PrincipalThemeEssentialGraphics) {
+    public func setType(type: ChatMessageBackgroundType, hasWallpaper: Bool, graphics: PrincipalThemeEssentialGraphics, glow: Glow? = nil) {
         let shadowImage: UIImage?
         
-        if hasWallpaper {
+        if let glow, let image = Self.glowImage(type: type, glow: glow) {
+            shadowImage = image
+        } else if hasWallpaper {
             switch type {
             case .none:
                 shadowImage = nil

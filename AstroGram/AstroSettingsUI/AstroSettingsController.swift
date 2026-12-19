@@ -41,17 +41,20 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
     case showStoryRepost(Bool)
     case localFolders
     case previewCache
+    case chatEffects
 
     var section: ItemListSectionId {
         return 0
     }
     var stableId: Int {
-        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .observedActivityDescription: return 15; case .readDates: return 16; case .readDatesDescription: return 17; case .chatListPreferences: return 510; case .profilePreferences: return 511; case .powerPreferences: return 512; case .botNotice: return 513; case .classicAppearance: return 514; case .disableNativeGlass: return 515; case .showStoryRepost: return 516; case .localFolders: return 517; case .previewCache: return 518 }
+        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .observedActivityDescription: return 15; case .readDates: return 16; case .readDatesDescription: return 17; case .chatListPreferences: return 510; case .profilePreferences: return 511; case .powerPreferences: return 512; case .botNotice: return 513; case .classicAppearance: return 514; case .disableNativeGlass: return 515; case .showStoryRepost: return 516; case .localFolders: return 517; case .previewCache: return 518; case .chatEffects: return 540 }
     }
     static func <(lhs: Self, rhs: Self) -> Bool { lhs.stableId < rhs.stableId }
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
         let update = arguments as! (Int, Bool) -> Void
         switch self {
+        case .chatEffects:
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Chat Effects", label: "", sectionId: self.section, style: .blocks, action: { update(540, true) })
         case .previewCache:
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Automatic Preview Cache Cleanup", label: "", sectionId: self.section, style: .blocks, action: { update(518, true) })
         case .localFolders:
@@ -134,12 +137,15 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     var openPowerPreferences: (() -> Void)?
     var openLocalFolders: (() -> Void)?
     var openPreviewCache: (() -> Void)?
+    var openChatEffects: (() -> Void)?
     let botNoticeAccountId = context.account.peerId.toInt64()
     let botNotice = ValuePromise(AstroBotNoticePreferences.shared.isEnabled(accountId: botNoticeAccountId), ignoreRepeated: true)
     let classicAppearance = ValuePromise(settings.classicSettingsAppearance, ignoreRepeated: true)
     let showStoryRepost = ValuePromise(settings.showStoryRepostAction, ignoreRepeated: true)
     let update: (Int, Bool) -> Void = { item, value in
-        if item == 518 {
+        if item == 540 {
+            openChatEffects?()
+        } else if item == 518 {
             openPreviewCache?()
         } else if item == 517 {
             openLocalFolders?()
@@ -253,6 +259,7 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
         entries.append(.showStoryRepost(showStoryRepost))
         entries.append(.localFolders)
         entries.append(.previewCache)
+        entries.append(.chatEffects)
         let listState = ItemListNodeState(
             presentationData: listPresentationData,
             entries: entries,
@@ -264,6 +271,9 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     let controller = ItemListController(context: context, state: state)
     openPowerPreferences = { [weak controller] in
         controller?.push(astroPowerPreferencesController(context: context))
+    }
+    openChatEffects = { [weak controller] in
+        controller?.push(astroChatEffectsPreferencesController(context: context))
     }
     openPreviewCache = { [weak controller] in
         controller?.push(astroPreviewCachePreferencesController(context: context))

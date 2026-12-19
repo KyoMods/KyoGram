@@ -4,6 +4,26 @@ import Darwin
 import XCTest
 
 final class AstroSettingsTests: XCTestCase {
+    func testAstroChatEffectsHonorLocalAccountAndAccessibility() throws {
+        let suite = "AstroChatEffects.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let effects = AstroChatEffectsPreferences(defaults: defaults)
+        XCTAssertFalse(effects.usesBubbleGlow(accountId: 1, reduceTransparency: false, increaseContrast: false))
+        XCTAssertTrue(effects.usesDeleteParticles(accountId: 1, supported: true, reduceMotion: false))
+        XCTAssertFalse(effects.usesDeleteParticles(accountId: 1, supported: false, reduceMotion: false))
+        XCTAssertFalse(effects.usesDeleteParticles(accountId: 1, supported: true, reduceMotion: true))
+        effects.setEnabled(.bubbleGlow, enabled: true, accountId: 1)
+        effects.setEnabled(.hideDeleteParticles, enabled: true, accountId: 1)
+        let restored = AstroChatEffectsPreferences(defaults: defaults)
+        XCTAssertTrue(restored.usesBubbleGlow(accountId: 1, reduceTransparency: false, increaseContrast: false))
+        XCTAssertFalse(restored.usesBubbleGlow(accountId: 1, reduceTransparency: true, increaseContrast: false))
+        XCTAssertFalse(restored.usesBubbleGlow(accountId: 1, reduceTransparency: false, increaseContrast: true))
+        XCTAssertFalse(restored.usesBubbleGlow(accountId: 2, reduceTransparency: false, increaseContrast: false))
+        XCTAssertFalse(restored.usesDeleteParticles(accountId: 1, supported: true, reduceMotion: false))
+        XCTAssertTrue(restored.usesDeleteParticles(accountId: 2, supported: true, reduceMotion: false))
+    }
+
     func testAstroPreviewCleanupIsOptInAndClaimsOnlyOncePerInterval() throws {
         let suite = "AstroPreviewCache.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
