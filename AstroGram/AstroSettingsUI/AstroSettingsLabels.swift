@@ -41,6 +41,8 @@ extension AstroSettingsEntry {
             return .init("themes accents palette bubble corners sender colors", "темы палитра акцент цвета имён углы пузырей")
         case .appearancePresets:
             return .init("import export transfer", "импорт экспорт перенос")
+        case .profilePreferences:
+            return .init("profile card v2 avatar layout floating bubbles", "карточка v2 аватар оформление профиля плавающие пузыри")
         case .mediaSettings:
             return .init("video message recording bitrate", "видео кружки запись битрейт")
         default:

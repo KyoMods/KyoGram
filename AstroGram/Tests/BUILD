@@ -86,3 +86,9 @@ swift_test(
     srcs = ["AstroAppearanceProfilesTests.swift"],
     deps = ["//AstroGram/AstroSettings"],
 )
+
+swift_test(
+    name = "AstroProfileCardLayoutTests",
+    srcs = ["AstroProfileCardLayoutTests.swift"],
+    deps = ["//AstroGram/AstroSettings"],
+)
