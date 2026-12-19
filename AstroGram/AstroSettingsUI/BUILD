@@ -5,6 +5,8 @@ swift_library(
     module_name = "AstroSettingsUI",
     srcs = [
         "AstroChatArchiveImport.swift",
+        "AstroChatEffectsPreferencesController.swift",
+        "AstroPreviewCachePreferencesController.swift",
         "AstroContactNoteController.swift",
         "AstroChatListPreferencesController.swift",
         "AstroLocalFoldersController.swift",

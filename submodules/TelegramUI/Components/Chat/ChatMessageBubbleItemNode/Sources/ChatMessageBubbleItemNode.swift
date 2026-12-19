@@ -1,6 +1,7 @@
 import Foundation
 import AstroSettings
 import LottieSettings
+import AstroSettings
 import UIKit
 import AsyncDisplayKit
 import Display
@@ -4039,7 +4040,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         }
         strongSelf.backgroundNode.setType(type: backgroundType, highlighted: false, graphics: graphics, maskMode: strongSelf.backgroundMaskMode, hasWallpaper: hasWallpaper, transition: legacyTransition, backgroundNode: presentationContext.backgroundNode)
         strongSelf.backgroundWallpaperNode.setType(type: backgroundType, theme: item.presentationData.theme, essentialGraphics: graphics, maskMode: strongSelf.backgroundMaskMode, backgroundNode: presentationContext.backgroundNode)
-        strongSelf.shadowNode.setType(type: backgroundType, hasWallpaper: hasWallpaper, graphics: graphics)
         
         strongSelf.backgroundType = backgroundType
         
@@ -5749,6 +5749,17 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
 
         // Outside both branches on purpose: the animated one only touches the background when the
         // frame CHANGED, and a tear can move while the bubble does not.
+        let glow: ChatMessageShadowNode.Glow?
+        if unsupportedZones.isEmpty, !strongSelf.mainContextSourceNode.isExtractedToContextPreview,
+           AstroChatEffectsPreferences.shared.usesBubbleGlow(accountId: item.context.account.id.int64, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled) {
+            let theme = item.presentationData.theme.theme.chat.message
+            let corners = item.presentationData.chatBubbleCorners
+            let minRadius = corners.mergeBubbleCorners && corners.mainRadius >= 10.0 ? corners.auxiliaryRadius : corners.mainRadius
+            glow = ChatMessageShadowNode.Glow(color: incoming ? theme.incoming.accentTextColor : theme.outgoing.accentTextColor, minCornerRadius: minRadius, maxCornerRadius: corners.mainRadius)
+        } else {
+            glow = nil
+        }
+        strongSelf.shadowNode.setType(type: backgroundType, hasWallpaper: hasWallpaper, graphics: graphics, glow: glow)
         strongSelf.updateBackgroundTear(unsupportedZones, backgroundFrame: backgroundFrame, animation: animation)
 
         let previousContextContentFrame = strongSelf.mainContextSourceNode.contentRect

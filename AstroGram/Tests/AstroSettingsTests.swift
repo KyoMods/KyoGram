@@ -100,6 +100,42 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertEqual(reopened.roundCamera, .front)
     }
 
+    func testAstroChatEffectsHonorLocalAccountAndAccessibility() throws {
+        let suite = "AstroChatEffects.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let effects = AstroChatEffectsPreferences(defaults: defaults)
+        XCTAssertFalse(effects.usesBubbleGlow(accountId: 1, reduceTransparency: false, increaseContrast: false))
+        XCTAssertTrue(effects.usesDeleteParticles(accountId: 1, supported: true, reduceMotion: false))
+        XCTAssertFalse(effects.usesDeleteParticles(accountId: 1, supported: false, reduceMotion: false))
+        XCTAssertFalse(effects.usesDeleteParticles(accountId: 1, supported: true, reduceMotion: true))
+        effects.setEnabled(.bubbleGlow, enabled: true, accountId: 1)
+        effects.setEnabled(.hideDeleteParticles, enabled: true, accountId: 1)
+        let restored = AstroChatEffectsPreferences(defaults: defaults)
+        XCTAssertTrue(restored.usesBubbleGlow(accountId: 1, reduceTransparency: false, increaseContrast: false))
+        XCTAssertFalse(restored.usesBubbleGlow(accountId: 1, reduceTransparency: true, increaseContrast: false))
+        XCTAssertFalse(restored.usesBubbleGlow(accountId: 1, reduceTransparency: false, increaseContrast: true))
+        XCTAssertFalse(restored.usesBubbleGlow(accountId: 2, reduceTransparency: false, increaseContrast: false))
+        XCTAssertFalse(restored.usesDeleteParticles(accountId: 1, supported: true, reduceMotion: false))
+        XCTAssertTrue(restored.usesDeleteParticles(accountId: 2, supported: true, reduceMotion: false))
+    }
+
+    func testAstroPreviewCleanupIsOptInAndClaimsOnlyOncePerInterval() throws {
+        let suite = "AstroPreviewCache.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = AstroPreviewCachePreferences(defaults: defaults)
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        let afterWeek = now.addingTimeInterval(7 * 24 * 60 * 60)
+        preferences.setCategories([.videoFirstFrames], accountId: 1)
+        XCTAssertTrue(preferences.claimDueCategories(accountId: 1, now: afterWeek).isEmpty)
+        preferences.setInterval(.weekly, accountId: 1, now: now)
+        XCTAssertTrue(preferences.claimDueCategories(accountId: 1, now: afterWeek.addingTimeInterval(-1)).isEmpty)
+        XCTAssertTrue(preferences.claimDueCategories(accountId: 2, now: afterWeek).isEmpty)
+        XCTAssertEqual(preferences.claimDueCategories(accountId: 1, now: afterWeek), [.videoFirstFrames])
+        XCTAssertTrue(preferences.claimDueCategories(accountId: 1, now: afterWeek).isEmpty)
+    }
+
     func testAstroLocalFoldersNormalizeAndSeparateAccounts() throws {
         let suite = "AstroFolders.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

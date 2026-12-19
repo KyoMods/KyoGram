@@ -36,6 +36,7 @@ import ChatMessageBubbleItemNode
 import ChatMessageTransitionNode
 import ChatControllerInteraction
 import DustEffect
+import AstroSettings
 import UrlHandling
 import TextFormat
 import ChatNewThreadInfoItem
@@ -4227,8 +4228,9 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
             }
         }
         
+        let usesDeleteParticles = AstroChatEffectsPreferences.shared.usesDeleteParticles(accountId: self.context.account.id.int64, supported: self.allowDustEffect, reduceMotion: UIAccessibility.isReduceMotionEnabled)
         var expiredMessageStableIds = Set<UInt32>()
-        if let previousHistoryView = self.historyView, transition.options.contains(.AnimateInsertion) {
+        if usesDeleteParticles, let previousHistoryView = self.historyView, transition.options.contains(.AnimateInsertion) {
             var existingStableIds = Set<UInt32>()
             for entry in transition.historyView.filteredEntries {
                 switch entry {
@@ -4306,10 +4308,15 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                 }
             }
         }
-        self.currentDeleteAnimationCorrelationIds.formUnion(expiredMessageStableIds)
+        if usesDeleteParticles {
+            self.currentDeleteAnimationCorrelationIds.formUnion(expiredMessageStableIds)
+        } else {
+            // Do not retain ids from a mode in which no matching snapshot was taken.
+            self.currentDeleteAnimationCorrelationIds.removeAll()
+        }
         
         var appliedDeleteAnimationCorrelationIds = Set<UInt32>()
-        if !self.currentDeleteAnimationCorrelationIds.isEmpty && self.allowDustEffect {
+        if !self.currentDeleteAnimationCorrelationIds.isEmpty && usesDeleteParticles {
             var foundItemNodes: [ChatMessageItemView] = []
             self.forEachItemNode { itemNode in
                 if let itemNode = itemNode as? ChatMessageItemView, let item = itemNode.item {
