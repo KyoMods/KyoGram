@@ -25,6 +25,15 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertEqual(AstroRoundZoom.clamp(.nan), 1.0)
     }
 
+    func testTranscriptFormattingOnlyChangesCompletedDisplayWhitespace() {
+        let input = "Hello! Next sentence. Dr. Example sent https://example.com at 3.14."
+        let expected = "Hello!\nNext sentence.\nDr. Example sent https://example.com at 3.14."
+        XCTAssertEqual(AstroTranscriptFormatting.displayText(input, enabled: true, isPending: false), expected)
+        XCTAssertEqual(AstroTranscriptFormatting.displayText(input, enabled: true, isPending: true), input)
+        XCTAssertEqual(AstroTranscriptFormatting.displayText(input, enabled: false, isPending: false), input)
+        XCTAssertEqual(AstroTranscriptFormatting.displayText("Привет! Как дела?", enabled: true, isPending: false), "Привет!\nКак дела?")
+    }
+
     func testMediaCameraDefaultsAndSelectionsPersist() throws {
         let suite = "AstroMediaSettingsTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

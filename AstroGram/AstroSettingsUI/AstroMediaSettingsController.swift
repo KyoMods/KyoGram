@@ -17,6 +17,7 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
     case story(AstroStoryCamera, Bool)
     case voiceHeader
     case voiceBuiltInMicrophone(Bool)
+    case splitTranscription(Bool)
     case galleryHeader
     case galleryCamera(Bool)
     case galleryLiveCamera(Bool, Bool)
@@ -27,7 +28,7 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
         switch self {
         case .roundHeader, .round, .preserveRoundZoom, .roundBuiltInMicrophone, .ultraWideRoundCamera: return 0
         case .storyHeader, .story: return 1
-        case .voiceHeader, .voiceBuiltInMicrophone: return 2
+        case .voiceHeader, .voiceBuiltInMicrophone, .splitTranscription: return 2
         case .callHeader, .confirmCall: return 3
         case .galleryHeader, .galleryCamera, .galleryLiveCamera: return 4
         }
@@ -44,6 +45,7 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
         case let .story(value, _): return 11 + (AstroStoryCamera.allCases.firstIndex(of: value) ?? 0)
         case .voiceHeader: return 20
         case .voiceBuiltInMicrophone: return 21
+        case .splitTranscription: return 22
         case .callHeader: return 30
         case .confirmCall: return 31
         case .galleryHeader: return 40
@@ -94,6 +96,8 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Prefer Built-in Microphone", value: value, sectionId: self.section, style: .blocks, updated: { update(.roundBuiltInMicrophone($0)) })
         case let .voiceBuiltInMicrophone(value):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Prefer Built-in Microphone", value: value, sectionId: self.section, style: .blocks, updated: { update(.voiceBuiltInMicrophone($0)) })
+        case let .splitTranscription(value):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Split Transcripts by Sentence", value: value, sectionId: self.section, style: .blocks, updated: { update(.splitTranscription($0)) })
         case let .galleryCamera(value):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Show Gallery Camera", value: value, sectionId: self.section, style: .blocks, updated: { update(.galleryCamera($0)) })
         case let .galleryLiveCamera(value, isEnabled):
@@ -116,6 +120,7 @@ func astroMediaSettingsController(context: AccountContext) -> ViewController {
         case let .roundBuiltInMicrophone(value): settings.roundBuiltInMicrophone = value
         case let .ultraWideRoundCamera(value): settings.ultraWideRoundCamera = value
         case let .voiceBuiltInMicrophone(value): settings.voiceBuiltInMicrophone = value
+        case let .splitTranscription(value): settings.splitTranscription = value
         case let .confirmCall(value): settings.confirmOutgoingCall = value
         case let .galleryCamera(value): settings.galleryCamera = value
         case let .galleryLiveCamera(value, _): settings.galleryLiveCameraPreview = value
@@ -137,7 +142,7 @@ func astroMediaSettingsController(context: AccountContext) -> ViewController {
         entries.append(.roundBuiltInMicrophone(settings.roundBuiltInMicrophone))
         entries.append(.storyHeader)
         entries += AstroStoryCamera.allCases.map { .story($0, $0 == settings.storyCamera) }
-        entries += [.voiceHeader, .voiceBuiltInMicrophone(settings.voiceBuiltInMicrophone), .callHeader, .confirmCall(settings.confirmOutgoingCall)]
+        entries += [.voiceHeader, .voiceBuiltInMicrophone(settings.voiceBuiltInMicrophone), .splitTranscription(settings.splitTranscription), .callHeader, .confirmCall(settings.confirmOutgoingCall)]
         entries += [.galleryHeader, .galleryCamera(settings.galleryCamera), .galleryLiveCamera(settings.galleryLiveCameraPreview, settings.galleryCamera)]
         return (controller, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), update))
     }
