@@ -4,7 +4,7 @@ load("@build_bazel_rules_apple//apple/testing/default_runner:ios_test_runner.bzl
 
 swift_test(
     name = "AstroSettingsTests",
-    srcs = ["AstroSettingsTests.swift", "AstroChatOptionsTests.swift", "AstroLocalMessageHistoryTests.swift", "AstroContactNotesTests.swift", "AstroReplyReminderTests.swift", "AstroChatExcerptTests.swift", "AstroDeviceChatPinsTests.swift", "AstroSearchWeekTests.swift", "AstroChatTextScaleTests.swift"],
+    srcs = ["AstroSettingsTests.swift", "AstroChatOptionsTests.swift", "AstroLocalMessageHistoryTests.swift", "AstroContactNotesTests.swift", "AstroReplyReminderTests.swift", "AstroChatExcerptTests.swift", "AstroDeviceChatPinsTests.swift", "AstroSearchWeekTests.swift", "AstroChatTextScaleTests.swift", "AstroChatFavoriteReactionsTests.swift"],
     deps = ["//AstroGram/AstroSettings"],
 )
 

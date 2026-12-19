@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings
 import UIKit
 import SwiftSignalKit
 import TelegramCore
@@ -47,6 +48,25 @@ extension ChatControllerImpl {
             }
 
             let canBypassReactionRestrictions = canBypassRestrictions(chatPresentationInterfaceState: self.presentationInterfaceState)
+            let isOrdinaryHistory: Bool
+            switch self.presentationInterfaceState.subject {
+            case .none, .message:
+                isOrdinaryHistory = true
+            default:
+                isOrdinaryHistory = false
+            }
+            let deviceFavorites: Signal<AstroDeviceChatFavoriteReactionState?, NoError>
+            if isOrdinaryHistory, !canBypassReactionRestrictions, updatedMessages.count == 1,
+               case .standard(.default) = self.presentationInterfaceState.mode,
+               case let .peer(peerId) = self.chatLocation, peerId == topMessage.id.peerId,
+               self.presentationInterfaceState.presentationReady, !self.presentationInterfaceState.isNotAccessible,
+               !self.presentationInterfaceState.copyProtectionEnabled, !self.presentationInterfaceState.myCopyProtectionEnabled,
+               astroEligibleFavoriteReactionAnchor(topMessage) {
+                deviceFavorites = astroDeviceChatFavoriteReactionState(account: self.context.account, peerId: peerId)
+            } else {
+                deviceFavorites = .single(nil)
+            }
+
 
             let _ = combineLatest(queue: .mainQueue(),
                 self.context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: self.context.account.peerId)),
@@ -54,8 +74,9 @@ extension ChatControllerImpl {
                 peerMessageAllowedReactions(context: self.context, message: topMessage, ignoreDefault: canBypassReactionRestrictions),
                 peerMessageSelectedReactions(context: self.context, message: EngineMessage(topMessage)),
                 topMessageReactions(context: self.context, message: topMessage, subPeerId: self.chatLocation.threadId.flatMap(EnginePeer.Id.init), ignoreDefault: canBypassReactionRestrictions),
-                ApplicationSpecificNotice.getChatTextSelectionTips(accountManager: self.context.sharedContext.accountManager)
-            ).startStandalone(next: { [weak self] peer, actions, allowedReactionsAndStars, selectedReactions, topReactions, chatTextSelectionTips in
+                ApplicationSpecificNotice.getChatTextSelectionTips(accountManager: self.context.sharedContext.accountManager),
+                deviceFavorites
+            ).startStandalone(next: { [weak self] peer, actions, allowedReactionsAndStars, selectedReactions, topReactions, chatTextSelectionTips, deviceFavorites in
                 guard let self else {
                     return
                 }
@@ -128,8 +149,30 @@ extension ChatControllerImpl {
                 actions.context = self.context
                 actions.animationCache = self.controllerInteraction?.presentationContext.animationCache
                                                          
-                if canAddMessageReactions(message: EngineMessage(topMessage)), let allowedReactions = allowedReactions, !topReactions.isEmpty {
-                    actions.reactionItems = topReactions.map { ReactionContextItem.reaction(item: $0, icon: .none) }
+                let messageCanReact = canAddMessageReactions(message: EngineMessage(topMessage)) && allowedReactions != nil
+                let orderedReactions: [ReactionItem]
+                if let deviceFavorites, let interaction = self.controllerInteraction,
+                   !message.areReactionsTags(accountPeerId: self.context.account.peerId),
+                   self.chatLocation.peerId == topMessage.id.peerId,
+                   !self.presentationInterfaceState.copyProtectionEnabled, !self.presentationInterfaceState.myCopyProtectionEnabled,
+                   case var .list(menuItems) = actions.content {
+                    let getKey: (ReactionItem) -> String? = { item in
+                        return astroFavoriteReactionKey(item, ordinaryBuiltins: deviceFavorites.allowedBuiltinKeys)
+                    }
+                    let offered = messageCanReact ? topReactions.compactMap(getKey) : []
+                    orderedReactions = messageCanReact ? deviceFavorites.preferred.reorderingExisting(topReactions, eligibleKey: getKey) : topReactions
+                    // Clearing local preferences remains available if a chat no longer allows reactions.
+                    if !offered.isEmpty || !deviceFavorites.preferred.preferred.isEmpty {
+                        menuItems.append(.separator)
+                        menuItems.append(astroDeviceChatFavoriteReactionMenuItem(context: self.context, peerId: topMessage.id.peerId, state: deviceFavorites, offered: offered, interaction: interaction))
+                        actions.content = .list(menuItems)
+                    }
+                } else {
+                    orderedReactions = topReactions
+                }
+
+                if messageCanReact, let allowedReactions, !orderedReactions.isEmpty {
+                    actions.reactionItems = orderedReactions.map { ReactionContextItem.reaction(item: $0, icon: .none) }
                     actions.selectedReactionItems = selectedReactions.reactions
                     if message.areReactionsTags(accountPeerId: self.context.account.peerId) {
                         if self.presentationInterfaceState.isPremium {

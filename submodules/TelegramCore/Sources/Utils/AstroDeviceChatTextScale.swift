@@ -15,7 +15,7 @@ func astroDeviceChatTextScaleKey(accountRecordId: AccountRecordId, peerId: PeerI
     return key
 }
 
-private func astroCanCustomizeDeviceChatText(account: Account, transaction: Transaction, peerId: PeerId) -> Bool {
+func astroCanCustomizeDeviceChatPresentation(account: Account, transaction: Transaction, peerId: PeerId) -> Bool {
     guard peerId != account.peerId, !peerId.isRepliesOrVerificationCodes,
           astroHistoryAllowsPeer(transaction: transaction, peerId: peerId) else { return false }
     if let user = transaction.getPeer(peerId) as? TelegramUser, user.isDeleted { return false }
@@ -23,7 +23,7 @@ private func astroCanCustomizeDeviceChatText(account: Account, transaction: Tran
 }
 
 private func astroReadDeviceChatTextScale(account: Account, transaction: Transaction, peerId: PeerId, key: ValueBoxKey) -> AstroChatTextScale? {
-    guard astroCanCustomizeDeviceChatText(account: account, transaction: transaction, peerId: peerId) else { return nil }
+    guard astroCanCustomizeDeviceChatPresentation(account: account, transaction: transaction, peerId: peerId) else { return nil }
     return transaction.getPreferencesEntry(key: key)?.get(AstroDeviceChatTextScaleEntry.self)?.choice ?? .inherit
 }
 
@@ -45,7 +45,7 @@ public func astroDeviceChatTextScale(account: Account, peerId: PeerId, keepUpdat
 
 public func astroSetDeviceChatTextScale(account: Account, peerId: PeerId, choice: AstroChatTextScale) -> Signal<Bool, NoError> {
     return account.postbox.transaction { transaction in
-        guard astroCanCustomizeDeviceChatText(account: account, transaction: transaction, peerId: peerId) else { return false }
+        guard astroCanCustomizeDeviceChatPresentation(account: account, transaction: transaction, peerId: peerId) else { return false }
         let key = astroDeviceChatTextScaleKey(accountRecordId: account.id, peerId: peerId)
         if choice == .inherit {
             transaction.updatePreferencesEntry(key: key) { _ in nil }
