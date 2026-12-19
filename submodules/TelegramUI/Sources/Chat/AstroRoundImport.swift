@@ -579,6 +579,15 @@ private final class AstroRoundImportEditor: UIViewController, UIDocumentPickerDe
             border.borderWidth = size.width * 0.015
             canvas.addSublayer(border)
         }
+        if #available(iOS 26.0, *) {
+            return AVVideoCompositionCoreAnimationTool(configuration: .init(postProcessingAsVideoLayer: video, containingLayer: canvas))
+        } else {
+            return self.legacyStudioOverlay(video: video, canvas: canvas)
+        }
+    }
+
+    @available(iOS, introduced: 15.0, deprecated: 26.0)
+    private static func legacyStudioOverlay(video: CALayer, canvas: CALayer) -> AVVideoCompositionCoreAnimationTool {
         return AVVideoCompositionCoreAnimationTool(postProcessingAsVideoLayer: video, in: canvas)
     }
 
@@ -643,7 +652,7 @@ extension ChatControllerImpl {
                 }
                 let editor = AstroRoundImportEditor(isRussian: isRussian, accountCanExport: accountCanExport, completion: { [weak self, weak root] editor, result in
                     guard let self, let root, editor.hasActivePresentation,
-                            self.viewIfLoaded?.window?.rootViewController === root,
+                          self.viewIfLoaded?.window?.rootViewController === root,
                           self.effectiveNavigationController?.topViewController === self,
                           self.chatLocation == chatLocation, self.chatLocation.peerId == peerId,
                           self.astroCanImportRoundVideo, let data = try? Data(contentsOf: result.file.url) else { return false }
