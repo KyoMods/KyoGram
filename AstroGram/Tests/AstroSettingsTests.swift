@@ -36,6 +36,12 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertEqual(AstroTranscriptFormatting.displayText("はい。次です。", enabled: true, isPending: false), "はい。\n次です。")
     }
 
+    func testBottomVideoControlsReserveFooterAndFallBackOnShortScreens() {
+        XCTAssertEqual(AstroVideoControlsPlacement.verticalOffset(container: 800, controls: 60, top: 50, reservedBottom: 170, preferBottom: true), 570)
+        XCTAssertEqual(AstroVideoControlsPlacement.verticalOffset(container: 200, controls: 60, top: 50, reservedBottom: 170, preferBottom: true), 70)
+        XCTAssertEqual(AstroVideoControlsPlacement.verticalOffset(container: 800, controls: 60, top: 50, reservedBottom: 170, preferBottom: false), 370)
+    }
+
     func testMediaCameraDefaultsAndSelectionsPersist() throws {
         let suite = "AstroMediaSettingsTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

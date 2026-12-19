@@ -112,6 +112,15 @@ public enum AstroCapturedPhotoJPEG: String, CaseIterable {
     }
 }
 
+public enum AstroVideoControlsPlacement {
+    public static func verticalOffset(container: Double, controls: Double, top: Double, reservedBottom: Double, preferBottom: Bool) -> Double {
+        let centered = max(0.0, floor((container - controls) / 2.0))
+        guard preferBottom else { return centered }
+        let bottom = floor(container - controls - reservedBottom)
+        return bottom >= top ? bottom : centered
+    }
+}
+
 public struct AstroMediaSettings {
     private static let roundCameraKey = "AstroGram.roundCamera"
     private static let roundLastFrontKey = "AstroGram.roundLastFrontCamera"
@@ -126,6 +135,7 @@ public struct AstroMediaSettings {
     private static let capturedPhotoJPEGKey = "AstroGram.capturedPhotoJPEG"
     private static let capturedPhotoHDKey = "AstroGram.capturedPhotoHD"
     private static let galleryPhotoHDKey = "AstroGram.galleryPhotoHD"
+    private static let bottomVideoControlsKey = "AstroGram.bottomVideoControls"
     private static let higherVideoQualityKey = "AstroGram.higherVideoQuality"
     private static let splitTranscriptionKey = "AstroGram.splitTranscription"
     private static let confirmCallKey = "AstroGram.confirmOutgoingCall"
@@ -199,6 +209,11 @@ public struct AstroMediaSettings {
     public var galleryPhotoHD: Bool {
         get { self.defaults.bool(forKey: Self.galleryPhotoHDKey) }
         nonmutating set { self.defaults.set(newValue, forKey: Self.galleryPhotoHDKey) }
+    }
+
+    public var bottomVideoControls: Bool {
+        get { self.defaults.bool(forKey: Self.bottomVideoControlsKey) }
+        nonmutating set { self.defaults.set(newValue, forKey: Self.bottomVideoControlsKey) }
     }
 
     public var higherVideoQuality: Bool {

@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings // ASTROGRAM
 import UIKit
 import AsyncDisplayKit
 import SwiftSignalKit
@@ -1278,13 +1279,14 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
             playbackControlsIsVisible = false
         }
         
+        let useBottomVideoControls = AstroMediaSettings().bottomVideoControls
         let playbackControlsSize = self.playbackControls.update(
             transition: ComponentTransition(transition),
             component: AnyComponent(VideoPlaybackControlsComponent(
                 layoutParams: VideoPlaybackControlsComponent.LayoutParams(
-                    sideButtonSize: 64.0,
-                    centerButtonSize: 92.0,
-                    spacing: 30.0
+                    sideButtonSize: useBottomVideoControls ? 48.0 : 64.0,
+                    centerButtonSize: useBottomVideoControls ? 60.0 : 92.0,
+                    spacing: useBottomVideoControls ? 18.0 : 30.0
                 ),
                 isVisible: playbackControlsIsVisible,
                 isPlaying: playbackControlsIsPlaying,
@@ -1309,7 +1311,10 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
             environment: {},
             containerSize: CGSize(width: 1000.0, height: 1000.0)
         )
-        let playbackControlsFrame = CGRect(origin: CGPoint(x: floor((layout.size.width - playbackControlsSize.width) / 2.0), y: floor((layout.size.height - playbackControlsSize.height) / 2.0)), size: playbackControlsSize)
+        let safeBottom = max(layout.intrinsicInsets.bottom, layout.safeInsets.bottom)
+        let bottomReserve = max(safeBottom + 156.0, self.footerContentNode.bounds.height + 16.0)
+        let controlsY = AstroVideoControlsPlacement.verticalOffset(container: Double(layout.size.height), controls: Double(playbackControlsSize.height), top: Double(navigationBarHeight + 8.0), reservedBottom: Double(bottomReserve), preferBottom: useBottomVideoControls)
+        let playbackControlsFrame = CGRect(origin: CGPoint(x: floor((layout.size.width - playbackControlsSize.width) / 2.0), y: CGFloat(controlsY)), size: playbackControlsSize)
         if let playbackControlsView = self.playbackControls.view {
             if playbackControlsView.superview == nil {
                 self.view.addSubview(playbackControlsView)
@@ -3529,6 +3534,42 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
     }
 
 
+    // ASTROGRAM: external playback is offered only for a complete, ordinary local chat file.
+    private func astroLocalAirPlayURL() -> URL? {
+        guard let item = self.item, !item.isSecret, !item.peerIsCopyProtected,
+              item.content is NativeVideoContent,
+              let (message, file, isWebpage) = self.contentInfo(), let file, !isWebpage,
+              message.id.peerId.namespace != Namespaces.Peer.SecretChat, !message.isCopyProtected(),
+              !message.containsSecretMedia, message.minAutoremoveOrClearTimeout == nil,
+              message.paidContent == nil, message.adAttribute == nil,
+              file.isVideo, !file.isAnimated, !file.isInstantVideo else { return nil }
+
+        let fileExtension: String
+        switch file.mimeType {
+        case "video/mp4", "video/mpeg4": fileExtension = "mp4"
+        case "video/quicktime", "video/mov": fileExtension = "mov"
+        default: return nil
+        }
+        guard let path = self.context.account.postbox.mediaBox.completedResourcePath(file.resource, pathExtension: fileExtension),
+              FileManager.default.isReadableFile(atPath: path) else { return nil }
+        return URL(fileURLWithPath: path)
+    }
+
+    @available(iOS 15.0, *)
+    private func astroPlayLocalVideoWithAirPlay() {
+        guard let url = self.astroLocalAirPlayURL(), let itemId = self.item?.id else { return }
+        let asset = AVURLAsset(url: url)
+        Task { @MainActor [weak self] in
+            guard let self,
+                  let isPlayable = try? await asset.load(.isPlayable), isPlayable,
+                  let isProtected = try? await asset.load(.hasProtectedContent), !isProtected,
+                  self.item?.id == itemId, self.astroLocalAirPlayURL() == url,
+                  let item = self.item else { return }
+            self.videoNode?.pause()
+            item.present(AstroLocalAirPlayController(asset: asset, startTime: self.playerStatusValue?.timestamp ?? 0.0), nil)
+        }
+    }
+
     private func contextMenuMainItems(isSettings: Bool, dismiss: @escaping () -> Void) -> Signal<(items: [ContextMenuItem], topItems: [ContextMenuItem]), NoError> {
         guard let videoNode = self.videoNode, let item = self.item else {
             return .single(([], []))
@@ -3684,6 +3725,15 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                     }
                 }
             } else {
+                if #available(iOS 15.0, *), strongSelf.astroLocalAirPlayURL() != nil {
+                    items.append(.action(ContextMenuActionItem(text: "Play with AirPlay", icon: { theme in
+                        return generateTintedImage(image: UIImage(systemName: "airplay.video"), color: theme.actionSheet.primaryTextColor)
+                    }, action: { [weak self] controller, _ in
+                        controller?.dismiss(result: .default, completion: {
+                            self?.astroPlayLocalVideoWithAirPlay()
+                        })
+                    })))
+                }
                 if let (message, maybeFile, _) = strongSelf.contentInfo(), let file = maybeFile, !message.isCopyProtected() && !item.peerIsCopyProtected && message.paidContent == nil {
                     items.append(.action(ContextMenuActionItem(text: strongSelf.presentationData.strings.Gallery_MenuSaveToGallery, icon: { theme in generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Download"), color: theme.actionSheet.primaryTextColor) }, action: { c, _ in
                         guard let self else {
