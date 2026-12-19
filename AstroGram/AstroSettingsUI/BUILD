@@ -35,6 +35,7 @@ swift_library(
         "//submodules/PresentationDataUtils",
         "//submodules/SSignalKit/SwiftSignalKit",
         "//submodules/TelegramCore",
+        "//submodules/TelegramAudio",
         "//submodules/TelegramPresentationData",
         "//submodules/TelegramCore",
         "//submodules/Postbox",

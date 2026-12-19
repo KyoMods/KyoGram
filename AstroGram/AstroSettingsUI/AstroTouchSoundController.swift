@@ -9,6 +9,7 @@ import ItemListUI
 import PresentationDataUtils
 import SwiftSignalKit
 import TelegramCore
+import TelegramAudio
 
 private final class AstroPreparedTouchSound {
     let file: EngineTempBoxFile
@@ -33,7 +34,7 @@ private final class AstroPreparedTouchSound {
         // This is a UI sound, not an alert or media playback. Fail closed if iOS
         // does not accept the setting that respects its Sound Effects preference.
         var isUISound: UInt32 = 1
-        guard AudioServicesSetProperty(kAudioServicesProperty_IsUISound, UInt32(MemoryLayout<SystemSoundID>.size), &soundId, UInt32(MemoryLayout<UInt32>.size), &isUISound) == noErr else {
+        guard AudioServicesSetProperty(kAudioServicesPropertyIsUISound, UInt32(MemoryLayout<SystemSoundID>.size), &soundId, UInt32(MemoryLayout<UInt32>.size), &isUISound) == noErr else {
             AudioServicesDisposeSystemSoundID(soundId)
             EngineTempBox.shared.dispose(file)
             return nil
@@ -62,10 +63,8 @@ private final class AstroTouchSoundPlayer {
 
         let session = AVAudioSession.sharedInstance()
         func outputIsSuitable() -> Bool {
-            let category = session.category
             let outputs = session.currentRoute.outputs
-            return (category == .ambient || category == .soloAmbient) && session.mode == .default
-                && !session.isOtherAudioPlaying && !session.secondaryAudioShouldBeSilencedHint
+            return !session.isOtherAudioPlaying && !session.secondaryAudioShouldBeSilencedHint
                 && !outputs.isEmpty && outputs.allSatisfy { $0.portType == .builtInSpeaker }
         }
         guard outputIsSuitable() else { return }
@@ -83,13 +82,17 @@ private final class AstroTouchSoundPlayer {
     }
 }
 
-private func astroWithActiveTouchSoundAccount(context: AccountContext, action: @escaping () -> Void) {
+private func astroWithActiveTouchSoundAccount(context: AccountContext, needsIdleAudio: Bool = false, action: @escaping () -> Void) {
     let shared = context.sharedContext
     let accountId = context.account.id
-    let _ = (combineLatest(shared.activeAccountContexts, shared.appLockContext.isPasscodeLocked, shared.applicationBindings.applicationIsActive)
+    // A native category can retain its previous playback/recording label after
+    // deactivation. Observe the actual managed session (including CallKit).
+    let audioBusy: Signal<Bool, NoError> = needsIdleAudio ? shared.mediaManager.audioSession.isActive() : .single(false)
+    let _ = (combineLatest(shared.activeAccountContexts, shared.appLockContext.isPasscodeLocked, shared.applicationBindings.applicationIsActive, audioBusy)
     |> take(1)
-    |> deliverOnMainQueue).startStandalone(next: { accounts, isLocked, isActive in
-        guard accounts.primary?.account.id == accountId, !isLocked, isActive, UIApplication.shared.applicationState == .active else { return }
+    |> deliverOnMainQueue).startStandalone(next: { accounts, isLocked, isActive, audioBusy in
+        guard accounts.primary?.account.id == accountId, !isLocked, isActive, !audioBusy,
+              UIApplication.shared.applicationState == .active else { return }
         action()
     })
 }
@@ -99,7 +102,7 @@ public func astroPlayConfiguredTouchSound(context: AccountContext) {
     let accountId = context.account.id.int64
     let preferences = AstroTouchSoundPreferences()
     guard preferences.choice(accountId: accountId) != .off else { return }
-    astroWithActiveTouchSoundAccount(context: context) {
+    astroWithActiveTouchSoundAccount(context: context, needsIdleAudio: true) {
         AstroTouchSoundPlayer.shared.play(preferences.choice(accountId: accountId))
     }
 }

@@ -10,8 +10,8 @@ as UI sounds using Apple's
 [System Sound Services](https://developer.apple.com/documentation/AudioToolbox/AudioServicesPlaySystemSound%28_%3A%29)
 with [the UI-sound preference honored](https://developer.apple.com/documentation/audiotoolbox/kaudioservicespropertyisuisound).
 This never configures or activates the app's audio session. The player also
-skips when the app or account is not active and unlocked, a non-ambient
-audio session or other audio is active, or the route is not the built-in
+skips when the app or account is not active and unlocked, the managed audio session
+(including CallKit) or other audio is active, or the route is not the built-in
 speaker. Enabling or previewing a sound requests no permissions.
 
 Device verification: check preview and saving a chat setting with the ringer
