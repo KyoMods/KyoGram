@@ -106,6 +106,14 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertTrue(AstroMediaSettings(defaults: defaults).offlineVoiceQueue)
     }
 
+    func testRecentPhotoAcceptsExactlyOneBoundedStillImage() {
+        XCTAssertTrue(AstroRecentPhotoPolicy.accepts(byteCount: 1, imageCount: 1))
+        XCTAssertTrue(AstroRecentPhotoPolicy.accepts(byteCount: 100_000_000, imageCount: 1))
+        XCTAssertFalse(AstroRecentPhotoPolicy.accepts(byteCount: 100_000_001, imageCount: 1))
+        XCTAssertFalse(AstroRecentPhotoPolicy.accepts(byteCount: 0, imageCount: 1))
+        XCTAssertFalse(AstroRecentPhotoPolicy.accepts(byteCount: 500, imageCount: 2))
+    }
+
     func testBottomVideoControlsReserveFooterAndFallBackOnShortScreens() {
         XCTAssertEqual(AstroVideoControlsPlacement.verticalOffset(container: 800, controls: 60, top: 50, reservedBottom: 170, preferBottom: true), 570)
         XCTAssertEqual(AstroVideoControlsPlacement.verticalOffset(container: 200, controls: 60, top: 50, reservedBottom: 170, preferBottom: true), 70)

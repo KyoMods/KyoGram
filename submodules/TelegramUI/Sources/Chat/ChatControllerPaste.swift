@@ -11,13 +11,15 @@ import LegacyMediaPickerUI
 import MediaEditor
 
 extension ChatControllerImpl {
-    func displayPasteMenu(_ subjects: [MediaPickerScreenImpl.Subject.Media]) {
+    func displayPasteMenu(_ subjects: [MediaPickerScreenImpl.Subject.Media], astroRecentPhotoIsAllowed: (() -> Bool)? = nil) {
+        let astroRecentPhoto = astroRecentPhotoIsAllowed != nil
         let _ = (self.context.sharedContext.accountManager.transaction { transaction -> GeneratedMediaStoreSettings in
             let entry = transaction.getSharedData(ApplicationSpecificSharedDataKeys.generatedMediaStoreSettings)?.get(GeneratedMediaStoreSettings.self)
             return entry ?? GeneratedMediaStoreSettings.defaultSettings
         }
         |> deliverOnMainQueue).startStandalone(next: { [weak self] settings in
             if let strongSelf = self, let peer = strongSelf.presentationInterfaceState.renderedPeer?.peer {
+                if let astroRecentPhotoIsAllowed, !astroRecentPhotoIsAllowed() || !strongSelf.astroCanPickRecentPhoto { return }
                 var enableMultiselection = true
                 if strongSelf.presentationInterfaceState.interfaceState.postSuggestionState != nil {
                     enableMultiselection = false
@@ -33,15 +35,24 @@ extension ChatControllerImpl {
                     presentMediaPicker: { [weak self] subject, saveEditedPhotos, bannedSendPhotos, bannedSendVideos, present in
                         if let strongSelf = self {
                             strongSelf.presentMediaPicker(subject: subject, saveEditedPhotos: saveEditedPhotos, bannedSendPhotos: bannedSendPhotos, bannedSendVideos: bannedSendVideos, enableMultiselection: enableMultiselection, present: { controller, mediaPickerContext in
+                                if astroRecentPhoto {
+                                    controller.astroConfigureRecentPhotoPreview(title: strongSelf.presentationData.strings.baseLanguageCode.hasPrefix("ru") ? "Выбранное фото" : "Selected Photo")
+                                }
                                 if !inputText.string.isEmpty {
                                     mediaPickerContext?.setCaption(inputText)
                                 }
                                 present(controller, mediaPickerContext)
                             }, updateMediaPickerContext: { _ in }, completion: { [weak self] fromGallery, signals, silentPosting, scheduleTime, parameters, getAnimatedTransitionSource, completion in
-                                if !inputText.string.isEmpty {
-                                    self?.clearInputText()
+                                guard let self else { completion(); return }
+                                if let astroRecentPhotoIsAllowed, !astroRecentPhotoIsAllowed() || !self.astroCanPickRecentPhoto {
+                                    self.controllerInteraction?.displayUndo(.info(title: nil, text: self.restrictedSendingContentsText(), timeout: nil, customUndoText: nil))
+                                    completion()
+                                    return
                                 }
-                                self?.enqueueMediaMessages(fromGallery: fromGallery, signals: signals, silentPosting: silentPosting, scheduleTime: scheduleTime, parameters: parameters, getAnimatedTransitionSource: getAnimatedTransitionSource, completion: completion)
+                                if !inputText.string.isEmpty {
+                                    self.clearInputText()
+                                }
+                                self.enqueueMediaMessages(fromGallery: fromGallery, signals: signals, astroEncodeOwnPhotos: astroRecentPhoto, silentPosting: silentPosting, scheduleTime: scheduleTime, parameters: parameters, getAnimatedTransitionSource: getAnimatedTransitionSource, completion: completion)
                             })
                         }
                     },

@@ -391,6 +391,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     var audioRecorderStatusDisposable: Disposable?
     
     var videoRecorderValue: VideoMessageCameraScreen?
+    var astroRecentPhotoRequest: NSObject? // ASTROGRAM: retain the system-selected photo request while presented.
     var astroRoundVideoPickerDelegate: NSObject? // ASTROGRAM: retain the native picker delegate until selection ends.
     var videoRecorder = Promise<VideoMessageCameraScreen?>()
     var videoRecorderDisposable: Disposable?
