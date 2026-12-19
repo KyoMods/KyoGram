@@ -513,42 +513,26 @@ private final class CameraContext {
         self._flashMode = mode
     }
     
+    // ASTROGRAM: only the dual-camera path owns an additional front device.
+    private var astroActiveZoomDevice: CameraDevice? {
+        if self.initialConfiguration.isRoundVideo, self.positionValue == .front, let additional = self.additionalDeviceContext {
+            return additional.device
+        }
+        return self.mainDeviceContext?.device
+    }
+
     func setZoomLevel(_ zoomLevel: CGFloat) {
-        if self.initialConfiguration.isRoundVideo {
-            if self.positionValue == .front {
-                self.additionalDeviceContext?.device.setZoomLevel(zoomLevel)
-            } else {
-                self.mainDeviceContext?.device.setZoomLevel(zoomLevel)
-            }
-        } else {
-            self.mainDeviceContext?.device.setZoomLevel(zoomLevel)
-        }
+        self.astroActiveZoomDevice?.setZoomLevel(zoomLevel)
     }
-    
+
     func setZoomDelta(_ zoomDelta: CGFloat) {
-        if self.initialConfiguration.isRoundVideo {
-            if self.positionValue == .front {
-                self.additionalDeviceContext?.device.setZoomDelta(zoomDelta)
-            } else {
-                self.mainDeviceContext?.device.setZoomDelta(zoomDelta)
-            }
-        } else {
-            self.mainDeviceContext?.device.setZoomDelta(zoomDelta)
-        }
+        self.astroActiveZoomDevice?.setZoomDelta(zoomDelta)
     }
-    
+
     func rampZoom(_ zoomLevel: CGFloat, rate: CGFloat) {
-        if self.initialConfiguration.isRoundVideo {
-            if self.positionValue == .front {
-                self.additionalDeviceContext?.device.rampZoom(zoomLevel, rate: rate)
-            } else {
-                self.mainDeviceContext?.device.rampZoom(zoomLevel, rate: rate)
-            }
-        } else {
-            self.mainDeviceContext?.device.rampZoom(zoomLevel, rate: rate)
-        }
+        self.astroActiveZoomDevice?.rampZoom(zoomLevel, rate: rate)
     }
-    
+
     func takePhoto() -> Signal<PhotoCaptureResult, NoError> {
         guard let mainDeviceContext = self.mainDeviceContext else {
             return .complete()
