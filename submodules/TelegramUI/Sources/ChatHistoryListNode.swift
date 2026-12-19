@@ -2352,7 +2352,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                 }
                                 
                 let previousChatHistoryEntriesForViewState = chatHistoryEntriesForViewState.with({ $0 })
-                let (filteredEntries, updatedChatHistoryEntriesForViewState) = chatHistoryEntriesForView(
+                let (historyEntries, updatedChatHistoryEntriesForViewState) = chatHistoryEntriesForView(
                     currentState: previousChatHistoryEntriesForViewState,
                     context: context,
                     location: chatLocation,
@@ -2381,6 +2381,26 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                     isMusicPlaylist: isMusicPlaylist,
                     pinToTopStableId: pinToTopStableId
                 )
+                let filteredEntries: [ChatHistoryEntry]
+                if mode == .bubbles, subject == nil, case let .peer(peerId) = chatLocation,
+                   peerId.namespace == Namespaces.Peer.CloudUser, peerId != context.account.peerId,
+                   !peerId.isRepliesOrVerificationCodes {
+                    let terms = AstroPrivacySettings(accountId: context.account.peerId.toInt64()).privateChatStopWords
+                    if terms.isEmpty {
+                        filteredEntries = historyEntries
+                    } else {
+                        filteredEntries = historyEntries.filter { entry in
+                            if case let .MessageEntry(message, _, _, _, _, _) = entry,
+                               message.id.peerId == peerId, message.id.namespace == Namespaces.Message.Cloud,
+                               message.flags.contains(.Incoming), message.media.isEmpty {
+                                return !AstroPrivacySettings.containsPrivateChatStopWord(message.text, terms: terms)
+                            }
+                            return true
+                        }
+                    }
+                } else {
+                    filteredEntries = historyEntries
+                }
                 let lastHeaderId = filteredEntries.last.flatMap { listMessageDateHeaderId(timestamp: $0.index.timestamp) } ?? 0
                 let processedView = ChatHistoryView(originalView: view, filteredEntries: filteredEntries, associatedData: associatedData, lastHeaderId: lastHeaderId, id: id, locationInput: update.2, ignoreMessagesInTimestampRange: update.3, ignoreMessageIds: update.4)
                 let previousValueAndVersion = previousView.swap((processedView, update.1, selectedMessages, allAdMessages.version))
