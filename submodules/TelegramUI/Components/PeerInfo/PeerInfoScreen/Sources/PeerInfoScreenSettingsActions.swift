@@ -1,3 +1,4 @@
+import AstroSettings
 import Foundation
 import UIKit
 // ASTROGRAM: Provide the native settings controller.
@@ -209,7 +210,8 @@ extension PeerInfoScreenNode {
                 return
             }
             if case let .user(user) = self.data?.peer, let phoneNumber = user.phone {
-                let introController = PrivacyIntroController(context: self.context, mode: .changePhoneNumber(phoneNumber), proceedAction: { [weak self] in
+                let privacy = AstroPrivacySettings(accountId: self.context.account.peerId.toInt64())
+                let introController = PrivacyIntroController(context: self.context, mode: .changePhoneNumber(privacy.hidePhoneInSettings ? "" : phoneNumber), proceedAction: { [weak self] in
                     if let strongSelf = self, let navigationController = strongSelf.controller?.navigationController as? NavigationController {
                         navigationController.replaceTopController(ChangePhoneNumberController(context: strongSelf.context), animated: true)
                     }
