@@ -96,6 +96,7 @@ public protocol CameraProtocol: AnyObject {
     func setZoomLevel(_ zoomLevel: CGFloat)
     func setZoomDelta(_ zoomDelta: CGFloat)
     func rampZoom(_ zoomLevel: CGFloat, rate: CGFloat)
+    func astroGetMaximumZoom(_ completion: @escaping (CGFloat) -> Void)
     func setTorchActive(_ active: Bool)
 
     var hasTorch: Signal<Bool, NoError> { get }
@@ -113,6 +114,10 @@ public protocol CameraProtocol: AnyObject {
 }
 
 public extension CameraProtocol {
+    func astroGetMaximumZoom(_ completion: @escaping (CGFloat) -> Void) {
+        completion(1.0)
+    }
+
     func stopCapture() {
         self.stopCapture(invalidate: false)
     }

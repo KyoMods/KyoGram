@@ -872,6 +872,8 @@ public class VideoMessageCameraScreen: ViewController {
         private let astroZoomSlider = UISlider()
         private let astroPreserveZoom = AstroMediaSettings().preserveRoundZoom
         private var astroZoom = 1.0
+        private var astroMaximumZoom = 1.0
+        private var astroZoomRangeGeneration = 0
         private var astroZoomBeforePinch: Double?
         private var pinchStartTimestamp: Double?
         private let updateState: ActionSlot<CameraState>
@@ -1135,6 +1137,7 @@ public class VideoMessageCameraScreen: ViewController {
             camera.startCapture()
             
             self.camera = camera
+            self.astroRefreshZoomRange(apply: nil)
             
             Queue.mainQueue().justDispatch {
                 self.startRecording.invoke(Void())
@@ -1146,11 +1149,28 @@ public class VideoMessageCameraScreen: ViewController {
         }
 
         fileprivate func astroApplyZoomAfterSwitch() {
-            self.astroSetZoom(self.astroPreserveZoom ? self.astroZoom : AstroRoundZoom.range.lowerBound)
+            self.astroRefreshZoomRange(apply: self.astroPreserveZoom ? self.astroZoom : AstroRoundZoom.range.lowerBound)
+        }
+
+        private func astroRefreshZoomRange(apply desiredZoom: Double?) {
+            guard let camera = self.camera else { return }
+            self.astroZoomRangeGeneration += 1
+            let generation = self.astroZoomRangeGeneration
+            self.astroZoomSlider.isEnabled = false
+            camera.astroGetMaximumZoom { [weak self] maximum in
+                guard let self, self.astroZoomRangeGeneration == generation else { return }
+                self.astroMaximumZoom = AstroRoundZoom.clamp(Double(maximum))
+                self.astroZoomSlider.maximumValue = Float(self.astroMaximumZoom)
+                self.astroZoomSlider.isEnabled = self.astroMaximumZoom > AstroRoundZoom.range.lowerBound
+                if let desiredZoom {
+                    self.astroSetZoom(desiredZoom)
+                }
+                self.requestUpdateLayout(transition: .immediate)
+            }
         }
 
         private func astroSetZoom(_ value: Double) {
-            self.astroZoom = AstroRoundZoom.clamp(value)
+            self.astroZoom = min(self.astroMaximumZoom, AstroRoundZoom.clamp(value))
             self.astroZoomSlider.value = Float(self.astroZoom)
             self.camera?.rampZoom(CGFloat(self.astroZoom), rate: 12.0)
         }
@@ -1362,6 +1382,11 @@ public class VideoMessageCameraScreen: ViewController {
             // its bottom edge sit inside that square's bottom corners while remaining outside the circle.
             // `super.hitTest` has already resolved which of the two the touch really landed on, so only
             // fall back to the preview when it did not land on a control.
+            // The component host also covers the slider. Preserve priority for its real controls.
+            if !self.astroZoomSlider.isHidden, self.astroZoomSlider.isEnabled, !self.isComponentControl(result),
+               let sliderHit = self.astroZoomSlider.hitTest(self.view.convert(point, to: self.astroZoomSlider), with: event) {
+                return sliderHit
+            }
             if let resultPreviewView = self.resultPreviewView, !self.isComponentControl(result) {
                 if resultPreviewView.bounds.contains(self.view.convert(point, to: resultPreviewView)) {
                     return resultPreviewView
@@ -1597,7 +1622,7 @@ public class VideoMessageCameraScreen: ViewController {
                         
             let previewBounds = CGRect(origin: .zero, size: previewFrame.size)
             let zoomWidth = floor(previewSide * 0.42)
-            self.astroZoomSlider.isHidden = self.cameraState.recording != .handsFree || self.previewState != nil || self.transitioningToPreview
+            self.astroZoomSlider.isHidden = self.astroMaximumZoom <= 1.0 || self.cameraState.recording != .handsFree || self.previewState != nil || self.transitioningToPreview
             self.astroZoomSlider.frame = CGRect(x: floor((previewSide - zoomWidth) / 2.0), y: previewSide * 0.76, width: zoomWidth, height: 44.0)
            
             let previewInnerSize: CGSize

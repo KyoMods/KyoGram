@@ -521,6 +521,10 @@ private final class CameraContext {
         return self.mainDeviceContext?.device
     }
 
+    var astroMaximumZoom: CGFloat {
+        return self.astroActiveZoomDevice?.videoDevice?.maxAvailableVideoZoomFactor ?? 1.0
+    }
+
     func setZoomLevel(_ zoomLevel: CGFloat) {
         self.astroActiveZoomDevice?.setZoomLevel(zoomLevel)
     }
@@ -906,6 +910,15 @@ final class LegacyCamera: CameraProtocol {
         }
     }
     
+    func astroGetMaximumZoom(_ completion: @escaping (CGFloat) -> Void) {
+        self.queue.async { [weak self] in
+            let maximum = self?.contextRef?.takeUnretainedValue().astroMaximumZoom ?? 1.0
+            Queue.mainQueue().async {
+                completion(maximum)
+            }
+        }
+    }
+
     func rampZoom(_ zoomLevel: CGFloat, rate: CGFloat) {
         self.queue.async {
             if let context = self.contextRef?.takeUnretainedValue() {
