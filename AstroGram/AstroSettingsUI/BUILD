@@ -41,7 +41,6 @@ swift_library(
         "//submodules/SSignalKit/SwiftSignalKit",
         "//submodules/TelegramCore",
         "//submodules/TelegramPresentationData",
-        "//submodules/TelegramCore",
         "//submodules/Postbox",
         "//submodules/TelegramUIPreferences",
     ],

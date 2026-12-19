@@ -1,4 +1,5 @@
 import AstroSettings
+import MergeLists
 import XCTest
 
 final class AstroSettingsDiscoveryTests: XCTestCase {
@@ -70,6 +71,20 @@ final class AstroSettingsDiscoveryTests: XCTestCase {
         XCTAssertFalse(rowIDs(screen("translate ios", rows: rows)).contains(12))
         XCTAssertFalse(rowIDs(screen("128", rows: rows)).contains(520))
         XCTAssertFalse(rowIDs(screen("локальная история", rows: rows)).contains(521))
+    }
+
+    func testFilteringAndExpandingKeepTheNativeListDiffApplicable() {
+        let pages = [screen(), screen("а"), screen("zzyy"), screen("quick"), screen("темы"), screen("", .appearance)] + AstroSettingsGroup.allCases.map { screen("", $0) }
+        for left in pages {
+            for right in pages {
+                let (removed, inserted, updated) = mergeListsStableWithUpdates(leftList: left, rightList: right, isLess: { $0 < $1 }, isEqual: { $0 == $1 }, getId: { $0.stableId })
+                var patched = left
+                for index in removed.sorted(by: >) { patched.remove(at: index) }
+                for (index, item, _) in inserted { patched.insert(item, at: index) }
+                for (index, item, _) in updated { patched[index] = item }
+                XCTAssertEqual(patched, right)
+            }
+        }
     }
 
     func testVersionUsesExactBundleValuesOrOmitsMissingParts() {

@@ -76,5 +76,5 @@ swift_test(
         "//AstroGram/AstroSettingsUI:AstroSettingsIndex.swift",
         "//AstroGram/AstroSettingsUI:AstroSettingsLabels.swift",
     ],
-    deps = ["//AstroGram/AstroSettings"],
+    deps = ["//AstroGram/AstroSettings", "//submodules/MergeLists"],
 )
