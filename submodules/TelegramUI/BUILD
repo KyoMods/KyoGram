@@ -68,6 +68,7 @@ swift_library(
     ],
     deps = [
         "//AstroGram/AstroLiveActivity:AstroLiveActivity",  # ASTROGRAM: restore active Live Activity
+        "//AstroGram/AstroChatArchive",
         "//AstroGram/AstroSettings:AstroSettings",  # ASTROGRAM: stable private storage identity for sideloaded builds
         "//third-party/recaptcha:RecaptchaEnterprise",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
