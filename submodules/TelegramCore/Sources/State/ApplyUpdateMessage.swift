@@ -267,6 +267,7 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
         }
         
         var updatedMessage: StoreMessage?
+        var astroAcknowledgedText: (pending: Message, id: Int32, timestamp: Int32)?
         
         var bubbleUpEmojiOrStickersets: [ItemCollectionId] = []
         
@@ -288,8 +289,20 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
                 text = updatedMessage.text
                 forwardInfo = updatedMessage.forwardInfo
                 threadId = updatedMessage.threadId
+                if case let .Id(id) = updatedMessage.id, astroIsOrdinaryTextAcknowledgment(updatedMessage, accountPeerId: accountPeerId) {
+                    astroAcknowledgedText = (currentMessage, id.id, updatedMessage.timestamp)
+                }
             } else if case let .updateShortSentMessage(updateShortSentMessageData) = result {
                 let (_, _, _, _, _, apiMedia, entities, ttlPeriod) = (updateShortSentMessageData.flags, updateShortSentMessageData.id, updateShortSentMessageData.pts, updateShortSentMessageData.ptsCount, updateShortSentMessageData.date, updateShortSentMessageData.media, updateShortSentMessageData.entities, updateShortSentMessageData.ttlPeriod)
+                // A short acknowledgment proves an ordinary send only for the
+                // known outbound + optional entities flags, with no media or TTL.
+                let flags = updateShortSentMessageData.flags
+                let outgoingFlag: Int32 = 1 << 1
+                let entitiesFlag: Int32 = 1 << 7
+                if flags & outgoingFlag != 0, flags & ~(outgoingFlag | entitiesFlag) == 0,
+                   apiMedia == nil, ttlPeriod == nil {
+                    astroAcknowledgedText = (currentMessage, updateShortSentMessageData.id, updateShortSentMessageData.date)
+                }
                 let (mediaValue, _, nonPremium, hasSpoiler, _, _) = textMediaAndExpirationTimerFromApiMedia(apiMedia, currentMessage.id.peerId)
                 if let mediaValue = mediaValue {
                     media = [mediaValue]
@@ -513,6 +526,9 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
         
         if let updatedMessage, case let .Id(id) = updatedMessage.id {
             let isPendingProcessing = updatedMessage.attributes.contains { $0 is PendingProcessingMessageAttribute }
+            if !isPendingProcessing, let evidence = astroAcknowledgedText, evidence.id == id.id {
+                astroRecordOwnTextDelivery(transaction: transaction, accountPeerId: accountPeerId, sentMessage: evidence.pending, deliveredId: id, deliveredTimestamp: evidence.timestamp)
+            }
             astroMarkReadAfterDeliveredReply(transaction: transaction, stateManager: stateManager, accountPeerId: accountPeerId, sentMessage: message, deliveredId: id, isPendingProcessing: isPendingProcessing)
             pendingMessageEvent(PeerPendingMessageDelivered(
                 id: id,

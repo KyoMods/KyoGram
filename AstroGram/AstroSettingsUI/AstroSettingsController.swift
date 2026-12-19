@@ -28,6 +28,7 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
     case readDatesDescription
     case activityPrivacy
     case localArchivePreview
+    case localSendActivity
     case translation(AstroTranslationProvider, Bool)
     case translationDescription
 
@@ -35,7 +36,7 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
         return 0
     }
     var stableId: Int {
-        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .observedActivityDescription: return 15; case .readDates: return 16; case .readDatesDescription: return 17; case .activityPrivacy: return 180; case .localArchivePreview: return 181 }
+        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .observedActivityDescription: return 15; case .readDates: return 16; case .readDatesDescription: return 17; case .activityPrivacy: return 180; case .localArchivePreview: return 181; case .localSendActivity: return 182 }
     }
     static func <(lhs: Self, rhs: Self) -> Bool { lhs.stableId < rhs.stableId }
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
@@ -45,6 +46,8 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Activity Privacy", label: "", sectionId: self.section, style: .blocks, action: { update(180, true) })
         case .localArchivePreview:
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Open Local Archive Preview", label: "", sectionId: self.section, style: .blocks, action: { update(181, true) })
+        case .localSendActivity:
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "My Local Activity", label: "", sectionId: self.section, style: .blocks, action: { update(182, true) })
         case let .observedActivity(enabled):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Save Observed Activity", value: enabled, sectionId: self.section, style: .blocks, updated: { update(10, $0) })
         case .observedActivityDescription:
@@ -97,11 +100,14 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     let translationProvider = ValuePromise(settings.translationProvider, ignoreRepeated: true)
     var openActivityPrivacy: (() -> Void)?
     var openLocalArchivePreview: (() -> Void)?
+    var openLocalSendActivity: (() -> Void)?
     let update: (Int, Bool) -> Void = { item, value in
         if item == 180 {
             openActivityPrivacy?()
         } else if item == 181 {
             openLocalArchivePreview?()
+        } else if item == 182 {
+            openLocalSendActivity?()
         } else if item == 1 {
             settings.backgroundNotifications = value
             background.set(value)
@@ -182,6 +188,7 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
         entries.append(.readDatesDescription)
         entries.append(.activityPrivacy)
         entries.append(.localArchivePreview)
+        entries.append(.localSendActivity)
         let listState = ItemListNodeState(
             presentationData: listPresentationData,
             entries: entries,
@@ -197,6 +204,9 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     openLocalArchivePreview = { [weak controller] in
         guard let controller else { return }
         astroPickLocalArchive(context: context, parent: controller)
+    }
+    openLocalSendActivity = { [weak controller] in
+        controller?.push(astroLocalSendActivityController(context: context))
     }
     openDevSettings = { [weak controller] in
         controller?.push(astroDevSettingsController(context: context))
