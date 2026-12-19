@@ -2307,7 +2307,8 @@ public final class CoreVirtualListView: UIView {
     /// reading it synchronously would find the PREVIOUS window and displace the wrong rows.
     public func animateInsertedBlock(identities: [AnyHashable],
                                      origin: CoreListBlockOrigin,
-                                     transition: CoreListTransition) {
+                                     transition: CoreListTransition,
+                                     animateContent: ((UIView & CoreListItemView) -> Void)? = nil) {
         guard !identities.isEmpty, !transition.isImmediate else {
             return
         }
@@ -2315,7 +2316,8 @@ public final class CoreVirtualListView: UIView {
             scheduler.schedule { [weak self] in
                 self?.animateInsertedBlock(identities: identities,
                                            origin: origin,
-                                           transition: transition)
+                                           transition: transition,
+                                           animateContent: animateContent)
             }
             return
         }
@@ -2363,6 +2365,8 @@ public final class CoreVirtualListView: UIView {
                                                    newSettledY: settledY,
                                                    transition: transition,
                                                    transactionTime: transactionTime)
+            // Content callbacks must animate only descendants, not the host geometry above.
+            animateContent?(item.view)
         }
     }
 

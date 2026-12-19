@@ -1,5 +1,6 @@
 import Foundation
 import UIKit
+import AstroSettings
 import AsyncDisplayKit
 import Display
 import ContextUI
@@ -552,6 +553,7 @@ public final class ChatMessageTransitionNodeImpl: ASDisplayNode, ChatMessageTran
         let itemNode: ChatMessageItemNodeProtocol
         private let contextSourceNode: ContextExtractedContentContainingNode
         private let source: ChatMessageTransitionNodeImpl.Source
+        private let sendLandingPulse: Bool
         private let getContentAreaInScreenSpace: () -> CGRect
 
         private let portalSourceView: PortalSourceView
@@ -565,7 +567,7 @@ public final class ChatMessageTransitionNodeImpl: ASDisplayNode, ChatMessageTran
         var animationEnded: (() -> Void)?
         var updateAfterCompletion: Bool = false
 
-        init(itemNode: ChatMessageItemNodeProtocol, contextSourceNode: ContextExtractedContentContainingNode, source: ChatMessageTransitionNodeImpl.Source, overlayContainerNode: ASDisplayNode, getContentAreaInScreenSpace: @escaping () -> CGRect) {
+        init(itemNode: ChatMessageItemNodeProtocol, contextSourceNode: ContextExtractedContentContainingNode, source: ChatMessageTransitionNodeImpl.Source, sendLandingPulse: Bool, overlayContainerNode: ASDisplayNode, getContentAreaInScreenSpace: @escaping () -> CGRect) {
             self.portalSourceView = PortalSourceView()
             
             self.itemNode = itemNode
@@ -578,6 +580,7 @@ public final class ChatMessageTransitionNodeImpl: ASDisplayNode, ChatMessageTran
             self.containerNode = ASDisplayNode()
             self.contextSourceNode = contextSourceNode
             self.source = source
+            self.sendLandingPulse = sendLandingPulse
 
             super.init()
             
@@ -706,6 +709,10 @@ public final class ChatMessageTransitionNodeImpl: ASDisplayNode, ChatMessageTran
                 
 
                 if let itemNode = self.itemNode as? ChatMessageBubbleItemNode {
+                    if self.sendLandingPulse && !UIAccessibility.isReduceMotionEnabled {
+                        // Only the temporary overlay animates: model scale and final layout stay unchanged.
+                        self.containerNode.layer.animateKeyframes(values: [1.0, 1.0, 1.035, 1.0].map { $0 as NSNumber }, keyTimes: [0.0, 0.62, 0.82, 1.0], duration: verticalDuration, keyPath: "transform.scale")
+                    }
                     itemNode.animateContentFromTextInputField(
                         textInput: ChatMessageBubbleItemNode.AnimationTransitionTextInput(
                             backgroundView: textInput.backgroundView,
@@ -1305,7 +1312,8 @@ public final class ChatMessageTransitionNodeImpl: ASDisplayNode, ChatMessageTran
         }
 
         if let contextSourceNode = contextSourceNode {
-            let animatingItemNode = AnimatingItemNode(itemNode: itemNode, contextSourceNode: contextSourceNode, source: source, overlayContainerNode: self.overlayContainerNode, getContentAreaInScreenSpace: self.getContentAreaInScreenSpace)
+            let sendLandingPulse = AstroChatEffectsPreferences.shared.usesMotionEffect(.sendLandingPulse, accountId: self.listNode.context.account.id.int64, reduceMotion: UIAccessibility.isReduceMotionEnabled)
+            let animatingItemNode = AnimatingItemNode(itemNode: itemNode, contextSourceNode: contextSourceNode, source: source, sendLandingPulse: sendLandingPulse, overlayContainerNode: self.overlayContainerNode, getContentAreaInScreenSpace: self.getContentAreaInScreenSpace)
             animatingItemNode.updateLayout(size: self.bounds.size)
             
             self.animatingItemNodes.append(animatingItemNode)

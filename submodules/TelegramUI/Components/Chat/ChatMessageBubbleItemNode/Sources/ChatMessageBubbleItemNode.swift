@@ -1023,6 +1023,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
     
     override public func cancelInsertionAnimations() {
         self.shadowNode.layer.removeAllAnimations()
+        for case let textNode as ChatMessageTextBubbleContentNode in self.contentNodes {
+            textNode.cancelAstroTextArrival()
+        }
 
         func process(node: ASDisplayNode) {
             if node === self.accessoryItemNode {
@@ -1096,6 +1099,17 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         }
         
         process(node: self)
+        self.animateAstroTextArrivalIfEnabled()
+    }
+
+    public func animateAstroTextArrivalIfEnabled() {
+        guard let item = self.item, !item.presentationData.isPreview,
+              AstroChatEffectsPreferences.shared.usesMotionEffect(.risingMessageText, accountId: item.context.account.id.int64, reduceMotion: UIAccessibility.isReduceMotionEnabled || UIAccessibility.isVoiceOverRunning) else {
+            return
+        }
+        for case let textNode as ChatMessageTextBubbleContentNode in self.contentNodes {
+            textNode.animateAstroTextArrival()
+        }
     }
     
     override public func animateRemoved(_ currentTimestamp: Double, duration: Double) {
@@ -1122,6 +1136,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 })
             }
         }
+        self.animateAstroTextArrivalIfEnabled()
     }
     
     public func animateFromLoadingPlaceholder(delay: Double, transition: ContainedViewLayoutTransition) {
