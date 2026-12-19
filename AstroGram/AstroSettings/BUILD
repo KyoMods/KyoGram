@@ -28,6 +28,7 @@ swift_library(
         "//submodules/TelegramUI/Components/ChatTitleView:__pkg__",
         "//submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode:__pkg__",
         "//submodules/TelegramUI/Components/Chat/ChatEmptyNode:__pkg__",
+        "//submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode:__pkg__",
         "//submodules/TranslateUI:__pkg__",
         "//submodules/TelegramUI/Components/TextProcessingScreen:__pkg__",
         "//submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen:__pkg__",

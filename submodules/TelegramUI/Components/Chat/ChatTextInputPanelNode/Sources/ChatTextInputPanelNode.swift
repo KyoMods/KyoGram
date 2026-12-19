@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings
 import LottieSettings
 import UniformTypeIdentifiers
 import UIKit
@@ -896,7 +897,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         }
         
         self.mediaActionButtons.micButton.beginRecording = { [weak self] in
-            if let strongSelf = self, let presentationInterfaceState = strongSelf.presentationInterfaceState, let interfaceInteraction = strongSelf.interfaceInteraction {
+            if let self, !self.astroHidesRecordingButton, let presentationInterfaceState = self.presentationInterfaceState, let interfaceInteraction = self.interfaceInteraction {
                 let isVideo: Bool
                 switch presentationInterfaceState.interfaceState.mediaRecordingMode {
                     case .audio:
@@ -1397,10 +1398,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
             textInputViewRealInsets = calculateTextFieldRealInsets(presentationInterfaceState: presentationInterfaceState, accessoryButtonsWidth: accessoryButtonsWidth, actionControlsWidth: sendActionControlsWidth)
         }
         
-        var hasSendAsButton = false
-        if let sendAsPeers = interfaceState.sendAsPeers, !sendAsPeers.isEmpty && interfaceState.editMessageState == nil {
-            hasSendAsButton = true
-        }
+        let hasSendAsButton = self.astroDisplaysSendAsButton(interfaceState: interfaceState)
         
         var actualTextInputViewInternalInsets = self.textInputViewInternalInsets
         if hasSendAsButton {
@@ -1783,7 +1781,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         
         var displaySendAsAvatarButton = false
         let mediaRecordingState = interfaceState.inputTextPanelState.mediaRecordingState
-        if let sendAsPeers = interfaceState.sendAsPeers, !sendAsPeers.isEmpty && interfaceState.editMessageState == nil {
+        if let sendAsPeers = interfaceState.sendAsPeers, self.astroDisplaysSendAsButton(interfaceState: interfaceState) {
             menuButtonExpanded = false
             displaySendAsAvatarButton = true
             
@@ -3147,10 +3145,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
             })
         }
         
-        var hasSendAsButton = false
-        if let sendAsPeers = interfaceState.sendAsPeers, !sendAsPeers.isEmpty && interfaceState.editMessageState == nil {
-            hasSendAsButton = true
-        }
+        let hasSendAsButton = self.astroDisplaysSendAsButton(interfaceState: interfaceState)
         
         var actualTextInputViewInternalInsets = self.textInputViewInternalInsets
         if hasSendAsButton {
@@ -4690,8 +4685,9 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         }
         
         let hideExpandMediaInput = false
-        
-        if mediaInputIsActive {
+
+        let astroHideIdleRecorder = self.astroHidesRecordingButton && self.presentationInterfaceState?.inputTextPanelState.mediaRecordingState == nil
+        if astroHideIdleRecorder || mediaInputIsActive {
             hideMicButton = true
         }
         
@@ -4714,7 +4710,8 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         // so a touch that lands on it can arm a recording before the Stop tap resolves —
         // stacking stopButton on top is not enough on its own.
         self.mediaActionButtons.stopButton.isHidden = !displayStop
-        self.mediaActionButtons.micButton.isUserInteractionEnabled = !displayStop
+        self.mediaActionButtons.micButton.isUserInteractionEnabled = !displayStop && !astroHideIdleRecorder
+        self.mediaActionButtons.micButton.accessibilityElementsHidden = astroHideIdleRecorder
 
         if displayStop {
             let alphaTransition = ComponentTransition(alphaTransition)
@@ -4732,7 +4729,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
             ComponentTransition(transition).setScale(view: self.mediaActionButtons.micButton, scale: 1.0)
             ComponentTransition(transition).setScale(view: self.mediaActionButtons.micButtonTintMaskView, scale: 1.0)
             
-            if !self.mediaActionButtons.micButton.alpha.isZero {
+            if astroHideIdleRecorder || !self.mediaActionButtons.micButton.alpha.isZero {
                 alphaTransition.updateAlpha(layer: self.mediaActionButtons.micButton.layer, alpha: 0.0)
                 alphaTransition.updateAlpha(layer: self.mediaActionButtons.micButtonBackgroundView.layer, alpha: 0.0)
                 alphaTransition.updateAlpha(layer: self.mediaActionButtons.micButtonTintMaskView.layer, alpha: 0.0)
@@ -5645,6 +5642,18 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         }
     }
     
+    private func astroDisplaysSendAsButton(interfaceState: ChatPresentationInterfaceState) -> Bool {
+        guard let choices = interfaceState.sendAsPeers, let fallback = choices.first, interfaceState.editMessageState == nil else { return false }
+        let activePeer = choices.first(where: { $0.peer.id == interfaceState.currentSendAsPeerId })?.peer.id ?? fallback.peer.id
+        guard let context = self.context, activePeer == context.account.peerId else { return true }
+        return !AstroChatOptions().contains(.hideSendAsButton, accountId: context.account.peerId.toInt64())
+    }
+
+    private var astroHidesRecordingButton: Bool {
+        guard let context = self.context else { return false }
+        return AstroChatOptions().contains(.hideRecordingButton, accountId: context.account.peerId.toInt64())
+    }
+
     @objc func sendAsAvatarButtonPressed() {
         self.interfaceInteraction?.openSendAsPeer(self.sendAsAvatarReferenceNode, nil)
     }
