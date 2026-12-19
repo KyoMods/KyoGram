@@ -30,7 +30,7 @@ swift_test(
 
 swift_test(
     name = "AstroChatArchiveTests",
-    srcs = ["AstroChatArchiveTests.swift"],
+    srcs = ["AstroChatArchiveTests.swift", "AstroArchiveTemporaryStoreTests.swift"],
     deps = ["//AstroGram/AstroChatArchive"],
 )
 

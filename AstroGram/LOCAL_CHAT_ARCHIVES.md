@@ -8,3 +8,10 @@
 An export contains just the selected text and original send times, in message order. It reads no additional history and does not download anything. The feature is limited to plaintext messages authored by the current account in one accessible private cloud chat. Bots, groups, channels, secret chats, forwards, media, protected or restricted content, and disappearing messages are excluded. Export stops without a file if any selected message or revision is missing or changed, the cached chat state cannot confirm eligibility, or the combined text exceeds the limit. The regular sharing flow retains its own rules.
 
 The ZIP has a single fixed member. The local preview does not extract files to disk and will not open arbitrary ZIP files, compressed entries, multi-file archives, or restore exports from other messenger formats. It does not interpret plain text as sender/recipient identity or timestamps from another service.
+
+The Files picker holds a temporary protected copy until it finishes. If
+AstroGram closes unexpectedly, the first eligible export in a later launch
+reclaims only verifiably marked files in the dedicated AstroGram export
+folder. It skips unrelated entries, symbolic links, exports in a live process,
+and older unmarked files outside that folder. This is separate from any
+copy you saved through Files.

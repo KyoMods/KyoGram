@@ -57,27 +57,6 @@ struct AstroOwnTextSelection {
     }
 }
 
-private final class AstroExportTemporaryFile {
-    private let directory: URL
-    let url: URL
-
-    init(data: Data) throws {
-        self.directory = FileManager.default.temporaryDirectory.appendingPathComponent("AstroMessage-" + UUID().uuidString, isDirectory: true)
-        self.url = self.directory.appendingPathComponent(AstroChatArchive.zipFilename, isDirectory: false)
-        try FileManager.default.createDirectory(at: self.directory, withIntermediateDirectories: false, attributes: [.protectionKey: FileProtectionType.complete])
-        do {
-            try data.write(to: self.url, options: [.atomic, .completeFileProtection])
-        } catch {
-            try? FileManager.default.removeItem(at: self.directory)
-            throw error
-        }
-    }
-
-    deinit {
-        try? FileManager.default.removeItem(at: self.directory)
-    }
-}
-
 func astroConfirmExportOwnText(
     context: AccountContext,
     controllerInteraction: ChatControllerInteraction,
