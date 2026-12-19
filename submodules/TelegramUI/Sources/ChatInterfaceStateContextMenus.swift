@@ -1248,6 +1248,26 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             })))
         }
         
+        if messages.count == 1, data.canReply, canSendMessagesToChat(chatPresentationInterfaceState),
+           chatPresentationInterfaceState.interfaceState.editMessage == nil {
+            let phrases = AstroQuickReplies().phrases(accountId: context.account.id.int64)
+            if !phrases.isEmpty {
+                actions.append(.action(ContextMenuActionItem(text: "Quick Replies", icon: { _ in nil }, action: { controller, _ in
+                    let choices: [ContextMenuItem] = phrases.map { phrase in
+                        return .action(ContextMenuActionItem(text: phrase, textLayout: .multiline, icon: { _ in nil }, action: { _, dismiss in
+                            dismiss(.default)
+                            interfaceInteraction.updateTextInputStateAndMode { current, _ in
+                                let end = current.inputText.length
+                                let appended = end == 0 ? phrase : "\n" + phrase
+                                return (current.replacingFlatRange(NSRange(location: end, length: 0), with: appended), .text)
+                            }
+                        }))
+                    }
+                    controller?.pushItems(items: .single(ContextController.Items(content: .list(choices))))
+                })))
+            }
+        }
+
         if data.messageActions.options.contains(.sendGift), !message.id.peerId.isTelegramNotifications {
             let sendGiftTitle: String
             var isIncoming = message.effectivelyIncoming(context.account.peerId)

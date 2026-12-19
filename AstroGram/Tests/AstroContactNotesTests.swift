@@ -20,6 +20,20 @@ final class AstroContactNotesTests: XCTestCase {
         XCTAssertEqual(notes.note(accountId: 2, peerId: 10), "other account")
     }
 
+    func testQuickPhrasesNormalizeAndStayLocalToAccount() {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let phrases = AstroQuickReplies(directory: directory)
+        XCTAssertTrue(phrases.save(" Yes \n\nNo\nYes\n", accountId: 1))
+        XCTAssertEqual(phrases.phrases(accountId: 1), ["Yes", "No"])
+        XCTAssertTrue(phrases.phrases(accountId: 2).isEmpty)
+        let tooLong = String(repeating: "а", count: AstroQuickReplies.maxPhraseLength + 1)
+        XCTAssertFalse(phrases.save(tooLong, accountId: 1))
+        XCTAssertEqual(phrases.phrases(accountId: 1), ["Yes", "No"])
+        XCTAssertTrue(phrases.save("", accountId: 1))
+        XCTAssertTrue(phrases.phrases(accountId: 1).isEmpty)
+    }
+
     func testOversizedWriteDoesNotReplacePreviousNote() {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }
