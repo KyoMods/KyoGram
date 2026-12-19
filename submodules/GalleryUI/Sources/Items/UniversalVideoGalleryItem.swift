@@ -939,6 +939,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
     private let playbackControls = ComponentView<Empty>()
     
     private var isCentral: Bool?
+    private var astroAirPlayTask: Task<Void, Never>?
     private var _isVisible: Bool?
     private var initiallyActivated = false
     private var hideStatusNodeUntilCentrality = false
@@ -1198,6 +1199,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
     }
     
     deinit {
+        self.astroAirPlayTask?.cancel()
         self.statusDisposable.dispose()
         self.moreButtonStateDisposable.dispose()
         self.mediaPlaybackStateDisposable.dispose()
@@ -2240,6 +2242,10 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
         
         if self.isCentral != isCentral {
             self.isCentral = isCentral
+            if !isCentral {
+                self.astroAirPlayTask?.cancel()
+                self.astroAirPlayTask = nil
+            }
             
             if let videoNode = self.videoNode {
                 if isCentral {
@@ -2299,6 +2305,10 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
         if self._isVisible != isVisible {
             let hadPreviousValue = self._isVisible != nil
             self._isVisible = isVisible
+            if !isVisible {
+                self.astroAirPlayTask?.cancel()
+                self.astroAirPlayTask = nil
+            }
             
             if let item = self.item, let videoNode = self.videoNode {
                 if hadPreviousValue {
@@ -3557,14 +3567,18 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
 
     @available(iOS 15.0, *)
     private func astroPlayLocalVideoWithAirPlay() {
-        guard let url = self.astroLocalAirPlayURL(), let itemId = self.item?.id else { return }
+        guard self.isCentral == true, self._isVisible == true, self.view.window != nil,
+              let url = self.astroLocalAirPlayURL(), let itemId = self.item?.id else { return }
         let asset = AVURLAsset(url: url)
-        Task { @MainActor [weak self] in
-            guard let self,
-                  let isPlayable = try? await asset.load(.isPlayable), isPlayable,
+        self.astroAirPlayTask?.cancel()
+        self.astroAirPlayTask = Task { @MainActor [weak self] in
+            guard let isPlayable = try? await asset.load(.isPlayable), isPlayable,
                   let isProtected = try? await asset.load(.hasProtectedContent), !isProtected,
+                  !Task.isCancelled, let self,
+                  self.isCentral == true, self._isVisible == true, self.view.window != nil,
                   self.item?.id == itemId, self.astroLocalAirPlayURL() == url,
                   let item = self.item else { return }
+            self.astroAirPlayTask = nil
             self.videoNode?.pause()
             item.present(AstroLocalAirPlayController(asset: asset, startTime: self.playerStatusValue?.timestamp ?? 0.0), nil)
         }
