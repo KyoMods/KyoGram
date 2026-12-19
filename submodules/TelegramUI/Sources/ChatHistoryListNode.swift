@@ -908,9 +908,10 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         
         self.prefetchManager = InChatPrefetchManager(context: context)
         
-        self.adMessagesContext = adMessagesContext
+        let visibleAdsContext = AstroChatOptions().contains(.hideSponsoredMessages, accountId: context.account.peerId.toInt64()) ? nil : adMessagesContext
+        self.adMessagesContext = visibleAdsContext
         var adMessages: Signal<(interPostInterval: Int32?, messages: [Message], startDelay: Int32?, betweenDelay: Int32?), NoError>
-        if case .bubbles = mode, let adMessagesContext {
+        if case .bubbles = mode, let adMessagesContext = visibleAdsContext {
             let peerId = adMessagesContext.peerId
             if peerId.namespace == Namespaces.Peer.CloudUser {
                 adMessages = .single((nil, [], nil, nil))
