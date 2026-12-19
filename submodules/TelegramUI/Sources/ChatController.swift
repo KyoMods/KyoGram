@@ -9000,6 +9000,14 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     }
         
     func transformEnqueueMessages(_ messages: [EnqueueMessage], silentPosting: Bool, scheduleTime: Int32? = nil, repeatPeriod: Int32? = nil, postpone: Bool = false) -> [EnqueueMessage] {
+        let defaultSilentPosting: Bool
+        if let peerId = self.chatLocation.peerId, peerId != self.context.account.peerId,
+           peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudGroup || peerId.namespace == Namespaces.Peer.CloudChannel {
+            defaultSilentPosting = AstroPrivacySettings(accountId: self.context.account.peerId.toInt64()).defaultsToSilentSending
+        } else {
+            defaultSilentPosting = false
+        }
+        let silentPosting = silentPosting || defaultSilentPosting
         var defaultThreadId: Int64?
         var defaultReplyMessageSubject: EngineMessageReplySubject?
         switch self.chatLocation {

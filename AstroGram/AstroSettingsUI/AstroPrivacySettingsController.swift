@@ -19,7 +19,7 @@ private struct AstroPrivacyEntry: ItemListNodeEntry {
     }
 
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
-        if self.stableId == 0 || self.stableId == 7 {
+        if self.stableId == 0 || self.stableId == 7 || self.stableId == 10 {
             return ItemListTextItem(presentationData: presentationData, text: .plain(self.title), sectionId: self.section)
         }
         let update = arguments as! (Int, Bool) -> Void
@@ -55,6 +55,14 @@ func astroPrivacySettingsController(context: AccountContext) -> ViewController {
             privacy.suppressAutomaticRead = value
         case 6:
             privacy.confirmManualRead = value
+        case 8:
+            if value || privacy.silentSend == .ghostOnly {
+                privacy.silentSend = value ? .ghostOnly : .never
+            }
+        case 9:
+            if value || privacy.silentSend == .always {
+                privacy.silentSend = value ? .always : .never
+            }
         default:
             break
         }
@@ -73,7 +81,10 @@ func astroPrivacySettingsController(context: AccountContext) -> ViewController {
             AstroPrivacyEntry(stableId: 4, title: "Hide Upload Indicator", value: ghost || privacy.suppressUploading, enabled: !ghost),
             AstroPrivacyEntry(stableId: 5, title: "Keep Private Chats Unread by Default", value: !privacy.automaticallyReadsPrivateChats, enabled: !ghost),
             AstroPrivacyEntry(stableId: 6, title: "Confirm Manual Read Receipts", value: privacy.confirmManualRead, enabled: true),
-            AstroPrivacyEntry(stableId: 7, title: "Use Mark Read Through Here in a private message’s menu to send a read receipt. This does not change secret chats, groups, or read actions taken on other devices.", value: false, enabled: false)
+            AstroPrivacyEntry(stableId: 7, title: "Use Mark Read Through Here in a private message’s menu to send a read receipt. This does not change secret chats, groups, or read actions taken on other devices.", value: false, enabled: false),
+            AstroPrivacyEntry(stableId: 8, title: "Send Without Sound in Ghost Mode", value: privacy.silentSend == .ghostOnly, enabled: true),
+            AstroPrivacyEntry(stableId: 9, title: "Always Send Without Sound", value: privacy.silentSend == .always, enabled: true),
+            AstroPrivacyEntry(stableId: 10, title: "Sending without sound uses Telegram’s muted delivery in supported chats. Scheduling remains available from Telegram’s existing Send menu when the chat supports it.", value: false, enabled: false)
         ]
         return (controller, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), update))
     }

@@ -34,6 +34,23 @@ final class AstroPrivacySettingsTests: XCTestCase {
         XCTAssertFalse(account.publishes(.uploading))
     }
 
+    func testSilentSendUsesOnlyTheSelectedMode() throws {
+        let (defaults, suite) = try self.makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let first = AstroPrivacySettings(accountId: 101, defaults: defaults)
+        let second = AstroPrivacySettings(accountId: 202, defaults: defaults)
+        XCTAssertFalse(first.defaultsToSilentSending)
+        first.ghostMode = true
+        XCTAssertFalse(first.defaultsToSilentSending)
+        first.silentSend = .ghostOnly
+        XCTAssertTrue(first.defaultsToSilentSending)
+        first.ghostMode = false
+        XCTAssertFalse(first.defaultsToSilentSending)
+        first.silentSend = .always
+        XCTAssertTrue(first.defaultsToSilentSending)
+        XCTAssertFalse(second.defaultsToSilentSending)
+    }
+
     func testManualReadConfirmationDoesNotChangeAutomaticReadPolicy() throws {
         let (defaults, suite) = try self.makeDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }

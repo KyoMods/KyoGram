@@ -55,6 +55,24 @@ public struct AstroPrivacySettings {
         nonmutating set { self.set(newValue, option: "confirmManualRead") }
     }
 
+    public enum SilentSend: String {
+        case never
+        case ghostOnly
+        case always
+    }
+
+    public var silentSend: SilentSend {
+        get { self.defaults.string(forKey: self.key("silentSend")).flatMap(SilentSend.init(rawValue:)) ?? .never }
+        nonmutating set {
+            self.defaults.set(newValue.rawValue, forKey: self.key("silentSend"))
+            NotificationCenter.default.post(name: Self.publicationDidChange, object: NSNumber(value: self.accountId))
+        }
+    }
+
+    public var defaultsToSilentSending: Bool {
+        return self.silentSend == .always || (self.silentSend == .ghostOnly && self.ghostMode)
+    }
+
     public var automaticallyReadsPrivateChats: Bool {
         return !self.ghostMode && !self.suppressAutomaticRead
     }
