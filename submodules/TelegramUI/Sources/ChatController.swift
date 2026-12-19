@@ -6801,6 +6801,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 let previousTheme = strongSelf.presentationData.theme
                 let previousStrings = strongSelf.presentationData.strings
                 let previousChatWallpaper = strongSelf.presentationData.chatWallpaper
+                let previousChatFontSize = strongSelf.presentationData.chatFontSize
                 
                 var chatTheme = chatTheme
                 if let chatThemePreview {
@@ -6967,6 +6968,9 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     if !isFirstTime && (previousChatTheme?.0 != chatTheme || previousChatTheme?.1 != useDarkAppearance) {
                         strongSelf.presentCrossfadeSnapshot()
                     }
+                } else if previousChatFontSize != presentationData.chatFontSize {
+                    // A font-only change still needs to reach history, including relative per-chat adjustments.
+                    strongSelf.presentationDataPromise.set(.single(strongSelf.presentationData))
                 }
                 strongSelf.presentationReady.set(.single(true))
             }
