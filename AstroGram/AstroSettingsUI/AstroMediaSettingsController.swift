@@ -31,6 +31,8 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
     case roundBitrateDescription
     case bottomVideoControls(Bool)
     case combineGalleryMedia(Bool)
+    case musicHeader
+    case fullScreenMusic(Bool)
     case translationHeader
     case quickTranslation(Bool)
     case quickTranslationDescription
@@ -50,6 +52,7 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
         case .videoHeader, .higherVideoQuality: return 6
         case .roundVideoQualityHeader, .roundBitrate, .roundBitrateDescription: return 7
         case .translationHeader, .quickTranslation, .quickTranslationDescription: return 8
+        case .musicHeader, .fullScreenMusic: return 9
         }
     }
 
@@ -85,6 +88,8 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
         case .translationHeader: return 80
         case .quickTranslation: return 81
         case .quickTranslationDescription: return 82
+        case .musicHeader: return 90
+        case .fullScreenMusic: return 91
         }
     }
 
@@ -172,6 +177,10 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
             return ItemListSectionHeaderItem(presentationData: presentationData, text: "Chat Translation", sectionId: self.section)
         case let .quickTranslation(value):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Quick Translate Button", value: value, sectionId: self.section, style: .blocks, updated: { update(.quickTranslation($0)) })
+        case .musicHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: "Music", sectionId: self.section)
+        case let .fullScreenMusic(value):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Full-Screen Music Player", value: value, sectionId: self.section, style: .blocks, updated: { update(.fullScreenMusic($0)) })
         case .quickTranslationDescription:
             return ItemListTextItem(presentationData: presentationData, text: .plain("Opens Telegram or iOS translation for eligible incoming text when you tap Translate. No text is sent automatically."), sectionId: self.section)
         case .videoHeader:
@@ -208,7 +217,8 @@ func astroMediaSettingsController(context: AccountContext) -> ViewController {
         case let .combineGalleryMedia(value): settings.combineGalleryMedia = value
         case let .roundBitrate(value, _): settings.roundBitrate = value
         case let .quickTranslation(value): settings.showQuickTranslation = value
-        case .roundHeader, .storyHeader, .voiceHeader, .callHeader, .galleryHeader, .attachmentPhotoHeader, .attachmentPhotoDescription, .videoHeader, .roundVideoQualityHeader, .roundBitrateDescription, .translationHeader, .quickTranslationDescription: return
+        case let .fullScreenMusic(value): settings.fullScreenMusicPlayer = value
+        case .roundHeader, .storyHeader, .voiceHeader, .callHeader, .galleryHeader, .attachmentPhotoHeader, .attachmentPhotoDescription, .videoHeader, .roundVideoQualityHeader, .roundBitrateDescription, .translationHeader, .quickTranslationDescription, .musicHeader: return
         }
         version += 1
         changes.set(version)
@@ -235,6 +245,7 @@ func astroMediaSettingsController(context: AccountContext) -> ViewController {
         entries += AstroRoundBitrate.allCases.map { .roundBitrate($0, $0 == settings.roundBitrate) }
         entries.append(.roundBitrateDescription)
         entries += [.translationHeader, .quickTranslation(settings.showQuickTranslation), .quickTranslationDescription]
+        entries += [.musicHeader, .fullScreenMusic(settings.fullScreenMusicPlayer)]
         return (controller, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), update))
     }
     return ItemListController(context: context, state: state)

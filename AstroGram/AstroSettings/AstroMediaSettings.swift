@@ -144,6 +144,12 @@ public enum AstroRoundImportGeometry {
     }
 }
 
+public enum AstroMusicPlayerLayout {
+    public static func listTopInset(availableHeight: Double, fullScreen: Bool) -> Double {
+        return fullScreen ? 0.0 : max(0.0, availableHeight - 217.0)
+    }
+}
+
 public enum AstroVideoControlsPlacement {
     public static func verticalOffset(container: Double, controls: Double, top: Double, reservedBottom: Double, preferBottom: Bool) -> Double {
         let centered = max(0.0, floor((container - controls) / 2.0))
@@ -192,6 +198,7 @@ public struct AstroMediaSettings {
     private static let capturedPhotoHDKey = "AstroGram.capturedPhotoHD"
     private static let galleryPhotoHDKey = "AstroGram.galleryPhotoHD"
     private static let combineGalleryMediaKey = "AstroGram.combineGalleryMedia"
+    private static let fullScreenMusicKey = "AstroGram.fullScreenMusicPlayer"
     private static let bottomVideoControlsKey = "AstroGram.bottomVideoControls"
     private static let higherVideoQualityKey = "AstroGram.higherVideoQuality"
     private static let showQuickTranslationKey = "AstroGram.showQuickTranslation"
@@ -272,6 +279,11 @@ public struct AstroMediaSettings {
     public var combineGalleryMedia: Bool {
         get { self.defaults.bool(forKey: Self.combineGalleryMediaKey) }
         nonmutating set { self.defaults.set(newValue, forKey: Self.combineGalleryMediaKey) }
+    }
+
+    public var fullScreenMusicPlayer: Bool {
+        get { self.defaults.bool(forKey: Self.fullScreenMusicKey) }
+        nonmutating set { self.defaults.set(newValue, forKey: Self.fullScreenMusicKey) }
     }
 
     public var bottomVideoControls: Bool {
