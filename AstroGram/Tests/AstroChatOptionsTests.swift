@@ -3,6 +3,23 @@ import Foundation
 import XCTest
 
 final class AstroChatOptionsTests: XCTestCase {
+    func testRememberedForwardOptionsRemainLocalAndCannotApplyUnsupportedChoices() throws {
+        let suite = "AstroChatOptionsTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let options = AstroChatOptions(defaults: defaults)
+        XCTAssertNil(options.savedForwardOptions(accountId: 7))
+        let preference = AstroSavedForwardOptions(hideNames: true, hideCaptions: true)
+        options.setSavedForwardOptions(preference, accountId: 7)
+        XCTAssertEqual(options.savedForwardOptions(accountId: 7), .hideNamesAndCaptions)
+        XCTAssertNil(options.savedForwardOptions(accountId: 8))
+        XCTAssertFalse(preference.resolved(canHideNames: true, canHideCaptions: false, defaultHideNames: false).hideCaptions)
+        XCTAssertFalse(preference.resolved(canHideNames: false, canHideCaptions: true, defaultHideNames: false).hideNames)
+        XCTAssertTrue(preference.resolved(canHideNames: true, canHideCaptions: true, defaultHideNames: false).hideCaptions)
+        options.setSavedForwardOptions(nil, accountId: 7)
+        XCTAssertNil(options.savedForwardOptions(accountId: 7))
+    }
+
     func testDefaultsAndPersistenceAreScopedToOneAccount() throws {
         let suite = "AstroChatOptionsTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
