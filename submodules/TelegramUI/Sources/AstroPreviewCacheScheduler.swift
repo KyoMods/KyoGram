@@ -7,7 +7,13 @@ import SwiftSignalKit
 final class AstroPreviewCacheScheduler {
     private let observing = MetaDisposable()
     private let cleanup = MetaDisposable()
-    private var runningCategories = Set<AstroPreviewCleanupCategory>()
+    private struct Run {
+        let id = UUID()
+        let interval: AstroPreviewCleanupInterval
+        let categories: Set<AstroPreviewCleanupCategory>
+    }
+
+    private var running: Run?
 
     init(context: AccountContext) {
         let updates = Signal<Void, NoError> { subscriber in
@@ -23,12 +29,12 @@ final class AstroPreviewCacheScheduler {
             let preferences = AstroPreviewCachePreferences()
             let accountId = context.account.id.int64
             let selected = preferences.categories(accountId: accountId)
-            if !foreground || locked || preferences.interval(accountId: accountId) == .off || !self.runningCategories.isSubset(of: selected) {
+            let interval = preferences.interval(accountId: accountId)
+            if let running = self.running, !foreground || locked || interval != running.interval || !running.categories.isSubset(of: selected) {
+                self.running = nil
                 self.cleanup.set(nil)
-                self.runningCategories.removeAll()
-                return
             }
-            guard self.runningCategories.isEmpty else { return }
+            guard foreground, !locked, interval != .off, self.running == nil else { return }
             let now = Date()
             let due = preferences.claimDueCategories(accountId: accountId, now: now)
             if due.isEmpty { return }
@@ -38,10 +44,12 @@ final class AstroPreviewCacheScheduler {
                 case .stickerFirstFrames: return .stickerFirstFrames
                 }
             })
-            self.runningCategories = due
+            let running = Run(interval: interval, categories: due)
+            self.running = running
             self.cleanup.set((context.account.postbox.mediaBox.pruneRegenerablePreviewCache(categories: categories, olderThan: now.addingTimeInterval(-7 * 24 * 60 * 60))
             |> deliverOnMainQueue).start(completed: { [weak self] in
-                self?.runningCategories.removeAll()
+                guard let self, self.running?.id == running.id else { return }
+                self.running = nil
             }))
         }))
     }

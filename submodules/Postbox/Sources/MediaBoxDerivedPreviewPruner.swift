@@ -10,6 +10,31 @@ public enum MediaBoxDerivedPreviewCategory: Hashable {
     case stickerFirstFrames
 }
 
+final class MediaBoxPreviewPruneCancellation {
+    private let lock = NSLock()
+    private var cancelled = false
+
+    var isCancelled: Bool {
+        self.lock.lock()
+        defer { self.lock.unlock() }
+        return self.cancelled
+    }
+
+    func cancel() {
+        self.lock.lock()
+        self.cancelled = true
+        self.lock.unlock()
+    }
+
+    // Only the very short filesystem commit runs under this lock. Scanning stays cancellable.
+    func commitIfActive(_ remove: () -> Bool) -> Bool {
+        self.lock.lock()
+        defer { self.lock.unlock() }
+        guard !self.cancelled else { return false }
+        return remove()
+    }
+}
+
 enum MediaBoxDerivedPreviewPruner {
     static func parse(_ name: String) -> (source: String, representation: String, category: MediaBoxDerivedPreviewCategory)? {
         let parts = name.split(separator: ":", omittingEmptySubsequences: false)
@@ -38,7 +63,7 @@ enum MediaBoxDerivedPreviewPruner {
         #endif
     }
 
-    static func prune(basePath: String, categories: Set<MediaBoxDerivedPreviewCategory>, olderThan cutoff: Date, maxFiles: Int, shouldStop: () -> Bool, canRemove: (String, String) -> Bool) -> Int {
+    static func prune(basePath: String, categories: Set<MediaBoxDerivedPreviewCategory>, olderThan cutoff: Date, maxFiles: Int, cancellation: MediaBoxPreviewPruneCancellation, canRemove: (String, String) -> Bool, didRemove: (String) -> Void) -> Int {
         guard !categories.isEmpty, maxFiles > 0 else { return 0 }
         let rootDescriptor = open(basePath, O_RDONLY | O_DIRECTORY | O_NOFOLLOW)
         guard rootDescriptor >= 0 else { return 0 }
@@ -53,7 +78,7 @@ enum MediaBoxDerivedPreviewPruner {
         var scanned = 0
         let minTimestamp = cutoff.timeIntervalSince1970
         for case let url as URL in enumerator {
-            if shouldStop() || removed >= maxFiles || scanned >= 8_192 { break }
+            if cancellation.isCancelled || removed >= maxFiles || scanned >= 8_192 { break }
             scanned += 1
             let name = url.lastPathComponent
             guard let item = parse(name), categories.contains(item.category) else { continue }
@@ -64,10 +89,23 @@ enum MediaBoxDerivedPreviewPruner {
             guard fstatat(rootDescriptor, item.source, &original, AT_SYMLINK_NOFOLLOW) == 0,
                   regularFile(original), original.st_size > 0,
                   canRemove(item.source, item.representation) else { continue }
-            if shouldStop() { break }
-            // unlinkat cannot remove a directory. Only the derived child can be unlinked;
-            // it cannot target the original, a symlink target, chat data or user exports.
-            if unlinkat(cacheDescriptor, name, 0) == 0 { removed += 1 }
+            if cancellation.commitIfActive({
+                // Recheck identity after the in-use query; MediaBox writes on a serial queue,
+                // but an extension can still replace the shared on-disk files.
+                var latest = stat()
+                var latestOriginal = stat()
+                guard fstatat(cacheDescriptor, name, &latest, AT_SYMLINK_NOFOLLOW) == 0,
+                      regularFile(latest), latest.st_dev == preview.st_dev, latest.st_ino == preview.st_ino,
+                      latest.st_size == preview.st_size, modificationTime(latest) < minTimestamp,
+                      fstatat(rootDescriptor, item.source, &latestOriginal, AT_SYMLINK_NOFOLLOW) == 0,
+                      regularFile(latestOriginal), latestOriginal.st_dev == original.st_dev,
+                      latestOriginal.st_ino == original.st_ino, latestOriginal.st_size == original.st_size else { return false }
+                // unlinkat without AT_REMOVEDIR can only remove the known derived child, not its target.
+                return unlinkat(cacheDescriptor, name, 0) == 0
+            }) {
+                removed += 1
+                didRemove(name)
+            }
         }
         return removed
     }

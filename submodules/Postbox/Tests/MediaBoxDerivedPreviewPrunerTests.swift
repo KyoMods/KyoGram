@@ -29,12 +29,23 @@ final class MediaBoxDerivedPreviewPrunerTests: XCTestCase {
         let partial = try write(cache, "telegram-cloud-document-2-42_partial:first-frame")
         let link = cache.appendingPathComponent("telegram-cloud-document-2-42:scaled-frame-1x2")
         try fm.createSymbolicLink(at: link, withDestinationURL: source)
-        let removed = MediaBoxDerivedPreviewPruner.prune(basePath: base.path, categories: [.videoFirstFrames], olderThan: cutoff, maxFiles: 10, shouldStop: { false }, canRemove: { _, kind in kind != "prefix-first-frame" })
-        precondition(removed == 1 && !fm.fileExists(atPath: derived.path))
+        var removedNames: [String] = []
+        let removed = MediaBoxDerivedPreviewPruner.prune(basePath: base.path, categories: [.videoFirstFrames], olderThan: cutoff, maxFiles: 10, cancellation: MediaBoxPreviewPruneCancellation(), canRemove: { _, kind in kind != "prefix-first-frame" }, didRemove: { removedNames.append($0) })
+        XCTAssertEqual(removed, 1)
+        XCTAssertEqual(removedNames, [derived.lastPathComponent])
+        XCTAssertFalse(fm.fileExists(atPath: derived.path))
         for url in [source, freshFrame, held, sticker, noSource, draft, secret, partial, link] { precondition(fm.fileExists(atPath: url.path), url.lastPathComponent) }
-        let cancelled = MediaBoxDerivedPreviewPruner.prune(basePath: base.path, categories: [.stickerFirstFrames], olderThan: cutoff, maxFiles: 10, shouldStop: { true }, canRemove: { _, _ in true })
-        precondition(cancelled == 0 && fm.fileExists(atPath: sticker.path))
-        let selected = MediaBoxDerivedPreviewPruner.prune(basePath: base.path, categories: [.stickerFirstFrames], olderThan: cutoff, maxFiles: 1, shouldStop: { false }, canRemove: { _, _ in true })
-        precondition(selected == 1 && !fm.fileExists(atPath: sticker.path) && fm.fileExists(atPath: source.path))
+        let cancellation = MediaBoxPreviewPruneCancellation()
+        let cancelled = MediaBoxDerivedPreviewPruner.prune(basePath: base.path, categories: [.stickerFirstFrames], olderThan: cutoff, maxFiles: 10, cancellation: cancellation, canRemove: { _, _ in
+            cancellation.cancel() // Race at the last validation before the file commit.
+            return true
+        }, didRemove: { _ in XCTFail("No index update for a cancelled deletion") })
+        XCTAssertEqual(cancelled, 0)
+        XCTAssertTrue(fm.fileExists(atPath: sticker.path))
+        let selected = MediaBoxDerivedPreviewPruner.prune(basePath: base.path, categories: [.stickerFirstFrames], olderThan: cutoff, maxFiles: 1, cancellation: MediaBoxPreviewPruneCancellation(), canRemove: { _, _ in true }, didRemove: { removedNames.append($0) })
+        XCTAssertEqual(selected, 1)
+        XCTAssertEqual(removedNames.last, sticker.lastPathComponent)
+        XCTAssertFalse(fm.fileExists(atPath: sticker.path))
+        XCTAssertTrue(fm.fileExists(atPath: source.path))
     }
 }

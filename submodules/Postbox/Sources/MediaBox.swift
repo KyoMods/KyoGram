@@ -1740,21 +1740,26 @@ public final class MediaBox {
     /// Prunes only known first-frame renderings, never original media or partial downloads.
     public func pruneRegenerablePreviewCache(categories: Set<MediaBoxDerivedPreviewCategory>, olderThan cutoff: Date) -> Signal<Int, NoError> {
         return Signal { subscriber in
-            let cancelled = Atomic(value: false)
+            let cancellation = MediaBoxPreviewPruneCancellation()
             self.dataQueue.async {
                 let removed = MediaBoxDerivedPreviewPruner.prune(
                     basePath: self.basePath, categories: categories, olderThan: cutoff, maxFiles: 128,
-                    shouldStop: { cancelled.with { $0 } },
+                    cancellation: cancellation,
                     canRemove: { resource, representation in
                         return self.fileContexts[MediaResourceId(resource)] == nil
                             && self.keepResourceContexts[MediaResourceId(resource)] == nil
                             && self.cachedRepresentationContexts[CachedMediaResourceRepresentationKey(resourceId: resource, representation: representation)] == nil
+                    }, didRemove: { name in
+                        // MediaBox stores cached representation sizes by the full derived file path.
+                        if let pathData = (self.basePath + "/cache/" + name).data(using: .utf8) {
+                            self.cacheStorageBox.update(id: pathData, size: 0)
+                        }
                     }
                 )
                 subscriber.putNext(removed)
                 subscriber.putCompletion()
             }
-            return ActionDisposable { let _ = cancelled.swap(true) }
+            return ActionDisposable { cancellation.cancel() }
         }
     }
 
