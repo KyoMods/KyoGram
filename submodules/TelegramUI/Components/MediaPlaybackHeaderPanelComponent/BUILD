@@ -10,6 +10,7 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
+        "//AstroGram/AstroSettings:AstroSettings",
         "//submodules/Display",
         "//submodules/LottieSettings:LottieSettings",
         "//submodules/AsyncDisplayKit",
@@ -27,6 +28,7 @@ swift_library(
         "//submodules/TooltipUI",
         "//submodules/TelegramUI/Components/SliderContextItem",
         "//submodules/TelegramUI/Components/GlobalControlPanelsContext",
+        "//submodules/TelegramUI/Components/MediaManager/PeerMessagesMediaPlaylist",
         "//submodules/UndoUI",
         "//submodules/OverlayStatusController",
         "//submodules/PresentationDataUtils",

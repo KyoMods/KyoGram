@@ -169,6 +169,16 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertFalse(AstroRecentPhotoPolicy.accepts(byteCount: 500, imageCount: 2))
     }
 
+    func testMusicHoldKeepsControlsAndScrubberOutOfHitArea() {
+        let title = CGRect(x: 44, y: 0, width: 140, height: 40)
+        let scrubber = CGRect(x: 0, y: 34, width: 240, height: 6)
+        let rateHitSlop = CGRect(x: 168, y: 0, width: 40, height: 40)
+        XCTAssertTrue(AstroMusicQuickControlPolicy.acceptsHold(at: CGPoint(x: 70, y: 20), titleArea: title, excludedAreas: [scrubber, rateHitSlop]))
+        XCTAssertFalse(AstroMusicQuickControlPolicy.acceptsHold(at: CGPoint(x: 70, y: 36), titleArea: title, excludedAreas: [scrubber, rateHitSlop]))
+        XCTAssertFalse(AstroMusicQuickControlPolicy.acceptsHold(at: CGPoint(x: 175, y: 20), titleArea: title, excludedAreas: [scrubber, rateHitSlop]))
+        XCTAssertFalse(AstroMusicQuickControlPolicy.acceptsHold(at: CGPoint(x: 10, y: 20), titleArea: title, excludedAreas: []))
+    }
+
     func testBottomVideoControlsReserveFooterAndFallBackOnShortScreens() {
         XCTAssertEqual(AstroVideoControlsPlacement.verticalOffset(container: 800, controls: 60, top: 50, reservedBottom: 170, preferBottom: true), 570)
         XCTAssertEqual(AstroVideoControlsPlacement.verticalOffset(container: 200, controls: 60, top: 50, reservedBottom: 170, preferBottom: true), 70)

@@ -57,6 +57,7 @@ swift_library(
         "//submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen:__pkg__",
         "//submodules/TelegramUI/Components/ChatEntityKeyboardInputNode:__pkg__",
         "//submodules/LocalMediaResources:__pkg__",
+        "//submodules/TelegramUI/Components/MediaPlaybackHeaderPanelComponent:__pkg__",
         "//submodules/LegacyMediaPickerUI:__pkg__",
         "//submodules/TelegramUI:__pkg__",
     ],

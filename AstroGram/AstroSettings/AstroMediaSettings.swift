@@ -221,6 +221,13 @@ public enum AstroRoundImportGeometry {
     }
 }
 
+public enum AstroMusicQuickControlPolicy {
+    public static func acceptsHold(at point: CGPoint, titleArea: CGRect, excludedAreas: [CGRect]) -> Bool {
+        guard !titleArea.isNull, !titleArea.isEmpty, titleArea.contains(point) else { return false }
+        return !excludedAreas.contains { $0.contains(point) }
+    }
+}
+
 public enum AstroMusicPlayerLayout {
     public static func listTopInset(availableHeight: Double, fullScreen: Bool) -> Double {
         return fullScreen ? 0.0 : max(0.0, availableHeight - 217.0)

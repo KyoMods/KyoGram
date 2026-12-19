@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings // ASTROGRAM
 import LottieSettings
 import UIKit
 import AsyncDisplayKit
@@ -141,7 +142,7 @@ private func generateMaskImage(color: UIColor) -> UIImage? {
     })
 }
 
-public final class MediaNavigationAccessoryHeaderNode: ASDisplayNode, ASScrollViewDelegate {
+public final class MediaNavigationAccessoryHeaderNode: ASDisplayNode, ASScrollViewDelegate, UIGestureRecognizerDelegate {
     private let context: AccountContext
     private var theme: PresentationTheme
     private var strings: PresentationStrings
@@ -175,6 +176,24 @@ public final class MediaNavigationAccessoryHeaderNode: ASDisplayNode, ASScrollVi
     }
     
     private var tapRecognizer: UITapGestureRecognizer?
+    private var astroMusicHold: UILongPressGestureRecognizer?
+    var astroMusicControls: (() -> Bool)? {
+        didSet {
+            self.astroMusicHold?.isEnabled = self.astroMusicControls != nil
+            self.astroUpdateMusicAccessibilityAction()
+        }
+    }
+
+    private func astroUpdateMusicAccessibilityAction() {
+        if self.astroMusicControls != nil {
+            let name = self.strings.baseLanguageCode.hasPrefix("ru") ? "Управление музыкой" : "Music Controls"
+            self.accessibilityAreaNode.accessibilityCustomActions = [UIAccessibilityCustomAction(name: name, actionHandler: { [weak self] _ in
+                self?.astroMusicControls?() ?? false
+            })]
+        } else {
+            self.accessibilityAreaNode.accessibilityCustomActions = nil
+        }
+    }
     
     public var tapAction: (() -> Void)?
     public var close: (() -> Void)?
@@ -357,11 +376,20 @@ public final class MediaNavigationAccessoryHeaderNode: ASDisplayNode, ASScrollVi
         let tapRecognizer = UITapGestureRecognizer(target: self, action: #selector(self.tapGesture(_:)))
         self.tapRecognizer = tapRecognizer
         self.view.addGestureRecognizer(tapRecognizer)
+        let musicHold = UILongPressGestureRecognizer(target: self, action: #selector(self.astroHeldMusicTitle(_:)))
+        musicHold.minimumPressDuration = 0.42
+        musicHold.allowableMovement = 8.0
+        musicHold.delegate = self
+        musicHold.isEnabled = self.astroMusicControls != nil
+        self.view.addGestureRecognizer(musicHold)
+        tapRecognizer.require(toFail: musicHold)
+        self.astroMusicHold = musicHold
     }
     
     public func updatePresentationData(_ presentationData: PresentationData) {
         self.theme = presentationData.theme
         self.strings = presentationData.strings
+        self.astroUpdateMusicAccessibilityAction()
         self.nameDisplayOrder = presentationData.nameDisplayOrder
         self.dateTimeFormat = presentationData.dateTimeFormat
         
@@ -602,6 +630,23 @@ public final class MediaNavigationAccessoryHeaderNode: ASDisplayNode, ASScrollVi
         self.togglePlayPause?()
     }
     
+    public func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard gestureRecognizer === self.astroMusicHold else { return true }
+        guard self.astroMusicControls != nil else { return false }
+        let titleArea = self.scrollNode.frame.intersection(self.accessibilityAreaNode.frame)
+        var excluded = [self.actionButton.frame.insetBy(dx: -4.0, dy: 0.0), self.closeButton.frame.insetBy(dx: -8.0, dy: 0.0), self.scrubbingNode.frame.insetBy(dx: 0.0, dy: -4.0)]
+        if !self.rateButton.isHidden {
+            excluded.append(self.rateButton.frame.insetBy(dx: -4.0, dy: 0.0))
+        }
+        return AstroMusicQuickControlPolicy.acceptsHold(at: touch.location(in: self.view), titleArea: titleArea, excludedAreas: excluded)
+    }
+
+    @objc private func astroHeldMusicTitle(_ recognizer: UILongPressGestureRecognizer) {
+        if recognizer.state == .began {
+            let _ = self.astroMusicControls?()
+        }
+    }
+
     @objc public func tapGesture(_ recognizer: UITapGestureRecognizer) {
         if case .ended = recognizer.state {
             self.tapAction?()
