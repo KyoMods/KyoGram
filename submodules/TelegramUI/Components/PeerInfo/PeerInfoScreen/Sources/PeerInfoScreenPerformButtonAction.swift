@@ -409,6 +409,13 @@ extension PeerInfoScreenNode {
                         guard let self else { return }
                         self.controller?.push(astroContactNoteController(context: self.context, peerId: user.id.toInt64()))
                     })))
+                    items.append(.action(ContextMenuActionItem(text: "Remind Me to Reply", icon: { _ in nil }, action: { [weak self] _, dismiss in
+                        dismiss(.dismissWithoutContent)
+                        guard let self else { return }
+                        astroPresentReplyReminder(context: self.context, peerId: user.id.toInt64(), present: { [weak self] controller in
+                            self?.controller?.present(controller, in: .window(.root))
+                        })
+                    })))
                 }
                 
                 var currentAutoremoveTimeout: Int32?

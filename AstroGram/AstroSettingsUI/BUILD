@@ -12,6 +12,7 @@ swift_library(
         "AstroPrivacySettingsController.swift",
         "AstroPowerPreferencesController.swift",
         "AstroProfilePreferencesController.swift",
+        "AstroReplyReminderController.swift",
         "AstroSettingsController.swift",
         "AstroSettingsHeader.swift",
     ],
