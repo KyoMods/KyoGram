@@ -341,6 +341,7 @@ final class CameraNeo: NSObject, CameraProtocol {
                         processor: processor,
                         url: outputUrl,
                         hasAudio: self.configuration.audio,
+                        astroBitrate: self.configuration.astroRoundBitrate,
                         initialPosition: self.positionValue.with { $0 },
                         durationUpdated: { [weak self] duration in
                             guard let self else {

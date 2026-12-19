@@ -45,6 +45,9 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertTrue(settings.roundLastUsedFront)
         XCTAssertNil(settings.storyCamera.frontOverride)
         XCTAssertFalse(settings.confirmOutgoingCall)
+        XCTAssertNil(settings.roundBitrate.bitsPerSecond)
+        settings.roundBitrate = .high
+        XCTAssertEqual(AstroMediaSettings(defaults: defaults).roundBitrate.bitsPerSecond, 1_800_000)
         XCTAssertEqual(settings.capturedPhotoJPEG.quality, 0.93)
         XCTAssertFalse(settings.capturedPhotoHD)
         XCTAssertFalse(settings.higherVideoQuality)

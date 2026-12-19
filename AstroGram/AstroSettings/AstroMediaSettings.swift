@@ -84,6 +84,20 @@ public enum AstroTranscriptFormatting {
     }
 }
 
+public enum AstroRoundBitrate: String, CaseIterable {
+    case compact
+    case standard
+    case high
+
+    public var bitsPerSecond: Int? {
+        switch self {
+        case .compact: return 750_000
+        case .standard: return nil
+        case .high: return 1_800_000
+        }
+    }
+}
+
 public enum AstroCapturedPhotoJPEG: String, CaseIterable {
     case compact
     case standard
@@ -104,6 +118,7 @@ public struct AstroMediaSettings {
     private static let storyCameraKey = "AstroGram.storyCamera"
     private static let preserveRoundZoomKey = "AstroGram.preserveRoundZoom"
     private static let ultraWideRoundCameraKey = "AstroGram.ultraWideRoundCamera"
+    private static let roundBitrateKey = "AstroGram.roundBitrate"
     private static let roundBuiltInMicKey = "AstroGram.roundBuiltInMicrophone"
     private static let voiceBuiltInMicKey = "AstroGram.voiceBuiltInMicrophone"
     private static let galleryCameraKey = "AstroGram.galleryCamera"
@@ -139,6 +154,11 @@ public struct AstroMediaSettings {
     public var preserveRoundZoom: Bool {
         get { self.defaults.bool(forKey: Self.preserveRoundZoomKey) }
         nonmutating set { self.defaults.set(newValue, forKey: Self.preserveRoundZoomKey) }
+    }
+
+    public var roundBitrate: AstroRoundBitrate {
+        get { self.defaults.string(forKey: Self.roundBitrateKey).flatMap(AstroRoundBitrate.init(rawValue:)) ?? .standard }
+        nonmutating set { self.defaults.set(newValue.rawValue, forKey: Self.roundBitrateKey) }
     }
 
     public var ultraWideRoundCamera: Bool {

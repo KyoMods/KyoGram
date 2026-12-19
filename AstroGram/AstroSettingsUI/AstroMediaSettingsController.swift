@@ -26,6 +26,9 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
     case attachmentPhotoHD(Bool)
     case attachmentPhotoJPEG(AstroCapturedPhotoJPEG, Bool)
     case attachmentPhotoDescription
+    case roundVideoQualityHeader
+    case roundBitrate(AstroRoundBitrate, Bool)
+    case roundBitrateDescription
     case videoHeader
     case higherVideoQuality(Bool)
     case callHeader
@@ -40,6 +43,7 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
         case .galleryHeader, .galleryCamera, .galleryLiveCamera, .galleryPhotoHD: return 4
         case .attachmentPhotoHeader, .attachmentPhotoHD, .attachmentPhotoJPEG, .attachmentPhotoDescription: return 5
         case .videoHeader, .higherVideoQuality: return 6
+        case .roundVideoQualityHeader, .roundBitrate, .roundBitrateDescription: return 7
         }
     }
 
@@ -67,6 +71,9 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
         case .attachmentPhotoDescription: return 56
         case .videoHeader: return 60
         case .higherVideoQuality: return 61
+        case .roundVideoQualityHeader: return 70
+        case let .roundBitrate(value, _): return 71 + (AstroRoundBitrate.allCases.firstIndex(of: value) ?? 0)
+        case .roundBitrateDescription: return 75
         }
     }
 
@@ -134,6 +141,18 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
             return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(.attachmentPhotoJPEG(value, true)) })
         case .attachmentPhotoDescription:
             return ItemListTextItem(presentationData: presentationData, text: .plain("JPEG quality controls the original captured photo. Telegram can still resize or recompress it when sending."), sectionId: self.section)
+        case .roundVideoQualityHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: "Video Message Recording Quality", sectionId: self.section)
+        case let .roundBitrate(value, selected):
+            let title: String
+            switch value {
+            case .compact: title = "Compact (0.75 Mbps)"
+            case .standard: title = "Automatic Bitrate"
+            case .high: title = "High (1.8 Mbps)"
+            }
+            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(.roundBitrate(value, true)) })
+        case .roundBitrateDescription:
+            return ItemListTextItem(presentationData: presentationData, text: .plain("Changes the recorded video. Trimming a clip may re-encode it at a different bitrate."), sectionId: self.section)
         case .videoHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: "Ordinary Videos", sectionId: self.section)
         case let .higherVideoQuality(value):
@@ -164,7 +183,8 @@ func astroMediaSettingsController(context: AccountContext) -> ViewController {
         case let .attachmentPhotoHD(value): settings.capturedPhotoHD = value
         case let .attachmentPhotoJPEG(value, _): settings.capturedPhotoJPEG = value
         case let .higherVideoQuality(value): settings.higherVideoQuality = value
-        case .roundHeader, .storyHeader, .voiceHeader, .callHeader, .galleryHeader, .attachmentPhotoHeader, .attachmentPhotoDescription, .videoHeader: return
+        case let .roundBitrate(value, _): settings.roundBitrate = value
+        case .roundHeader, .storyHeader, .voiceHeader, .callHeader, .galleryHeader, .attachmentPhotoHeader, .attachmentPhotoDescription, .videoHeader, .roundVideoQualityHeader, .roundBitrateDescription: return
         }
         version += 1
         changes.set(version)
@@ -187,7 +207,9 @@ func astroMediaSettingsController(context: AccountContext) -> ViewController {
         entries += [.attachmentPhotoHeader, .attachmentPhotoHD(settings.capturedPhotoHD)]
         entries += AstroCapturedPhotoJPEG.allCases.map { .attachmentPhotoJPEG($0, $0 == settings.capturedPhotoJPEG) }
         entries.append(.attachmentPhotoDescription)
-        entries += [.videoHeader, .higherVideoQuality(settings.higherVideoQuality)]
+        entries += [.videoHeader, .higherVideoQuality(settings.higherVideoQuality), .roundVideoQualityHeader]
+        entries += AstroRoundBitrate.allCases.map { .roundBitrate($0, $0 == settings.roundBitrate) }
+        entries.append(.roundBitrateDescription)
         return (controller, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), update))
     }
     return ItemListController(context: context, state: state)
