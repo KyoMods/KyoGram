@@ -85,6 +85,18 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertEqual(reopened.roundCamera, .front)
     }
 
+    func testAstroLocalRoutesAreAnAllowlistWithoutNavigationParameters() {
+        XCTAssertEqual(AstroLocalRoute(url: "astrogram://settings"), .settings)
+        XCTAssertEqual(AstroLocalRoute(url: "ASTROGRAM://PROFILE/"), .profile)
+        XCTAssertEqual(AstroLocalRoute(url: "astrogram://chat-list"), .chatList)
+        XCTAssertEqual(AstroLocalRoute(url: "astrogram://power"), .power)
+        for invalid in ["astrogram://unknown", "https://settings", "astrogram://settings?account=2",
+                        "astrogram://settings#profile", "astrogram://user@settings", "astrogram://settings:443",
+                        "astrogram://%73ettings", "astrogram://settings/child", "astrogram:///settings"] {
+            XCTAssertNil(AstroLocalRoute(url: invalid), invalid)
+        }
+    }
+
     func testAstroBotNoticesAreOptInAndIsolateAccountAndBot() throws {
         let suite = "AstroBotNotice.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
