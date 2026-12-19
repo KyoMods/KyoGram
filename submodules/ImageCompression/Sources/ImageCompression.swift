@@ -18,8 +18,15 @@ public func extractImageExtraScans(_ data: Data) -> [Int] {
     }
 }
 
-public func compressImageToJPEG(_ image: UIImage, quality: Float, tempFilePath: String) -> Data? {
-    if let result = compressJPEGData(image, tempFilePath) {
+public func compressImageToJPEG(_ image: UIImage, quality: Float, tempFilePath: String, explicitQuality: Int32? = nil) -> Data? {
+    let clampedQuality = explicitQuality.map { min(100, max(1, $0)) }
+    let encoded: Data?
+    if let clampedQuality {
+        encoded = compressJPEGDataWithQuality(image, tempFilePath, clampedQuality)
+    } else {
+        encoded = compressJPEGData(image, tempFilePath)
+    }
+    if let result = encoded {
         return result
     }
     
@@ -29,7 +36,7 @@ public func compressImageToJPEG(_ image: UIImage, quality: Float, tempFilePath: 
     }
     
     let options = NSMutableDictionary()
-    options.setObject(quality as NSNumber, forKey: kCGImageDestinationLossyCompressionQuality as NSString)
+    options.setObject((clampedQuality.map { Float($0) / 100.0 } ?? quality) as NSNumber, forKey: kCGImageDestinationLossyCompressionQuality as NSString)
     
     guard let cgImage = image.cgImage else {
         return nil

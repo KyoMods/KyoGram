@@ -5,6 +5,7 @@ extern "C" {
 #endif
 
 NSData * _Nullable compressJPEGData(UIImage * _Nonnull sourceImage, NSString * _Nonnull tempFilePath);
+NSData * _Nullable compressJPEGDataWithQuality(UIImage * _Nonnull sourceImage, NSString * _Nonnull tempFilePath, int32_t quality);
 NSArray<NSNumber *> * _Nonnull extractJPEGDataScans(NSData * _Nonnull data);
 NSData * _Nullable compressMiniThumbnail(UIImage * _Nonnull image, CGSize size);
 UIImage * _Nullable decompressImage(NSData * _Nonnull sourceData);

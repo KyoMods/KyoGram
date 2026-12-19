@@ -144,6 +144,15 @@ public struct AstroPhotoSendEncoding {
     public let maximumSide: Int32?
     public let jpegPercentage: Int32?
 
+    public static func fittedPixels(for source: CGSize, maximumSide: Int32) -> CGSize? {
+        guard maximumSide > 0, source.width.isFinite, source.height.isFinite,
+              source.width > 0.0, source.height > 0.0 else { return nil }
+        let edge = CGFloat(maximumSide)
+        let scale = min(1.0, edge / max(source.width, source.height))
+        // Preserve the shorter axis of an extremely narrow pano after rounding.
+        return CGSize(width: max(1.0, floor(source.width * scale)), height: max(1.0, floor(source.height * scale)))
+    }
+
     public static func resolve(size: AstroOutgoingPhotoSize, quality: AstroOutgoingPhotoQuality, forceHD: Bool, isOrdinaryPhoto: Bool) -> Self? {
         guard isOrdinaryPhoto, !forceHD, size != .standard || quality != .standard else { return nil }
         return Self(maximumSide: size.maximumSide, jpegPercentage: quality.jpegPercentage)

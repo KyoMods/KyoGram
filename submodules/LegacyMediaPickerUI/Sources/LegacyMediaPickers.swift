@@ -410,17 +410,24 @@ public func legacyAssetPickerEnqueueMessages(
                                     var randomId: Int64 = 0
                                     arc4random_buf(&randomId, 8)
                                     let tempFilePath = NSTemporaryDirectory() + "\(randomId).jpeg"
-                                    let maximumSide = photoEncoding?.maximumSide.map(CGFloat.init) ?? (item.forceHd ? 2560.0 : 1280.0)
-                                    let maxSize = CGSize(width: maximumSide, height: maximumSide)
-                                    let scaledSize = image.size.aspectFittedOrSmaller(maxSize)
-                                
-                                    if let scaledImage = TGScaleImageToPixelSize(image, scaledSize) {
+                                    let stockMaximumSide: CGFloat = item.forceHd ? 2560.0 : 1280.0
+                                    let scaledSize: CGSize
+                                    let outputImage: UIImage?
+                                    if let maximumSide = photoEncoding?.maximumSide,
+                                       let fitted = AstroPhotoSendEncoding.fittedPixels(for: CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale), maximumSide: maximumSide) {
+                                        scaledSize = fitted
+                                        outputImage = scaleImageToPixelSize(image: image, size: fitted)
+                                    } else {
+                                        scaledSize = image.size.aspectFittedOrSmaller(CGSize(width: stockMaximumSide, height: stockMaximumSide))
+                                        outputImage = TGScaleImageToPixelSize(image, scaledSize)
+                                    }
+
+                                    if let scaledImage = outputImage {
                                         let tempFile = EngineTempBox.shared.tempFile(fileName: "file")
                                         defer {
                                             EngineTempBox.shared.dispose(tempFile)
                                         }
-                                        let jpegQuality = photoEncoding?.jpegPercentage.map { Float($0) / 100.0 } ?? 0.6
-                                        if let scaledImageData = compressImageToJPEG(scaledImage, quality: jpegQuality, tempFilePath: tempFile.path),
+                                        if let scaledImageData = compressImageToJPEG(scaledImage, quality: 0.6, tempFilePath: tempFile.path, explicitQuality: photoEncoding?.jpegPercentage),
                                            (try? scaledImageData.write(to: URL(fileURLWithPath: tempFilePath), options: .atomic)) != nil {
 
                                             let resource = LocalFileReferenceMediaResource(localFilePath: tempFilePath, randomId: randomId)
@@ -627,8 +634,8 @@ public func legacyAssetPickerEnqueueMessages(
                                         arc4random_buf(&randomId, 8)
                                         let size = CGSize(width: CGFloat(asset.pixelWidth), height: CGFloat(asset.pixelHeight))
                                         let encoding = asset.mediaSubtypes.contains(.photoLive) ? nil : photoEncoding
-                                        let maximumSide = CGFloat(encoding?.maximumSide ?? 1280)
-                                        let scaledSize = size.aspectFittedOrSmaller(CGSize(width: maximumSide, height: maximumSide))
+                                        let scaledSize = encoding?.maximumSide.flatMap { AstroPhotoSendEncoding.fittedPixels(for: size, maximumSide: $0) }
+                                            ?? size.aspectFittedOrSmaller(CGSize(width: 1280, height: 1280))
                                         let resource = PhotoLibraryMediaResource(localIdentifier: asset.localIdentifier, uniqueId: Int64.random(in: Int64.min ... Int64.max), width: encoding?.maximumSide, height: encoding?.maximumSide, quality: encoding?.jpegPercentage, forceHd: item.forceHd)
                                     
                                         let media: EngineRawMedia

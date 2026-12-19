@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings // ASTROGRAM
 import UIKit
 import Photos
 import SwiftSignalKit
@@ -169,8 +170,14 @@ public func fetchPhotoLibraryResource(localIdentifier: String, width: Int32?, he
 #endif
                                 
                                 let scale = min(1.0, min(size.width / max(1.0, image.size.width), size.height / max(1.0, image.size.height)))
-                                let scaledSize = CGSize(width: floor(image.size.width * scale), height: floor(image.size.height * scale))
-                                let scaledImage = resizedImage(image, for: scaledSize)
+                                let scaledImage: UIImage?
+                                if format == nil, let width, let height, width == height,
+                                   let scaledSize = AstroPhotoSendEncoding.fittedPixels(for: CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale), maximumSide: width) {
+                                    scaledImage = scaleImageToPixelSize(image: image, size: scaledSize)
+                                } else {
+                                    let scaledSize = CGSize(width: floor(image.size.width * scale), height: floor(image.size.height * scale))
+                                    scaledImage = resizedImage(image, for: scaledSize)
+                                }
                                 
 #if DEBUG
                                 print("scaled completion \((CACurrentMediaTime() - startTime) * 1000.0) ms")
@@ -184,8 +191,8 @@ public func fetchPhotoLibraryResource(localIdentifier: String, width: Int32?, he
                                     }
                                     // ASTROGRAM: ordinary photo sends can carry an explicit JPEG quality.
                                     // Explicit format experiments retain their own existing behavior.
-                                    let jpegQuality = format == nil ? (quality.map { Float(min(100, max(0, $0))) / 100.0 } ?? 0.6) : 0.6
-                                    if let scaledImage = scaledImage, let data = compressImageToJPEG(scaledImage, quality: jpegQuality, tempFilePath: tempFile.path) {
+                                    let requestedQuality = format == nil ? quality : nil
+                                    if let scaledImage = scaledImage, let data = compressImageToJPEG(scaledImage, quality: 0.6, tempFilePath: tempFile.path, explicitQuality: requestedQuality) {
     #if DEBUG
                                         print("compression completion \((CACurrentMediaTime() - startTime) * 1000.0) ms")
     #endif

@@ -84,6 +84,13 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertEqual(AstroMediaSettings(defaults: defaults).outgoingPhotoQuality.jpegPercentage, 48)
     }
 
+    func testSentPhotoKeepsThinPanoramaAndNeverEnlarges() {
+        XCTAssertEqual(AstroPhotoSendEncoding.fittedPixels(for: CGSize(width: 1100, height: 1), maximumSide: 960), CGSize(width: 960, height: 1))
+        XCTAssertEqual(AstroPhotoSendEncoding.fittedPixels(for: CGSize(width: 1, height: 1100), maximumSide: 960), CGSize(width: 1, height: 960))
+        XCTAssertEqual(AstroPhotoSendEncoding.fittedPixels(for: CGSize(width: 12, height: 6), maximumSide: 960), CGSize(width: 12, height: 6))
+        XCTAssertNil(AstroPhotoSendEncoding.fittedPixels(for: CGSize(width: 0, height: 6), maximumSide: 960))
+    }
+
     func testBottomVideoControlsReserveFooterAndFallBackOnShortScreens() {
         XCTAssertEqual(AstroVideoControlsPlacement.verticalOffset(container: 800, controls: 60, top: 50, reservedBottom: 170, preferBottom: true), 570)
         XCTAssertEqual(AstroVideoControlsPlacement.verticalOffset(container: 200, controls: 60, top: 50, reservedBottom: 170, preferBottom: true), 70)

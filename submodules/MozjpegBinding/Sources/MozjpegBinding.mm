@@ -342,7 +342,7 @@ NSArray<NSNumber *> * _Nonnull extractJPEGDataScans(NSData * _Nonnull data) {
 }
 
 #if USE_JPEGLI
-NSData * _Nullable compressJPEGData(UIImage * _Nonnull sourceImage) {
+NSData * _Nullable compressJPEGDataWithQuality(UIImage * _Nonnull sourceImage, __unused NSString * _Nonnull tempFilePath, int32_t quality) {
     int width = (int)(sourceImage.size.width * sourceImage.scale);
     int height = (int)(sourceImage.size.height * sourceImage.scale);
     
@@ -401,7 +401,7 @@ NSData * _Nullable compressJPEGData(UIImage * _Nonnull sourceImage) {
     cinfo.arith_code = FALSE;
     cinfo.dct_method = JDCT_ISLOW;
     cinfo.optimize_coding = TRUE;
-    jpeg_set_quality(&cinfo, 72, 1);
+    jpeg_set_quality(&cinfo, MAX(1, MIN(100, quality)), 1);
     jpeg_simple_progression(&cinfo);
     jpeg_start_compress(&cinfo, 1);
     
@@ -422,7 +422,7 @@ NSData * _Nullable compressJPEGData(UIImage * _Nonnull sourceImage) {
     return result;
 }
 #else
-NSData * _Nullable compressJPEGData(UIImage * _Nonnull sourceImage, NSString * _Nonnull tempFilePath) {
+NSData * _Nullable compressJPEGDataWithQuality(UIImage * _Nonnull sourceImage, NSString * _Nonnull tempFilePath, int32_t quality) {
     FILE *outfile = fopen([tempFilePath UTF8String], "w");
     if (!outfile) {
         return nil;
@@ -484,7 +484,7 @@ NSData * _Nullable compressJPEGData(UIImage * _Nonnull sourceImage, NSString * _
     cinfo.arith_code = FALSE;
     cinfo.dct_method = JDCT_ISLOW;
     cinfo.optimize_coding = TRUE;
-    jpeg_set_quality(&cinfo, 72, 1);
+    jpeg_set_quality(&cinfo, MAX(1, MIN(100, quality)), 1);
     jpeg_simple_progression(&cinfo);
     jpeg_start_compress(&cinfo, 1);
     
@@ -508,6 +508,11 @@ NSData * _Nullable compressJPEGData(UIImage * _Nonnull sourceImage, NSString * _
     return result;
 }
 #endif
+
+NSData * _Nullable compressJPEGData(UIImage * _Nonnull sourceImage, NSString * _Nonnull tempFilePath) {
+    return compressJPEGDataWithQuality(sourceImage, tempFilePath, 72);
+}
+
 
 #if USE_JPEGLI
 NSData * _Nullable compressMiniThumbnail(UIImage * _Nonnull image, CGSize size) {
