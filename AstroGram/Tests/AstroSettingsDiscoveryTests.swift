@@ -1,0 +1,111 @@
+import AstroSettings
+import MergeLists
+import XCTest
+
+final class AstroSettingsDiscoveryTests: XCTestCase {
+    private let fixture: [AstroSettingsEntry] = [
+        .background(false), .backgroundDescription, .extended(true), .extendedDescription,
+        .localTranscription(false), .localTranscriptionDescription, .foldersAtBottom(false),
+        .hideTabBar(false), .disableStorySwipe(false), .observedActivity(false), .observedActivityDescription,
+        .readDates(false), .readDatesDescription, .activityPrivacy, .localHistory(true), .localHistoryDescription,
+        .localHistoryLink, .quickRepliesLink, .localArchivePreview, .localSendActivity,
+        .translation(.telegram, true), .translation(.google, false), .translation(.system, false), .translationDescription,
+        .mediaSettings, .chatListPreferences, .profilePreferences, .powerPreferences, .botNotice(true),
+        .classicAppearance(true), .disableNativeGlass(false), .showStoryRepost(false), .localFolders,
+        .previewCache, .chatEffects, .appearancePresets, .localAppearanceThemes
+    ] + AstroChatOption.allCases.map { .chatOption($0, false) }
+      + AstroMessageSwipeChoice.allCases.map { .messageSwipeChoice($0, false) }
+      + AstroMessageMenuOption.allCases.map { .messageMenuOption($0, false) }
+      + AstroStickerSize.allCases.map { .stickerSize($0, false) }
+
+    private func screen(_ query: String = "", _ group: AstroSettingsGroup? = nil, rows: [AstroSettingsEntry]? = nil) -> [AstroSettingsScreenEntry] {
+        AstroSettingsScreenEntry.build(rows: rows ?? fixture, query: query, expanded: group, version: "1.2 (8)", contentSize: "L")
+    }
+
+    private func rowIDs(_ screen: [AstroSettingsScreenEntry]) -> [Int] {
+        screen.compactMap { if case let .setting(row) = $0 { return row.stableId }; return nil }
+    }
+
+    func testEveryAvailableRowAppearsExactlyOnceAcrossTheSixGroups() {
+        let landing = screen()
+        XCTAssertEqual(landing.count, 2 + AstroSettingsGroup.allCases.count)
+        XCTAssertTrue(rowIDs(landing).isEmpty)
+        var reached: [Int] = []
+        for group in AstroSettingsGroup.allCases {
+            let entries = screen("", group)
+            XCTAssertEqual(entries, entries.sorted())
+            XCTAssertEqual(Set(entries.map(\.stableId)).count, entries.count)
+            reached += rowIDs(entries)
+        }
+        XCTAssertEqual(reached.sorted(), fixture.map(\.stableId).sorted())
+        XCTAssertEqual(Set(reached).count, reached.count)
+        XCTAssertTrue(rowIDs(screen("", .appearance)).contains(541))
+        XCTAssertTrue(rowIDs(screen("", .appearance)).contains(546))
+        XCTAssertEqual(rowIDs(screen("Темы AstroGram")), [546])
+    }
+
+    func testSearchUsesDisplayedTitlesBothLanguagesAndAllTerms() {
+        XCTAssertEqual(rowIDs(screen("  QUICK  replies ")), [635])
+        XCTAssertEqual(rowIDs(screen("ОтВЕты быстры")), [635])
+        XCTAssertEqual(rowIDs(screen("набор оформ")), [541])
+        XCTAssertEqual(rowIDs(screen("7 дней")), [519, 520])
+        XCTAssertTrue(rowIDs(screen("translate ios")).contains(12))
+        XCTAssertEqual(screen("zzyy"), [.search("zzyy"), .noMatches])
+        XCTAssertEqual(rowIDs(screen("  ")), [])
+    }
+
+    func testSearchCanFindRealSubmenuDestinationsWithoutInventingRoutes() {
+        for term in ["theme", "themes", "темы"] {
+            XCTAssertEqual(rowIDs(screen(term)), [546])
+        }
+        for term in ["import", "export", "импорт", "экспорт"] {
+            XCTAssertEqual(rowIDs(screen(term)), [541])
+        }
+        for term in ["bitrate", "битрейт"] {
+            XCTAssertEqual(rowIDs(screen(term)), [18])
+        }
+        // Per-chat text size belongs to a chat's own menu, not this screen.
+        XCTAssertEqual(screen("шрифт"), [.search("шрифт"), .noMatches])
+    }
+
+    func testEachGettableResultHasAnActionAndSharedFootnotesAreNotDuplicated() {
+        for row in fixture where !row.isFootnote {
+            for label in [row.label.russian, row.label.english] {
+                let hits = screen(label)
+                XCTAssertEqual(hits, hits.sorted())
+                XCTAssertTrue(rowIDs(hits).contains(row.stableId))
+                XCTAssertEqual(Set(hits.map(\.stableId)).count, hits.count)
+            }
+        }
+        XCTAssertEqual(rowIDs(screen("перевод через")), [10, 11, 13])
+    }
+
+    func testSearchCannotResurrectUnavailableRowsOrOrphanFootnotes() {
+        let rows: [AstroSettingsEntry] = [.translation(.telegram, true), .translationDescription, .localHistoryDescription]
+        XCTAssertFalse(rowIDs(screen("translate ios", rows: rows)).contains(12))
+        XCTAssertFalse(rowIDs(screen("128", rows: rows)).contains(520))
+        XCTAssertFalse(rowIDs(screen("локальная история", rows: rows)).contains(521))
+    }
+
+    func testFilteringAndExpandingKeepTheNativeListDiffApplicable() {
+        let pages = [screen(), screen("а"), screen("zzyy"), screen("quick"), screen("темы"), screen("", .appearance)] + AstroSettingsGroup.allCases.map { screen("", $0) }
+        for left in pages {
+            for right in pages {
+                let (removed, inserted, updated) = mergeListsStableWithUpdates(leftList: left, rightList: right, isLess: { $0 < $1 }, isEqual: { $0 == $1 }, getId: { $0.stableId })
+                var patched = left
+                for index in removed.sorted(by: >) { patched.remove(at: index) }
+                for (index, item, _) in inserted { patched.insert(item, at: index) }
+                for (index, item, _) in updated { patched[index] = item }
+                XCTAssertEqual(patched, right)
+            }
+        }
+    }
+
+    func testVersionUsesExactBundleValuesOrOmitsMissingParts() {
+        XCTAssertEqual(AstroSettingsSearch.versionLine(["CFBundleShortVersionString": " 13.5 ", "CFBundleVersion": "04"]), "13.5 (04)")
+        XCTAssertEqual(AstroSettingsSearch.versionLine(["CFBundleShortVersionString": "1.0"]), "1.0")
+        XCTAssertEqual(AstroSettingsSearch.versionLine(["CFBundleVersion": "9"]), "9")
+        XCTAssertNil(AstroSettingsSearch.versionLine(["CFBundleVersion": "  "]))
+        XCTAssertNil(AstroSettingsSearch.versionLine(nil))
+    }
+}

@@ -67,3 +67,14 @@ ios_unit_test(
     runner = ":AstroPhotoCompressionTestRunner",
     deps = [":AstroPhotoCompressionTestsLib"],
 )
+
+swift_test(
+    name = "AstroSettingsDiscoveryTests",
+    srcs = [
+        "AstroSettingsDiscoveryTests.swift",
+        "//AstroGram/AstroSettingsUI:AstroSettingsDiscovery.swift",
+        "//AstroGram/AstroSettingsUI:AstroSettingsIndex.swift",
+        "//AstroGram/AstroSettingsUI:AstroSettingsLabels.swift",
+    ],
+    deps = ["//AstroGram/AstroSettings", "//submodules/MergeLists"],
+)

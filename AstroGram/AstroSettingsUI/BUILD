@@ -21,6 +21,10 @@ swift_library(
         "AstroReplyReminderController.swift",
         "AstroSettingsController.swift",
         "AstroSettingsHeader.swift",
+        "AstroSettingsDiscovery.swift",
+        "AstroSettingsIndex.swift",
+        "AstroSettingsLabels.swift",
+        "AstroSettingsScreen.swift",
     ],
     deps = [
         "//AstroGram/AstroChatArchive",
@@ -37,9 +41,13 @@ swift_library(
         "//submodules/SSignalKit/SwiftSignalKit",
         "//submodules/TelegramCore",
         "//submodules/TelegramPresentationData",
-        "//submodules/TelegramCore",
         "//submodules/Postbox",
         "//submodules/TelegramUIPreferences",
     ],
     visibility = ["//submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen:__pkg__", "//submodules/TelegramUI:__pkg__"],
+)
+
+exports_files(
+    ["AstroSettingsDiscovery.swift", "AstroSettingsIndex.swift", "AstroSettingsLabels.swift"],
+    visibility = ["//AstroGram/Tests:__pkg__"],
 )
