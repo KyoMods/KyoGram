@@ -13,6 +13,7 @@
 @property (nonatomic, readonly) PGRectangle *rectangle;
 
 - (instancetype)initWithImage:(UIImage *)image metadata:(PGCameraShotMetadata *)metadata;
+- (instancetype)initWithImage:(UIImage *)image metadata:(PGCameraShotMetadata *)metadata astroJPEGQuality:(CGFloat)quality;
 - (instancetype)initWithExistingImage:(UIImage *)image;
 - (instancetype)initWithExistingImage:(UIImage *)image identifier:(NSString *)identifier;
 

@@ -18,6 +18,11 @@
 
 - (instancetype)initWithImage:(UIImage *)image metadata:(PGCameraShotMetadata *)metadata
 {
+    return [self initWithImage:image metadata:metadata astroJPEGQuality:0.93f];
+}
+
+- (instancetype)initWithImage:(UIImage *)image metadata:(PGCameraShotMetadata *)metadata astroJPEGQuality:(CGFloat)quality
+{
     self = [super init];
     if (self != nil)
     {
@@ -26,7 +31,7 @@
         _metadata = metadata;
         _thumbnail = [[SVariable alloc] init];
         
-        [self _saveToDisk:image];
+        [self _saveToDisk:image jpegQuality:quality];
     }
     return self;
 }
@@ -43,7 +48,7 @@
         _metadata = metadata;
         _thumbnail = [[SVariable alloc] init];
         
-        [self _saveToDisk:image];
+        [self _saveToDisk:image jpegQuality:0.93f];
     }
     return self;
 }
@@ -107,12 +112,12 @@
     [[NSFileManager defaultManager] removeItemAtPath:[self filePath] error:nil];
 }
 
-- (void)_saveToDisk:(UIImage *)image
+- (void)_saveToDisk:(UIImage *)image jpegQuality:(CGFloat)quality
 {
     if (image == nil)
         return;
     
-    TGWriteJPEGRepresentationToFile(image, 0.93f, [self filePath]);
+    TGWriteJPEGRepresentationToFile(image, quality > 0.0 && quality <= 1.0 ? quality : 0.93f, [self filePath]);
     
     CGFloat thumbnailImageSide = TGPhotoThumbnailSizeForCurrentScreen().width;
     CGSize size = TGScaleToSize(image.size, CGSizeMake(thumbnailImageSide, thumbnailImageSide));

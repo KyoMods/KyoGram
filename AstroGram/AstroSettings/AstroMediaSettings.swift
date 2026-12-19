@@ -84,6 +84,20 @@ public enum AstroTranscriptFormatting {
     }
 }
 
+public enum AstroCapturedPhotoJPEG: String, CaseIterable {
+    case compact
+    case standard
+    case maximum
+
+    public var quality: Double {
+        switch self {
+        case .compact: return 0.78
+        case .standard: return 0.93
+        case .maximum: return 1.0
+        }
+    }
+}
+
 public struct AstroMediaSettings {
     private static let roundCameraKey = "AstroGram.roundCamera"
     private static let roundLastFrontKey = "AstroGram.roundLastFrontCamera"
@@ -94,6 +108,9 @@ public struct AstroMediaSettings {
     private static let voiceBuiltInMicKey = "AstroGram.voiceBuiltInMicrophone"
     private static let galleryCameraKey = "AstroGram.galleryCamera"
     private static let galleryLiveCameraKey = "AstroGram.galleryLiveCameraPreview"
+    private static let capturedPhotoJPEGKey = "AstroGram.capturedPhotoJPEG"
+    private static let capturedPhotoHDKey = "AstroGram.capturedPhotoHD"
+    private static let galleryPhotoHDKey = "AstroGram.galleryPhotoHD"
     private static let splitTranscriptionKey = "AstroGram.splitTranscription"
     private static let confirmCallKey = "AstroGram.confirmOutgoingCall"
 
@@ -146,6 +163,21 @@ public struct AstroMediaSettings {
     public var galleryLiveCameraPreview: Bool {
         get { self.defaults.object(forKey: Self.galleryLiveCameraKey) as? Bool ?? true }
         nonmutating set { self.defaults.set(newValue, forKey: Self.galleryLiveCameraKey) }
+    }
+
+    public var capturedPhotoJPEG: AstroCapturedPhotoJPEG {
+        get { self.defaults.string(forKey: Self.capturedPhotoJPEGKey).flatMap(AstroCapturedPhotoJPEG.init(rawValue:)) ?? .standard }
+        nonmutating set { self.defaults.set(newValue.rawValue, forKey: Self.capturedPhotoJPEGKey) }
+    }
+
+    public var capturedPhotoHD: Bool {
+        get { self.defaults.bool(forKey: Self.capturedPhotoHDKey) }
+        nonmutating set { self.defaults.set(newValue, forKey: Self.capturedPhotoHDKey) }
+    }
+
+    public var galleryPhotoHD: Bool {
+        get { self.defaults.bool(forKey: Self.galleryPhotoHDKey) }
+        nonmutating set { self.defaults.set(newValue, forKey: Self.galleryPhotoHDKey) }
     }
 
     public var splitTranscription: Bool {
