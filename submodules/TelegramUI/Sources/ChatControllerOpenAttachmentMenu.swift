@@ -1546,6 +1546,7 @@ extension ChatControllerImpl {
             saveEditedPhotos: saveEditedPhotos,
             astroShowAttachmentCamera: AstroMediaSettings().galleryCamera,
             astroLiveAttachmentCameraPreview: AstroMediaSettings().galleryLiveCameraPreview,
+            astroPreferHDPhoto: AstroMediaSettings().galleryPhotoHD,
             mainButtonState: mainButton?.state,
             mainButtonHidesOnSelection: mainButton != nil,
             mainButtonAction: mainButton?.action
@@ -2026,7 +2027,7 @@ extension ChatControllerImpl {
             let inputText = strongSelf.presentationInterfaceState.interfaceState.effectiveInputState.inputText
 
             let cameraPeer: EnginePeer? = strongSelf.presentationInterfaceState.renderedPeer?.peer.map { EnginePeer($0) }
-            presentedLegacyCamera(context: strongSelf.context, peer: cameraPeer, chatLocation: strongSelf.chatLocation, cameraView: cameraView, menuController: nil, parentController: strongSelf, attachmentController: self?.attachmentController, editingMedia: isEditingMessage, saveCapturedPhotos: storeCapturedMedia, mediaGrouping: !isEditingMessage, initialCaption: inputText, hasSchedule: hasSchedule, enablePhoto: enablePhoto, enableVideo: enableVideo, sendPaidMessageStars: strongSelf.presentationInterfaceState.sendPaidMessageStars?.value ?? 0, sendMessagesWithSignals: { [weak self] signals, silentPosting, scheduleTime, parameters in
+            presentedLegacyCamera(context: strongSelf.context, peer: cameraPeer, chatLocation: strongSelf.chatLocation, cameraView: cameraView, menuController: nil, parentController: strongSelf, attachmentController: self?.attachmentController, editingMedia: isEditingMessage, saveCapturedPhotos: storeCapturedMedia, mediaGrouping: !isEditingMessage, initialCaption: inputText, hasSchedule: hasSchedule, enablePhoto: enablePhoto, enableVideo: enableVideo, astroPhotoJPEGQuality: CGFloat(AstroMediaSettings().capturedPhotoJPEG.quality), astroHighQualityPhoto: AstroMediaSettings().capturedPhotoHD, sendPaidMessageStars: strongSelf.presentationInterfaceState.sendPaidMessageStars?.value ?? 0, sendMessagesWithSignals: { [weak self] signals, silentPosting, scheduleTime, parameters in
                 if let strongSelf = self {
                     if isEditingMessage {
                         if let signals {

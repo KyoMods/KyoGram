@@ -47,6 +47,10 @@ typedef enum {
 
 @property (nonatomic, assign) int64_t sendPaidMessageStars;
 
+// ASTROGRAM: opt-in camera defaults supplied by the chat camera entry point.
+@property (nonatomic, assign) bool astroHighQualityPhoto;
+@property (nonatomic, assign) CGFloat astroPhotoJPEGQuality;
+
 @property (nonatomic, strong) NSAttributedString *forcedCaption;
 
 @property (nonatomic, strong) NSString *recipientName;

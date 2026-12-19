@@ -132,6 +132,10 @@ typedef NS_ENUM(NSUInteger, TGMediaLivePhotoMode)
 - (SSignal *)highQualityPhoto;
 - (void)setHighQualityPhoto:(bool)highQualityPhoto;
 
+// ASTROGRAM: a picker default is not an explicit user choice.
+- (void)astroApplyDefaultHighQualityPhoto;
+- (bool)astroUsesDefaultHighQualityPhoto;
+
 - (bool)isForceLivePhotoEnabled;
 - (SSignal *)forceLivePhotoEnabled;
 - (void)setForceLivePhotoEnabled:(bool)forceLivePhotoEnabled;

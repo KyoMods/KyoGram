@@ -1233,11 +1233,7 @@ static TGMediaLivePhotoMode TGMediaPickerGalleryResolvedLivePhotoMode(NSNumber *
             }
             else
             {
-                NSNumber *presetValue = [[NSUserDefaults standardUserDefaults] objectForKey:@"TG_preferredVideoPreset_v0"];
-                if (presetValue != nil)
-                    preset = (TGMediaVideoConversionPreset)[presetValue integerValue];
-                else
-                    preset = TGMediaVideoConversionPresetCompressedMedium;
+                preset = [TGMediaVideoConverter preferredCompressedVideoPreset];
             }
             
             TGMediaVideoConversionPreset bestPreset = [TGMediaVideoConverter bestAvailablePresetForDimensions:dimensions];

@@ -78,6 +78,7 @@ final class VideoRecorder {
     private let processor: RoundVideoFrameProcessor
     private let url: URL
     private let hasAudio: Bool
+    private let astroBitrate: Int?
     private let durationUpdated: (Double) -> Void
     private let transitionImageUpdated: (UIImage?) -> Void
     private let runtimeFailure: (CameraRecordingError) -> Void
@@ -120,6 +121,7 @@ final class VideoRecorder {
         processor: RoundVideoFrameProcessor,
         url: URL,
         hasAudio: Bool,
+        astroBitrate: Int? = nil,
         initialPosition: Camera.Position,
         durationUpdated: @escaping (Double) -> Void,
         transitionImageUpdated: @escaping (UIImage?) -> Void,
@@ -130,6 +132,7 @@ final class VideoRecorder {
         self.processor = processor
         self.url = url
         self.hasAudio = hasAudio
+        self.astroBitrate = astroBitrate
         self.activePosition = initialPosition
         self.durationUpdated = durationUpdated
         self.transitionImageUpdated = transitionImageUpdated
@@ -462,18 +465,22 @@ final class VideoRecorder {
         }
         assetWriter.shouldOptimizeForNetworkUse = false
 
-        let compressionProperties: [String: Any] = [
-            AVVideoAverageBitRateKey: 1_200_000,
+        var compressionProperties: [String: Any] = [
+            AVVideoAverageBitRateKey: self.astroBitrate ?? 1_200_000,
             AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
             AVVideoH264EntropyModeKey: AVVideoH264EntropyModeCABAC
         ]
-        let videoSettings: [String: Any] = [
+        var videoSettings: [String: Any] = [
             AVVideoCodecKey: AVVideoCodecType.h264,
             AVVideoWidthKey: RoundVideoFrameProcessor.outputWidth,
             AVVideoHeightKey: RoundVideoFrameProcessor.outputHeight,
             AVVideoCompressionPropertiesKey: compressionProperties,
             AVVideoColorPropertiesKey: RoundVideoFrameProcessor.videoColorProperties(from: firstVideoFrame.source)
         ]
+        if self.astroBitrate != nil, !assetWriter.canApply(outputSettings: videoSettings, forMediaType: .video) {
+            compressionProperties[AVVideoAverageBitRateKey] = 1_200_000
+            videoSettings[AVVideoCompressionPropertiesKey] = compressionProperties
+        }
         guard assetWriter.canApply(outputSettings: videoSettings, forMediaType: .video) else {
             self.fail()
             return

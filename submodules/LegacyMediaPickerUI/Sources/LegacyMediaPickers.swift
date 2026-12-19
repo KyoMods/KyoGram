@@ -870,18 +870,13 @@ public func legacyAssetPickerEnqueueMessages(
                                 }
                             }
                         
-                            let defaultPreset = TGMediaVideoConversionPreset(rawValue: UInt32(UserDefaults.standard.integer(forKey: "TG_preferredVideoPreset_v0")))
-                            var preset: TGMediaVideoConversionPreset = TGMediaVideoConversionPresetCompressedMedium
-                            if let selectedPreset = adjustments?.preset {
-                                preset = selectedPreset
-                            } else if preset == TGMediaVideoConversionPresetCompressedDefault && defaultPreset != TGMediaVideoConversionPresetCompressedDefault {
-                                preset = defaultPreset
-                            }
+                            let selectedPreset = adjustments?.preset ?? TGMediaVideoConversionPresetCompressedDefault
+                            var preset = selectedPreset == TGMediaVideoConversionPresetCompressedDefault ? TGMediaVideoConverter.preferredCompressedVideoPreset() : selectedPreset
                             if asAnimation {
                                 preset = TGMediaVideoConversionPresetAnimation
                             }
-                            if !asAnimation {
-                                finalDimensions = TGMediaVideoConverter.dimensions(for: finalDimensions, adjustments: adjustments, preset: TGMediaVideoConversionPresetCompressedMedium)
+                            if !asAnimation && !asFile {
+                                finalDimensions = TGMediaVideoConverter.dimensions(for: finalDimensions, adjustments: adjustments, preset: preset)
                             }
                             
                             var resourceAdjustments: VideoMediaResourceAdjustments?

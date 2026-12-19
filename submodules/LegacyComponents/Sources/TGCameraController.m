@@ -1123,7 +1123,7 @@ static CGPoint TGCameraControllerClampPointToScreenSize(__unused id self, __unus
                 }
                 else
                 {
-                    TGCameraCapturedPhoto *capturedPhoto = [[TGCameraCapturedPhoto alloc] initWithImage:result metadata:metadata];
+                    TGCameraCapturedPhoto *capturedPhoto = [[TGCameraCapturedPhoto alloc] initWithImage:result metadata:metadata astroJPEGQuality:strongSelf.astroPhotoJPEGQuality];
                     [strongSelf addResultItem:capturedPhoto];
                     
                     if (![strongSelf maybePresentResultControllerForItem:capturedPhoto completion:nil])
@@ -1450,6 +1450,9 @@ static CGPoint TGCameraControllerClampPointToScreenSize(__unused id self, __unus
     {
         editingContext = [[TGMediaEditingContext alloc] init];
         editingContext.sendPaidMessageStars = self.sendPaidMessageStars;
+        if (self.astroHighQualityPhoto) {
+            [editingContext setHighQualityPhoto:true];
+        }
         if (self.forcedCaption != nil)
             [editingContext setForcedCaption:self.forcedCaption];
         _editingContext = editingContext;

@@ -43,6 +43,7 @@ public enum Camera {
         public let reportAudioLevel: Bool
         public let isRoundVideo: Bool
         public let astroPreferUltraWide: Bool // ASTROGRAM
+        public let astroRoundBitrate: Int?
 
         public init(
             preset: Preset,
@@ -55,7 +56,8 @@ public enum Camera {
             preferLowerFramerate: Bool = false,
             reportAudioLevel: Bool = false,
             isRoundVideo: Bool = false,
-            astroPreferUltraWide: Bool = false
+            astroPreferUltraWide: Bool = false,
+            astroRoundBitrate: Int? = nil
         ) {
             self.preset = preset
             self.position = position
@@ -68,6 +70,7 @@ public enum Camera {
             self.reportAudioLevel = reportAudioLevel
             self.isRoundVideo = isRoundVideo
             self.astroPreferUltraWide = astroPreferUltraWide
+            self.astroRoundBitrate = astroRoundBitrate.map { min(1_800_000, max(750_000, $0)) }
         }
     }
 

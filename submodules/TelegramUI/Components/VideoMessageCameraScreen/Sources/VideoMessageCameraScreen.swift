@@ -1118,7 +1118,8 @@ public class VideoMessageCameraScreen: ViewController {
                     photo: false,
                     metadata: false,
                     isRoundVideo: true,
-                    astroPreferUltraWide: self.astroPreferUltraWide
+                    astroPreferUltraWide: self.astroPreferUltraWide,
+                    astroRoundBitrate: AstroMediaSettings().roundBitrate.bitsPerSecond
                 ),
                 previewView: self.mainPreviewView,
                 secondaryPreviewView: self.additionalPreviewView
