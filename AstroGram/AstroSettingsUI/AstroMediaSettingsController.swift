@@ -9,6 +9,7 @@ import TelegramPresentationData
 private enum AstroMediaSettingsEntry: ItemListNodeEntry {
     case roundHeader
     case round(AstroRoundCamera, Bool)
+    case preserveRoundZoom(Bool)
     case storyHeader
     case story(AstroStoryCamera, Bool)
     case callHeader
@@ -16,7 +17,7 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
 
     var section: ItemListSectionId {
         switch self {
-        case .roundHeader, .round: return 0
+        case .roundHeader, .round, .preserveRoundZoom: return 0
         case .storyHeader, .story: return 1
         case .callHeader, .confirmCall: return 2
         }
@@ -26,6 +27,7 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
         switch self {
         case .roundHeader: return 0
         case let .round(value, _): return 1 + (AstroRoundCamera.allCases.firstIndex(of: value) ?? 0)
+        case .preserveRoundZoom: return 8
         case .storyHeader: return 10
         case let .story(value, _): return 11 + (AstroStoryCamera.allCases.firstIndex(of: value) ?? 0)
         case .callHeader: return 20
@@ -63,6 +65,8 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
             case .back: title = "Rear Camera"
             }
             return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(.story(value, true)) })
+        case let .preserveRoundZoom(value):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Keep Zoom When Switching Cameras", value: value, sectionId: self.section, style: .blocks, updated: { update(.preserveRoundZoom($0)) })
         case let .confirmCall(value):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Confirm Before Calling", value: value, sectionId: self.section, style: .blocks, updated: { update(.confirmCall($0)) })
         }
@@ -77,6 +81,7 @@ func astroMediaSettingsController(context: AccountContext) -> ViewController {
         switch entry {
         case let .round(value, _): settings.roundCamera = value
         case let .story(value, _): settings.storyCamera = value
+        case let .preserveRoundZoom(value): settings.preserveRoundZoom = value
         case let .confirmCall(value): settings.confirmOutgoingCall = value
         case .roundHeader, .storyHeader, .callHeader: return
         }
@@ -89,6 +94,7 @@ func astroMediaSettingsController(context: AccountContext) -> ViewController {
         let controller = ItemListControllerState(presentationData: data, title: .text("Camera & Calls"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
         var entries: [AstroMediaSettingsEntry] = [.roundHeader]
         entries += AstroRoundCamera.allCases.map { .round($0, $0 == settings.roundCamera) }
+        entries.append(.preserveRoundZoom(settings.preserveRoundZoom))
         entries.append(.storyHeader)
         entries += AstroStoryCamera.allCases.map { .story($0, $0 == settings.storyCamera) }
         entries += [.callHeader, .confirmCall(settings.confirmOutgoingCall)]

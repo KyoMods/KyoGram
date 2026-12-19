@@ -58,10 +58,20 @@ public enum AstroStoryCamera: String, CaseIterable {
     }
 }
 
+public enum AstroRoundZoom {
+    public static let range: ClosedRange<Double> = 1.0 ... 4.0
+
+    public static func clamp(_ value: Double) -> Double {
+        guard value.isFinite else { return self.range.lowerBound }
+        return max(self.range.lowerBound, min(self.range.upperBound, value))
+    }
+}
+
 public struct AstroMediaSettings {
     private static let roundCameraKey = "AstroGram.roundCamera"
     private static let roundLastFrontKey = "AstroGram.roundLastFrontCamera"
     private static let storyCameraKey = "AstroGram.storyCamera"
+    private static let preserveRoundZoomKey = "AstroGram.preserveRoundZoom"
     private static let confirmCallKey = "AstroGram.confirmOutgoingCall"
 
     private let defaults: UserDefaults
@@ -83,6 +93,11 @@ public struct AstroMediaSettings {
     public var storyCamera: AstroStoryCamera {
         get { self.defaults.string(forKey: Self.storyCameraKey).flatMap(AstroStoryCamera.init(rawValue:)) ?? .lastUsed }
         nonmutating set { self.defaults.set(newValue.rawValue, forKey: Self.storyCameraKey) }
+    }
+
+    public var preserveRoundZoom: Bool {
+        get { self.defaults.bool(forKey: Self.preserveRoundZoomKey) }
+        nonmutating set { self.defaults.set(newValue, forKey: Self.preserveRoundZoomKey) }
     }
 
     public var confirmOutgoingCall: Bool {
