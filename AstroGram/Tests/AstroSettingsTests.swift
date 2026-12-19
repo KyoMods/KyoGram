@@ -47,6 +47,8 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertEqual(entries, [20, 21, 28, 32, 40])
         let completeHistory = AstroGalleryMerge.orderedWindow([1, 4], [2, 4, 5], indexedBy: { $0 }, identifiedBy: { $0 }, hasEarlier: (false, false), hasLater: (false, false))
         XCTAssertEqual(completeHistory, [1, 2, 4, 5])
+        let filteredBoundary = AstroGalleryMerge.orderedWindow([10, 20, 32, 90], [20, 21, 28, 40], indexedBy: { $0 }, identifiedBy: { $0 }, hasEarlier: (false, true), hasLater: (true, true), including: { $0 != 20 && $0 != 40 })
+        XCTAssertEqual(filteredBoundary, [21, 28, 32])
     }
 
     func testMediaCameraDefaultsAndSelectionsPersist() throws {

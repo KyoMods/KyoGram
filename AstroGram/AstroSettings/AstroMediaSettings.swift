@@ -130,7 +130,8 @@ public enum AstroGalleryMerge {
         indexedBy index: (Entry) -> Index,
         identifiedBy id: (Entry) -> ID,
         hasEarlier: (Bool, Bool),
-        hasLater: (Bool, Bool)
+        hasLater: (Bool, Bool),
+        including: (Entry) -> Bool = { _ in true }
     ) -> [Entry] {
         let lower = [hasEarlier.0 ? first.first.map(index) : nil, hasEarlier.1 ? second.first.map(index) : nil].compactMap { $0 }.max()
         let upper = [hasLater.0 ? first.last.map(index) : nil, hasLater.1 ? second.last.map(index) : nil].compactMap { $0 }.min()
@@ -139,7 +140,7 @@ public enum AstroGalleryMerge {
             let value = index(entry)
             if let lower, value < lower { return false }
             if let upper, value > upper { return false }
-            return seen.insert(id(entry)).inserted
+            return including(entry) && seen.insert(id(entry)).inserted
         }
     }
 }

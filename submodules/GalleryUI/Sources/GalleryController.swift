@@ -621,21 +621,32 @@ private enum GalleryMessageHistoryView {
     }
 }
 
+// ASTROGRAM: keep protected and expiring items in the stock, explicitly opened viewer.
+private func astroCanIncludeInCombinedGallery(_ message: Message) -> Bool {
+    return message.id.peerId.namespace != Namespaces.Peer.SecretChat &&
+        !message.containsSecretMedia && message.minAutoremoveOrClearTimeout == nil &&
+        !message.isCopyProtected() && message.paidContent == nil && message.adAttribute == nil
+}
+
 // ASTROGRAM: tags are indexed individually by Postbox; do not query an unindexed OR mask.
 private func astroGalleryHistoryView(context: AccountContext, location: ChatLocationInput, anchor: MessageIndex, tag: HistoryViewInputTag, namespaces: MessageIdNamespaces, peerIsCopyProtected: Bool, combineMedia: Bool) -> Signal<GalleryMessageHistoryView?, NoError> {
     func load(_ inputTag: HistoryViewInputTag) -> Signal<MessageHistoryView, NoError> {
         return context.account.postbox.aroundMessageHistoryViewForLocation(location, anchor: .index(anchor), ignoreMessagesInTimestampRange: nil, ignoreMessageIds: Set(), count: 50, clipHoles: false, fixedCombinedReadStates: nil, topTaggedMessageIdNamespaces: [], tag: inputTag, appendMessagesFromTheSameGroup: false, namespaces: namespaces, orderStatistics: [.combinedLocation])
         |> map { view, _, _ in view }
     }
-    guard combineMedia, tag == .tag(.photoOrVideo) || tag == .tag(.gif) else {
+    guard combineMedia, !peerIsCopyProtected, tag == .tag(.photoOrVideo) || tag == .tag(.gif) else {
         return load(tag) |> map { .view($0, peerIsCopyProtected) }
     }
 
     return combineLatest(load(.tag(.photoOrVideo)), load(.tag(.gif)))
     |> map { photos, gifs in
+        if photos.isLoading || gifs.isLoading {
+            // An unfilled index cannot establish a shared window yet.
+            return .view(tag == .tag(.photoOrVideo) ? photos : gifs, peerIsCopyProtected)
+        }
         let hasEarlier = (photos.earlierId != nil, gifs.earlierId != nil)
         let hasLater = (photos.laterId != nil, gifs.laterId != nil)
-        let entries = AstroGalleryMerge.orderedWindow(photos.entries, gifs.entries, indexedBy: { $0.index }, identifiedBy: { $0.message.id }, hasEarlier: hasEarlier, hasLater: hasLater)
+        let entries = AstroGalleryMerge.orderedWindow(photos.entries, gifs.entries, indexedBy: { $0.index }, identifiedBy: { $0.message.id }, hasEarlier: hasEarlier, hasLater: hasLater, including: { astroCanIncludeInCombinedGallery($0.message) })
         return .astroCombined(entries, tag, peerIsCopyProtected, hasEarlier.0 || hasEarlier.1, hasLater.0 || hasLater.1)
     }
 }
@@ -931,7 +942,7 @@ public class GalleryController: ViewController, StandalonePresentableController,
                         } else {
                             inputTag = .tag(tags)
                         }
-                        return astroGalleryHistoryView(context: context, location: context.chatLocationInput(for: chatLocation, contextHolder: chatLocationContextHolder), anchor: message.index, tag: inputTag, namespaces: namespaces, peerIsCopyProtected: peerIsCopyProtected, combineMedia: astroCombineGalleryMedia && !message.containsSecretMedia && message.id.peerId.namespace != Namespaces.Peer.SecretChat)
+                        return astroGalleryHistoryView(context: context, location: context.chatLocationInput(for: chatLocation, contextHolder: chatLocationContextHolder), anchor: message.index, tag: inputTag, namespaces: namespaces, peerIsCopyProtected: peerIsCopyProtected, combineMedia: astroCombineGalleryMedia && astroCanIncludeInCombinedGallery(message))
                     } else {
                         return .single(GalleryMessageHistoryView.entries([MessageHistoryEntry(message: message, isRead: false, location: nil, monthLocation: nil, attributes: MutableMessageHistoryEntryAttributes(authorIsContact: false))], false, false))
                 }
@@ -1764,7 +1775,7 @@ public class GalleryController: ViewController, StandalonePresentableController,
                                 } else {
                                     namespaces = .not(Namespaces.Message.allNonRegular)
                                 }
-                                let signal = astroGalleryHistoryView(context: strongSelf.context, location: strongSelf.context.chatLocationInput(for: chatLocation, contextHolder: chatLocationContextHolder), anchor: reloadAroundIndex, tag: tag, namespaces: namespaces, peerIsCopyProtected: peerIsCopyProtected, combineMedia: strongSelf.astroCombineGalleryMedia && !message.containsSecretMedia && message.id.peerId.namespace != Namespaces.Peer.SecretChat)
+                                let signal = astroGalleryHistoryView(context: strongSelf.context, location: strongSelf.context.chatLocationInput(for: chatLocation, contextHolder: chatLocationContextHolder), anchor: reloadAroundIndex, tag: tag, namespaces: namespaces, peerIsCopyProtected: peerIsCopyProtected, combineMedia: strongSelf.astroCombineGalleryMedia && astroCanIncludeInCombinedGallery(message))
                                 |> take(1)
                                 
                                 strongSelf.updateVisibleDisposable.set((signal
