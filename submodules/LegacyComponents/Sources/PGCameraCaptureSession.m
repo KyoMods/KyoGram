@@ -106,6 +106,9 @@ static AVCaptureDeviceFormat *AstroChatVideoFormatForDevice(AVCaptureDevice *dev
     bool _hasAudioSession;
 }
 
+- (bool)_astroApplyChatVideoProfileToDevice:(AVCaptureDevice *)device defaultFrameRate:(NSInteger)stockRate;
+- (void)_astroRestoreChatVideoDefaultIfNeeded;
+
 @property (nonatomic, copy) void(^capturedFrameCompletion)(UIImage *image);
 
 @end
@@ -179,7 +182,12 @@ static AVCaptureDeviceFormat *AstroChatVideoFormatForDevice(AVCaptureDevice *dev
     }
     else
     {
-        bool applied = [self _astroApplyChatVideoProfileToDevice:_videoDevice defaultFrameRate:PGCameraFrameRate];
+        bool applied = false;
+        if (_astroChatVideoOwner != nil && _currentMode == PGCameraModeVideo) {
+            [self beginConfiguration];
+            applied = [self _astroApplyChatVideoProfileToDevice:_videoDevice defaultFrameRate:PGCameraFrameRate];
+            [self commitConfiguration];
+        }
         if (!applied)
             [self switchToBestVideoFormatForDevice:_videoDevice];
         [self _addAudioInputRequestAudioSession:true];
@@ -402,7 +410,7 @@ static AVCaptureDeviceFormat *AstroChatVideoFormatForDevice(AVCaptureDevice *dev
     }
     AVCaptureDeviceFormat *format = AstroChatVideoFormatForDevice(device, profile);
     if (format == nil || ![self canSetSessionPreset:AVCaptureSessionPresetInputPriority]
-        || ![device lockForConfiguration:nil])
+        || ![device lockForConfiguration:NULL])
         return false;
 
     AVCaptureDeviceFormat *previousFormat = device.activeFormat;
@@ -445,9 +453,11 @@ static AVCaptureDeviceFormat *AstroChatVideoFormatForDevice(AVCaptureDevice *dev
     _astroFrontChatProfile = front;
     _astroRearChatProfile = rear;
     if (_initialized && _currentMode == PGCameraModeVideo && !_movieWriter.isRecording && _videoDevice != nil) {
-        NSInteger stockRate = _astroAppliedChatProfile != nil ? _astroDefaultFrameRate : _frameRate;
+        const bool previouslyApplied = _astroAppliedChatProfile != nil;
+        NSInteger stockRate = previouslyApplied ? _astroDefaultFrameRate : _frameRate;
         [self beginConfiguration];
-        if (![self _astroApplyChatVideoProfileToDevice:_videoDevice defaultFrameRate:stockRate]) {
+        const bool applied = [self _astroApplyChatVideoProfileToDevice:_videoDevice defaultFrameRate:stockRate];
+        if (!applied && previouslyApplied) {
             [self switchToBestVideoFormatForDevice:_videoDevice];
             [self setFrameRate:stockRate forDevice:_videoDevice];
         }
@@ -466,7 +476,13 @@ static AVCaptureDeviceFormat *AstroChatVideoFormatForDevice(AVCaptureDevice *dev
     _astroChatVideoOwner = nil;
     _astroFrontChatProfile = nil;
     _astroRearChatProfile = nil;
-    if (_astroAppliedChatProfile != nil && _currentMode == PGCameraModeVideo && !_movieWriter.isRecording && _videoDevice != nil) {
+    [self _astroRestoreChatVideoDefaultIfNeeded];
+}
+
+- (void)_astroRestoreChatVideoDefaultIfNeeded
+{
+    if (_astroAppliedChatProfile != nil && _currentMode == PGCameraModeVideo && !_movieWriter.isRecording
+        && _videoDevice != nil && _videoDevice == _videoInput.device && [self.inputs containsObject:_videoInput]) {
         [self beginConfiguration];
         _astroAppliedChatProfile = nil;
         [self switchToBestVideoFormatForDevice:_videoDevice];
@@ -1193,13 +1209,7 @@ static AVCaptureDeviceFormat *AstroChatVideoFormatForDevice(AVCaptureDevice *dev
         NSInteger height = [videoSettings[AVVideoHeightKey] integerValue];
         if (MAX(width, height) != _astroAppliedChatProfile.width || MIN(width, height) != _astroAppliedChatProfile.height) {
             // The actual video output must agree before allocating the writer.
-            [self beginConfiguration];
-            _astroAppliedChatProfile = nil;
-            [self switchToBestVideoFormatForDevice:_videoDevice];
-            [self setFrameRate:_astroDefaultFrameRate forDevice:_videoDevice];
-            [self commitConfiguration];
-            [self _enableLowLightBoost];
-            [self _enableVideoStabilization];
+            [self _astroRestoreChatVideoDefaultIfNeeded];
             videoSettings = [_videoOutput recommendedVideoSettingsForAssetWriterWithOutputFileType:AVFileTypeMPEG4];
         }
     }
@@ -1225,6 +1235,11 @@ static AVCaptureDeviceFormat *AstroChatVideoFormatForDevice(AVCaptureDevice *dev
         strongSelf->_movieWriter = nil;
         
         strongSelf->_videoFlashMode = PGCameraFlashModeOff;
+        [[PGCameraCaptureSession cameraQueue] dispatch:^{
+            // A controller can disappear while its last clip is finishing.
+            if (strongSelf->_astroChatVideoOwner == nil)
+                [strongSelf _astroRestoreChatVideoDefaultIfNeeded];
+        }];
     }];
 }
 
