@@ -926,7 +926,9 @@ func infoItems(
             let timestamp: Int32?
             switch peer {
             case let .legacyGroup(group): timestamp = group.creationDate
-            case let .channel(channel): timestamp = channel.creationDate
+            // The API's channel.date is the join date for a current member.
+            // Report creation only when Telegram returns it for a non-member.
+            case let .channel(channel) where channel.participationStatus == .left: timestamp = channel.creationDate
             default: timestamp = nil
             }
             if let timestamp, timestamp > 0 {
