@@ -292,6 +292,40 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertTrue(preferences.allowsSpeculativeStoryLoading(inForeground: true, thermal: .serious))
     }
 
+    func testAstroProfileDecorationsRequireExistingContentAndRespectAccessibility() throws {
+        let suite = "AstroProfileDecoration.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let profile = AstroProfilePreferences(defaults: defaults)
+        for option in AstroProfileDecoration.allCases {
+            XCTAssertFalse(profile.usesDecoration(option, accountRecordId: 1, hasExistingContent: true, reduceTransparency: false, increaseContrast: false))
+            profile.setDecoration(option, enabled: true, accountRecordId: 1)
+            XCTAssertTrue(profile.usesDecoration(option, accountRecordId: 1, hasExistingContent: true, reduceTransparency: false, increaseContrast: false))
+            XCTAssertFalse(profile.usesDecoration(option, accountRecordId: 1, hasExistingContent: false, reduceTransparency: false, increaseContrast: false))
+            XCTAssertFalse(profile.usesDecoration(option, accountRecordId: 1, hasExistingContent: true, reduceTransparency: true, increaseContrast: false))
+            XCTAssertFalse(profile.usesDecoration(option, accountRecordId: 1, hasExistingContent: true, reduceTransparency: false, increaseContrast: true))
+            XCTAssertFalse(profile.usesDecoration(option, accountRecordId: 2, hasExistingContent: true, reduceTransparency: false, increaseContrast: false))
+        }
+    }
+
+    func testAstroAvatarRingOnlyDecoratesOwnPhotoWithoutStoryOrExpansion() throws {
+        let suite = "AstroProfileRing.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let profile = AstroProfilePreferences(defaults: defaults)
+        func uses(_ account: Int64 = 8, own: Bool = true, story: Bool = false, expanded: Bool = false, accessibility: Bool = false) -> Bool {
+            return profile.usesOwnPhotoAccentRing(accountRecordId: account, hasOwnPhoto: own, hasStoryIndicator: story, isExpanded: expanded, reduceTransparency: accessibility, increaseContrast: accessibility)
+        }
+        XCTAssertFalse(uses())
+        profile.setDecoration(.avatarRing, enabled: true, accountRecordId: 8)
+        XCTAssertTrue(uses())
+        XCTAssertFalse(uses(9))
+        XCTAssertFalse(uses(own: false))
+        XCTAssertFalse(uses(story: true))
+        XCTAssertFalse(uses(expanded: true))
+        XCTAssertFalse(uses(accessibility: true))
+    }
+
     func testAstroProfileAliasIsLocalAndAccountScoped() throws {
         let suite = "AstroProfileTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

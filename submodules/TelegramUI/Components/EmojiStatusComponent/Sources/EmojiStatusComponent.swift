@@ -240,6 +240,13 @@ public final class EmojiStatusComponent: Component {
         
         private var animationLayer: InlineStickerItemLayer?
         private var lottieAnimationView: AnimationView?
+
+        public var decodedAnimationFileId: Int64? {
+            guard self.animationLayer?.hasDecodedMediaFrame == true else { return nil }
+            return self.animationLayer?.file?.fileId.id
+        }
+
+        public var firstDecodedAnimationFrame: (() -> Void)?
         private let hierarchyTrackingLayer: HierarchyTrackingLayer
         
         private var emojiFile: TelegramMediaFile?
@@ -574,6 +581,10 @@ public final class EmojiStatusComponent: Component {
                             loopCount: loopCount
                         )
                         self.animationLayer = animationLayer
+                        animationLayer.firstDecodedMediaFrame = { [weak self, weak animationLayer] in
+                            guard let self, let animationLayer, self.animationLayer === animationLayer else { return }
+                            self.firstDecodedAnimationFrame?()
+                        }
                         self.layer.addSublayer(animationLayer)
                         
                         if !transition.animation.isImmediate {

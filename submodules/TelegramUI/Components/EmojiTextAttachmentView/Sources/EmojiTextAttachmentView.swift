@@ -351,6 +351,17 @@ public final class InlineStickerItemLayer: MultiAnimationRenderTarget {
     private let arguments: Arguments?
     
     private var isDisplayingPlaceholder: Bool = false
+
+    // Only the renderer's positive first-frame result can set this flag. Thumbnail
+    // placeholders and metadata resolution deliberately do not count.
+    public private(set) var hasDecodedMediaFrame = false
+    public var firstDecodedMediaFrame: (() -> Void)?
+
+    private func markDecodedMediaFrame() {
+        guard !self.hasDecodedMediaFrame, self.contents != nil, !self.isDisplayingPlaceholder else { return }
+        self.hasDecodedMediaFrame = true
+        self.firstDecodedMediaFrame?()
+    }
     private var didProcessTintColor: Bool = false
     
     public private(set) var file: TelegramMediaFile?
@@ -820,6 +831,7 @@ public final class InlineStickerItemLayer: MultiAnimationRenderTarget {
                 }
             } else {
                 self.updateTintColor()
+                self.markDecodedMediaFrame()
             }
             
             self.loadAnimation()
@@ -855,6 +867,7 @@ public final class InlineStickerItemLayer: MultiAnimationRenderTarget {
                         return
                     }
                     let _ = isThumbnailCancelled.swap(true)
+                    strongSelf.markDecodedMediaFrame()
                     strongSelf.loadAnimation()
                 }
             })

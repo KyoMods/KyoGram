@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings
 import UIKit
 import AsyncDisplayKit
 import ContextUI
@@ -25,6 +26,8 @@ final class PeerInfoAvatarTransformContainerNode: ASDisplayNode {
     
     let avatarNode: AvatarNode
     private(set) var avatarStoryView: ComponentView<Empty>?
+    private var astroPhotoRing: CAShapeLayer?
+    private var astroRingAccessibilityObserver: AstroProfileDecorationAccessibilityObserver?
     var videoNode: UniversalVideoNode?
     var markupNode: AvatarVideoNode?
     var iconView: ComponentView<Empty>?
@@ -67,6 +70,14 @@ final class PeerInfoAvatarTransformContainerNode: ASDisplayNode {
         self.containerNode.addSubnode(self.avatarNode)
         self.containerNode.frame = CGRect(origin: CGPoint(x: -50.0, y: -50.0), size: CGSize(width: 100.0, height: 100.0))
         self.avatarNode.frame = self.containerNode.bounds
+        let previousContentUpdated = self.avatarNode.imageNode.contentUpdated
+        self.avatarNode.imageNode.contentUpdated = { [weak self] image in
+            previousContentUpdated?(image)
+            self?.refreshAstroPhotoRing()
+        }
+        self.astroRingAccessibilityObserver = AstroProfileDecorationAccessibilityObserver(update: { [weak self] in
+            self?.refreshAstroPhotoRing()
+        })
         
         let tapGestureRecognizer = UITapGestureRecognizer(target: self, action: #selector(self.tapGesture(_:)))
         self.avatarNode.view.addGestureRecognizer(tapGestureRecognizer)
@@ -169,6 +180,59 @@ final class PeerInfoAvatarTransformContainerNode: ASDisplayNode {
             inactiveLineWidth: 1.5,
             forceRoundedRect: isForum
         ), transition: ComponentTransition(transition))
+        self.updateAstroPhotoRing(theme: theme, peer: peer, hasStoryIndicator: storyStats != nil)
+    }
+
+    private func refreshAstroPhotoRing() {
+        if let params = self.params {
+            self.updateAstroPhotoRing(theme: params.theme, peer: params.peer, hasStoryIndicator: self.storyData != nil || self.storyProgress != nil)
+        }
+    }
+
+    private func updateAstroPhotoRing(theme: PresentationTheme, peer: EnginePeer?, hasStoryIndicator: Bool) {
+        let hasStaticGalleryPhoto: Bool
+        switch self.params?.item {
+        case let .topImage(images, videos, _):
+            hasStaticGalleryPhoto = !images.isEmpty && videos.isEmpty
+        case let .image(_, images, videos, _, _, markup):
+            hasStaticGalleryPhoto = !images.isEmpty && videos.isEmpty && markup == nil
+        case .custom, .none:
+            hasStaticGalleryPhoto = false
+        }
+
+        let hasOwnStaticPhoto: Bool
+        if let peer, peer.id == self.context.account.peerId, !peer.isDeleted,
+           let representation = peer.smallProfileImage, !representation.hasVideo,
+           !self.removedPhotoResourceIds.contains(representation.resource.id.stringRepresentation),
+           hasStaticGalleryPhoto, self.avatarNode.imageNode.image != nil,
+           self.params?.threadId == nil, !self.avatarNode.isHidden,
+           self.videoNode == nil, self.markupNode == nil {
+            hasOwnStaticPhoto = true
+        } else {
+            hasOwnStaticPhoto = false
+        }
+        let bounds = self.avatarNode.contentNode.bounds
+        guard bounds.width >= 32.0, bounds.height >= 32.0,
+              AstroProfilePreferences().usesOwnPhotoAccentRing(accountRecordId: self.context.account.id.int64, hasOwnPhoto: hasOwnStaticPhoto, hasStoryIndicator: hasStoryIndicator, isExpanded: self.params?.isExpanded != false, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled) else {
+            self.astroPhotoRing?.removeFromSuperlayer()
+            self.astroPhotoRing = nil
+            return
+        }
+
+        let ring = self.astroPhotoRing ?? CAShapeLayer()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        if ring.superlayer == nil {
+            ring.fillColor = UIColor.clear.cgColor
+            // Leave all story geometry and interactions alone. This is painted INSIDE the photo.
+            self.avatarNode.contentNode.layer.addSublayer(ring)
+            self.astroPhotoRing = ring
+        }
+        ring.frame = bounds
+        ring.path = UIBezierPath(ovalIn: ring.bounds.insetBy(dx: 4.0, dy: 4.0)).cgPath
+        ring.lineWidth = 1.5
+        ring.strokeColor = theme.list.itemAccentColor.withAlphaComponent(0.86).cgColor
+        CATransaction.commit()
     }
     
     @objc private func tapGesture(_ recognizer: UITapGestureRecognizer) {
