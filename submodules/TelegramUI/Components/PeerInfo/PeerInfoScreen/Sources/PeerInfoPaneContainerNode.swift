@@ -88,11 +88,45 @@ private final class GiftsTabItemComponent: Component {
     
     final class View: UIView {
         private var glassView: GlassBackgroundView?
+        private var astroAccessibilityObserver: AstroProfileDecorationAccessibilityObserver?
         private let title = ComponentView<Empty>()
         private let icon = ComponentView<Empty>()
         private var iconLayers: [AnyHashable: InlineStickerItemLayer] = [:]
                 
         private var component: GiftsTabItemComponent?
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            self.astroAccessibilityObserver = AstroProfileDecorationAccessibilityObserver(update: { [weak self] in
+                self?.updateAstroGiftGlass()
+            })
+        }
+
+        required init?(coder: NSCoder) {
+            fatalError("init(coder:) has not been implemented")
+        }
+
+        private func updateAstroGiftGlass() {
+            guard let component = self.component, component.glass, !self.iconLayers.isEmpty,
+                  !UIAccessibility.isReduceTransparencyEnabled, !UIAccessibility.isDarkerSystemColorsEnabled,
+                  self.iconLayers.values.allSatisfy({ $0.hasDecodedMediaFrame }) else {
+                self.glassView?.removeFromSuperview()
+                self.glassView = nil
+                return
+            }
+            let frame = self.iconLayers.values.reduce(CGRect.null) { $0.union($1.frame) }
+            guard !frame.isNull, !frame.isEmpty else { return }
+            let view = self.glassView ?? GlassBackgroundView()
+            if view.superview !== self {
+                view.isUserInteractionEnabled = false
+                view.isAccessibilityElement = false
+                self.insertSubview(view, at: 0)
+                view.layer.zPosition = -1.0
+                self.glassView = view
+            }
+            view.frame = frame
+            view.update(size: frame.size, cornerRadius: frame.height * 0.5, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: .panel), transition: .immediate)
+        }
                 
         func update(component: GiftsTabItemComponent, availableSize: CGSize, state: State, environment: Environment<Empty>, transition: ComponentTransition) -> CGSize {
             self.component = component
@@ -119,12 +153,21 @@ private final class GiftsTabItemComponent: Component {
                 var validIds = Set<AnyHashable>()
                 var index = 0
                 for icon in component.icons {
-                    let id: AnyHashable
-                    if let reference = icon.reference {
-                        id = reference
-                    } else {
-                        id = index
+                    var file: TelegramMediaFile?
+                    switch icon.gift {
+                    case let .generic(gift):
+                        file = gift.file
+                    case let .unique(gift):
+                        for attribute in gift.attributes {
+                            if case let .model(_, fileValue, _, _) = attribute {
+                                file = fileValue
+                            }
+                        }
                     }
+                    guard let file else { continue }
+                    // A reused placeholder slot or reference cannot inherit another file's readiness.
+                    let slot: AnyHashable = icon.reference.map { AnyHashable($0) } ?? AnyHashable(index)
+                    let id = AnyHashable([slot, AnyHashable(file.fileId.id)])
                     validIds.insert(id)
                     
                     let iconSize = CGSize(width: 18.0, height: 18.0)
@@ -132,21 +175,6 @@ private final class GiftsTabItemComponent: Component {
                     if let current = self.iconLayers[id] {
                         animationLayer = current
                     } else {
-                        var file: TelegramMediaFile?
-                        switch icon.gift {
-                        case let .generic(gift):
-                            file = gift.file
-                        case let .unique(gift):
-                            for attribute in gift.attributes {
-                                if case let .model(_, fileValue, _, _) = attribute {
-                                    file = fileValue
-                                }
-                            }
-                        }
-                        guard let file else {
-                            continue
-                        }
-                        
                         let emoji = ChatTextInputTextCustomEmojiAttribute(
                             interactivelySelectedFromPackId: nil,
                             fileId: file.fileId.id,
@@ -166,6 +194,7 @@ private final class GiftsTabItemComponent: Component {
                             loopCount: 1
                         )
                         animationLayer.isVisibleForAnimations = true
+                        animationLayer.firstDecodedMediaFrame = { [weak self] in self?.updateAstroGiftGlass() }
                         self.iconLayers[id] = animationLayer
                         self.layer.addSublayer(animationLayer)
                         
@@ -199,23 +228,7 @@ private final class GiftsTabItemComponent: Component {
                 self.iconLayers.removeAll()
             }
             
-            let glassWidth = max(0.0, iconOffset - titleSize.width - textSpacing - iconSpacing)
-            if component.glass, glassWidth > 0.0 {
-                let view = self.glassView ?? GlassBackgroundView()
-                if view.superview !== self {
-                    view.isUserInteractionEnabled = false
-                    view.isAccessibilityElement = false
-                    self.insertSubview(view, at: 0)
-                    view.layer.zPosition = -1.0
-                    self.glassView = view
-                }
-                let rect = CGRect(x: titleSize.width + textSpacing, y: 0.0, width: glassWidth, height: 18.0)
-                view.frame = rect
-                view.update(size: rect.size, cornerRadius: rect.height * 0.5, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: .panel), transition: .immediate)
-            } else {
-                self.glassView?.removeFromSuperview()
-                self.glassView = nil
-            }
+            self.updateAstroGiftGlass()
 
             let titleFrame = CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: titleSize)
             if let titleView = self.title.view {
@@ -1332,7 +1345,7 @@ final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizerDelegat
                         if let gifts = data?.profileGiftsContext?.currentState?.gifts.prefix(3) {
                             icons = Array(gifts)
                         }
-                        let glass = AstroProfilePreferences().usesDecoration(.giftGlass, accountRecordId: self.context.account.id.int64, hasExistingContent: !icons.isEmpty, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled)
+                        let glass = AstroProfilePreferences().decoration(.giftGlass, accountRecordId: self.context.account.id.int64)
                         content = .custom(AnyComponent(
                             GiftsTabItemComponent(context: self.context, icons: icons, title: presentationData.strings.PeerInfo_PaneGifts, theme: presentationData.theme, glass: glass)
                         ))

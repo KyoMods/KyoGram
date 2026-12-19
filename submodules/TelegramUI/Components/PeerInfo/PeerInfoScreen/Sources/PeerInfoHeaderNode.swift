@@ -47,6 +47,25 @@ import BundleIconComponent
 import MarqueeComponent
 import EdgeEffect
 
+/// Re-check an optional decoration immediately when the user changes its accessibility fallback.
+final class AstroProfileDecorationAccessibilityObserver {
+    private let observers: [NSObjectProtocol]
+
+    init(update: @escaping () -> Void) {
+        self.observers = [UIAccessibility.reduceTransparencyStatusDidChangeNotification, UIAccessibility.darkerSystemColorsStatusDidChangeNotification].map { name in
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
+                update()
+            }
+        }
+    }
+
+    deinit {
+        for observer in self.observers {
+            NotificationCenter.default.removeObserver(observer)
+        }
+    }
+}
+
 final class PeerInfoHeaderNavigationTransition {
     let sourceNavigationBar: NavigationBar
     let sourceTitleView: ChatTitleView
@@ -138,7 +157,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     var statusIconSize: CGSize?
     let titleExpandedStatusIconView: ComponentHostView<Empty>
     var titleExpandedStatusIconSize: CGSize?
-    private var loadedAstroStatusFileId: Int64?
+    private var astroDecorationAccessibilityObserver: AstroProfileDecorationAccessibilityObserver?
     private var astroStatusGlass: GlassBackgroundView?
     private var astroExpandedStatusGlass: GlassBackgroundView?
     
@@ -391,6 +410,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     
     override func didLoad() {
         super.didLoad()
+        self.astroDecorationAccessibilityObserver = AstroProfileDecorationAccessibilityObserver(update: { [weak self] in
+            self?.updateAstroStatusGlass()
+        })
         
         let usernameGestureRecognizer = UILongPressGestureRecognizer(target: self, action: #selector(self.handleUsernameLongPress(_:)))
         self.usernameNodeRawContainer.view.addGestureRecognizer(usernameGestureRecognizer)
@@ -420,14 +442,17 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     }
     
     private func updateAstroStatusGlass() {
+        let status: PeerEmojiStatus?
         let decoration: AstroProfileDecoration?
-        if case let .emojiStatus(status) = self.currentStatusIcon, self.loadedAstroStatusFileId == status.fileId {
-            if case .starGift = status.content {
+        if case let .emojiStatus(value) = self.currentStatusIcon {
+            status = value
+            if case .starGift = value.content {
                 decoration = .giftGlass
             } else {
                 decoration = .statusGlass
             }
         } else {
+            status = nil
             decoration = nil
         }
         let theme = self.presentationData?.theme
@@ -436,7 +461,12 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         } ?? false
 
         func apply(_ current: GlassBackgroundView?, host: ComponentHostView<Empty>, expanded: Bool) -> GlassBackgroundView? {
-            guard enabled, let theme, host.bounds.width > 0.0, host.bounds.height > 0.0 else {
+            let emojiView = host.componentView as? EmojiStatusComponent.View
+            if enabled && emojiView?.firstDecodedAnimationFrame == nil {
+                emojiView?.firstDecodedAnimationFrame = { [weak self] in self?.updateAstroStatusGlass() }
+            }
+            guard enabled, let status, emojiView?.decodedAnimationFileId == status.fileId,
+                  let theme, host.bounds.width > 0.0, host.bounds.height > 0.0 else {
                 current?.removeFromSuperview()
                 return nil
             }
@@ -1058,8 +1088,6 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                             return
                         }
                         
-                        strongSelf.loadedAstroStatusFileId = emojiFile?.fileId.id
-                        strongSelf.updateAstroStatusGlass()
                         // `.never()` until the pack is known; nil once it is known there is none (the
                         // emoji names no pack, or its owner deleted it), so a tap still opens the screen.
                         if let emojiFile = emojiFile {
