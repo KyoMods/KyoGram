@@ -322,7 +322,7 @@ public func fetchVideoLibraryMediaResource(postbox: Postbox, resource: VideoLibr
                             adjustments = nil
                         }
                     case let .compress(adjustmentsValue):
-                        let defaultPreset = TGMediaVideoConverter.preferredCompressedVideoPreset()
+                        let defaultPreset = TGMediaVideoConverter.preferredCompressedVideoPreset(fallback: TGMediaVideoConversionPresetCompressedDefault)
                         let qualityPreset = MediaQualityPreset(preset: defaultPreset)
                         if let adjustmentsValue = adjustmentsValue {
                             if adjustmentsValue.isStory {
@@ -485,7 +485,7 @@ public func fetchLocalFileVideoMediaResource(postbox: Postbox, resource: LocalFi
         }
         let filteredPath = filteredPaths.first ?? ""
         
-        let defaultPreset = TGMediaVideoConverter.preferredCompressedVideoPreset()
+        let defaultPreset = TGMediaVideoConverter.preferredCompressedVideoPreset(fallback: TGMediaVideoConversionPresetCompressedDefault)
         let qualityPreset = MediaQualityPreset(preset: defaultPreset)
         
         let isImage = filteredPath.contains(".jpg")
