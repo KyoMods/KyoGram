@@ -1,0 +1,31 @@
+import AstroSettings
+import Foundation
+import XCTest
+
+final class AstroContactNotesTests: XCTestCase {
+    func testNotesAreScopedAndEmptySaveRemovesOnlyOne() {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let notes = AstroContactNotes(directory: directory)
+        XCTAssertEqual(notes.note(accountId: 1, peerId: 10), "")
+        XCTAssertTrue(notes.save("contact A", accountId: 1, peerId: 10))
+        XCTAssertTrue(notes.save("contact B", accountId: 1, peerId: 11))
+        XCTAssertTrue(notes.save("other account", accountId: 2, peerId: 10))
+        XCTAssertEqual(AstroContactNotes(directory: directory).note(accountId: 1, peerId: 10), "contact A")
+        XCTAssertTrue(notes.save(" \n", accountId: 1, peerId: 10))
+        XCTAssertEqual(notes.note(accountId: 1, peerId: 10), "")
+        XCTAssertEqual(notes.note(accountId: 1, peerId: 11), "contact B")
+        notes.clear(accountId: 1)
+        XCTAssertEqual(notes.note(accountId: 1, peerId: 11), "")
+        XCTAssertEqual(notes.note(accountId: 2, peerId: 10), "other account")
+    }
+
+    func testOversizedWriteDoesNotReplacePreviousNote() {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let notes = AstroContactNotes(directory: directory)
+        XCTAssertTrue(notes.save("keep", accountId: 1, peerId: 10))
+        XCTAssertFalse(notes.save(String(repeating: "а", count: AstroContactNotes.characterLimit + 1), accountId: 1, peerId: 10))
+        XCTAssertEqual(notes.note(accountId: 1, peerId: 10), "keep")
+    }
+}

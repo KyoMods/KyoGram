@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettingsUI
 import UIKit
 import Display
 import AccountContext
@@ -399,6 +400,16 @@ extension PeerInfoScreenNode {
                 let headerButtons = Set(peerInfoHeaderButtons(peer: peer, cachedData: data.cachedData, isOpenedFromChat: strongSelf.isOpenedFromChat, isExpanded: true, videoCallsEnabled: strongSelf.videoCallsEnabled, isSecretChat: strongSelf.peerId.namespace == Namespaces.Peer.SecretChat, isContact: strongSelf.data?.isContact ?? false, threadInfo: strongSelf.data?.threadData?.info))
                 
                 let filteredButtons = allHeaderButtons.subtracting(headerButtons)
+                if data.isContact, case let .user(user) = chatPeer, user.botInfo == nil,
+                   user.id != strongSelf.context.account.peerId {
+                    items.append(.action(ContextMenuActionItem(text: "Local Contact Note", icon: { theme in
+                        return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Edit"), color: theme.contextMenu.primaryColor)
+                    }, action: { [weak self] _, dismiss in
+                        dismiss(.dismissWithoutContent)
+                        guard let self else { return }
+                        self.controller?.push(astroContactNoteController(context: self.context, peerId: user.id.toInt64()))
+                    })))
+                }
                 
                 var currentAutoremoveTimeout: Int32?
                 if let cachedData = data.cachedData as? CachedUserData {

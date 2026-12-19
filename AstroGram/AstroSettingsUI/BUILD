@@ -5,6 +5,7 @@ swift_library(
     module_name = "AstroSettingsUI",
     srcs = [
         "AstroChatArchiveImport.swift",
+        "AstroContactNoteController.swift",
         "AstroChatListPreferencesController.swift",
         "AstroLocalHistoryController.swift",
         "AstroMediaSettingsController.swift",
@@ -21,6 +22,7 @@ swift_library(
         "//AstroGram/AstroSettings",
         "//submodules/AsyncDisplayKit:AsyncDisplayKit",
         "//submodules/AccountContext",
+        "//submodules/AlertUI",
         "//submodules/Display",
         "//submodules/ItemListUI",
         "//submodules/PresentationDataUtils",

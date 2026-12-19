@@ -13,6 +13,7 @@ swift_library(
         "AstroPowerPreferences.swift",
         "AstroBotNoticePreferences.swift",
         "AstroLocalRoute.swift",
+        "AstroContactNotes.swift",
         "AstroPasscodeMigration.swift",
         "AstroPrivacySettings.swift",
         "AstroStorageCopy.swift",
