@@ -799,6 +799,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
     
     private var replyRecognizer: ChatSwipeToReplyRecognizer?
     private var currentSwipeAction: ChatControllerInteractionSwipeAction?
+    private var astroCurrentSwipeChoice: AstroMessageSwipeChoice = .reply
     
     override public var visibility: ListViewItemNodeVisibility {
         didSet {
@@ -1501,6 +1502,19 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     return false
                 }
                 
+                let choice = AstroChatOptions().swipeChoice(accountId: item.context.account.peerId.toInt64())
+                guard choice != .off else { return false }
+                if choice != .reply {
+                    guard item.message.id.namespace == Namespaces.Message.Cloud else { return false }
+                    if choice == .select {
+                        guard item.controllerInteraction.astroCanSwipeSelectMessage?(item.message) == true else { return false }
+                    }
+                    if choice == .reaction {
+                        guard !item.message.areReactionsTags(accountPeerId: item.context.account.peerId),
+                              canAddMessageReactions(message: EngineMessage(item.message)) else { return false }
+                    }
+                }
+                strongSelf.astroCurrentSwipeChoice = choice
                 let action = item.controllerInteraction.canSetupReply(item.message)
                 strongSelf.currentSwipeAction = action
                 if case .none = action {
@@ -7322,7 +7336,14 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 }
             
                 if let item = self.item, self.swipeToReplyNode == nil {
-                    let swipeToReplyNode = ChatMessageSwipeToReplyNode(fillColor: selectDateFillStaticColor(theme: item.presentationData.theme.theme, wallpaper: item.presentationData.theme.wallpaper), enableBlur: item.controllerInteraction.enableFullTranslucency && dateFillNeedsBlur(theme: item.presentationData.theme.theme, wallpaper: item.presentationData.theme.wallpaper), foregroundColor: bubbleVariableColor(variableColor: item.presentationData.theme.theme.chat.message.shareButtonForegroundColor, wallpaper: item.presentationData.theme.wallpaper), backgroundNode: item.controllerInteraction.presentationContext.backgroundNode, action: ChatMessageSwipeToReplyNode.Action(self.currentSwipeAction))
+                    let icon: ChatMessageSwipeToReplyNode.Action
+                    switch self.astroCurrentSwipeChoice {
+                    case .select: icon = .select
+                    case .menu: icon = .menu
+                    case .reaction: icon = .like
+                    case .off, .reply: icon = .reply
+                    }
+                    let swipeToReplyNode = ChatMessageSwipeToReplyNode(fillColor: selectDateFillStaticColor(theme: item.presentationData.theme.theme, wallpaper: item.presentationData.theme.wallpaper), enableBlur: item.controllerInteraction.enableFullTranslucency && dateFillNeedsBlur(theme: item.presentationData.theme.theme, wallpaper: item.presentationData.theme.wallpaper), foregroundColor: bubbleVariableColor(variableColor: item.presentationData.theme.theme.chat.message.shareButtonForegroundColor, wallpaper: item.presentationData.theme.wallpaper), backgroundNode: item.controllerInteraction.presentationContext.backgroundNode, action: icon)
                     self.swipeToReplyNode = swipeToReplyNode
                     self.insertSubnode(swipeToReplyNode, at: 0)
                 }
@@ -7376,7 +7397,25 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                             case .none:
                                 break
                             case .reply:
-                                item.controllerInteraction.setupReply(item.message.id)
+                                if self.astroCurrentSwipeChoice == AstroChatOptions().swipeChoice(accountId: item.context.account.peerId.toInt64()) {
+                                    switch self.astroCurrentSwipeChoice {
+                                    case .off:
+                                        break
+                                    case .reply:
+                                        item.controllerInteraction.setupReply(item.message.id)
+                                    case .select:
+                                        if item.controllerInteraction.astroCanSwipeSelectMessage?(item.message) == true {
+                                            item.controllerInteraction.toggleMessagesSelection([item.message.id], true)
+                                        }
+                                    case .menu:
+                                        item.controllerInteraction.openMessageContextMenu(item.message, true, self, self.bounds, nil, nil)
+                                    case .reaction:
+                                        if !item.message.areReactionsTags(accountPeerId: item.context.account.peerId),
+                                           canAddMessageReactions(message: EngineMessage(item.message)) {
+                                            item.controllerInteraction.updateMessageReaction(item.message, .reaction(.builtin("👍")), false, nil)
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

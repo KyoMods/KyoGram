@@ -33,6 +33,14 @@ public enum AstroMessageMenuOption: Int, CaseIterable {
     case showLimitedJSON = 647
 }
 
+public enum AstroMessageSwipeChoice: Int, CaseIterable {
+    case reply = 1360
+    case off = 1361
+    case select = 1362
+    case menu = 1363
+    case reaction = 1364
+}
+
 public enum AstroStickerSize: Int, CaseIterable {
     case compact = 5411
     case regular = 5412
@@ -86,6 +94,14 @@ public struct AstroChatOptions {
 
     public func enabledMenuOptions(accountId: Int64) -> Set<AstroMessageMenuOption> {
         return Set(AstroMessageMenuOption.allCases.filter { self.menuPreference($0, accountId: accountId) })
+    }
+
+    public func swipeChoice(accountId: Int64) -> AstroMessageSwipeChoice {
+        return AstroMessageSwipeChoice(rawValue: self.defaults.integer(forKey: "AstroGram.MessageSwipe.\(accountId)")) ?? .reply
+    }
+
+    public func setSwipeChoice(_ value: AstroMessageSwipeChoice, accountId: Int64) {
+        self.defaults.set(value.rawValue, forKey: "AstroGram.MessageSwipe.\(accountId)")
     }
 
     public func stickerSize(accountId: Int64) -> AstroStickerSize {

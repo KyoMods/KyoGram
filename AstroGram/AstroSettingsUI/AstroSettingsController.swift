@@ -40,6 +40,7 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
     case localArchivePreview
     case messageMenuOption(AstroMessageMenuOption, Bool)
     case localSendActivity
+    case messageSwipeChoice(AstroMessageSwipeChoice, Bool)
     case translation(AstroTranslationProvider, Bool)
     case translationDescription
     case mediaSettings
@@ -56,7 +57,7 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
         return 0
     }
     var stableId: Int {
-        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .observedActivityDescription: return 15; case .readDates: return 16; case .readDatesDescription: return 17; case .mediaSettings: return 18; case .activityPrivacy: return 180; case .chatListPreferences: return 510; case .profilePreferences: return 511; case let .chatOption(option, _): return option.rawValue; case .localHistory: return 519; case .localHistoryDescription: return 520; case .localHistoryLink: return 521; case .powerPreferences: return 512; case .botNotice: return 513; case let .stickerSize(value, _): return value.rawValue; case .classicAppearance: return 514; case .disableNativeGlass: return 515; case .showStoryRepost: return 516; case .localArchivePreview: return 181; case .localFolders: return 517; case let .messageMenuOption(option, _): return option.rawValue; case .quickRepliesLink: return 635; case .localSendActivity: return 182 }
+        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .observedActivityDescription: return 15; case .readDates: return 16; case .readDatesDescription: return 17; case .mediaSettings: return 18; case .activityPrivacy: return 180; case .chatListPreferences: return 510; case .profilePreferences: return 511; case let .chatOption(option, _): return option.rawValue; case .localHistory: return 519; case .localHistoryDescription: return 520; case .localHistoryLink: return 521; case .powerPreferences: return 512; case .botNotice: return 513; case let .stickerSize(value, _): return value.rawValue; case .classicAppearance: return 514; case .disableNativeGlass: return 515; case .showStoryRepost: return 516; case .localArchivePreview: return 181; case .localFolders: return 517; case let .messageMenuOption(option, _): return option.rawValue; case .quickRepliesLink: return 635; case .localSendActivity: return 182; case let .messageSwipeChoice(choice, _): return choice.rawValue }
     }
     static func <(lhs: Self, rhs: Self) -> Bool { lhs.stableId < rhs.stableId }
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
@@ -82,6 +83,16 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Profile Information", label: "", sectionId: self.section, style: .blocks, action: { update(511, true) })
         case .chatListPreferences:
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Chat List and Stories", label: "", sectionId: self.section, style: .blocks, action: { update(510, true) })
+        case let .messageSwipeChoice(choice, selected):
+            let title: String
+            switch choice {
+            case .reply: title = "Swipe a Message Bubble: Reply"
+            case .off: title = "Swipe a Message Bubble: Off"
+            case .select: title = "Swipe a Message Bubble: Select"
+            case .menu: title = "Swipe a Message Bubble: Show Menu"
+            case .reaction: title = "Swipe a Message Bubble: Thumbs Up"
+            }
+            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(choice.rawValue, true) })
         case let .messageMenuOption(option, enabled):
             let title: String
             switch option {
@@ -199,6 +210,7 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     let chatOptions = AstroChatOptions()
     let chatAccountId = context.account.peerId.toInt64()
     let archiveAccountId = context.account.id.int64
+    let swipeChoice = ValuePromise(chatOptions.swipeChoice(accountId: chatAccountId), ignoreRepeated: true)
     let enabledMenuOptions = ValuePromise(chatOptions.enabledMenuOptions(accountId: chatAccountId), ignoreRepeated: true)
     let stickerSize = ValuePromise(chatOptions.stickerSize(accountId: chatAccountId), ignoreRepeated: true)
     let historyEnabled = ValuePromise(AstroLocalMessageHistory.shared.isEnabled(accountId: archiveAccountId), ignoreRepeated: true)
@@ -266,6 +278,9 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
         } else if let menuOption = AstroMessageMenuOption(rawValue: item) {
             chatOptions.setMenuPreference(menuOption, enabled: value, accountId: chatAccountId)
             enabledMenuOptions.set(chatOptions.enabledMenuOptions(accountId: chatAccountId))
+        } else if let choice = AstroMessageSwipeChoice(rawValue: item) {
+            chatOptions.setSwipeChoice(choice, accountId: chatAccountId)
+            swipeChoice.set(choice)
         } else if let size = AstroStickerSize(rawValue: item) {
             chatOptions.setStickerSize(size, accountId: chatAccountId)
             stickerSize.set(size)
@@ -331,8 +346,8 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     |> map { data in
         data.entries[ApplicationSpecificSharedDataKeys.experimentalUISettings]?.get(ExperimentalUISettings.self) ?? .defaultSettings
     }
-    let state = combineLatest(context.sharedContext.presentationData, background.get(), extended.get(), experimentalSettings, hideTabBar.get(), translationProvider.get(), disableStorySwipe.get(), observedActivity.get(), readDates.get(), enabledChatOptions.get(), historyEnabled.get(), botNotice.get(), stickerSize.get(), classicAppearance.get(), showStoryRepost.get(), enabledMenuOptions.get())
-    |> map { presentationData, background, extended, experimentalSettings, hideTabBar, translationProvider, disableStorySwipe, observedActivity, readDates, enabledChatOptions, historyEnabled, botNotice, stickerSize, classicAppearance, showStoryRepost, enabledMenuOptions -> (ItemListControllerState, (ItemListNodeState, (Int, Bool) -> Void)) in
+    let state = combineLatest(context.sharedContext.presentationData, background.get(), extended.get(), experimentalSettings, hideTabBar.get(), translationProvider.get(), disableStorySwipe.get(), observedActivity.get(), readDates.get(), enabledChatOptions.get(), historyEnabled.get(), botNotice.get(), stickerSize.get(), classicAppearance.get(), showStoryRepost.get(), enabledMenuOptions.get(), swipeChoice.get())
+    |> map { presentationData, background, extended, experimentalSettings, hideTabBar, translationProvider, disableStorySwipe, observedActivity, readDates, enabledChatOptions, historyEnabled, botNotice, stickerSize, classicAppearance, showStoryRepost, enabledMenuOptions, swipeChoice -> (ItemListControllerState, (ItemListNodeState, (Int, Bool) -> Void)) in
         let listPresentationData = ItemListPresentationData(presentationData)
         let controllerState = ItemListControllerState(
             presentationData: listPresentationData,
@@ -372,6 +387,7 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
         entries.append(contentsOf: AstroChatOption.allCases.filter { $0 != .fadeDeletedHistory || historyEnabled }.map { .chatOption($0, enabledChatOptions.contains($0)) })
         entries.append(.quickRepliesLink)
         entries.append(contentsOf: AstroMessageMenuOption.allCases.map { .messageMenuOption($0, enabledMenuOptions.contains($0)) })
+        entries.append(contentsOf: AstroMessageSwipeChoice.allCases.map { .messageSwipeChoice($0, $0 == swipeChoice) })
         entries.append(contentsOf: AstroStickerSize.allCases.map { .stickerSize($0, $0 == stickerSize) })
         entries.sort()
         let listState = ItemListNodeState(

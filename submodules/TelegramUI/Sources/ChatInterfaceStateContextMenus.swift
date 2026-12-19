@@ -1252,7 +1252,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
            chatPresentationInterfaceState.interfaceState.editMessage == nil {
             let phrases = AstroQuickReplies().phrases(accountId: context.account.id.int64)
             if !phrases.isEmpty {
-                actions.append(.action(ContextMenuActionItem(text: "Quick Replies", icon: { _ in nil }, action: { controller, _ in
+                actions.append(.action(ContextMenuActionItem(text: "Insert Saved Phrase", icon: { _ in nil }, action: { controller, _ in
                     let choices: [ContextMenuItem] = phrases.map { phrase in
                         return .action(ContextMenuActionItem(text: phrase, textLayout: .multiline, icon: { _ in nil }, action: { _, dismiss in
                             dismiss(.default)

@@ -11,6 +11,8 @@ private let size = CGSize(width: 33.0, height: 33.0)
 public final class ChatMessageSwipeToReplyNode: ASDisplayNode {
     public enum Action {
         case reply
+        case select
+        case menu
         case like
         case unlike
     }
@@ -48,6 +50,21 @@ public final class ChatMessageSwipeToReplyNode: ASDisplayNode {
                     context.clip(to: imageRect, mask: image.cgImage!)
                     context.setFillColor(foregroundColor.cgColor)
                     context.fill(imageRect)
+                }
+            case .select:
+                context.setStrokeColor(foregroundColor.cgColor)
+                context.setLineWidth(1.7)
+                context.strokeEllipse(in: CGRect(x: 8.5, y: 8.5, width: 16.0, height: 16.0))
+                context.setLineCap(.round)
+                context.setLineJoin(.round)
+                context.move(to: CGPoint(x: 12.5, y: 16.5))
+                context.addLine(to: CGPoint(x: 15.0, y: 19.0))
+                context.addLine(to: CGPoint(x: 20.5, y: 13.5))
+                context.strokePath()
+            case .menu:
+                context.setFillColor(foregroundColor.cgColor)
+                for x: CGFloat in [10.5, 15.0, 19.5] {
+                    context.fillEllipse(in: CGRect(x: x, y: 15.0, width: 3.0, height: 3.0))
                 }
             case .like, .unlike:
                 if let image = UIImage(bundleImageName: action == .like ? "Chat/Reactions/SwipeActionHeartFilled" : "Chat/Reactions/SwipeActionHeartBroken") {
