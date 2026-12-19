@@ -2146,11 +2146,12 @@ extension ChatControllerImpl {
                             let current = strongSelf.presentationInterfaceState
                             return current.interfaceState.selectionState?.selectedIds == selectedIds && !current.isNotAccessible && !current.copyProtectionEnabled && !current.myCopyProtectionEnabled
                         }
-                        let chooser = textAlertController(context: strongSelf.context, title: "Share Selected Messages", text: "Share as usual, or make a ZIP containing only the selected text you wrote.", actions: [
+                        let canOfferExcerptFormats = astroMakeOwnTextExcerpt(messageModels) != nil
+                        let chooser = textAlertController(context: strongSelf.context, title: "Share Selected Messages", text: "Share as usual, or make a file with only the selected text you wrote.", actions: [
                             TextAlertAction(type: .defaultAction, title: "Share Normally", action: shareNormally),
-                            TextAlertAction(type: .defaultAction, title: "Export My Selected Text as ZIP…", action: { [weak strongSelf] in
+                            TextAlertAction(type: .defaultAction, title: "Export My Selected Text…", action: { [weak strongSelf] in
                                 guard let strongSelf, stillSelected() else { return }
-                                astroConfirmExportOwnText(context: strongSelf.context, controllerInteraction: interaction, selection: selection, isStillSelected: stillSelected)
+                                astroChooseOwnTextExport(context: strongSelf.context, controllerInteraction: interaction, selection: selection, canOfferExcerptFormats: canOfferExcerptFormats, isStillSelected: stillSelected)
                             }),
                             TextAlertAction(type: .genericAction, title: strongSelf.presentationData.strings.Common_Cancel, action: {})
                         ], actionLayout: .vertical)

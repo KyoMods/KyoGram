@@ -1,0 +1,44 @@
+import Foundation
+import XCTest
+@testable import AstroSettings
+
+final class AstroChatExcerptTests: XCTestCase {
+    private func row(_ id: Int32 = 1, _ time: Int32 = 101, _ text: String = "Hi") -> AstroChatExcerpt.Row {
+        return .init(id: id, timestamp: time, isOutgoing: true, text: text)
+    }
+
+    func testBoundsCountAndUTF8BytesAndRejectsDuplicateRows() {
+        XCTAssertNil(AstroChatExcerpt(rows: []))
+        XCTAssertNil(AstroChatExcerpt(rows: [row(), row()]))
+        XCTAssertNil(AstroChatExcerpt(rows: [row(0), row(2, 0)]))
+        XCTAssertNil(AstroChatExcerpt(rows: [row(1, 101, "")]))
+        XCTAssertNil(AstroChatExcerpt(rows: (1...11).map { row(Int32($0)) }))
+        let maximum = String(repeating: "ü", count: AstroChatExcerpt.maximumTextBytes / 2)
+        XCTAssertNotNil(AstroChatExcerpt(rows: [row(1, 101, maximum)]))
+        XCTAssertNil(AstroChatExcerpt(rows: [row(1, 101, maximum), row(2)]))
+    }
+
+    func testHTMLNeitherInterpretsMarkupNorFollowsExternalResources() throws {
+        let text = "<script>alert(\"x\")</script> & 'x'\n<b>test</b>"
+        let excerpt = try XCTUnwrap(AstroChatExcerpt(rows: [row(5, 101, text), row(6, 100, "first")]))
+        let html = try XCTUnwrap(String(data: excerpt.html(), encoding: .utf8))
+        XCTAssertTrue(html.contains("&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; &amp; &#39;x&#39;\n&lt;b&gt;test&lt;/b&gt;"))
+        XCTAssertFalse(html.contains("<script>"))
+        XCTAssertTrue(html.contains("default-src 'none'"))
+        XCTAssertEqual(excerpt.rows.map { $0.id }, [6, 5])
+    }
+
+    func testJSONCarriesStableDesktopStyleTextRowsAndNoPeerIdentifiers() throws {
+        let text = "hello 👋\nline two"
+        let excerpt = try XCTUnwrap(AstroChatExcerpt(rows: [row(3, 104, text), row(2, 104)]))
+        let json = try XCTUnwrap(excerpt.json())
+        let document = try XCTUnwrap(JSONSerialization.jsonObject(with: json) as? [String: Any])
+        let rows = try XCTUnwrap(document["messages"] as? [[String: Any]])
+        XCTAssertEqual(rows.compactMap { $0["id"] as? Int }, [1, 2])
+        XCTAssertEqual(rows[1]["date_unixtime"] as? String, "104")
+        XCTAssertEqual(rows[1]["text"] as? String, text)
+        XCTAssertEqual(rows[1]["text_entities"] as? [[String: String]], [["type": "plain", "text": text]])
+        XCTAssertNil(rows[1]["from_id"])
+        XCTAssertNil(document["id"])
+    }
+}

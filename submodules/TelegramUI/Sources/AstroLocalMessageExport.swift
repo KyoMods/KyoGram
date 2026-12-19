@@ -61,52 +61,78 @@ func astroConfirmExportOwnText(
     context: AccountContext,
     controllerInteraction: ChatControllerInteraction,
     selection: AstroOwnTextSelection,
+    format: AstroOwnTextExportFormat = .zip,
     isStillSelected: @escaping () -> Bool = { true }
 ) {
     let presentationData = context.sharedContext.currentPresentationData.with { $0 }
     guard context.account.peerId == selection.accountPeerId, controllerInteraction.canReadHistory, isStillSelected() else { return }
     let reportFailure = {
         guard controllerInteraction.canReadHistory else { return }
-        controllerInteraction.presentControllerInCurrent(textAlertController(context: context, title: "Cannot Export This Selection", text: "AstroGram exports only ordinary text you sent in one accessible, unprotected private chat. Export is cancelled if any selected message or the local permission state changes or is unavailable.", actions: [
+        controllerInteraction.presentControllerInCurrent(textAlertController(context: context, title: "Cannot Export This Selection", text: "AstroGram exports only ordinary text you sent in one accessible, unprotected private chat. Export is cancelled if the selection is too large for this format, or if any selected message or permission state changes or is unavailable.", actions: [
             TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})
         ]), nil)
     }
     let count = selection.revisions.count
     let detail = count == 1
-        ? "Save this message’s text and send time in a ZIP. Nothing will be sent through Telegram."
-        : "Save the text and send time of all \(count) selected messages in one ZIP. Nothing will be sent through Telegram."
+        ? "Save this message’s text and send time as a \(format.title). Nothing will be sent through Telegram."
+        : "Save the text and send time of all \(count) selected messages as a \(format.title). Nothing will be sent through Telegram."
     let confirm = textAlertController(context: context, title: count == 1 ? "Export Your Message?" : "Export Your Selected Messages?", text: detail, actions: [
         TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}),
         TextAlertAction(type: .defaultAction, title: "Choose Save Location", action: {
             guard controllerInteraction.canReadHistory, isStillSelected() else { return }
             // Read only the explicit IDs and cached peer data again after confirmation.
             // Missing or changed evidence for any message cancels the entire export.
-            let peerView = context.account.viewTracker.peerView(selection.peerId, updateData: false)
-            let messages = context.engine.data.get(EngineDataMap(
-                selection.revisions.keys.map(TelegramEngine.EngineData.Item.Messages.Message.init)
-            ))
-            let _ = (combineLatest(peerView, messages)
-            |> take(1)
-            |> deliverOnMainQueue).startStandalone(next: { peerView, messages in
-                guard controllerInteraction.canReadHistory, isStillSelected() else { return }
-                guard let orderedMessages = selection.validatedMessages(messages.values.compactMap({ $0?._asMessage() })),
-                      let peer = peerViewMainPeer(peerView) as? TelegramUser, peer.id == selection.peerId,
+            let validated = context.account.postbox.transaction { transaction -> [Message]? in
+                guard let peer = transaction.getPeer(selection.peerId) as? TelegramUser, peer.id == selection.peerId,
                       !peer.isDeleted, peer.botInfo == nil, peer.restrictionInfo == nil,
-                      let cached = peerView.cachedData as? CachedUserData, !cached.isBlocked,
-                      !cached.flags.contains(.copyProtectionEnabled), !cached.flags.contains(.myCopyProtectionEnabled),
+                      let cached = transaction.getPeerCachedData(peerId: selection.peerId) as? CachedUserData,
+                      !cached.isBlocked, !cached.flags.contains(.copyProtectionEnabled), !cached.flags.contains(.myCopyProtectionEnabled),
                       case .known(nil) = cached.autoremoveTimeout else {
+                    return nil
+                }
+                return selection.validatedMessages(selection.revisions.keys.compactMap { transaction.getMessage($0) })
+            }
+            let _ = (validated
+            |> deliverOnMainQueue).startStandalone(next: { messages in
+                guard controllerInteraction.canReadHistory, isStillSelected() else { return }
+                guard let orderedMessages = messages else {
                     reportFailure()
                     return
                 }
                 do {
-                    let archive = try AstroChatArchive.exportMessages(orderedMessages.map { message in
-                        return AstroChatArchive.MessageText(text: message.text, sentAt: Date(timeIntervalSince1970: TimeInterval(message.timestamp)))
-                    })
-                    let temporary = try AstroExportTemporaryFile(data: archive)
-                    let picker = legacyICloudFilePicker(theme: presentationData.theme, mode: .export, url: temporary.url, documentTypes: [], completion: { [temporary] _ in
-                        // Retain the protected temporary copy until the native
-                        // picker has completed (or been dismissed).
-                        withExtendedLifetime(temporary) {}
+                    let url: URL
+                    let lifetime: AnyObject
+                    if format == .zip {
+                        let archive = try AstroChatArchive.exportMessages(orderedMessages.map { message in
+                            return AstroChatArchive.MessageText(text: message.text, sentAt: Date(timeIntervalSince1970: TimeInterval(message.timestamp)))
+                        })
+                        let temporary = try AstroExportTemporaryFile(data: archive)
+                        url = temporary.url
+                        lifetime = temporary
+                    } else {
+                        guard let excerpt = astroMakeOwnTextExcerpt(orderedMessages) else {
+                            reportFailure()
+                            return
+                        }
+                        let data: Data?
+                        switch format {
+                        case .zip: data = nil
+                        case .png: data = astroRenderTextExcerptPNG(excerpt)
+                        case .html: data = excerpt.html()
+                        case .json: data = excerpt.json()
+                        }
+                        guard let data else {
+                            reportFailure()
+                            return
+                        }
+                        let temporary = try AstroExcerptTemporaryFile(data: data, format: format)
+                        url = temporary.url
+                        lifetime = temporary
+                    }
+                    guard controllerInteraction.canReadHistory, isStillSelected() else { return }
+                    let picker = legacyICloudFilePicker(theme: presentationData.theme, mode: .export, url: url, documentTypes: [], completion: { [lifetime] _ in
+                        // Retain the protected temporary copy until the native picker has completed.
+                        withExtendedLifetime(lifetime) {}
                     })
                     controllerInteraction.presentControllerInCurrent(picker, nil)
                 } catch {
@@ -116,4 +142,28 @@ func astroConfirmExportOwnText(
         })
     ])
     controllerInteraction.presentControllerInCurrent(confirm, nil)
+}
+
+func astroChooseOwnTextExport(
+    context: AccountContext,
+    controllerInteraction: ChatControllerInteraction,
+    selection: AstroOwnTextSelection,
+    canOfferExcerptFormats: Bool,
+    isStillSelected: @escaping () -> Bool = { true }
+) {
+    guard context.account.peerId == selection.accountPeerId, controllerInteraction.canReadHistory, isStillSelected() else { return }
+    // A larger selection can still use the existing bounded ZIP flow.
+    guard canOfferExcerptFormats else {
+        astroConfirmExportOwnText(context: context, controllerInteraction: controllerInteraction, selection: selection, isStillSelected: isStillSelected)
+        return
+    }
+    let actions: [TextAlertAction] = AstroOwnTextExportFormat.allCases.map { format in
+        TextAlertAction(type: .defaultAction, title: format.title, action: {
+            astroConfirmExportOwnText(context: context, controllerInteraction: controllerInteraction, selection: selection, format: format, isStillSelected: isStillSelected)
+        })
+    }
+    let cancel = context.sharedContext.currentPresentationData.with { $0.strings.Common_Cancel }
+    controllerInteraction.presentControllerInCurrent(textAlertController(context: context, title: "Export Your Text As…", text: "Save only your selected plain text and send times. No author names or attachments are included. Nothing is sent through Telegram.", actions: actions + [
+        TextAlertAction(type: .genericAction, title: cancel, action: {})
+    ], actionLayout: .vertical), nil)
 }

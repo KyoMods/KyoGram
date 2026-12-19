@@ -15,3 +15,12 @@ reclaims only verifiably marked files in the dedicated AstroGram export
 folder. It skips unrelated entries, symbolic links, exports in a live process,
 and older unmarked files outside that folder. This is separate from any
 copy you saved through Files.
+
+### Text excerpts (PNG, HTML, JSON)
+
+The same verified selection and native save flow also offers PNG, passive
+HTML, and Telegram Desktop-style JSON for up to 10 messages and 12 KiB of
+plain text. PNG dimensions are bounded; the export fails instead of cropping.
+The files do not include account/chat identities, original message identifiers,
+authorship metadata, rich formatting, attachments, or content from other users.
+JSON is a text excerpt, not a full Telegram Desktop chat export or import.

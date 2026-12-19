@@ -19,6 +19,7 @@ swift_library(
         "AstroQuickReplies.swift",
         "AstroPreviewCachePreferences.swift",
         "AstroChatEffectsPreferences.swift",
+        "AstroChatExcerpt.swift",
         "AstroPasscodeMigration.swift",
         "AstroPrivacySettings.swift",
         "AstroLocalSendDays.swift",
