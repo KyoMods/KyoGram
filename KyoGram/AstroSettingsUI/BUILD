@@ -12,6 +12,7 @@ swift_library(
         "AstroContactNoteController.swift",
         "AstroChatListPreferencesController.swift",
         "AstroLocalFoldersController.swift",
+        "AstroFolderRow.swift",
         "AstroLocalHistoryController.swift",
         "AstroLocalSendActivityController.swift",
         "AstroMediaSettingsController.swift",
@@ -53,6 +54,6 @@ swift_library(
 )
 
 exports_files(
-    ["AstroOrbitGeometry.swift", "AstroSettingsDiscovery.swift", "AstroSettingsIndex.swift", "AstroSettingsLabels.swift"],
+    ["AstroFolderRow.swift", "AstroOrbitGeometry.swift", "AstroSettingsDiscovery.swift", "AstroSettingsIndex.swift", "AstroSettingsLabels.swift"],
     visibility = ["//KyoGram/Tests:__pkg__"],
 )

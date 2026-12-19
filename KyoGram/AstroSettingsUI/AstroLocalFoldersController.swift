@@ -16,20 +16,8 @@ private struct AstroFolderActions {
     let editName: (String) -> Void
 }
 
-private struct AstroFolderRow: ItemListNodeEntry {
-    enum Kind: Equatable {
-        case action(String, Bool)
-        case info
-        case name(String)
-    }
-
-    let order: Int
-    let title: String
-    let kind: Kind
-
+extension AstroFolderRow: ItemListNodeEntry {
     var section: ItemListSectionId { return 0 }
-    var stableId: Int { return self.order }
-    static func < (lhs: Self, rhs: Self) -> Bool { return lhs.order < rhs.order }
 
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
         let args = arguments as! AstroFolderActions
@@ -183,7 +171,7 @@ func astroLocalFoldersController(context: AccountContext) -> ViewController {
         for folder in folders { add(folder.title + (folder.requiresOwnerAuthentication ? "  🔒" : ""), .action(folder.id.uuidString, false)) }
         add("New local folder name", .name(name))
         add("Create Local Folder", .action("create", false))
-        add("Folders are only stored on this device. A folder lock protects that folder's view, not the chats elsewhere in Telegram.", .info)
+        add("Folders are only stored on this device. A folder lock protects that folder's view, not the chats elsewhere in Telegram.", .info(.localFolderGuidance))
         return rows
     }
     let actions = AstroFolderActions(pick: { key in
@@ -361,8 +349,8 @@ private func astroSmartFolderController(context: AccountContext, kind: AstroSmar
             peers[key] = peer
             rows.append(AstroFolderRow(order: rows.count, title: peer.compactDisplayTitle, kind: .action(key, false)))
         }
-        if rows.isEmpty { rows.append(AstroFolderRow(order: 0, title: "No matching chats in the latest lists.", kind: .info)) }
-        rows.append(AstroFolderRow(order: rows.count, title: "Uses the recent chats available in Chats and Archive.", kind: .info))
+        if rows.isEmpty { rows.append(AstroFolderRow(order: 0, title: "No matching chats in the latest lists.", kind: .info(.noMatchingChats))) }
+        rows.append(AstroFolderRow(order: rows.count, title: "Uses the recent chats available in Chats and Archive.", kind: .info(.smartFolderGuidance)))
         return rows
     }
     let actions = AstroFolderActions(pick: { key in
@@ -411,14 +399,14 @@ private func astroAllAccountsChatController(context: AccountContext) -> ViewCont
         for items in accounts {
             guard let first = items.first else { continue }
             let accountTag = String(String(first.account.account.peerId.id._internalGetInt64Value()).suffix(4))
-            rows.append(AstroFolderRow(order: rows.count, title: "\(first.accountName) · \(accountTag)", kind: .info))
+            rows.append(AstroFolderRow(order: rows.count, title: "\(first.accountName) · \(accountTag)", kind: .info(.accountHeading(first.account.account.id.int64))))
             for item in items {
                 let key = AstroLocalFolders.accountChatKey(accountRecordId: item.account.account.id.int64, peerId: item.peer.id.toInt64())
                 targets[key] = item
                 rows.append(AstroFolderRow(order: rows.count, title: item.peer.compactDisplayTitle, kind: .action(key, false)))
             }
         }
-        if rows.isEmpty { rows.append(AstroFolderRow(order: 0, title: "No recent chats across your accounts.", kind: .info)) }
+        if rows.isEmpty { rows.append(AstroFolderRow(order: 0, title: "No recent chats across your accounts.", kind: .info(.noRecentAccounts))) }
         return rows
     }
     let actions = AstroFolderActions(pick: { key in

@@ -92,3 +92,13 @@ swift_test(
     srcs = ["AstroProfileCardLayoutTests.swift"],
     deps = ["//KyoGram/AstroSettings"],
 )
+
+
+swift_test(
+    name = "AstroFolderRowTests",
+    srcs = [
+        "AstroFolderRowTests.swift",
+        "//KyoGram/AstroSettingsUI:AstroFolderRow.swift",
+    ],
+    deps = ["//submodules/MergeLists"],
+)
