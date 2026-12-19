@@ -307,18 +307,19 @@ public class ChatMessageDateAndStatusNode: ASDisplayNode {
             self.availableReactions = availableReactions
             self.savedMessageTags = savedMessageTags
             self.constrainedSize = constrainedSize
-            self.reactions = reactions
-            self.reactionPeers = reactionPeers
-            self.displayAllReactionPeers = displayAllReactionPeers
+            let hideReactionChips = !areReactionsTags && AstroChatOptions().contains(.hideReactionChips, accountId: context.account.peerId.toInt64())
+            self.reactions = hideReactionChips ? [] : reactions
+            self.reactionPeers = hideReactionChips ? [] : reactionPeers
+            self.displayAllReactionPeers = !hideReactionChips && displayAllReactionPeers
             self.areReactionsTags = areReactionsTags
-            self.areStarReactionsEnabled = areStarReactionsEnabled
+            self.areStarReactionsEnabled = !hideReactionChips && areStarReactionsEnabled
             self.messageEffect = messageEffect
             self.replyCount = replyCount
             self.starsCount = starsCount
             self.tonAmount = tonAmount
             self.isPinned = isPinned
             self.hasAutoremove = hasAutoremove
-            self.canViewReactionList = canViewReactionList
+            self.canViewReactionList = !hideReactionChips && canViewReactionList
             self.animationCache = animationCache
             self.animationRenderer = animationRenderer
         }

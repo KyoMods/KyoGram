@@ -99,6 +99,7 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
             case .hideGreetingSticker: title = "Hide Greeting Stickers"
             case .hideSponsoredMessages: title = "Hide Sponsored Messages"
             case .doubleTapToEditOwnText: title = "Double-Tap My Text Messages to Edit"
+            case .hideReactionChips: title = "Hide Reaction Chips on Messages"
             case .hideRecordingButton: title = "Hide the Recording Button"
             case .hideSendAsButton: title = "Hide Send As for My Account"
             case .wideChannelPosts: title = "Expand Channel Posts to Available Width"
