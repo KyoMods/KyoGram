@@ -92,6 +92,15 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
     }
 }
 
+public func astroLocalRouteController(_ route: AstroLocalRoute, context: AccountContext) -> ViewController {
+    switch route {
+    case .settings: return astroSettingsController(context: context)
+    case .chatList: return astroChatListPreferencesController(context: context)
+    case .profile: return astroProfilePreferencesController(context: context)
+    case .power: return astroPowerPreferencesController(context: context)
+    }
+}
+
 public func astroSettingsController(context: AccountContext) -> ViewController {
     let settings = AstroSettings()
     let background = ValuePromise(settings.backgroundNotifications, ignoreRepeated: true)

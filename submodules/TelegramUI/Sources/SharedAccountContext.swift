@@ -1,4 +1,6 @@
 import Foundation
+import AstroSettings
+import AstroSettingsUI
 import UIKit
 import AsyncDisplayKit
 import Postbox
@@ -2183,6 +2185,18 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     }
     
     public func openExternalUrl(context: AccountContext, urlContext: OpenURLContext, url: String, forceExternal: Bool, presentationData: PresentationData, navigationController: NavigationController?, dismissInput: @escaping () -> Void) {
+        if let components = URLComponents(string: url), components.scheme?.lowercased() == AstroLocalRoute.scheme {
+            guard let target = AstroLocalRoute(components: components),
+                  let navigationController = navigationController ?? (self.mainWindow?.viewController as? NavigationController) else { return }
+            let _ = (self.appLockContext.isPasscodeLocked
+            |> take(1)
+            |> deliverOnMainQueue).startStandalone(next: { [weak navigationController] isLocked in
+                guard !isLocked, let navigationController else { return }
+                dismissInput()
+                navigationController.pushViewController(astroLocalRouteController(target, context: context))
+            })
+            return
+        }
         openExternalUrlImpl(context: context, urlContext: urlContext, url: url, forceExternal: forceExternal, presentationData: presentationData, navigationController: navigationController, dismissInput: dismissInput)
     }
     
