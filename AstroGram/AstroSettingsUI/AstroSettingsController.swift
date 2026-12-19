@@ -28,17 +28,20 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
     case readDatesDescription
     case translation(AstroTranslationProvider, Bool)
     case translationDescription
+    case chatListPreferences
 
     var section: ItemListSectionId {
         return 0
     }
     var stableId: Int {
-        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .observedActivityDescription: return 15; case .readDates: return 16; case .readDatesDescription: return 17 }
+        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .observedActivityDescription: return 15; case .readDates: return 16; case .readDatesDescription: return 17; case .chatListPreferences: return 510 }
     }
     static func <(lhs: Self, rhs: Self) -> Bool { lhs.stableId < rhs.stableId }
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
         let update = arguments as! (Int, Bool) -> Void
         switch self {
+        case .chatListPreferences:
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Chat List and Stories", label: "", sectionId: self.section, style: .blocks, action: { update(510, true) })
         case let .observedActivity(enabled):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Save Observed Activity", value: enabled, sectionId: self.section, style: .blocks, updated: { update(10, $0) })
         case .observedActivityDescription:
@@ -89,8 +92,11 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     let observedActivity = ValuePromise(settings.saveObservedActivity(accountId: context.account.peerId.toInt64()), ignoreRepeated: true)
     let readDates = ValuePromise(settings.saveReadDates(accountId: context.account.peerId.toInt64()), ignoreRepeated: true)
     let translationProvider = ValuePromise(settings.translationProvider, ignoreRepeated: true)
+    var openChatListPreferences: (() -> Void)?
     let update: (Int, Bool) -> Void = { item, value in
-        if item == 1 {
+        if item == 510 {
+            openChatListPreferences?()
+        } else if item == 1 {
             settings.backgroundNotifications = value
             background.set(value)
         } else if item == 11 {
@@ -168,6 +174,7 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
         entries.append(.observedActivityDescription)
         entries.append(.readDates(readDates))
         entries.append(.readDatesDescription)
+        entries.append(.chatListPreferences)
         let listState = ItemListNodeState(
             presentationData: listPresentationData,
             entries: entries,
@@ -177,6 +184,9 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
         return (controllerState, (listState, update))
     }
     let controller = ItemListController(context: context, state: state)
+    openChatListPreferences = { [weak controller] in
+        controller?.push(astroChatListPreferencesController(context: context))
+    }
     openDevSettings = { [weak controller] in
         controller?.push(astroDevSettingsController(context: context))
     }

@@ -814,6 +814,12 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
         self.currentItemNode.fixContentOffset(offset: offset)
     }
     
+    func refreshAstroChatListAppearance() {
+        for (_, itemNode) in self.itemNodes {
+            itemNode.listNode.refreshAstroChatListAppearance()
+        }
+    }
+
     public func updatePresentationData(_ presentationData: PresentationData) {
         self.presentationData = presentationData
         
@@ -1555,7 +1561,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         var folderTabs: AnyComponent<Empty>?
         var navigationHeaderPanels: AnyComponent<Empty>?
         if self.controller?.tabContainerData != nil || !panels.isEmpty {
-            if let tabContainerData = self.controller?.tabContainerData, tabContainerData.0.count > 1 {
+            if let tabContainerData = self.controller?.tabContainerData, tabContainerData.0.count > 1 || (tabContainerData.0.count == 1 && tabContainerData.0.first?.id != .all) {
                 let folderFilterIndex: (ChatListFilterTabEntryId, [ChatListFilterTabEntry]) -> Int? = { id, entries in
                     var index = 0
                     for entry in entries {
@@ -1596,11 +1602,13 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                         switch entry {
                         case .all:
                             id = Int32.min
-                            title = HorizontalTabsComponent.Tab.Title(text: self.presentationData.strings.ChatList_Tabs_All, entities: [], enableAnimations: false)
+                            let name = AstroChatListPreferences()[.compactFolderTitles] ? self.presentationData.strings.ChatList_Tabs_All : self.presentationData.strings.ChatList_Tabs_AllChats
+                            title = HorizontalTabsComponent.Tab.Title(text: name, entities: [], enableAnimations: false)
                             isMainTab = true
                         case let .filter(idValue, text, unread):
                             id = AnyHashable(idValue)
-                            title = HorizontalTabsComponent.Tab.Title(text: text.text, entities: text.entities, enableAnimations: text.enableAnimations)
+                            let name = AstroChatListPreferences()[.compactFolderTitles] ? AstroChatListPreferences.compactTitle(text.text) : text.text
+                            title = HorizontalTabsComponent.Tab.Title(text: name, entities: name == text.text ? text.entities : [], enableAnimations: text.enableAnimations && name == text.text)
                             if unread.value != 0 {
                                 badge = HorizontalTabsComponent.Tab.Badge(
                                     title: "\(unread.value)",
@@ -2555,6 +2563,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
 }
 
 func shouldDisplayStoriesInChatListHeader(storySubscriptions: EngineStorySubscriptions, isHidden: Bool) -> Bool {
+    if AstroChatListPreferences()[.hideStoryStrip] { return false }
     if !storySubscriptions.items.isEmpty {
         return true
     }

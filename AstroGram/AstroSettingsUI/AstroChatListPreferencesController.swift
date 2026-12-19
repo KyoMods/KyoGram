@@ -1,0 +1,58 @@
+import AccountContext
+import AstroSettings
+import Display
+import ItemListUI
+import PresentationDataUtils
+import SwiftSignalKit
+
+private struct AstroChatListPreferenceEntry: ItemListNodeEntry {
+    let order: Int
+    let option: AstroChatListOption
+    let value: Bool
+    let enabled: Bool
+
+    var section: ItemListSectionId { return 0 }
+    var stableId: Int { return self.order }
+    static func < (lhs: Self, rhs: Self) -> Bool { return lhs.order < rhs.order }
+
+    func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
+        let set = arguments as! (AstroChatListOption, Bool) -> Void
+        let title: String
+        switch self.option {
+        case .hideAllChatsTab: title = "Hide All Chats Tab When Folders Exist"
+        case .compactFolderTitles: title = "Shorter Folder Names"
+        case .rememberFolder: title = "Remember the Last Folder"
+        case .compactRows: title = "Compact Chats"
+        case .compactPreview: title = "One-Line Message Previews"
+        case .disableSwipes: title = "Disable Chat Swipe Actions"
+        case .hideDeleteSwipe: title = "Remove Delete from Swipe Actions"
+        case .hideStoryStrip: title = "Hide Stories Above Chats"
+        case .confirmOpeningStory: title = "Confirm Opening Stories from Chats"
+        }
+        return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: title, value: self.value, enabled: self.enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { set(self.option, $0) })
+    }
+}
+
+func astroChatListPreferencesController(context: AccountContext) -> ViewController {
+    let preferences = AstroChatListPreferences()
+    let options = AstroChatListOption.allCases
+    let snapshot = ValuePromise(options.map { preferences[$0] }, ignoreRepeated: true)
+    let set: (AstroChatListOption, Bool) -> Void = { option, value in
+        preferences[option] = value
+        if option == .rememberFolder && !value {
+            preferences.clearRememberedSelection(accountId: context.account.peerId.toInt64())
+        }
+        snapshot.set(options.map { preferences[$0] })
+    }
+    let state = combineLatest(context.sharedContext.presentationData, snapshot.get())
+    |> map { presentation, values -> (ItemListControllerState, (ItemListNodeState, (AstroChatListOption, Bool) -> Void)) in
+        let data = ItemListPresentationData(presentation)
+        let swipesDisabled = options.firstIndex(of: .disableSwipes).map { values[$0] } ?? false
+        let entries = zip(options, values).enumerated().map { index, item in
+            return AstroChatListPreferenceEntry(order: index, option: item.0, value: item.1, enabled: item.0 != .hideDeleteSwipe || !swipesDisabled)
+        }
+        let controller = ItemListControllerState(presentationData: data, title: .text("Chat List and Stories"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentation.strings.Common_Back))
+        return (controller, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), set))
+    }
+    return ItemListController(context: context, state: state)
+}
