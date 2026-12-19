@@ -756,7 +756,7 @@ public extension ChatControllerImpl {
         ChatControllerImpl.presentBotApp(context: self.context, parentController: self, botApp: botApp, botPeer: botPeer, payload: payload, mode: mode, concealed: concealed, commit: commit)
     }
     
-    internal static func presentBotApp(context: AccountContext, parentController: ViewController, botApp: BotApp?, botPeer: EnginePeer, payload: String?, mode: ResolvedStartAppMode, isOnramp: Bool = false, willOpen: @escaping () -> Void = {}, opened: @escaping () -> Void = {}, concealed: Bool = false, commit: @escaping () -> Void = {}) {
+    internal static func presentBotApp(context: AccountContext, parentController: ViewController, botApp: BotApp?, botPeer: EnginePeer, payload: String?, mode: ResolvedStartAppMode, isOnramp: Bool = false, willOpen: @escaping () -> Void = {}, opened: @escaping () -> Void = {}, concealed: Bool = false, astroConfirmedMiniAppWarning: Bool = false, commit: @escaping () -> Void = {}) {
         let chatController = parentController as? ChatControllerImpl
         let peerId: EnginePeer.Id
         let threadId = chatController?.chatLocation.threadId
@@ -782,6 +782,17 @@ public extension ChatControllerImpl {
         let presentationData = updatedPresentationData?.0 ?? context.sharedContext.currentPresentationData.with { $0 }
         
         if let botApp {
+            if !astroConfirmedMiniAppWarning && AstroPrivacySettings(accountId: context.account.peerId.toInt64()).requireWebWarnings {
+                let controller = textAlertController(context: context, title: "Open a Mini App?", text: "Mini apps can receive data that Telegram shares with their operator. Continue only if you trust the bot.", actions: [
+                    TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}),
+                    TextAlertAction(type: .defaultAction, title: "Open Mini App", action: { [weak parentController] in
+                        guard let parentController else { return }
+                        self.presentBotApp(context: context, parentController: parentController, botApp: botApp, botPeer: botPeer, payload: payload, mode: mode, isOnramp: isOnramp, willOpen: willOpen, opened: opened, concealed: concealed, astroConfirmedMiniAppWarning: true, commit: commit)
+                    })
+                ], dismissOnOutsideTap: false)
+                parentController.present(controller, in: .window(.root))
+                return
+            }
             let openBotApp: (Bool, Bool, BotAppSettings?) -> Void = { [weak parentController, weak chatController] allowWrite, justInstalled, appSettings in
                 commit()
                 
