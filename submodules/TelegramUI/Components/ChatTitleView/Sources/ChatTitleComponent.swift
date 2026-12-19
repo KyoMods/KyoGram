@@ -1103,7 +1103,9 @@ public final class ChatTitleComponent: Component {
                 containerSize: CGSize(width: maxTitleWidth, height: 100.0)
             )
             
-            let _ = subtitleNode.transitionToState(state, animation: transition.animation.isImmediate ? .none : .slide)
+            let reduceMotion = UIAccessibility.isReduceMotionEnabled
+            let typingStyle: ChatTypingIndicatorStyle = reduceMotion ? .stationary : (AstroChatEffectsPreferences.shared.usesMotionEffect(.typingWave, accountId: component.context.account.id.int64, reduceMotion: reduceMotion) ? .wave : .standard)
+            let _ = subtitleNode.transitionToState(state, animation: transition.animation.isImmediate || reduceMotion ? .none : .slide, typingStyle: typingStyle)
             let subtitleSize = subtitleNode.updateLayout(CGSize(width: availableSize.width - containerSideInset * 2.0, height: 100.0), alignment: .center)
             
             var minSubtitleWidth: CGFloat?

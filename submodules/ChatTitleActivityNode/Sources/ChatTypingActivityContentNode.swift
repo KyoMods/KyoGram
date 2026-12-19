@@ -27,21 +27,32 @@ private func radiusFunction(value: CGFloat, timeOffset: CGFloat) -> CGFloat {
 private final class ChatTypingActivityIndicatorNodeParameters: NSObject {
     let color: UIColor
     let progress: CGFloat
-    
-    init(color: UIColor, progress: CGFloat) {
+    let style: ChatTypingIndicatorStyle
+
+    init(color: UIColor, progress: CGFloat, style: ChatTypingIndicatorStyle) {
         self.color = color
         self.progress = progress
+        self.style = style
     }
 }
 
 private class ChatTypingActivityIndicatorNode: ChatTitleActivityIndicatorNode {
+    private let style: ChatTypingIndicatorStyle
+
+    init(color: UIColor, style: ChatTypingIndicatorStyle) {
+        self.style = style
+        super.init(color: color)
+    }
+
+    override var animates: Bool { return self.style != .stationary }
+
     override var duration: CFTimeInterval {
-        return 0.7
+        return self.style == .wave ? 0.94 : 0.7
     }
     
     override func drawParameters(forAsyncLayer layer: _ASDisplayLayer) -> NSObjectProtocol? {
         if let color = self.color {
-            return ChatTypingActivityIndicatorNodeParameters(color: color, progress: self.progress)
+            return ChatTypingActivityIndicatorNodeParameters(color: color, progress: self.progress, style: self.style)
         } else {
             return nil
         }
@@ -63,6 +74,17 @@ private class ChatTypingActivityIndicatorNode: ChatTitleActivityIndicatorNode {
         let leftPadding: CGFloat = 6.0
         let topPadding: CGFloat = 9.0
         let distance: CGFloat = 11.0 / 2.0
+
+        if parameters.style != .standard {
+            context.setFillColor(parameters.color.cgColor)
+            for index in 0 ..< 3 {
+                let x = leftPadding + CGFloat(index) * distance
+                let phase = parameters.progress - CGFloat(index) * 0.19
+                let y = topPadding - (parameters.style == .wave ? max(0.0, sin(phase * 2.0 * .pi)) * 3.0 : 0.0)
+                context.fillEllipse(in: CGRect(x: x - minDiameter / 2.0, y: y - minDiameter / 2.0, width: minDiameter, height: minDiameter))
+            }
+            return
+        }
 
         let minAlpha: CGFloat = 0.75
         let deltaAlpha: CGFloat = 1.0 - minAlpha
@@ -100,8 +122,8 @@ private class ChatTypingActivityIndicatorNode: ChatTitleActivityIndicatorNode {
 class ChatTypingActivityContentNode: ChatTitleActivityContentNode {
     private let indicatorNode: ChatTypingActivityIndicatorNode
     
-    init(text: NSAttributedString, color: UIColor) {
-        self.indicatorNode = ChatTypingActivityIndicatorNode(color: color)
+    init(text: NSAttributedString, color: UIColor, style: ChatTypingIndicatorStyle) {
+        self.indicatorNode = ChatTypingActivityIndicatorNode(color: color, style: style)
         
         super.init(text: text)
         
