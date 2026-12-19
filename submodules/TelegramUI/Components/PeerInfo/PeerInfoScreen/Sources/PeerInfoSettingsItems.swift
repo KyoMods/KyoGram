@@ -481,6 +481,7 @@ func settingsEditingItems(data: PeerInfoScreenData?, state: PeerInfoState, conte
     }
     
     if case let .user(user) = data.peer {
+        let hidePhone = AstroPrivacySettings(accountId: context.account.peerId.toInt64()).hidePhoneInSettings
         items[.info]!.append(PeerInfoScreenDisclosureItem(id: ItemPhoneNumber, label: .text(hidePhone ? "" : (user.phone.flatMap { formatPhoneNumber(context: context, number: $0) } ?? "")), text: presentationData.strings.Settings_PhoneNumber, icon: PresentationResourcesSettings.recentCalls, action: {
             interaction.openSettings(.phoneNumber)
         }))
