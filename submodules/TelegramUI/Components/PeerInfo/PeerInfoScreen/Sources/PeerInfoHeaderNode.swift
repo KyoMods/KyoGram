@@ -53,7 +53,12 @@ final class AstroProfileDecorationAccessibilityObserver {
     private let observers: [NSObjectProtocol]
 
     init(update: @escaping () -> Void) {
-        self.observers = [UIAccessibility.reduceTransparencyStatusDidChangeNotification, UIAccessibility.darkerSystemColorsStatusDidChangeNotification].map { name in
+        self.observers = [
+            UIAccessibility.reduceTransparencyStatusDidChangeNotification,
+            UIAccessibility.darkerSystemColorsStatusDidChangeNotification,
+            UIContentSizeCategory.didChangeNotification,
+            AstroProfilePreferences.decorationDidChange
+        ].map { name in
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
                 update()
             }
@@ -130,6 +135,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     let avatarListNode: PeerInfoAvatarListNode
     
     let backgroundBannerView: AstroProfileBubbleBackdropView
+    private var astroProfileCardLayer: CALayer?
     private var astroProfileBubbles: AstroOwnProfileBubbles?
     private var astroProfileBubbleRegion: CGRect?
     let backgroundCover = ComponentView<Empty>()
@@ -415,6 +421,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         super.didLoad()
         self.astroDecorationAccessibilityObserver = AstroProfileDecorationAccessibilityObserver(update: { [weak self] in
             self?.updateAstroStatusGlass()
+            self?.requestUpdateLayout?(false)
         })
         
         let usernameGestureRecognizer = UILongPressGestureRecognizer(target: self, action: #selector(self.handleUsernameLongPress(_:)))
@@ -464,6 +471,35 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         let region = self.isAvatarExpanded ? nil : self.astroProfileBubbleRegion
         let color = self.presentationData?.theme.list.itemAccentColor
         self.astroProfileBubbles?.update(region: region, tint: color)
+    }
+
+    private func updateAstroProfileCard(_ placement: AstroProfileCardLayout.Placement?, bannerFrame: CGRect, theme: PresentationTheme) {
+        guard let placement else {
+            self.astroProfileCardLayer?.removeFromSuperlayer()
+            self.astroProfileCardLayer = nil
+            return
+        }
+
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let card: CALayer
+        if let layer = self.astroProfileCardLayer {
+            card = layer
+        } else {
+            card = CALayer()
+            card.cornerRadius = 24
+            card.cornerCurve = .continuous
+            card.borderWidth = UIScreenPixel
+            // Above the native cover, below the optional avatar bubbles at z=1.
+            card.zPosition = 0.5
+            self.backgroundBannerView.layer.addSublayer(card)
+            self.astroProfileCardLayer = card
+        }
+        card.frame = placement.frame.offsetBy(dx: -bannerFrame.minX, dy: -bannerFrame.minY)
+        card.opacity = Float(placement.opacity)
+        card.backgroundColor = theme.list.itemBlocksBackgroundColor.cgColor
+        card.borderColor = theme.list.itemBlocksSeparatorColor.mixedWith(theme.list.itemAccentColor, alpha: 0.18).cgColor
+        CATransaction.commit()
     }
 
     private func updateAstroStatusGlass() {
@@ -671,6 +707,24 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             backgroundCoverSubject = nil
         }
         
+        let ordinaryProfile: Bool
+        if let peer, case let .user(user) = peer, case .peer = self.chatLocation, screenData?.savedMessagesPeer == nil {
+            ordinaryProfile = !peer.isDeleted && !peer.isFake && !peer.isScam && !peer.id.isAnonymousSavedMessages
+                && user.botInfo == nil && user.restrictionInfo == nil && !user.isForum
+                && (peer.id != self.context.account.peerId || self.isMyProfile)
+        } else {
+            ordinaryProfile = false
+        }
+        let cardLayout = ordinaryProfile && self.context.sharedContext.applicationBindings.isMainApp
+            && !isSettings && !self.isSettings && !isSecretChat && !isMediaOnly && !presentedInFormSheet
+            && !metrics.isTablet && threadData == nil && !isSearching && self.customNavigationContentNode == nil
+            && !state.isEditing && !self.isAvatarExpanded && !hasBackground && peer?.profileBackgroundEmojiId == nil
+            && !UIAccessibility.isReduceTransparencyEnabled && !UIAccessibility.isDarkerSystemColorsEnabled
+            && !self.view.traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+            && AstroProfileCardLayout.supportsGeometry(width: width, height: containerHeight, safeInset: containerInset)
+            && AstroProfilePreferences().decoration(.cardLayout, accountRecordId: self.context.account.id.int64)
+        let cardSpacing = AstroProfileCardLayout.spacing(cardEnabled: cardLayout, hasDynamicIsland: deviceMetrics.hasDynamicIsland)
+
         var currentSavedMusic: TelegramMediaFile?
         if let peer, peer.id != self.context.account.peerId || self.isMyProfile, let screenData {
             if let savedMusicState = screenData.savedMusicState {
@@ -737,7 +791,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         let transitionSourceTitleFrame = CGRect()
         let transitionSourceSubtitleFrame = CGRect()
         
-        let avatarFrame = CGRect(origin: CGPoint(x: floor((width - avatarSize) / 2.0), y: statusBarHeight + 22.0), size: CGSize(width: avatarSize, height: avatarSize))
+        let avatarFrame = CGRect(origin: CGPoint(x: floor((width - avatarSize) / 2.0), y: statusBarHeight + 22.0 + cardSpacing.avatarTop), size: CGSize(width: avatarSize, height: avatarSize))
         
         let regularNavigationContentsAccentColor: UIColor = peer?.effectiveProfileColor != nil ? .white : presentationData.theme.list.itemAccentColor
         let collapsedHeaderNavigationContentsAccentColor = presentationData.theme.list.itemAccentColor
@@ -810,7 +864,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         
         let headerButtonBackgroundColor: UIColor
         
-        var panelWithAvatarHeight: CGFloat = 35.0 + avatarSize
+        var panelWithAvatarHeight: CGFloat = 35.0 + avatarSize + cardSpacing.headerGrowth
         if threadData != nil {
             panelWithAvatarHeight += 10.0
         }
@@ -1833,7 +1887,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             }
             usernameFrame = CGRect(origin: CGPoint(x: width - usernameSize.width - 16.0, y: minTitleFrame.midY - usernameSize.height / 2.0), size: usernameSize)
         } else {
-            titleFrame = CGRect(origin: CGPoint(x: floorToScreenPixels((width - titleSize.width) / 2.0), y: avatarFrame.maxY + 9.0 + (subtitleSize.height.isZero ? 11.0 : 0.0)), size: titleSize)
+            titleFrame = CGRect(origin: CGPoint(x: floorToScreenPixels((width - titleSize.width) / 2.0), y: avatarFrame.maxY + 9.0 + cardSpacing.title + (subtitleSize.height.isZero ? 11.0 : 0.0)), size: titleSize)
             
             var titleCollapseOffset = titleFrame.midY - statusBarHeight - titleLockOffset
             if case .regular = metrics.widthClass, !isSettings, !isMyProfile {
@@ -2591,6 +2645,25 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             transition.updateFrame(view: self.backgroundBannerView, frame: bannerFrame)
         }
                         
+        let profileCardPlacement: AstroProfileCardLayout.Placement?
+        if cardLayout, self.navigationTransition == nil, backgroundBannerAlpha > 0 {
+            let actionTop = actionButtonKeys.isEmpty ? apparentBackgroundHeight : actionButtonRightOrigin.y
+            let buttonsTop = buttonKeys.isEmpty ? apparentBackgroundHeight : buttonRightOrigin.y
+            let detailsBottom = max(titleFrame.maxY, subtitleFrame.maxY, usernameFrame.maxY) + titleOffset
+            profileCardPlacement = AstroProfileCardLayout.placement(
+                width: width,
+                safeInset: containerInset,
+                navigationBottom: navigationHeight,
+                contentOffset: contentOffset,
+                avatar: apparentAvatarFrame,
+                detailsBottom: detailsBottom,
+                availableBottom: min(apparentBackgroundHeight, actionTop, buttonsTop)
+            )
+        } else {
+            profileCardPlacement = nil
+        }
+        self.updateAstroProfileCard(profileCardPlacement, bannerFrame: bannerFrame, theme: presentationData.theme)
+
         if self.isMyProfile, !self.isSettings, peer?.id == self.context.account.peerId,
            !isSearching, !state.isEditing, !self.isAvatarExpanded, !isMediaOnly,
            self.navigationTransition == nil, backgroundBannerAlpha > 0.0 {

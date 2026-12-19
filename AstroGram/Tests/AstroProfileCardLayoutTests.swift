@@ -1,0 +1,75 @@
+import AstroSettings
+import Foundation
+import XCTest
+
+final class AstroProfileCardLayoutTests: XCTestCase {
+    private func placement(width: CGFloat = 390, safeInset: CGFloat = 0, scroll: CGFloat = 0, available: CGFloat = 284) -> AstroProfileCardLayout.Placement? {
+        let photo = CGRect(x: (width - 100) / 2, y: 115 - scroll, width: 100, height: 100)
+        return AstroProfileCardLayout.placement(width: width, safeInset: safeInset, navigationBottom: 103, contentOffset: scroll, avatar: photo, detailsBottom: 260 - scroll, availableBottom: available - scroll)
+    }
+
+    func testCardStaysBelowNavigationAndAboveExistingActions() throws {
+        for width: CGFloat in [375, 390, 430] {
+            let frame = try XCTUnwrap(placement(width: width, safeInset: 16)).frame
+            XCTAssertGreaterThanOrEqual(frame.minY, 106)
+            XCTAssertLessThanOrEqual(frame.maxY, 280)
+            XCTAssertTrue(frame.contains(CGPoint(x: width / 2, y: 164)))
+            XCTAssertEqual(frame.midX, width / 2)
+        }
+        let tightlyPacked = try XCTUnwrap(placement(available: 234))
+        XCTAssertEqual(tightlyPacked.frame.maxY, 230)
+    }
+
+    func testInsetsAndScrollingCannotOverlayButtonsOrStickToNavigation() throws {
+        let full = try XCTUnwrap(placement(width: 400, safeInset: 20))
+        let scrolling = try XCTUnwrap(placement(width: 400, safeInset: 20, scroll: 18))
+        XCTAssertEqual(full.frame.minX, 36)
+        XCTAssertLessThan(scrolling.opacity, full.opacity)
+        XCTAssertGreaterThan(scrolling.opacity, 0)
+        XCTAssertGreaterThanOrEqual(scrolling.frame.minY, 106)
+        XCTAssertNil(placement(scroll: 46))
+    }
+
+    func testConstrainedAndNonfiniteDimensionsUseNativeLayout() {
+        XCTAssertTrue(AstroProfileCardLayout.supportsGeometry(width: 320, height: 568, safeInset: 0))
+        XCTAssertFalse(AstroProfileCardLayout.supportsGeometry(width: 320, height: 568, safeInset: 1))
+        XCTAssertFalse(AstroProfileCardLayout.supportsGeometry(width: 812, height: 375, safeInset: 44))
+        XCTAssertFalse(AstroProfileCardLayout.supportsGeometry(width: 390, height: 460, safeInset: 0))
+        XCTAssertFalse(AstroProfileCardLayout.supportsGeometry(width: .infinity, height: 800, safeInset: 0))
+        XCTAssertNil(placement(width: .infinity))
+        XCTAssertNil(placement(available: 177))
+    }
+
+    func testDynamicIslandKeepsAllNativeAvatarCollapseInputs() throws {
+        let native = AstroProfileCardLayout.spacing(cardEnabled: false, hasDynamicIsland: true)
+        let island = AstroProfileCardLayout.spacing(cardEnabled: true, hasDynamicIsland: true)
+        XCTAssertEqual(island, native)
+        XCTAssertEqual(island.avatarTop, 0)
+        XCTAssertEqual(island.title, 0)
+        XCTAssertEqual(island.headerGrowth, 0)
+        let expandedSpacing = AstroProfileCardLayout.spacing(cardEnabled: true, hasDynamicIsland: false)
+        XCTAssertGreaterThan(expandedSpacing.avatarTop, 0)
+        XCTAssertGreaterThan(expandedSpacing.title, 0)
+        XCTAssertEqual(expandedSpacing.headerGrowth, expandedSpacing.avatarTop + expandedSpacing.title)
+        let initialScroll: CGFloat = 5
+        let photo = CGRect(x: 145, y: 59 + 22 + island.avatarTop - initialScroll, width: 100, height: 100)
+        let card = try XCTUnwrap(AstroProfileCardLayout.placement(width: 390, safeInset: 16, navigationBottom: 103, contentOffset: initialScroll, avatar: photo, detailsBottom: 221, availableBottom: 245))
+        XCTAssertEqual(card.frame.minY, 106)
+        XCTAssertGreaterThan(card.opacity, 0)
+    }
+
+    func testOffByDefaultAndSeparateFromExistingAvatarEffects() throws {
+        let name = "AstroProfileCardLayoutTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let preferences = AstroProfilePreferences(defaults: defaults)
+        XCTAssertFalse(preferences.decoration(.cardLayout, accountRecordId: 1))
+        preferences.setDecoration(.floatingBubbles, enabled: true, accountRecordId: 1)
+        preferences.setDecoration(.cardLayout, enabled: true, accountRecordId: 1)
+        XCTAssertTrue(preferences.decoration(.floatingBubbles, accountRecordId: 1))
+        XCTAssertTrue(preferences.decoration(.cardLayout, accountRecordId: 1))
+        XCTAssertFalse(preferences.decoration(.cardLayout, accountRecordId: 2))
+        preferences.setDecoration(.cardLayout, enabled: false, accountRecordId: 1)
+        XCTAssertTrue(preferences.decoration(.floatingBubbles, accountRecordId: 1))
+    }
+}

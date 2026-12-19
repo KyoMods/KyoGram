@@ -9,6 +9,7 @@ public enum AstroProfileDecoration: String, CaseIterable {
     case giftGlass
     case avatarRing
     case floatingBubbles
+    case cardLayout
 }
 
 /// Keeps the early UIKit "will deactivate" and window-visibility events authoritative

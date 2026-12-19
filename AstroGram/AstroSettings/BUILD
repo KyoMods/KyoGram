@@ -9,6 +9,7 @@ swift_library(
         "AstroChatListPreferences.swift",
         "AstroMediaSettings.swift",
         "AstroProfilePreferences.swift",
+        "AstroProfileCardLayout.swift",
         "AstroChatOptions.swift",
         "AstroLocalMessageHistory.swift",
         "AstroPowerPreferences.swift",

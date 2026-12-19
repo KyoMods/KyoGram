@@ -33,6 +33,7 @@ private enum AstroProfilePreferenceEntry: ItemListNodeEntry {
         case .decoration(.giftGlass, _): return 13
         case .decoration(.avatarRing, _): return 14
         case .decoration(.floatingBubbles, _): return 15
+        case .decoration(.cardLayout, _): return 16
         }
     }
 
@@ -68,6 +69,12 @@ private enum AstroProfilePreferenceEntry: ItemListNodeEntry {
             case .floatingBubbles:
                 title = "Floating Bubbles on My Profile"
                 description = "Adds a few subtle bubbles behind your photo on the My Profile screen. Only you can see them. They pause when the profile isn't visible or when accessibility or power settings ask for fewer effects."
+            case .cardLayout:
+                let russian = presentationData.strings.baseLanguageCode.hasPrefix("ru")
+                title = russian ? "Альтернативная карточка профиля" : "Alternative Profile Card"
+                description = russian
+                    ? "Новая компоновка аватара и имени в обычных профилях на iPhone. Видна только вам."
+                    : "An alternate avatar and name layout in ordinary iPhone profiles. Only you see it."
             }
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, text: description, value: value, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { args.setDecoration(option, $0) })
         case let .alias(value):
