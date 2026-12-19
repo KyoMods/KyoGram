@@ -10,6 +10,13 @@ import MediaPasteboardUI
 import LegacyMediaPickerUI
 import MediaEditor
 
+// ASTROGRAM: only the system-selected photo uses this asynchronous send guard.
+struct AstroEnqueueAuthorization {
+    let isAllowed: () -> Bool
+    let willEnqueue: () -> Void
+    let rejected: () -> Void
+}
+
 extension ChatControllerImpl {
     func displayPasteMenu(_ subjects: [MediaPickerScreenImpl.Subject.Media], astroRecentPhotoIsAllowed: (() -> Bool)? = nil) {
         let astroRecentPhoto = astroRecentPhotoIsAllowed != nil
@@ -49,10 +56,17 @@ extension ChatControllerImpl {
                                     completion()
                                     return
                                 }
-                                if !inputText.string.isEmpty {
+                                let authorization = astroRecentPhotoIsAllowed.map { isAllowed in
+                                    AstroEnqueueAuthorization(isAllowed: isAllowed, willEnqueue: { [weak self] in
+                                        guard let self, !inputText.string.isEmpty,
+                                              self.presentationInterfaceState.interfaceState.effectiveInputState.inputText.isEqual(to: inputText) else { return }
+                                        self.clearInputText()
+                                    }, rejected: completion)
+                                }
+                                if !astroRecentPhoto, !inputText.string.isEmpty {
                                     self.clearInputText()
                                 }
-                                self.enqueueMediaMessages(fromGallery: fromGallery, signals: signals, astroEncodeOwnPhotos: astroRecentPhoto, silentPosting: silentPosting, scheduleTime: scheduleTime, parameters: parameters, getAnimatedTransitionSource: getAnimatedTransitionSource, completion: completion)
+                                self.enqueueMediaMessages(fromGallery: fromGallery, signals: signals, astroEncodeOwnPhotos: astroRecentPhoto, astroAuthorization: authorization, silentPosting: silentPosting, scheduleTime: scheduleTime, parameters: parameters, getAnimatedTransitionSource: getAnimatedTransitionSource, completion: completion)
                             })
                         }
                     },

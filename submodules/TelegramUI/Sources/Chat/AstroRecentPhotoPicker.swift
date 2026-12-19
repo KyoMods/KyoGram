@@ -164,7 +164,10 @@ extension ChatControllerImpl {
         } else if let group = peer as? TelegramGroup {
             return !group.hasBannedPermission(.banSendPhotos)
         }
-        return peer is TelegramUser
+        if let user = peer as? TelegramUser {
+            return user.botInfo?.flags.contains(.forumManagedByUser) != true
+        }
+        return false
     }
 
     @available(iOS 15.0, *)
@@ -193,7 +196,11 @@ extension ChatControllerImpl {
                 attachment.dismiss(animated: true, completion: { [weak self] in
                     guard let self, permit.isAllowed, self.astroCanPickRecentPhoto, self.chatLocation == location,
                           self.effectiveNavigationController?.topViewController === self else { return }
-                    self.displayPasteMenu([.image(image)], astroRecentPhotoIsAllowed: { permit.isAllowed })
+                    self.displayPasteMenu([.image(image)], astroRecentPhotoIsAllowed: { [weak self] in
+                        guard let self else { return false }
+                        return permit.isAllowed && self.chatLocation == location && self.astroCanPickRecentPhoto
+                            && UIApplication.shared.applicationState == .active
+                    })
                 })
             } else if failed {
                 let text = self.presentationData.strings.baseLanguageCode.hasPrefix("ru") ? "Не удалось открыть выбранное фото." : "Couldn't open the selected photo."
