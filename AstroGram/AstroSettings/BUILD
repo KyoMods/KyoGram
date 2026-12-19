@@ -8,6 +8,7 @@ swift_library(
         "AstroChatListPreferences.swift",
         "AstroProfilePreferences.swift",
         "AstroPowerPreferences.swift",
+        "AstroBotNoticePreferences.swift",
         "AstroPasscodeMigration.swift",
         "AstroStorageCopy.swift",
         "AstroStartupStorage.swift",
