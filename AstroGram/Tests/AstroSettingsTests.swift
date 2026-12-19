@@ -18,6 +18,13 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertNil(selection.consume(configuredFront: nil))
     }
 
+    func testRoundZoomSliderClampsInvalidAndOutOfRangeValues() {
+        XCTAssertEqual(AstroRoundZoom.clamp(-2.0), 1.0)
+        XCTAssertEqual(AstroRoundZoom.clamp(2.75), 2.75)
+        XCTAssertEqual(AstroRoundZoom.clamp(5.0), 4.0)
+        XCTAssertEqual(AstroRoundZoom.clamp(.nan), 1.0)
+    }
+
     func testMediaCameraDefaultsAndSelectionsPersist() throws {
         let suite = "AstroMediaSettingsTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

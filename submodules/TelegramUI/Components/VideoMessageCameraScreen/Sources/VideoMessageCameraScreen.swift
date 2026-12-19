@@ -1,6 +1,7 @@
 import Foundation
 import LottieSettings
 import UIKit
+import AstroSettings // ASTROGRAM
 import Display
 import AsyncDisplayKit
 import ComponentFlow
@@ -311,6 +312,7 @@ private final class VideoMessageCameraScreenComponent: CombinedComponent {
             
             let isFrontCamera = controller.cameraState.position == .back
             camera.togglePosition()
+            controller.node.astroApplyZoomAfterSwitch() // ASTROGRAM: switch and zoom are queued in this order.
                                     
             self.hapticFeedback.impact(.veryLight)
             
@@ -866,6 +868,13 @@ public class VideoMessageCameraScreen: ViewController {
         private let context: AccountContext
         private let cameraImpl: CameraImpl
         fileprivate var camera: CameraProtocol?
+        // ASTROGRAM: shared state for pinch and the hands-free zoom slider.
+        private let astroZoomSlider = UISlider()
+        private let astroPreserveZoom = AstroMediaSettings().preserveRoundZoom
+        private var astroZoom = 1.0
+        private var astroMaximumZoom = 1.0
+        private var astroZoomRangeGeneration = 0
+        private var astroZoomBeforePinch: Double?
         private var pinchStartTimestamp: Double?
         private let updateState: ActionSlot<CameraState>
         
@@ -1011,6 +1020,15 @@ public class VideoMessageCameraScreen: ViewController {
             self.previewContainerContentView.addSubview(self.progressView)
             self.previewContainerContentView.addSubview(self.previewBlurView)
             self.previewContainerContentView.addSubview(self.loadingView)
+            self.astroZoomSlider.minimumValue = Float(AstroRoundZoom.range.lowerBound)
+            self.astroZoomSlider.maximumValue = Float(AstroRoundZoom.range.upperBound)
+            self.astroZoomSlider.value = Float(AstroRoundZoom.range.lowerBound)
+            self.astroZoomSlider.minimumTrackTintColor = .white
+            self.astroZoomSlider.maximumTrackTintColor = UIColor.white.withAlphaComponent(0.35)
+            self.astroZoomSlider.accessibilityLabel = "Zoom"
+            self.astroZoomSlider.isHidden = true
+            self.astroZoomSlider.addTarget(self, action: #selector(self.astroZoomChanged(_:)), for: .valueChanged)
+            self.previewContainerContentView.addSubview(self.astroZoomSlider)
             
             self.completion.connect { [weak self] result in
                 if let self {
@@ -1119,35 +1137,66 @@ public class VideoMessageCameraScreen: ViewController {
             camera.startCapture()
             
             self.camera = camera
+            self.astroRefreshZoomRange(apply: nil)
             
             Queue.mainQueue().justDispatch {
                 self.startRecording.invoke(Void())
             }
         }
         
+        @objc private func astroZoomChanged(_ sender: UISlider) {
+            self.astroSetZoom(Double(sender.value))
+        }
+
+        fileprivate func astroApplyZoomAfterSwitch() {
+            self.astroRefreshZoomRange(apply: self.astroPreserveZoom ? self.astroZoom : AstroRoundZoom.range.lowerBound)
+        }
+
+        private func astroRefreshZoomRange(apply desiredZoom: Double?) {
+            guard let camera = self.camera else { return }
+            self.astroZoomRangeGeneration += 1
+            let generation = self.astroZoomRangeGeneration
+            self.astroZoomSlider.isEnabled = false
+            camera.astroGetMaximumZoom { [weak self] maximum in
+                guard let self, self.astroZoomRangeGeneration == generation else { return }
+                self.astroMaximumZoom = AstroRoundZoom.clamp(Double(maximum))
+                self.astroZoomSlider.maximumValue = Float(self.astroMaximumZoom)
+                self.astroZoomSlider.isEnabled = self.astroMaximumZoom > AstroRoundZoom.range.lowerBound
+                if let desiredZoom {
+                    self.astroSetZoom(desiredZoom)
+                }
+                self.requestUpdateLayout(transition: .immediate)
+            }
+        }
+
+        private func astroSetZoom(_ value: Double) {
+            self.astroZoom = min(self.astroMaximumZoom, AstroRoundZoom.clamp(value))
+            self.astroZoomSlider.value = Float(self.astroZoom)
+            self.camera?.rampZoom(CGFloat(self.astroZoom), rate: 12.0)
+        }
+
         @objc private func handlePinch(_ gestureRecognizer: UIPinchGestureRecognizer) {
             switch gestureRecognizer.state {
             case .began:
                 self.pinchStartTimestamp = CACurrentMediaTime()
+                self.astroZoomBeforePinch = self.astroZoom
             case .changed:
-                guard let camera = self.camera else {
-                    return
+                if let start = self.astroZoomBeforePinch {
+                    self.astroSetZoom(start * Double(gestureRecognizer.scale))
                 }
-                let scale = gestureRecognizer.scale
-                camera.setZoomDelta(scale)
-                gestureRecognizer.scale = 1.0
             case .ended:
-                let pinchStartTimestamp = self.pinchStartTimestamp
+                let start = self.pinchStartTimestamp
                 self.pinchStartTimestamp = nil
-                if let pinchStartTimestamp, CACurrentMediaTime() - pinchStartTimestamp <= 0.5 {
-                    return
+                self.astroZoomBeforePinch = nil
+                if !self.astroPreserveZoom, let start, CACurrentMediaTime() - start > 0.5 {
+                    self.astroSetZoom(AstroRoundZoom.range.lowerBound)
                 }
-                self.camera?.rampZoom(1.0, rate: 8.0)
-            case .cancelled:
+            case .cancelled, .failed:
+                if let start = self.astroZoomBeforePinch {
+                    self.astroSetZoom(start)
+                }
                 self.pinchStartTimestamp = nil
-                self.camera?.rampZoom(1.0, rate: 8.0)
-            case .failed:
-                self.pinchStartTimestamp = nil
+                self.astroZoomBeforePinch = nil
             default:
                 break
             }
@@ -1333,6 +1382,11 @@ public class VideoMessageCameraScreen: ViewController {
             // its bottom edge sit inside that square's bottom corners while remaining outside the circle.
             // `super.hitTest` has already resolved which of the two the touch really landed on, so only
             // fall back to the preview when it did not land on a control.
+            // The component host also covers the slider. Preserve priority for its real controls.
+            if !self.astroZoomSlider.isHidden, self.astroZoomSlider.isEnabled, !self.isComponentControl(result),
+               let sliderHit = self.astroZoomSlider.hitTest(self.view.convert(point, to: self.astroZoomSlider), with: event) {
+                return sliderHit
+            }
             if let resultPreviewView = self.resultPreviewView, !self.isComponentControl(result) {
                 if resultPreviewView.bounds.contains(self.view.convert(point, to: resultPreviewView)) {
                     return resultPreviewView
@@ -1567,6 +1621,9 @@ public class VideoMessageCameraScreen: ViewController {
             transition.setCornerRadius(layer: self.previewContainerContentView.layer, cornerRadius: previewSide / 2.0)
                         
             let previewBounds = CGRect(origin: .zero, size: previewFrame.size)
+            let zoomWidth = floor(previewSide * 0.42)
+            self.astroZoomSlider.isHidden = self.astroMaximumZoom <= 1.0 || self.cameraState.recording != .handsFree || self.previewState != nil || self.transitioningToPreview
+            self.astroZoomSlider.frame = CGRect(x: floor((previewSide - zoomWidth) / 2.0), y: previewSide * 0.76, width: zoomWidth, height: 44.0)
            
             let previewInnerSize: CGSize
             let additionalPreviewInnerSize: CGSize

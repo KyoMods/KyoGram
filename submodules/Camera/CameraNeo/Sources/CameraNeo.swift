@@ -481,6 +481,15 @@ final class CameraNeo: NSObject, CameraProtocol {
         }
     }
 
+    func astroGetMaximumZoom(_ completion: @escaping (CGFloat) -> Void) {
+        self.sessionQueue.async { [weak self] in
+            let maximum = self?.activeDevice?.maxAvailableVideoZoomFactor ?? 1.0
+            DispatchQueue.main.async {
+                completion(maximum)
+            }
+        }
+    }
+
     func rampZoom(_ zoomLevel: CGFloat, rate: CGFloat) {
         self.sessionQueue.async { [weak self] in
             guard let self, let device = self.activeDevice else {
