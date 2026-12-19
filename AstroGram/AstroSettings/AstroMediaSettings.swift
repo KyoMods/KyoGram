@@ -125,6 +125,11 @@ public enum AstroRoundImportGeometry {
         }
     }
 
+    public static func innerFrame(side: CGFloat, padding: CGFloat) -> CGRect {
+        let inset = side * (padding.isFinite ? min(0.20, max(0.0, padding)) : 0.0)
+        return CGRect(x: inset, y: inset, width: side - 2.0 * inset, height: side - 2.0 * inset)
+    }
+
     public static func filledFrame(source: CGSize, side: CGFloat, x: CGFloat, y: CGFloat) -> CGRect? {
         guard source.width.isFinite, source.height.isFinite, side.isFinite, x.isFinite, y.isFinite,
               source.width > 0, source.height > 0, side > 0 else { return nil }

@@ -45,6 +45,12 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertEqual(AstroRoundImportGeometry.filledFrame(source: CGSize(width: 1080, height: 1920), side: 540, x: 0, y: -1), CGRect(x: 0, y: 0, width: 540, height: 960))
     }
 
+    func testRoundStudioPaddingKeepsVideoInTheCanvas() {
+        XCTAssertEqual(AstroRoundImportGeometry.innerFrame(side: 400, padding: 0.1), CGRect(x: 40, y: 40, width: 320, height: 320))
+        XCTAssertEqual(AstroRoundImportGeometry.innerFrame(side: 400, padding: 0.9), CGRect(x: 80, y: 80, width: 240, height: 240))
+        XCTAssertEqual(AstroRoundImportGeometry.innerFrame(side: 400, padding: .nan), CGRect(x: 0, y: 0, width: 400, height: 400))
+    }
+
     func testBottomVideoControlsReserveFooterAndFallBackOnShortScreens() {
         XCTAssertEqual(AstroVideoControlsPlacement.verticalOffset(container: 800, controls: 60, top: 50, reservedBottom: 170, preferBottom: true), 570)
         XCTAssertEqual(AstroVideoControlsPlacement.verticalOffset(container: 200, controls: 60, top: 50, reservedBottom: 170, preferBottom: true), 70)

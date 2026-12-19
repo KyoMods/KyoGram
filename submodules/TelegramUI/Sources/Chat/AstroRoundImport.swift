@@ -88,19 +88,30 @@ private final class AstroRoundSource {
 
 @available(iOS 15.0, *)
 private struct AstroRoundResult {
-    let data: Data
+    let file: AstroRoundImportFile
     let thumbnail: Data
     let duration: Double
 }
 
 @available(iOS 15.0, *)
-private final class AstroRoundImportEditor: UIViewController {
+private struct AstroRoundStyle {
+    let background: UIColor
+    let frame: UIColor?
+    let padding: CGFloat
+}
+
+@available(iOS 15.0, *)
+private final class AstroRoundImportEditor: UIViewController, UIDocumentPickerDelegate {
     private let isRussian: Bool
     private let accountCanExport: Signal<Bool, NoError>
     private let completion: (AstroRoundImportEditor, AstroRoundResult) -> Bool
     private let scroll = UIScrollView()
     private let stack = UIStackView()
     private let preview = UIView()
+    private let contentClip = UIView()
+    private let padding = UISlider()
+    private lazy var background = UISegmentedControl(items: [self.local("Black", "Чёрный"), self.local("White", "Белый"), self.local("Blue", "Синий")])
+    private lazy var border = UISegmentedControl(items: [self.local("None", "Нет"), self.local("White", "Белая"), self.local("Black", "Чёрная")])
     private let start = UISlider()
     private let end = UISlider()
     private let horizontal = UISlider()
@@ -109,6 +120,7 @@ private final class AstroRoundImportEditor: UIViewController {
     private let status = UILabel()
     private let playButton = UIButton(type: .system)
     private let sendButton = UIButton(type: .system)
+    private let saveButton = UIButton(type: .system)
     private let player = AVPlayer()
     private let playerLayer = AVPlayerLayer()
     private let activeAccount = Atomic(false)
@@ -118,6 +130,7 @@ private final class AstroRoundImportEditor: UIViewController {
     private var prepareTask: Task<Void, Never>?
     private var exportTask: Task<Void, Never>?
     private var source: AstroRoundSource?
+    private var savedResult: AstroRoundResult?
     private var selection: Range<Double> = 0.0 ..< 0.0
 
     init(isRussian: Bool, accountCanExport: Signal<Bool, NoError>, completion: @escaping (AstroRoundImportEditor, AstroRoundResult) -> Bool) {
@@ -165,7 +178,9 @@ private final class AstroRoundImportEditor: UIViewController {
         ])
         self.preview.backgroundColor = .black
         self.preview.clipsToBounds = true
-        self.preview.layer.addSublayer(self.playerLayer)
+        self.preview.addSubview(self.contentClip)
+        self.contentClip.clipsToBounds = true
+        self.contentClip.layer.addSublayer(self.playerLayer)
         self.playerLayer.player = self.player
         self.playerLayer.videoGravity = .resize
         self.player.allowsExternalPlayback = false
@@ -192,7 +207,12 @@ private final class AstroRoundImportEditor: UIViewController {
         self.horizontal.maximumValue = 1.0
         self.vertical.minimumValue = -1.0
         self.vertical.maximumValue = 1.0
+        self.addSegments(self.background, title: self.local("Background", "Фон"))
+        self.addSegments(self.border, title: self.local("Frame", "Рамка"))
+        self.addSlider(self.padding, title: self.local("Padding", "Отступы"), action: #selector(self.updateCrop))
+        self.padding.maximumValue = 0.20
         self.addButton(self.sendButton, title: self.local("Send Video Message", "Отправить кружок"), action: #selector(self.send))
+        self.addButton(self.saveButton, title: self.local("Save to Files", "Сохранить в Файлы"), action: #selector(self.save))
         self.status.textAlignment = .center
         self.status.numberOfLines = 0
         self.status.text = self.local("Reading the selected clip…", "Открываю выбранное видео…")
@@ -239,6 +259,40 @@ private final class AstroRoundImportEditor: UIViewController {
         slider.addTarget(self, action: action, for: .valueChanged)
         self.stack.addArrangedSubview(label)
         self.stack.addArrangedSubview(slider)
+    }
+
+    private func addSegments(_ control: UISegmentedControl, title: String) {
+        let label = UILabel()
+        label.text = title
+        label.font = .preferredFont(forTextStyle: .subheadline)
+        control.accessibilityLabel = title
+        control.selectedSegmentIndex = 0
+        control.addTarget(self, action: #selector(self.updateStyle), for: .valueChanged)
+        self.stack.addArrangedSubview(label)
+        self.stack.addArrangedSubview(control)
+    }
+
+    private var style: AstroRoundStyle {
+        let background: UIColor
+        switch self.background.selectedSegmentIndex {
+        case 1: background = .white
+        case 2: background = UIColor(red: 0.08, green: 0.16, blue: 0.34, alpha: 1.0)
+        default: background = .black
+        }
+        let frame: UIColor?
+        switch self.border.selectedSegmentIndex {
+        case 1: frame = .white
+        case 2: frame = .black
+        default: frame = nil
+        }
+        return AstroRoundStyle(background: background, frame: frame, padding: CGFloat(self.padding.value))
+    }
+
+    @objc private func updateStyle() {
+        if (self.border.selectedSegmentIndex > 0 || self.background.selectedSegmentIndex > 0) && self.padding.value == 0.0 {
+            self.padding.value = 0.08
+        }
+        self.updateCrop()
     }
 
     func load(from provider: NSItemProvider) {
@@ -301,6 +355,10 @@ private final class AstroRoundImportEditor: UIViewController {
         self.vertical.isEnabled = enabled && (self.source?.orientedRect.height ?? 0) > (self.source?.orientedRect.width ?? 0)
         self.playButton.isEnabled = enabled
         self.sendButton.isEnabled = enabled
+        self.saveButton.isEnabled = enabled
+        self.background.isEnabled = enabled
+        self.border.isEnabled = enabled
+        self.padding.isEnabled = enabled
     }
 
     override func viewDidLayoutSubviews() {
@@ -310,10 +368,17 @@ private final class AstroRoundImportEditor: UIViewController {
     }
 
     @objc private func updateCrop() {
+        let style = self.style
+        let outerSide = self.preview.bounds.width
+        let inner = AstroRoundImportGeometry.innerFrame(side: outerSide, padding: style.padding)
         guard let source = self.source,
-              let frame = AstroRoundImportGeometry.filledFrame(source: source.orientedRect.size, side: self.preview.bounds.width, x: CGFloat(self.horizontal.value), y: CGFloat(self.vertical.value)) else { return }
+              let frame = AstroRoundImportGeometry.filledFrame(source: source.orientedRect.size, side: inner.width, x: CGFloat(self.horizontal.value), y: CGFloat(self.vertical.value)) else { return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        self.preview.backgroundColor = style.background
+        self.contentClip.frame = inner
+        self.contentClip.layer.borderColor = style.frame?.cgColor
+        self.contentClip.layer.borderWidth = style.frame == nil ? 0.0 : outerSide * 0.015
         self.playerLayer.frame = frame
         CATransaction.commit()
     }
@@ -360,6 +425,26 @@ private final class AstroRoundImportEditor: UIViewController {
     }
 
     @objc private func send() {
+        self.render(saveOnly: false)
+    }
+
+    @objc private func save() {
+        self.render(saveOnly: true)
+    }
+
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        self.savedResult = nil
+        self.status.text = urls.isEmpty ? nil : self.local("Saved to Files.", "Сохранено в Файлы.")
+        self.setEditingEnabled(!self.invalidated)
+    }
+
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        self.savedResult = nil
+        self.status.text = nil
+        self.setEditingEnabled(!self.invalidated)
+    }
+
+    private func render(saveOnly: Bool) {
         guard !self.invalidated, let source = self.source else { return }
         self.player.pause()
         self.setEditingEnabled(false)
@@ -367,12 +452,19 @@ private final class AstroRoundImportEditor: UIViewController {
         let timeRange = CMTimeRange(start: self.time(self.selection.lowerBound), end: self.time(self.selection.upperBound))
         let x = CGFloat(self.horizontal.value)
         let y = CGFloat(self.vertical.value)
+        let style = self.style
         self.exportTask = Task { @MainActor [weak self] in
             do {
-                let result = try await Self.export(source: source, range: timeRange, x: x, y: y)
+                let result = try await Self.export(source: source, range: timeRange, x: x, y: y, style: style)
                 try Task.checkCancellation()
                 guard let self, self.hasActivePresentation else { return }
-                if self.completion(self, result) {
+                if saveOnly {
+                    self.savedResult = result
+                    let picker = UIDocumentPickerViewController(forExporting: [result.file.url], asCopy: true)
+                    picker.delegate = self
+                    picker.isModalInPresentation = true
+                    root.present(picker, animated: true)
+                } else if self.completion(self, result) {
                     self.dismiss(animated: true)
                 } else {
                     self.status.text = self.local("Video messages are no longer available in this chat.", "В этом чате больше нельзя отправить кружок.")
@@ -387,10 +479,11 @@ private final class AstroRoundImportEditor: UIViewController {
         }
     }
 
-    private static func export(source: AstroRoundSource, range: CMTimeRange, x: CGFloat, y: CGFloat) async throws -> AstroRoundResult {
+    private static func export(source: AstroRoundSource, range: CMTimeRange, x: CGFloat, y: CGFloat, style: AstroRoundStyle) async throws -> AstroRoundResult {
         let side: CGFloat = 400.0
+        let inner = AstroRoundImportGeometry.innerFrame(side: side, padding: style.padding)
         let composition = AVMutableComposition()
-        guard let frame = AstroRoundImportGeometry.filledFrame(source: source.orientedRect.size, side: side, x: x, y: y),
+        guard let frame = AstroRoundImportGeometry.filledFrame(source: source.orientedRect.size, side: inner.width, x: x, y: y),
               let videoTrack = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid) else {
             throw AstroRoundImportError.unsupported
         }
@@ -404,21 +497,27 @@ private final class AstroRoundImportEditor: UIViewController {
                 try audio.insertTimeRange(audioRange, of: sourceAudio, at: CMTimeSubtract(audioRange.start, range.start))
             }
         }
-        let scale = side / min(source.orientedRect.width, source.orientedRect.height)
+        let scale = inner.width / min(source.orientedRect.width, source.orientedRect.height)
         let transform = source.transform
             .concatenating(CGAffineTransform(translationX: -source.orientedRect.minX, y: -source.orientedRect.minY))
             .concatenating(CGAffineTransform(scaleX: scale, y: scale))
-            .concatenating(CGAffineTransform(translationX: frame.minX, y: frame.minY))
+            .concatenating(CGAffineTransform(translationX: inner.minX + frame.minX, y: inner.minY + frame.minY))
         let videoComposition: AVVideoComposition
         let compositionRange = CMTimeRange(start: .zero, duration: range.duration)
         let size = CGSize(width: side, height: side)
+        let animationTool = self.studioOverlay(size: size, inner: inner, style: style)
         if #available(iOS 26.0, *) {
             var layer = AVVideoCompositionLayerInstruction.Configuration(trackID: videoTrack.trackID)
             layer.setTransform(transform, at: .zero)
             let instruction = AVVideoCompositionInstruction(configuration: .init(layerInstructions: [.init(configuration: layer)], timeRange: compositionRange))
-            videoComposition = AVVideoComposition(configuration: .init(frameDuration: CMTime(value: 1, timescale: 30), instructions: [instruction], renderSize: size))
+            var configuration = try await AVVideoComposition.Configuration(for: composition)
+            configuration.frameDuration = CMTime(value: 1, timescale: 30)
+            configuration.instructions = [instruction]
+            configuration.renderSize = size
+            configuration.animationTool = animationTool
+            videoComposition = AVVideoComposition(configuration: configuration)
         } else {
-            videoComposition = self.legacyComposition(track: videoTrack, range: compositionRange, size: size, transform: transform)
+            videoComposition = self.legacyComposition(track: videoTrack, range: compositionRange, size: size, transform: transform, animationTool: animationTool)
         }
         let file = AstroRoundImportFile(fileExtension: "mp4")
         guard let exporter = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetHighestQuality), exporter.supportedFileTypes.contains(.mp4) else {
@@ -446,12 +545,40 @@ private final class AstroRoundImportEditor: UIViewController {
             }
         }
         guard let thumbnail = UIImage(cgImage: image).jpegData(compressionQuality: 0.65) else { throw AstroRoundImportError.unsupported }
-        let data = try Data(contentsOf: file.url)
-        return AstroRoundResult(data: data, thumbnail: thumbnail, duration: actualDuration)
+        return AstroRoundResult(file: file, thumbnail: thumbnail, duration: actualDuration)
+    }
+
+    private static func studioOverlay(size: CGSize, inner: CGRect, style: AstroRoundStyle) -> AVVideoCompositionCoreAnimationTool? {
+        guard inner.minX > 0 || style.frame != nil else { return nil }
+        let canvas = CALayer()
+        canvas.frame = CGRect(origin: .zero, size: size)
+        let video = CALayer()
+        video.frame = canvas.bounds
+        canvas.addSublayer(video)
+        let paddingFrames = [
+            CGRect(x: 0, y: 0, width: size.width, height: inner.minY),
+            CGRect(x: 0, y: inner.maxY, width: size.width, height: size.height - inner.maxY),
+            CGRect(x: 0, y: inner.minY, width: inner.minX, height: inner.height),
+            CGRect(x: inner.maxX, y: inner.minY, width: size.width - inner.maxX, height: inner.height)
+        ]
+        for frame in paddingFrames where !frame.isEmpty {
+            let layer = CALayer()
+            layer.frame = frame
+            layer.backgroundColor = style.background.cgColor
+            canvas.addSublayer(layer)
+        }
+        if let frame = style.frame {
+            let border = CALayer()
+            border.frame = inner
+            border.borderColor = frame.cgColor
+            border.borderWidth = size.width * 0.015
+            canvas.addSublayer(border)
+        }
+        return AVVideoCompositionCoreAnimationTool(postProcessingAsVideoLayer: video, in: canvas)
     }
 
     @available(iOS, introduced: 15.0, deprecated: 26.0)
-    private static func legacyComposition(track: AVCompositionTrack, range: CMTimeRange, size: CGSize, transform: CGAffineTransform) -> AVVideoComposition {
+    private static func legacyComposition(track: AVCompositionTrack, range: CMTimeRange, size: CGSize, transform: CGAffineTransform, animationTool: AVVideoCompositionCoreAnimationTool?) -> AVVideoComposition {
         let layer = AVMutableVideoCompositionLayerInstruction(assetTrack: track)
         layer.setTransform(transform, at: .zero)
         let instruction = AVMutableVideoCompositionInstruction()
@@ -461,6 +588,7 @@ private final class AstroRoundImportEditor: UIViewController {
         videoComposition.renderSize = size
         videoComposition.frameDuration = CMTime(value: 1, timescale: 30)
         videoComposition.instructions = [instruction]
+        videoComposition.animationTool = animationTool
         return videoComposition
     }
 
@@ -511,13 +639,13 @@ extension ChatControllerImpl {
                     guard let self, let root, editor.hasActivePresentation,
                           self.viewIfLoaded?.window?.rootViewController === root,
                           self.chatLocation == chatLocation, self.chatLocation.peerId == peerId,
-                          self.astroCanImportRoundVideo else { return false }
-                    let resource = LocalFileMediaResource(fileId: Int64.random(in: Int64.min ... Int64.max), size: Int64(result.data.count))
+                          self.astroCanImportRoundVideo, let data = try? Data(contentsOf: result.file.url) else { return false }
+                    let resource = LocalFileMediaResource(fileId: Int64.random(in: Int64.min ... Int64.max), size: Int64(data.count))
                     let thumbnail = LocalFileMediaResource(fileId: Int64.random(in: Int64.min ... Int64.max))
-                    self.context.engine.resources.storeResourceData(id: EngineMediaResource.Id(resource.id), data: result.data, synchronous: true)
+                    self.context.engine.resources.storeResourceData(id: EngineMediaResource.Id(resource.id), data: data, synchronous: true)
                     self.context.engine.resources.storeResourceData(id: EngineMediaResource.Id(thumbnail.id), data: result.thumbnail)
                     let previews = [TelegramMediaImageRepresentation(dimensions: PixelDimensions(width: 320, height: 320), resource: thumbnail, progressiveSizes: [], immediateThumbnailData: nil, hasVideo: false, isPersonal: false)]
-                    let file = TelegramMediaFile(fileId: EngineMedia.Id(namespace: Namespaces.Media.LocalFile, id: Int64.random(in: Int64.min ... Int64.max)), partialReference: nil, resource: resource, previewRepresentations: previews, videoThumbnails: [], immediateThumbnailData: nil, mimeType: "video/mp4", size: Int64(result.data.count), attributes: [
+                    let file = TelegramMediaFile(fileId: EngineMedia.Id(namespace: Namespaces.Media.LocalFile, id: Int64.random(in: Int64.min ... Int64.max)), partialReference: nil, resource: resource, previewRepresentations: previews, videoThumbnails: [], immediateThumbnailData: nil, mimeType: "video/mp4", size: Int64(data.count), attributes: [
                         .FileName(fileName: "video.mp4"),
                         .Video(duration: min(60.0, result.duration), size: PixelDimensions(width: 400, height: 400), flags: [.instantRoundVideo], preloadSize: nil, coverTime: nil, videoCodec: nil)
                     ], alternativeRepresentations: [])
@@ -537,6 +665,6 @@ extension ChatControllerImpl {
         picker.isModalInPresentation = true
         picker.delegate = delegate
         self.astroRoundVideoPickerDelegate = delegate
-        root.present(picker, animated: true)
+        self.present(picker, animated: true)
     }
 }
