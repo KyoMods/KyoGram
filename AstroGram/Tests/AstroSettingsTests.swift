@@ -32,6 +32,8 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertEqual(AstroTranscriptFormatting.displayText(input, enabled: true, isPending: true), input)
         XCTAssertEqual(AstroTranscriptFormatting.displayText(input, enabled: false, isPending: false), input)
         XCTAssertEqual(AstroTranscriptFormatting.displayText("Привет! Как дела?", enabled: true, isPending: false), "Привет!\nКак дела?")
+        XCTAssertEqual(AstroTranscriptFormatting.displayText("你好。再见！", enabled: true, isPending: false), "你好。\n再见！")
+        XCTAssertEqual(AstroTranscriptFormatting.displayText("はい。次です。", enabled: true, isPending: false), "はい。\n次です。")
     }
 
     func testMediaCameraDefaultsAndSelectionsPersist() throws {

@@ -73,9 +73,14 @@ public enum AstroTranscriptFormatting {
         pattern: #"([!?…。！？]+["”»\)\]]*|(?<!\b[A-ZА-Я])(?<!\b[Mm][Rr])(?<!\b[Dd][Rr])\.["”»\)\]]*)[ \t]+(?=[\p{Lu}\p{Lo}])"#
     )
 
+    private static let unspacedEastAsianSeparator = try? NSRegularExpression(
+        pattern: #"([。！？]+[」』”’》）]*)(?=[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}])"#
+    )
+
     public static func displayText(_ text: String, enabled: Bool, isPending: Bool) -> String {
         guard enabled, !isPending, let separator = self.phraseSeparator else { return text }
-        return separator.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: "$1\n")
+        let spacedText = separator.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: "$1\n")
+        return self.unspacedEastAsianSeparator?.stringByReplacingMatches(in: spacedText, range: NSRange(spacedText.startIndex..., in: spacedText), withTemplate: "$1\n") ?? spacedText
     }
 }
 
