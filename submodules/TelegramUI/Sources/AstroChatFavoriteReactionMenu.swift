@@ -69,7 +69,7 @@ func astroDeviceChatFavoriteReactionMenuItem(context: AccountContext, peerId: En
             })))
         }
         items.append(.separator)
-        items.append(.action(ContextMenuActionItem(text: "Move up to three existing standard reactions forward on this device. Choosing a favorite here does not send a reaction.", textColor: .disabled, textLayout: .multiline, icon: { _ in nil }, action: nil)))
+        items.append(.action(ContextMenuActionItem(text: "Move up to three existing standard reactions forward on this device. Choosing a favorite here does not send a reaction.", textColor: .disabled, textLayout: .multiline, icon: { _ in nil }, action: nil as ((ContextMenuActionItem.Action) -> Void)?)))
         controller?.pushItems(items: .single(ContextController.Items(content: .list(items))))
     }))
 }

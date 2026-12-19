@@ -6074,7 +6074,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                   message.id.peerId == self.chatLocation.peerId, message.id.namespace == Namespaces.Message.Cloud,
                   message.author?.id == self.context.account.peerId, !message.effectivelyIncoming(self.context.account.peerId),
                   message.media.isEmpty, !message.text.isEmpty,
-                  canEditMessage(context: self.context, limitsConfiguration: self.context.currentLimitsConfiguration.with { $0 }, message: message) else { return false }
+                  canEditMessage(context: self.context, limitsConfiguration: self.context.currentLimitsConfiguration.with { EngineConfiguration.Limits($0) }, message: message) else { return false }
             interaction.setupEditMessage(message.id, { _ in })
             return true
         }

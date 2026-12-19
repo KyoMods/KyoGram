@@ -499,7 +499,7 @@ private final class AstroRoundImportEditor: UIViewController, UIDocumentPickerDe
         }
         try videoTrack.insertTimeRange(range, of: source.videoTrack, at: .zero)
         if let sourceAudio = source.audioTracks.first {
-            let audioRange = CMTimeRangeGetIntersection(range, try await sourceAudio.load(.timeRange))
+            let audioRange = CMTimeRangeGetIntersection(range, otherRange: try await sourceAudio.load(.timeRange))
             if audioRange.duration > .zero {
                 guard let audio = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid) else {
                     throw AstroRoundImportError.unsupported

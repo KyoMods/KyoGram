@@ -54,7 +54,7 @@ func astroDeviceChatTextScaleMenuItem(context: AccountContext, peerId: EnginePee
                 }
             }))
         }
-        let explanation = ContextMenuItem.action(ContextMenuActionItem(text: "Only message text in this chat is adjusted, on this device. Accessibility text sizes take priority.", textColor: .disabled, textLayout: .multiline, icon: { _ in nil }, action: nil))
+        let explanation = ContextMenuItem.action(ContextMenuActionItem(text: "Only message text in this chat is adjusted, on this device. Accessibility text sizes take priority.", textColor: .disabled, textLayout: .multiline, icon: { _ in nil }, action: nil as ((ContextMenuActionItem.Action) -> Void)?))
         controller?.pushItems(items: .single(ContextController.Items(content: .list(choices + [.separator, explanation]))))
     }))
 }

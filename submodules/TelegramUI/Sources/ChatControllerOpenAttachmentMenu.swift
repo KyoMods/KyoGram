@@ -2052,10 +2052,10 @@ extension ChatControllerImpl {
                 && strongSelf.presentationInterfaceState.sendPaidMessageStars == nil
                 && !strongSelf.presentationInterfaceState.copyProtectionEnabled
                 && !strongSelf.presentationInterfaceState.myCopyProtectionEnabled
-            let frontProfile = mayUseChatVideoProfile ? mediaSettings.frontChatVideoProfile.format.map {
+            let frontProfile: PGAstroChatVideoProfile? = mayUseChatVideoProfile ? mediaSettings.frontChatVideoProfile.format.flatMap {
                 PGAstroChatVideoProfile(width: $0.width, height: $0.height, fps: $0.fps)
             } : nil
-            let rearProfile = mayUseChatVideoProfile ? mediaSettings.rearChatVideoProfile.format.map {
+            let rearProfile: PGAstroChatVideoProfile? = mayUseChatVideoProfile ? mediaSettings.rearChatVideoProfile.format.flatMap {
                 PGAstroChatVideoProfile(width: $0.width, height: $0.height, fps: $0.fps)
             } : nil
             presentedLegacyCamera(context: strongSelf.context, peer: cameraPeer, chatLocation: strongSelf.chatLocation, cameraView: cameraView, menuController: nil, parentController: strongSelf, attachmentController: self?.attachmentController, editingMedia: isEditingMessage, saveCapturedPhotos: storeCapturedMedia, mediaGrouping: !isEditingMessage, initialCaption: inputText, hasSchedule: hasSchedule, enablePhoto: enablePhoto, enableVideo: enableVideo, astroPhotoJPEGQuality: CGFloat(mediaSettings.capturedPhotoJPEG.quality), astroHighQualityPhoto: mediaSettings.capturedPhotoHD, astroFrontChatVideoProfile: frontProfile, astroRearChatVideoProfile: rearProfile, sendPaidMessageStars: strongSelf.presentationInterfaceState.sendPaidMessageStars?.value ?? 0, sendMessagesWithSignals: { [weak self] signals, silentPosting, scheduleTime, parameters in
