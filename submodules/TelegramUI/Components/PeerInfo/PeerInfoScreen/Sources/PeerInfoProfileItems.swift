@@ -39,6 +39,21 @@ private func peerVerificationDescriptionEntities(_ verification: PeerVerificatio
     return result
 }
 
+// The wall is only a presentation of Telegram's existing personal-channel card.
+// Keep the original card unchanged if this is not an ordinary, public broadcast.
+private func astroCanShowProfileWall(user: TelegramUser, personalChannel: PeerInfoPersonalChannelData) -> Bool {
+    guard !user.isDeleted, user.botInfo == nil,
+          case let .channel(channel)? = personalChannel.peer.peer,
+          case .broadcast = channel.info,
+          let addressName = channel.addressName, !addressName.isEmpty,
+          channel.participationStatus != .kicked,
+          channel.restrictionInfo == nil,
+          !channel.flags.contains(.copyProtectionEnabled) else {
+        return false
+    }
+    return true
+}
+
 enum InfoSection: Int, CaseIterable {
     case unofficial
     case community
@@ -101,6 +116,7 @@ func infoItems(
         let ItemCallList = 1000
         let ItemPersonalChannelHeader = 2000
         let ItemPersonalChannel = 2001
+        let ItemOpenProfileWall = 2002
         let ItemPhoneNumber = 3000
         let ItemUsername = 3001
         let ItemBirthdate = 3002
@@ -144,18 +160,21 @@ func infoItems(
             if let subscriberCount = personalChannel.subscriberCount {
                 label = presentationData.strings.Conversation_StatusSubscribers(Int32(subscriberCount))
             }
-            items[.personalChannel]?.append(PeerInfoScreenHeaderItem(id: ItemPersonalChannelHeader, text: presentationData.strings.Profile_PersonalChannelSectionTitle, label: label))
+            let showProfileWall = chatLocation.peerId?.namespace != Namespaces.Peer.SecretChat
+                && astroCanShowProfileWall(user: user, personalChannel: personalChannel)
+            let sectionTitle = showProfileWall
+                ? (presentationData.strings.baseLanguageCode.hasPrefix("ru") ? "СТЕНА ПРОФИЛЯ" : "PROFILE WALL")
+                : presentationData.strings.Profile_PersonalChannelSectionTitle
+            let openChannel: () -> Void = { [weak interaction] in
+                interaction?.openChat(peerId)
+            }
+            items[.personalChannel]?.append(PeerInfoScreenHeaderItem(id: ItemPersonalChannelHeader, text: sectionTitle, label: label))
             items[.personalChannel]?.append(PeerInfoScreenPersonalChannelItem(id: ItemPersonalChannel, context: context, data: personalChannel, controller: { [weak interaction] in
-                guard let interaction else {
-                    return nil
-                }
-                return interaction.getController()
-            }, action: { [weak interaction] in
-                guard let interaction else {
-                    return
-                }
-                interaction.openChat(peerId)
-            }))
+                return interaction?.getController()
+            }, action: openChannel))
+            if showProfileWall {
+                items[.personalChannel]?.append(PeerInfoScreenDisclosureItem(id: ItemOpenProfileWall, text: presentationData.strings.GroupRemoved_ViewChannelInfo, allowsAccessibilityActivation: true, action: openChannel))
+            }
         }
         
         if let linkedCommunityData = data.linkedCommunityData {

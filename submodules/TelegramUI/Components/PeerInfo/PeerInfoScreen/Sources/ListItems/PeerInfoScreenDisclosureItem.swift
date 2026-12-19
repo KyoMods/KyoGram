@@ -53,9 +53,10 @@ final class PeerInfoScreenDisclosureItem: PeerInfoScreenItem {
     let icon: UIImage?
     let iconSignal: Signal<UIImage?, NoError>?
     let hasArrow: Bool
+    let allowsAccessibilityActivation: Bool
     let action: (() -> Void)?
     
-    init(id: AnyHashable, label: Label = .none, additionalBadgeLabel: String? = nil, additionalBadgeIcon: UIImage? = nil, text: String, icon: UIImage? = nil, iconSignal: Signal<UIImage?, NoError>? = nil, hasArrow: Bool = true, action: (() -> Void)?) {
+    init(id: AnyHashable, label: Label = .none, additionalBadgeLabel: String? = nil, additionalBadgeIcon: UIImage? = nil, text: String, icon: UIImage? = nil, iconSignal: Signal<UIImage?, NoError>? = nil, hasArrow: Bool = true, allowsAccessibilityActivation: Bool = false, action: (() -> Void)?) {
         self.id = id
         self.label = label
         self.additionalBadgeLabel = additionalBadgeLabel
@@ -64,6 +65,7 @@ final class PeerInfoScreenDisclosureItem: PeerInfoScreenItem {
         self.icon = icon
         self.iconSignal = iconSignal
         self.hasArrow = hasArrow
+        self.allowsAccessibilityActivation = allowsAccessibilityActivation
         self.action = action
     }
     
@@ -386,6 +388,16 @@ private final class PeerInfoScreenDisclosureItemNode: PeerInfoScreenItemNode {
         
         self.activateArea.accessibilityLabel = item.text
         self.activateArea.accessibilityValue = item.label.text
+        if item.allowsAccessibilityActivation, let action = item.action {
+            self.activateArea.accessibilityTraits = .button
+            self.activateArea.activate = {
+                action()
+                return true
+            }
+        } else {
+            self.activateArea.accessibilityTraits = []
+            self.activateArea.activate = nil
+        }
         
         transition.updateFrame(node: self.labelBadgeNode, frame: labelBadgeNodeFrame)
         if self.labelNode.bounds.size != labelFrame.size {
