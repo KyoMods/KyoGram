@@ -22,6 +22,7 @@ enum ChatListNodeEntryId: Hashable {
 
 enum ChatListNodeEntrySortIndex: Comparable {
     case index(EngineChatList.Item.Index)
+    case devicePin(Int)
     case additionalCategory(Int)
     case sectionHeader
     case contact(id: EnginePeer.Id, presence: EnginePeer.Presence)
@@ -33,6 +34,11 @@ enum ChatListNodeEntrySortIndex: Comparable {
             switch rhs {
             case let .index(rhsIndex):
                 return lhsIndex < rhsIndex
+            case .devicePin:
+                if case let .chatList(index) = lhsIndex {
+                    return index.pinningIndex == nil
+                }
+                return false
             case .additionalCategory:
                 return false
             case .topPeer:
@@ -42,11 +48,25 @@ enum ChatListNodeEntrySortIndex: Comparable {
             case .contact:
                 return true
             }
+        case let .devicePin(lhsRank):
+            switch rhs {
+            case let .devicePin(rhsRank):
+                return lhsRank > rhsRank
+            case let .index(rhsIndex):
+                if case let .chatList(index) = rhsIndex {
+                    return index.pinningIndex != nil
+                }
+                return true
+            case .additionalCategory, .topPeer:
+                return false
+            case .sectionHeader, .contact:
+                return true
+            }
         case let .additionalCategory(lhsIndex):
             switch rhs {
             case let .additionalCategory(rhsIndex):
                 return lhsIndex < rhsIndex
-            case .topPeer:
+            case .topPeer, .devicePin:
                 return true
             case .index:
                 return true
@@ -61,12 +81,12 @@ enum ChatListNodeEntrySortIndex: Comparable {
                 return false
             case let .topPeer(rhsIndex):
                 return lhsIndex < rhsIndex
-            case .index, .sectionHeader, .contact:
+            case .index, .devicePin, .sectionHeader, .contact:
                 return true
             }
         case .sectionHeader:
             switch rhs {
-            case .additionalCategory, .topPeer, .index, .sectionHeader:
+            case .additionalCategory, .topPeer, .index, .devicePin, .sectionHeader:
                 return false
             case .contact:
                 return true
@@ -96,6 +116,7 @@ public enum ChatListNodeEntryPromoInfo: Equatable {
 enum ChatListNodeEntry: Comparable, Identifiable {
     struct PeerEntryData: Equatable {
         var index: EngineChatList.Item.Index
+        var devicePinRank: Int? = nil
         var presentationData: ChatListPresentationData
         var messages: [EngineMessage]
         var readState: EnginePeerReadCounters?
@@ -185,7 +206,7 @@ enum ChatListNodeEntry: Comparable, Identifiable {
         }
         
         static func ==(lhs: PeerEntryData, rhs: PeerEntryData) -> Bool {
-            if lhs.index != rhs.index {
+            if lhs.index != rhs.index || lhs.devicePinRank != rhs.devicePinRank {
                 return false
             }
             if lhs.presentationData !== rhs.presentationData {
@@ -432,6 +453,9 @@ enum ChatListNodeEntry: Comparable, Identifiable {
         case .HeaderEntry:
             return .index(.chatList(.absoluteUpperBound))
         case let .PeerEntry(peerEntry):
+            if let rank = peerEntry.devicePinRank {
+                return .devicePin(rank)
+            }
             return .index(peerEntry.index)
         case let .HoleEntry(holeIndex, _):
             return .index(.chatList(EngineChatList.Item.Index.ChatList(pinningIndex: nil, messageIndex: holeIndex)))
@@ -604,7 +628,7 @@ struct ChatListContactPeer {
     }
 }
 
-func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, savedMessagesPeer: EnginePeer?, foundPeers: [(EnginePeer, EnginePeer?)], hideArchivedFolderByDefault: Bool, displayArchiveIntro: Bool, mode: ChatListNodeMode, chatListLocation: ChatListControllerLocation, contacts: [ChatListContactPeer], accountPeerId: EnginePeer.Id, isMainTab: Bool) -> (entries: [ChatListNodeEntry], loading: Bool) {
+func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, savedMessagesPeer: EnginePeer?, foundPeers: [(EnginePeer, EnginePeer?)], hideArchivedFolderByDefault: Bool, displayArchiveIntro: Bool, mode: ChatListNodeMode, chatListLocation: ChatListControllerLocation, contacts: [ChatListContactPeer], accountPeerId: EnginePeer.Id, isMainTab: Bool, devicePinnedChats: [EngineChatList.Item] = []) -> (entries: [ChatListNodeEntry], loading: Bool) {
     var groupItems = view.groupItems
     if isMainTab && state.archiveStoryState != nil && groupItems.isEmpty {
         groupItems.append(EngineChatList.GroupItem(
@@ -616,11 +640,18 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
     }
     
     var result: [ChatListNodeEntry] = []
+
+    let deviceItems = isMainTab && !view.hasLater ? devicePinnedChats : []
+    let nativePeers = Set(view.items.map { $0.renderedPeer.peerId })
+    let promoPeers = Set(view.additionalItems.map { $0.item.renderedPeer.peerId })
+    let deviceRank = Dictionary(deviceItems.enumerated().map { ($0.element.renderedPeer.peerId, $0.offset) }, uniquingKeysWith: { first, _ in first })
+    let unpagedDeviceItems = deviceItems.filter { !nativePeers.contains($0.renderedPeer.peerId) && !promoPeers.contains($0.renderedPeer.peerId) }
+    var deviceEntries: [ChatListNodeEntry] = []
     
     var hasContacts = false
     if !view.hasEarlier {
         var existingPeerIds = Set<EnginePeer.Id>()
-        for item in view.items {
+        for item in view.items + unpagedDeviceItems {
             existingPeerIds.insert(item.renderedPeer.peerId)
         }
         
@@ -667,7 +698,7 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
     
     var hasPinned = false
     
-    loop: for entry in view.items {
+    loop: for entry in view.items + unpagedDeviceItems {
         var peerId: EnginePeer.Id?
         var threadId: Int64?
         var activityItemId: ChatListNodePeerInputActivities.ItemId?
@@ -730,7 +761,7 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
             }
         }
 
-        let entry: ChatListNodeEntry = .PeerEntry(ChatListNodeEntry.PeerEntryData(
+        var peerEntry = ChatListNodeEntry.PeerEntryData(
             index: offsetPinnedIndex(entry.index, offset: pinnedIndexOffset),
             presentationData: state.presentationData,
             messages: updatedMessages,
@@ -763,13 +794,27 @@ func chatListNodeEntriesForView(view: EngineChatList, state: ChatListNodeState, 
             },
             requiresPremiumForMessaging: entry.isPremiumRequiredToMessage,
             displayAsTopicList: entry.displayAsTopicList
-        ))
-        
-        if let threadInfo, threadInfo.isHidden {
-            hiddenGeneralThread = entry
+        )
+
+        if case let .chatList(index) = peerEntry.index, index.pinningIndex == nil,
+           !promoPeers.contains(peerEntry.peer.peerId), let rank = deviceRank[peerEntry.peer.peerId] {
+            peerEntry.devicePinRank = rank
+            deviceEntries.append(.PeerEntry(peerEntry))
+        } else if let threadInfo, threadInfo.isHidden {
+            hiddenGeneralThread = .PeerEntry(peerEntry)
         } else {
-            result.append(entry)
+            result.append(.PeerEntry(peerEntry))
         }
+    }
+
+    if !deviceEntries.isEmpty {
+        let insertion = result.firstIndex(where: { entry in
+            if case let .PeerEntry(peer) = entry, case let .chatList(index) = peer.index {
+                return index.pinningIndex != nil
+            }
+            return false
+        }) ?? result.endIndex
+        result.insert(contentsOf: deviceEntries.sorted(), at: insertion)
     }
     
     if let hiddenGeneralThread {

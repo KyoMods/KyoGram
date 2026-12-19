@@ -2,7 +2,7 @@ load("@build_bazel_rules_swift//swift:swift.bzl", "swift_test")
 
 swift_test(
     name = "AstroSettingsTests",
-    srcs = ["AstroSettingsTests.swift", "AstroChatOptionsTests.swift", "AstroLocalMessageHistoryTests.swift", "AstroContactNotesTests.swift", "AstroReplyReminderTests.swift", "AstroChatExcerptTests.swift"],
+    srcs = ["AstroSettingsTests.swift", "AstroChatOptionsTests.swift", "AstroLocalMessageHistoryTests.swift", "AstroContactNotesTests.swift", "AstroReplyReminderTests.swift", "AstroChatExcerptTests.swift", "AstroDeviceChatPinsTests.swift"],
     deps = ["//AstroGram/AstroSettings"],
 )
 

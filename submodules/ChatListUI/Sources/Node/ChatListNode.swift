@@ -505,7 +505,8 @@ private func mappedInsertEntries(context: AccountContext, nodeInteraction: ChatL
                         header: nil,
                         enabledContextActions: .auto,
                         hiddenOffset: threadInfo?.isHidden == true && !revealed,
-                        interaction: nodeInteraction
+                        interaction: nodeInteraction,
+                        astroIsDevicePinned: peerEntry.devicePinRank != nil
                     ), directionHint: entry.directionHint)
                 case let .peers(filter, isSelecting, _, _, filters, displayAutoremoveTimeout, displayPresence):
                     let itemPeer = peer.chatOrMonoforumMainPeer
@@ -877,7 +878,8 @@ private func mappedUpdateEntries(context: AccountContext, nodeInteraction: ChatL
                             header: nil,
                             enabledContextActions: .auto,
                             hiddenOffset: threadInfo?.isHidden == true && !revealed,
-                            interaction: nodeInteraction
+                            interaction: nodeInteraction,
+                            astroIsDevicePinned: peerEntry.devicePinRank != nil
                     ), directionHint: entry.directionHint)
                     case let .peers(filter, isSelecting, _, _, filters, displayAutoremoveTimeout, displayPresence):
                         let itemPeer = peer.chatOrMonoforumMainPeer
@@ -2194,6 +2196,13 @@ public final class ChatListNode: ListViewImpl {
         }
         |> distinctUntilChanged
         
+        let devicePinnedChats: Signal<[EngineChatList.Item], NoError>
+        if case .chatList = mode, location == .chatList(groupId: .root), chatListFilter == nil {
+            devicePinnedChats = astroDevicePinnedChatItems(account: context.account)
+        } else {
+            devicePinnedChats = .single([])
+        }
+
         let chatListNodeViewTransition = combineLatest(queue: viewProcessingQueue,
             hideArchivedFolderByDefault,
             displayArchiveIntro,
@@ -2203,16 +2212,17 @@ public final class ChatListNode: ListViewImpl {
             self.statePromise.get(),
             contacts,
             chatListFilters,
-            accountIsPremium
+            accountIsPremium,
+            devicePinnedChats
         )
-        |> mapToQueue { (hideArchivedFolderByDefault, displayArchiveIntro, storageInfo, savedMessagesPeer, updateAndFilter, state, contacts, chatListFilters, accountIsPremium) -> Signal<ChatListNodeListViewTransition, NoError> in
+        |> mapToQueue { (hideArchivedFolderByDefault, displayArchiveIntro, storageInfo, savedMessagesPeer, updateAndFilter, state, contacts, chatListFilters, accountIsPremium, devicePinnedChats) -> Signal<ChatListNodeListViewTransition, NoError> in
             let (update, filter) = updateAndFilter
             
             let previousHideArchivedFolderByDefaultValue = previousHideArchivedFolderByDefault.swap(hideArchivedFolderByDefault)
             
             let innerIsMainTab = location == .chatList(groupId: .root) && chatListFilter == nil
             
-            let (rawEntries, isLoading) = chatListNodeEntriesForView(view: update.list, state: state, savedMessagesPeer: savedMessagesPeer, foundPeers: state.foundPeers, hideArchivedFolderByDefault: hideArchivedFolderByDefault, displayArchiveIntro: displayArchiveIntro, mode: mode, chatListLocation: location, contacts: contacts, accountPeerId: accountPeerId, isMainTab: innerIsMainTab)
+            let (rawEntries, isLoading) = chatListNodeEntriesForView(view: update.list, state: state, savedMessagesPeer: savedMessagesPeer, foundPeers: state.foundPeers, hideArchivedFolderByDefault: hideArchivedFolderByDefault, displayArchiveIntro: displayArchiveIntro, mode: mode, chatListLocation: location, contacts: contacts, accountPeerId: accountPeerId, isMainTab: innerIsMainTab, devicePinnedChats: filter == nil ? devicePinnedChats : [])
             var isEmpty = true
             var entries = rawEntries.filter { entry in
                 switch entry {

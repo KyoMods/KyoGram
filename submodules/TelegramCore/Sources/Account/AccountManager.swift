@@ -370,6 +370,7 @@ public func logoutFromAccount(id: AccountRecordId, accountManager: AccountManage
     AstroLocalMessageHistory.shared.setEnabled(false, accountId: id.int64)
     AstroContactNotes().clear(accountId: id.int64)
     AstroQuickReplies().clear(accountId: id.int64)
+    AstroDeviceChatPins.shared.clear(accountId: id.int64, logout: true)
     #if os(iOS)
     AstroReplyReminderScheduler.shared.clear(accountId: id.int64)
     #endif
