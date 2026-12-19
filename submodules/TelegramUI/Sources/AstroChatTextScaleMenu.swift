@@ -9,6 +9,17 @@ import SwiftSignalKit
 import TelegramCore
 import UndoUI
 
+func astroWithActiveChatAccount(context: AccountContext, interaction: ChatControllerInteraction, action: @escaping () -> Void) {
+    let shared = context.sharedContext
+    let accountId = context.account.id
+    let _ = (combineLatest(shared.activeAccountContexts, shared.appLockContext.isPasscodeLocked, shared.applicationBindings.applicationIsActive)
+    |> take(1)
+    |> deliverOnMainQueue).startStandalone(next: { accounts, isLocked, isActive in
+        guard isActive, !isLocked, accounts.primary?.account.id == accountId, interaction.canReadHistory else { return }
+        action()
+    })
+}
+
 func astroDeviceChatTextScaleMenuItem(context: AccountContext, peerId: EnginePeer.Id, current: AstroChatTextScale, interaction: ChatControllerInteraction) -> ContextMenuItem {
     return .action(ContextMenuActionItem(text: "Text Size for This Chat", icon: { _ in nil }, action: { controller, _ in
         let choices: [ContextMenuItem] = AstroChatTextScale.allCases.map { choice in
@@ -18,18 +29,19 @@ func astroDeviceChatTextScaleMenuItem(context: AccountContext, peerId: EnginePee
             case .smaller: title = "One Step Smaller"
             case .larger: title = "One Step Larger"
             }
-            return .action(ContextMenuActionItem(text: title, icon: { theme in
+            return .action(ContextMenuActionItem(text: current == choice ? title + " (Current)" : title, icon: { theme in
                 guard current == choice else { return nil }
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Check"), color: theme.contextMenu.primaryColor)
             }, action: { controller, dismiss in
                 let apply = {
-                    guard interaction.canReadHistory else { return }
-                    let _ = (astroSetDeviceChatTextScale(account: context.account, peerId: peerId, choice: choice)
-                    |> deliverOnMainQueue).startStandalone(next: { done in
-                        if !done, interaction.canReadHistory {
-                            interaction.displayUndo(.info(title: nil, text: "Text size is not available for this chat.", timeout: nil, customUndoText: nil))
-                        }
-                    })
+                    astroWithActiveChatAccount(context: context, interaction: interaction) {
+                        let _ = (astroSetDeviceChatTextScale(account: context.account, peerId: peerId, choice: choice)
+                        |> deliverOnMainQueue).startStandalone(next: { done in
+                            if !done, interaction.canReadHistory {
+                                interaction.displayUndo(.info(title: nil, text: "Text size is not available for this chat.", timeout: nil, customUndoText: nil))
+                            }
+                        })
+                    }
                 }
                 if let controller {
                     controller.dismiss(completion: apply)
