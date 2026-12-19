@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings
 import UIKit
 import Display
 import AsyncDisplayKit
@@ -192,6 +193,7 @@ public final class ChatEntityKeyboardInputNode: ChatInputNode {
             areUnicodeEmojiEnabled: true,
             areCustomEmojiEnabled: areCustomEmojiEnabled,
             chatPeerId: chatPeerId,
+            preferUnicodeFirst: AstroChatOptions().contains(.unicodeEmojiFirst, accountId: context.account.peerId.toInt64()),
             hasSearch: hasSearch,
             forceHasPremium: forceHasPremium,
             hideBackground: hideBackground,
