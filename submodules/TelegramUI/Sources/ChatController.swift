@@ -6050,6 +6050,18 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         }, automaticMediaDownloadSettings: self.automaticMediaDownloadSettings, pollActionState: ChatInterfacePollActionState(), stickerSettings: self.stickerSettings, presentationContext: ChatPresentationContext(context: context, backgroundNode: self.chatBackgroundNode))
         controllerInteraction.enableFullTranslucency = context.sharedContext.energyUsageSettings.fullTranslucency
         
+        controllerInteraction.astroCanSwipeSelectMessage = { [weak self] message in
+            guard let self, self.presentationInterfaceState.interfaceState.selectionState == nil,
+                  message.id.peerId == self.chatLocation.peerId,
+                  message.id.namespace == Namespaces.Message.Cloud else { return false }
+            if case .standard(.embedded) = self.presentationInterfaceState.mode { return false }
+            if case .customChatContents = self.presentationInterfaceState.subject { return false }
+            if case .pinnedMessages = self.presentationInterfaceState.subject { return false }
+            if case let .replyThread(thread) = self.chatLocation, thread.effectiveTopId == message.id { return false }
+            return !message.effectiveMedia.contains {
+                $0 is TelegramMediaAction || $0 is TelegramMediaExpiredContent || ($0 as? TelegramMediaStory)?.isMention == true
+            }
+        }
         controllerInteraction.astroEditOwnMessage = { [weak self] message in
             guard let self, AstroChatOptions().contains(.doubleTapToEditOwnText, accountId: self.context.account.peerId.toInt64()),
                   self.presentationInterfaceState.interfaceState.selectionState == nil,

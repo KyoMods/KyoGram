@@ -1506,6 +1506,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 guard choice != .off else { return false }
                 if choice != .reply {
                     guard item.message.id.namespace == Namespaces.Message.Cloud else { return false }
+                    if choice == .select {
+                        guard item.controllerInteraction.astroCanSwipeSelectMessage?(item.message) == true else { return false }
+                    }
                     if choice == .reaction {
                         guard !item.message.areReactionsTags(accountPeerId: item.context.account.peerId),
                               canAddMessageReactions(message: EngineMessage(item.message)) else { return false }
@@ -7401,7 +7404,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                                     case .reply:
                                         item.controllerInteraction.setupReply(item.message.id)
                                     case .select:
-                                        item.controllerInteraction.toggleMessagesSelection([item.message.id], true)
+                                        if item.controllerInteraction.astroCanSwipeSelectMessage?(item.message) == true {
+                                            item.controllerInteraction.toggleMessagesSelection([item.message.id], true)
+                                        }
                                     case .menu:
                                         item.controllerInteraction.openMessageContextMenu(item.message, true, self, self.bounds, nil, nil)
                                     case .reaction:
