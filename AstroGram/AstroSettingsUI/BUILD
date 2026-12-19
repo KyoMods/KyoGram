@@ -4,6 +4,7 @@ swift_library(
     name = "AstroSettingsUI",
     module_name = "AstroSettingsUI",
     srcs = [
+        "AstroChatListPreferencesController.swift",
         "AstroMediaSettingsController.swift",
         "AstroPrivacySettingsController.swift",
         "AstroSettingsController.swift",

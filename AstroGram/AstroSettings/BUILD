@@ -5,6 +5,7 @@ swift_library(
     module_name = "AstroSettings",
     srcs = [
         "AstroSettings.swift",
+        "AstroChatListPreferences.swift",
         "AstroMediaSettings.swift",
         "AstroPasscodeMigration.swift",
         "AstroPrivacySettings.swift",

@@ -50,6 +50,36 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertEqual(reopened.roundCamera, .front)
     }
 
+    func testAstroChatListPreferencesPersistAndScopeRememberedFolderByAccount() throws {
+        let suite = "AstroChatListTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = AstroChatListPreferences(defaults: defaults)
+        XCTAssertFalse(preferences[.hideAllChatsTab])
+        XCTAssertFalse(preferences.appearance.compactRows)
+        preferences[.compactRows] = true
+        preferences[.rememberFolder] = true
+        preferences.rememberSelection(42, accountId: 1)
+        XCTAssertTrue(AstroChatListPreferences(defaults: defaults).appearance.compactRows)
+        XCTAssertEqual(preferences.rememberedSelection(accountId: 1), 42)
+        XCTAssertNil(preferences.rememberedSelection(accountId: 2))
+        preferences[.rememberFolder] = false
+        XCTAssertNil(preferences.rememberedSelection(accountId: 1))
+        preferences.rememberSelection(7, accountId: 2)
+        preferences[.rememberFolder] = true
+        XCTAssertNil(preferences.rememberedSelection(accountId: 2))
+        preferences.clearRememberedSelection(accountId: 1)
+        XCTAssertNil(preferences.rememberedSelection(accountId: 1))
+    }
+
+    func testAstroChatListUsesAvailableFolderAndTruncatesByGrapheme() {
+        XCTAssertEqual(AstroChatListPreferences.startingSelection(saved: 42, available: [3, 42]), 42)
+        XCTAssertEqual(AstroChatListPreferences.startingSelection(saved: 99, available: [3, 42]), 3)
+        XCTAssertEqual(AstroChatListPreferences.startingSelection(saved: 99, available: []), AstroChatListPreferences.allChatsId)
+        XCTAssertEqual(AstroChatListPreferences.compactTitle("👩🏿‍🚀🚂x", maxCharacters: 2), "👩🏿‍🚀…")
+        XCTAssertEqual(AstroChatListPreferences.compactTitle("Work"), "Work")
+    }
+
     func testStorageModeRequestPersistsAndCanBeCleared() throws {
         let suite = "AstroStorageModeTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

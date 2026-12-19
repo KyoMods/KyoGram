@@ -3328,6 +3328,18 @@ public final class ChatListNode: ListViewImpl {
         }
     }
     
+    func refreshAstroChatListAppearance() {
+        self.updateState { state in
+            let old = state.presentationData
+            let updated = ChatListPresentationData(theme: old.theme, fontSize: old.fontSize, strings: old.strings, dateTimeFormat: old.dateTimeFormat, nameSortOrder: old.nameSortOrder, nameDisplayOrder: old.nameDisplayOrder, disableAnimations: old.disableAnimations)
+            guard old.astroAppearance != updated.astroAppearance else { return state }
+            var state = state
+            state.presentationData = updated
+            state.peerIdWithRevealedOptions = nil
+            return state
+        }
+    }
+
     public func updateState(_ f: (ChatListNodeState) -> ChatListNodeState) {
         let state = f(self.currentState)
         if state != self.currentState {

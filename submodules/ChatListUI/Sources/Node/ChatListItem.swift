@@ -494,6 +494,16 @@ public class ChatListItem: ListViewItem {
     let enabledContextActions: EnabledContextActions?
     let hiddenOffset: Bool
     let interaction: ChatListNodeInteraction
+    var astroCompactRows: Bool {
+        guard case .chatList = self.chatListLocation else { return false }
+        return !self.useCommunityViewLayout && self.presentationData.astroAppearance.compactRows
+    }
+
+    var astroAvatarDiameter: CGFloat {
+        let maxDiameter: CGFloat = self.astroCompactRows ? 47.0 : 60.0
+        return min(maxDiameter, floor(self.presentationData.fontSize.baseDisplaySize * maxDiameter / 17.0))
+    }
+
     let useCommunityViewLayout: Bool
     let hideCommunityAvatarBadge: Bool
     let displayHiddenPeerIcon: Bool
@@ -2023,17 +2033,15 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 }
             }
             
-            var avatarDiameter = min(60.0, floor(item.presentationData.fontSize.baseDisplaySize * 60.0 / 17.0))
+            var avatarDiameter = item.astroAvatarDiameter
             
             if case let .peer(peerData) = item.content, let customMessageListData = peerData.customMessageListData, customMessageListData.commandPrefix != nil {
                 avatarDiameter = 40.0
             }
                 
-            if avatarDiameter != 60.0 {
-                let avatarFontSize = floor(avatarDiameter * 26.0 / 60.0)
-                if self.avatarNode.font.pointSize != avatarFontSize {
-                    self.avatarNode.font = avatarPlaceholderFont(size: avatarFontSize)
-                }
+            let avatarFontSize = floor(avatarDiameter * 26.0 / 60.0)
+            if self.avatarNode.font.pointSize != avatarFontSize {
+                self.avatarNode.font = avatarPlaceholderFont(size: avatarFontSize)
             }
             let avatarClipStyle: AvatarNodeClipStyle
             if peerIsMonoforum {
@@ -2049,7 +2057,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             } else if avatarPeer.smallProfileImage != nil && overrideImage == nil {
                 self.avatarNode.setPeerV2(context: item.context, theme: item.presentationData.theme, peer: avatarPeer, overrideImage: overrideImage, emptyColor: item.presentationData.theme.list.mediaPlaceholderColor, clipStyle: avatarClipStyle, synchronousLoad: synchronousLoads, displayDimensions: CGSize(width: avatarDiameter, height: avatarDiameter))
             } else {
-                self.avatarNode.setPeer(context: item.context, theme: item.presentationData.theme, peer: avatarPeer, overrideImage: overrideImage, emptyColor: item.presentationData.theme.list.mediaPlaceholderColor, clipStyle: avatarClipStyle, synchronousLoad: synchronousLoads, displayDimensions: CGSize(width: 60.0, height: 60.0))
+                self.avatarNode.setPeer(context: item.context, theme: item.presentationData.theme, peer: avatarPeer, overrideImage: overrideImage, emptyColor: item.presentationData.theme.list.mediaPlaceholderColor, clipStyle: avatarClipStyle, synchronousLoad: synchronousLoads, displayDimensions: CGSize(width: item.astroCompactRows ? avatarDiameter : 60.0, height: item.astroCompactRows ? avatarDiameter : 60.0))
             }
             
             if peer.isPremium && peer.id != item.context.account.peerId {
@@ -2561,8 +2569,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             
             let enableChatListPhotos = true
             
-            // if changed, adjust setupItem accordingly
-            var avatarDiameter = min(60.0, floor(item.presentationData.fontSize.baseDisplaySize * 60.0 / 17.0))
+            let astroCompactRows = item.astroCompactRows
+            var avatarDiameter = item.astroAvatarDiameter
             let avatarLeftEdgeInset: CGFloat = item.useCommunityViewLayout ? 10.0 : 16.0
             let avatarLeftInset: CGFloat
             
@@ -3835,7 +3843,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             let (textLayout, textApply) = textLayout(TextNodeLayoutArguments(
                 attributedString: textAttributedString,
                 backgroundColor: nil,
-                maximumNumberOfLines: (authorAttributedString == nil && itemTags.isEmpty && forumThread == nil && topForumTopicItems.isEmpty) ? 2 : 1,
+                maximumNumberOfLines: (!item.presentationData.astroAppearance.compactPreview && authorAttributedString == nil && itemTags.isEmpty && forumThread == nil && topForumTopicItems.isEmpty) ? 2 : 1,
                 truncationType: .end,
                 constrainedSize: CGSize(width: textMaxWidth, height: .greatestFiniteMagnitude),
                 alignment: .natural,
@@ -4039,9 +4047,12 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     peerLeftRevealOptions = []
             }
             
-            if item.interaction.inlineNavigationLocation != nil {
+            if item.interaction.inlineNavigationLocation != nil || item.presentationData.astroAppearance.disableSwipes {
                 peerRevealOptions = []
                 peerLeftRevealOptions = []
+            } else if item.presentationData.astroAppearance.hideDeleteSwipe {
+                peerRevealOptions.removeAll { $0.key == RevealOptionKey.delete.rawValue }
+                peerLeftRevealOptions.removeAll { $0.key == RevealOptionKey.delete.rawValue }
             }
             
             let (onlineLayout, onlineApply) = onlineLayout(online, onlineIsVoiceChat)
@@ -4064,6 +4075,9 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 itemHeight += measureLayout.size.height * 3.0
                 itemHeight += titleSpacing
                 itemHeight += authorSpacing
+                if astroCompactRows && item.presentationData.fontSize.baseDisplaySize <= 17.0 {
+                    itemHeight -= min(7.0, max(0.0, itemHeight - max(53.0, avatarDiameter + 12.0)))
+                }
             }
                         
             let rawContentRect = CGRect(origin: CGPoint(x: 2.0, y: layoutOffset + floor(item.presentationData.fontSize.itemListBaseFontSize * 8.0 / 17.0)), size: CGSize(width: rawContentWidth, height: itemHeight - 12.0 - 9.0))

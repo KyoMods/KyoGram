@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings
 import UIKit
 import TelegramPresentationData
 import TelegramUIPreferences
@@ -11,6 +12,7 @@ public final class ChatListPresentationData {
     public let nameSortOrder: PresentationPersonNameOrder
     public let nameDisplayOrder: PresentationPersonNameOrder
     public let disableAnimations: Bool
+    let astroAppearance: AstroChatListAppearance
     
     public init(theme: PresentationTheme, fontSize: PresentationFontSize, strings: PresentationStrings, dateTimeFormat: PresentationDateTimeFormat, nameSortOrder: PresentationPersonNameOrder, nameDisplayOrder: PresentationPersonNameOrder, disableAnimations: Bool) {
         self.theme = theme
@@ -20,5 +22,6 @@ public final class ChatListPresentationData {
         self.nameSortOrder = nameSortOrder
         self.nameDisplayOrder = nameDisplayOrder
         self.disableAnimations = disableAnimations
+        self.astroAppearance = AstroChatListPreferences().appearance
     }
 }

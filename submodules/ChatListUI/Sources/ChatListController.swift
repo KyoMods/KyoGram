@@ -154,6 +154,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     
     private let stateDisposable = MetaDisposable()
     private let filterDisposable = MetaDisposable()
+    private var astroChatListPreferencesObserver: NSObjectProtocol?
     private let featuredFiltersDisposable = MetaDisposable()
     private var processedFeaturedFilters = false
     
@@ -162,7 +163,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     private(set) var tabContainerData: ([ChatListFilterTabEntry], Bool, Int32?)?
     var hasTabs: Bool {
         if let tabContainerData = self.tabContainerData {
-            let isEmpty = tabContainerData.0.count <= 1 || tabContainerData.1
+            let isEmpty = tabContainerData.0.isEmpty || tabContainerData.0.first?.id == .all && tabContainerData.0.count == 1 || tabContainerData.1
             return !isEmpty
         } else {
             return false
@@ -746,6 +747,9 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 guard let strongSelf = self else {
                     return
                 }
+                if strongSelf.initializedFilters && fraction == 0.0 && !strongSelf.chatListDisplayNode.mainContainerNode.isSwitchingCurrentItemFilterByDragging {
+                    AstroChatListPreferences().rememberSelection(filter.astroPreferenceId, accountId: strongSelf.context.account.peerId.toInt64())
+                }
                 
                 if let navigationBarView = strongSelf.chatListDisplayNode.navigationBarView.view as? ChatListNavigationBar.View, let headerPanelsView = navigationBarView.headerPanels as? HeaderPanelContainerComponent.View, let tabsView = headerPanelsView.tabs as? HorizontalTabsComponent.View {
                     tabsView.updateTabSwitchFraction(fraction: fraction, isDragging: strongSelf.chatListDisplayNode.mainContainerNode.isSwitchingCurrentItemFilterByDragging, transition: ComponentTransition(transition))
@@ -754,6 +758,18 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             self.reloadFilters()
         }
         
+        self.astroChatListPreferencesObserver = NotificationCenter.default.addObserver(forName: AstroChatListPreferences.didChange, object: nil, queue: .main) { [weak self] _ in
+            guard let self else { return }
+            self.chatListDisplayNode.mainContainerNode.refreshAstroChatListAppearance()
+            if case .chatList(.root) = self.location {
+                self.reloadFilters()
+            }
+            if AstroChatListPreferences()[.hideStoryStrip] {
+                self.chatListDisplayNode.scrollToTopIfStoriesAreExpanded()
+            }
+            self.requestLayout(transition: .immediate)
+        }
+
         self.storiesPostingAvailabilityDisposable = (self.context.engine.data.subscribe(TelegramEngine.EngineData.Item.Configuration.ApplicationSpecificPreference(key: PreferencesKeys.appConfiguration))
         |> map { view -> AppConfiguration in
             let appConfiguration: AppConfiguration = view?.get(AppConfiguration.self) ?? AppConfiguration.defaultValue
@@ -806,6 +822,9 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         self.joinForumDisposable.dispose()
         self.actionDisposables.dispose()
         self.powerSavingMonitoringDisposable?.dispose()
+        if let astroChatListPreferencesObserver = self.astroChatListPreferencesObserver {
+            NotificationCenter.default.removeObserver(astroChatListPreferencesObserver)
+        }
         self.storySubscriptionsDisposable?.dispose()
         self.storyArchiveSubscriptionsDisposable?.dispose()
         self.preloadStorySubscriptionsDisposable?.dispose()
@@ -2023,15 +2042,21 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 return
             }
             
-            if let storyPeerListView = self.chatListHeaderView()?.storyPeerListView() {
-                storyPeerListView.cancelLoadingItem()
+            let isOwnStory: Bool
+            if case let .peer(peerId) = subject {
+                isOwnStory = peerId == self.context.account.peerId
+            } else {
+                isOwnStory = false
             }
-            
-            switch subject {
-            case .archive:
-                StoryContainerScreen.openArchivedStories(context: self.context, parentController: self, avatarNode: itemNode.avatarNode, sharedProgressDisposable: self.sharedOpenStoryProgressDisposable)
-            case let .peer(peerId):
-                StoryContainerScreen.openPeerStories(context: self.context, peerId: peerId, parentController: self, avatarNode: itemNode.avatarNode, sharedProgressDisposable: self.sharedOpenStoryProgressDisposable)
+            self.astroConfirmOpeningStory(unlessOwned: isOwnStory) { [weak self, weak itemNode] in
+                guard let self, let itemNode else { return }
+                self.chatListHeaderView()?.storyPeerListView()?.cancelLoadingItem()
+                switch subject {
+                case .archive:
+                    StoryContainerScreen.openArchivedStories(context: self.context, parentController: self, avatarNode: itemNode.avatarNode, sharedProgressDisposable: self.sharedOpenStoryProgressDisposable)
+                case let .peer(peerId):
+                    StoryContainerScreen.openPeerStories(context: self.context, peerId: peerId, parentController: self, avatarNode: itemNode.avatarNode, sharedProgressDisposable: self.sharedOpenStoryProgressDisposable)
+                }
             }
         }
         
@@ -4092,15 +4117,26 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 resolvedItems = []
             }
             
-            let firstItem = countAndFilterItems.1.first?.0 ?? .allChats
-            let firstItemEntryId: ChatListFilterTabEntryId
-            switch firstItem {
-                case .allChats:
-                    firstItemEntryId = .all
-                case let .filter(id, _, _, _):
-                    firstItemEntryId = .filter(id)
+            let preferences = AstroChatListPreferences()
+            let filtersLimit = isPremium == false ? limits.maxFoldersCount : nil
+            let folderIds = resolvedItems.compactMap { entry -> Int32? in
+                if case let .filter(id) = entry.id { return id }
+                return nil
             }
-            
+            let accessibleIds = Set(folderIds.prefix(max(0, Int(filtersLimit ?? Int32.max))))
+            let selectable = resolvedItems.map { $0.id }.filter { id in
+                if case let .filter(value) = id { return accessibleIds.contains(value) }
+                return true
+            }
+            let hideAllChats = preferences[.hideAllChatsTab] && !accessibleIds.isEmpty
+            if hideAllChats {
+                resolvedItems.removeAll { $0.id == .all }
+            }
+            let selectionIds = selectable.filter { $0 != .all || !hideAllChats }
+            let remembered = preferences.rememberedSelection(accountId: strongSelf.context.account.peerId.toInt64())
+            let firstItemId = AstroChatListPreferences.startingSelection(saved: remembered, available: selectionIds.map { $0.astroPreferenceId })
+            let firstItemEntryId: ChatListFilterTabEntryId = firstItemId == AstroChatListPreferences.allChatsId ? .all : .filter(firstItemId)
+
             var selectedEntryId = !strongSelf.initializedFilters ? firstItemEntryId : strongSelf.chatListDisplayNode.mainContainerNode.currentItemFilter
             var resetCurrentEntry = false
             if !resolvedItems.contains(where: { $0.id == selectedEntryId }) {
@@ -4108,7 +4144,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 if let tabContainerData = strongSelf.tabContainerData {
                     var found = false
                     if let index = tabContainerData.0.firstIndex(where: { $0.id == selectedEntryId }) {
-                        for i in (0 ..< index - 1).reversed() {
+                        for i in (0 ..< index).reversed() {
                             if resolvedItems.contains(where: { $0.id == tabContainerData.0[i].id }) {
                                 selectedEntryId = tabContainerData.0[i].id
                                 found = true
@@ -4117,13 +4153,12 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                         }
                     }
                     if !found {
-                        selectedEntryId = .all
+                        selectedEntryId = firstItemEntryId
                     }
                 } else {
-                    selectedEntryId = .all
+                    selectedEntryId = firstItemEntryId
                 }
             }
-            let filtersLimit = isPremium == false ? limits.maxFoldersCount : nil
             // ASTROGRAM: The existing flag selects the folder strip's position.
             strongSelf.tabContainerData = (resolvedItems, foldersAtBottom, filtersLimit)
             var availableFilters: [ChatListContainerNodeFilter] = []
@@ -4141,10 +4176,12 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                         availableFilters.append(.filter(item.0))
                 }
             }
-            if !hasAllChats {
+            if hideAllChats {
+                availableFilters.removeAll { $0.id == .all }
+            } else if !hasAllChats {
                 availableFilters.insert(.all, at: 0)
             }
-            strongSelf.chatListDisplayNode.mainContainerNode.updateAvailableFilters(availableFilters, limit: filtersLimit)
+            strongSelf.chatListDisplayNode.mainContainerNode.updateAvailableFilters(availableFilters, limit: filtersLimit, preferredSelection: selectedEntryId)
             
             if isPremium == nil && items.isEmpty {
                 strongSelf.mainReady.set(strongSelf.chatListDisplayNode.mainContainerNode.currentItemNode.ready)
@@ -4175,7 +4212,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 firstUpdate?()
             }
             
-            if resetCurrentEntry {
+            if resetCurrentEntry && strongSelf.chatListDisplayNode.mainContainerNode.currentItemFilter != selectedEntryId {
                 strongSelf.selectTab(id: selectedEntryId, switchToChatsIfNeeded: false)
             }
         }))
@@ -4337,6 +4374,12 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     }
     
     public func openStoriesFromNotification(peerId: EnginePeer.Id, storyId: Int32) {
+        self.astroConfirmOpeningStory(unlessOwned: peerId == self.context.account.peerId) { [weak self] in
+            self?.astroOpenStoryFromNotification(peerId: peerId, storyId: storyId)
+        }
+    }
+
+    private func astroOpenStoryFromNotification(peerId: EnginePeer.Id, storyId: Int32) {
         let presentationData = self.presentationData
         let progressSignal = Signal<Never, NoError> { [weak self] subscriber in
             let controller = OverlayStatusController(theme: presentationData.theme, type: .loading(cancelled: nil))
@@ -4400,6 +4443,23 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     }
     
     public func openStories(peerId: EnginePeer.Id, completion: @escaping (StoryContainerScreen) -> Void = { _ in }) {
+        self.astroConfirmOpeningStory(unlessOwned: peerId == self.context.account.peerId) { [weak self] in
+            self?.astroOpenConfirmedStory(peerId: peerId, completion: completion)
+        }
+    }
+
+    private func astroConfirmOpeningStory(unlessOwned isOwnStory: Bool, open: @escaping () -> Void) {
+        guard AstroChatListPreferences()[.confirmOpeningStory] && !isOwnStory else {
+            open()
+            return
+        }
+        self.present(textAlertController(context: self.context, title: "Open Story?", text: "Open this story now?", actions: [
+            TextAlertAction(type: .genericAction, title: self.presentationData.strings.Common_Cancel, action: {}),
+            TextAlertAction(type: .defaultAction, title: "Open", action: open)
+        ]), in: .window(.root))
+    }
+
+    private func astroOpenConfirmedStory(peerId: EnginePeer.Id, completion: @escaping (StoryContainerScreen) -> Void) {
         if let navigationBarView = self.chatListDisplayNode.navigationBarView.view as? ChatListNavigationBar.View {
             if navigationBarView.storiesUnlocked {
                 self.shouldFixStorySubscriptionOrder = true
@@ -7594,4 +7654,13 @@ public func resolveChatListNavigationTarget(navigationController: NavigationCont
     }
     
     return nil
+}
+
+private extension ChatListFilterTabEntryId {
+    var astroPreferenceId: Int32 {
+        switch self {
+        case .all: return AstroChatListPreferences.allChatsId
+        case let .filter(id): return id
+        }
+    }
 }
