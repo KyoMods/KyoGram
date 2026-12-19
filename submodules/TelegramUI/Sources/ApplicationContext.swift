@@ -283,7 +283,8 @@ final class AuthorizedApplicationContext {
                 }
             }
             let localHistory = AstroLocalMessageHistory.shared
-            let candidates = localHistory.deletionCandidates(keys: exact, globalIds: global, accountId: accountId.int64)
+            guard let generation = localHistory.activeGeneration(accountId: accountId.int64) else { return }
+            let candidates = localHistory.deletionCandidates(keys: exact, globalIds: global, accountId: accountId.int64, generation: generation)
             guard !candidates.isEmpty else { return }
             let _ = account.postbox.transaction { transaction -> Set<AstroHistoryMessageKey> in
                 return Set(candidates.filter { item in
@@ -293,8 +294,8 @@ final class AuthorizedApplicationContext {
                 })
             }.startStandalone(next: { verified in
                 let unverified = candidates.subtracting(verified)
-                if !unverified.isEmpty { localHistory.forgetMessages(keys: unverified, accountId: accountId.int64) }
-                if !verified.isEmpty { localHistory.markDeleted(keys: verified, globalIds: [], accountId: accountId.int64) }
+                if !unverified.isEmpty { localHistory.forgetMessages(keys: unverified, accountId: accountId.int64, generation: generation) }
+                if !verified.isEmpty { localHistory.markDeleted(keys: verified, globalIds: [], accountId: accountId.int64, generation: generation) }
             })
         })
         self.loggedOutDisposable.set((context.account.loggedOut

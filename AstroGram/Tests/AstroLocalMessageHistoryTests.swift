@@ -72,6 +72,26 @@ final class AstroLocalMessageHistoryTests: XCTestCase {
         }
     }
 
+    func testPreviousConsentGenerationCannotReadWriteOrEraseAfterReenabling() throws {
+        try self.testStore { store, _ in
+            store.setEnabled(true, accountId: 1)
+            let first = try XCTUnwrap(store.activeGeneration(accountId: 1))
+            store.setEnabled(false, accountId: 1)
+            store.setEnabled(true, accountId: 1)
+            let second = try XCTUnwrap(store.activeGeneration(accountId: 1))
+            XCTAssertNotEqual(first, second)
+            let firstVersion = self.observation(revision: 1, text: "newly enabled session")
+            store.observe([firstVersion], accountId: 1, generation: second)
+            store.observe([self.observation(revision: 2, text: "late callback")], accountId: 1, generation: first)
+            store.markDeleted(keys: [firstVersion.key], globalIds: [], accountId: 1, generation: first)
+            store.forgetChat(peerId: firstVersion.key.peerId, accountId: 1, generation: first)
+            XCTAssertTrue(store.entries(accountId: 1, generation: second).isEmpty)
+            store.observe([self.observation(revision: 3, text: "still enabled")], accountId: 1, generation: second)
+            XCTAssertEqual(store.entries(accountId: 1, generation: second).map(\.text), ["newly enabled session"])
+            XCTAssertTrue(store.entries(accountId: 1, generation: first).isEmpty)
+        }
+    }
+
     func testExpiryAndRemovingNewlyProtectedChat() throws {
         try self.testStore { store, _ in
             let now = Date(timeIntervalSince1970: 1_000_000)

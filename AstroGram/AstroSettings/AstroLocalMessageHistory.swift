@@ -67,8 +67,17 @@ public final class AstroLocalMessageHistory {
         return "AstroGram.archiveGeneration.\(accountId)"
     }
 
+    public func activeGeneration(accountId: Int64) -> UUID? {
+        return self.queue.sync { self.generation(accountId) }
+    }
+
     public func isEnabled(accountId: Int64) -> Bool {
-        return self.queue.sync { self.generation(accountId) != nil }
+        return self.activeGeneration(accountId: accountId) != nil
+    }
+
+    private func accepts(accountId: Int64, expected: UUID?) -> Bool {
+        guard let current = self.generation(accountId) else { return false }
+        return expected == nil || expected == current
     }
 
     public func setEnabled(_ enabled: Bool, accountId: Int64) {
@@ -90,9 +99,9 @@ public final class AstroLocalMessageHistory {
         }
     }
 
-    public func observe(_ observations: [AstroHistoryObservation], accountId: Int64, now: Date = Date()) {
+    public func observe(_ observations: [AstroHistoryObservation], accountId: Int64, generation expected: UUID? = nil, now: Date = Date()) {
         self.queue.async {
-            guard self.generation(accountId) != nil else { return }
+            guard self.accepts(accountId: accountId, expected: expected) else { return }
             var account = self.observed[accountId, default: []].filter { now.timeIntervalSince($0.date) <= Self.retention }
             var added: [AstroHistoryEntry] = []
             for item in observations {
@@ -113,9 +122,9 @@ public final class AstroLocalMessageHistory {
         }
     }
 
-    public func deletionCandidates(keys: Set<AstroHistoryMessageKey>, globalIds: Set<Int32>, accountId: Int64, now: Date = Date()) -> Set<AstroHistoryMessageKey> {
+    public func deletionCandidates(keys: Set<AstroHistoryMessageKey>, globalIds: Set<Int32>, accountId: Int64, generation expected: UUID? = nil, now: Date = Date()) -> Set<AstroHistoryMessageKey> {
         return self.queue.sync {
-            guard self.generation(accountId) != nil else { return [] }
+            guard self.accepts(accountId: accountId, expected: expected) else { return [] }
             return Set(self.observed[accountId, default: []].filter { observed in
                 let key = observed.message.key
                 return now.timeIntervalSince(observed.date) <= Self.retention
@@ -124,9 +133,9 @@ public final class AstroLocalMessageHistory {
         }
     }
 
-    public func markDeleted(keys: Set<AstroHistoryMessageKey>, globalIds: Set<Int32>, accountId: Int64, now: Date = Date()) {
+    public func markDeleted(keys: Set<AstroHistoryMessageKey>, globalIds: Set<Int32>, accountId: Int64, generation expected: UUID? = nil, now: Date = Date()) {
         self.queue.async {
-            guard self.generation(accountId) != nil, var account = self.observed[accountId] else { return }
+            guard self.accepts(accountId: accountId, expected: expected), var account = self.observed[accountId] else { return }
             let matches: (Observed) -> Bool = { item in
                 let key = item.message.key
                 return keys.contains(key) || (key.usesGlobalId && globalIds.contains(key.messageId))
@@ -141,17 +150,17 @@ public final class AstroLocalMessageHistory {
         }
     }
 
-    public func forgetChat(peerId: Int64, accountId: Int64, now: Date = Date()) {
-        self.forget(accountId: accountId, now: now) { $0.peerId == peerId }
+    public func forgetChat(peerId: Int64, accountId: Int64, generation expected: UUID? = nil, now: Date = Date()) {
+        self.forget(accountId: accountId, expected: expected, now: now) { $0.peerId == peerId }
     }
 
-    public func forgetMessages(keys: Set<AstroHistoryMessageKey>, accountId: Int64, now: Date = Date()) {
-        self.forget(accountId: accountId, now: now) { keys.contains($0) }
+    public func forgetMessages(keys: Set<AstroHistoryMessageKey>, accountId: Int64, generation expected: UUID? = nil, now: Date = Date()) {
+        self.forget(accountId: accountId, expected: expected, now: now) { keys.contains($0) }
     }
 
-    private func forget(accountId: Int64, now: Date, matching: @escaping (AstroHistoryMessageKey) -> Bool) {
+    private func forget(accountId: Int64, expected: UUID?, now: Date, matching: @escaping (AstroHistoryMessageKey) -> Bool) {
         self.queue.async {
-            guard self.generation(accountId) != nil else { return }
+            guard self.accepts(accountId: accountId, expected: expected) else { return }
             self.observed[accountId]?.removeAll { matching($0.message.key) }
             let (records, removedExpired) = self.readWithExpiry(accountId, now: now)
             let remaining = records.filter { !matching($0.key) }
@@ -161,8 +170,9 @@ public final class AstroLocalMessageHistory {
         }
     }
 
-    public func entries(accountId: Int64, now: Date = Date()) -> [AstroHistoryEntry] {
+    public func entries(accountId: Int64, generation expected: UUID? = nil, now: Date = Date()) -> [AstroHistoryEntry] {
         return self.queue.sync {
+            guard self.accepts(accountId: accountId, expected: expected) else { return [] }
             let (records, removedExpired) = self.readWithExpiry(accountId, now: now)
             if removedExpired { self.save(records, accountId: accountId, now: now) }
             return Array(records.reversed())

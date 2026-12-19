@@ -47,8 +47,8 @@ func astroLocalHistoryController(context: AccountContext) -> ViewController {
     }
     let verified = combineLatest(archiveOptInChanges, context.sharedContext.applicationBindings.applicationInForeground)
     |> mapToSignal { _, foreground -> Signal<[AstroHistoryEntry], NoError> in
-        guard foreground, archive.isEnabled(accountId: accountId) else { return .single([]) }
-        let pending = archive.entries(accountId: accountId)
+        guard foreground, let generation = archive.activeGeneration(accountId: accountId) else { return .single([]) }
+        let pending = archive.entries(accountId: accountId, generation: generation)
         guard !pending.isEmpty else { return .single([]) }
         let peerIds = Set(pending.map { PeerId($0.key.peerId) })
         let ids = Set(pending.map { entry in
@@ -58,18 +58,18 @@ func astroLocalHistoryController(context: AccountContext) -> ViewController {
         return context.account.postbox.combinedView(keys: keys)
         |> mapToSignal { _ in
             return context.account.postbox.transaction { transaction -> [AstroHistoryEntry] in
-                let current = archive.entries(accountId: accountId)
+                let current = archive.entries(accountId: accountId, generation: generation)
                 let eligiblePeers = Set(peerIds.filter { astroHistoryAllowsPeer(transaction: transaction, peerId: $0) })
                 let ineligiblePeers = peerIds.subtracting(eligiblePeers)
                 for peerId in ineligiblePeers {
-                    archive.forgetChat(peerId: peerId.toInt64(), accountId: accountId)
+                    archive.forgetChat(peerId: peerId.toInt64(), accountId: accountId, generation: generation)
                 }
                 return current.filter { entry in
                     let peerId = PeerId(entry.key.peerId)
                     let id = MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: entry.key.messageId)
                     guard ids.contains(id), eligiblePeers.contains(peerId) else { return false }
                     if let message = transaction.getMessage(id), !astroHistoryAllowsText(message) {
-                        archive.forgetMessages(keys: [entry.key], accountId: accountId)
+                        archive.forgetMessages(keys: [entry.key], accountId: accountId, generation: generation)
                         return false
                     }
                     return true

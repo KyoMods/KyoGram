@@ -3087,10 +3087,10 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         let localHistory = AstroLocalMessageHistory.shared
         let accountId = self.context.account.id.int64
         guard case .default = self.source, self.subject == nil, self.canReadHistoryValue,
-              localHistory.isEnabled(accountId: accountId),
+              let generation = localHistory.activeGeneration(accountId: accountId),
               let peerId = self.chatLocation.peerId else { return }
         if historyView.associatedData.isCopyProtectionEnabled {
-            localHistory.forgetChat(peerId: peerId.toInt64(), accountId: accountId)
+            localHistory.forgetChat(peerId: peerId.toInt64(), accountId: accountId, generation: generation)
             return
         }
         guard !historyView.originalView.isLoading else { return }
@@ -3115,7 +3115,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
             observations.append(AstroHistoryObservation(key: key, chatTitle: title, text: message.text, revision: message.editedTime ?? message.timestamp))
         }
         if !ineligible.isEmpty {
-            localHistory.forgetMessages(keys: ineligible, accountId: accountId)
+            localHistory.forgetMessages(keys: ineligible, accountId: accountId, generation: generation)
         }
         if !observations.isEmpty {
             let visible = observations
@@ -3128,13 +3128,13 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                 })
             }.startStandalone(next: { peerAllowed, verified in
                 guard peerAllowed else {
-                    localHistory.forgetChat(peerId: peerId.toInt64(), accountId: accountId)
+                    localHistory.forgetChat(peerId: peerId.toInt64(), accountId: accountId, generation: generation)
                     return
                 }
                 let validated = Set(verified.map(\.key))
                 let invalid = Set(visible.map(\.key)).subtracting(validated)
-                if !invalid.isEmpty { localHistory.forgetMessages(keys: invalid, accountId: accountId) }
-                if !verified.isEmpty { localHistory.observe(verified, accountId: accountId) }
+                if !invalid.isEmpty { localHistory.forgetMessages(keys: invalid, accountId: accountId, generation: generation) }
+                if !verified.isEmpty { localHistory.observe(verified, accountId: accountId, generation: generation) }
             })
         }
     }
