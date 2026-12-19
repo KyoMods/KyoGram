@@ -72,6 +72,8 @@ swift_test(
     name = "AstroSettingsDiscoveryTests",
     srcs = [
         "AstroSettingsDiscoveryTests.swift",
+        "AstroOrbitGeometryTests.swift",
+        "//AstroGram/AstroSettingsUI:AstroOrbitGeometry.swift",
         "//AstroGram/AstroSettingsUI:AstroSettingsDiscovery.swift",
         "//AstroGram/AstroSettingsUI:AstroSettingsIndex.swift",
         "//AstroGram/AstroSettingsUI:AstroSettingsLabels.swift",

@@ -21,6 +21,8 @@ swift_library(
         "AstroReplyReminderController.swift",
         "AstroSettingsController.swift",
         "AstroSettingsHeader.swift",
+        "AstroOrbitGeometry.swift",
+        "AstroOrbitView.swift",
         "AstroSettingsDiscovery.swift",
         "AstroSettingsIndex.swift",
         "AstroSettingsLabels.swift",
@@ -48,6 +50,6 @@ swift_library(
 )
 
 exports_files(
-    ["AstroSettingsDiscovery.swift", "AstroSettingsIndex.swift", "AstroSettingsLabels.swift"],
+    ["AstroOrbitGeometry.swift", "AstroSettingsDiscovery.swift", "AstroSettingsIndex.swift", "AstroSettingsLabels.swift"],
     visibility = ["//AstroGram/Tests:__pkg__"],
 )

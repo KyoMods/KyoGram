@@ -10,17 +10,19 @@ final class AstroSettingsHeroItem: ListViewItem, ItemListItem {
     let version: String?
     let contentSize: String
     let sectionId: ItemListSectionId
+    let motion: Signal<Bool, NoError>
     let tapped: () -> Void
     let isAlwaysPlain = true
     let requestsNoInset = true
     let selectable = true
     let approximateHeight: CGFloat = 172
 
-    init(data: ItemListPresentationData, version: String?, contentSize: String, section: ItemListSectionId, tapped: @escaping () -> Void) {
+    init(data: ItemListPresentationData, version: String?, contentSize: String, section: ItemListSectionId, motion: Signal<Bool, NoError>, tapped: @escaping () -> Void) {
         self.data = data
         self.version = version
         self.contentSize = contentSize
         self.sectionId = section
+        self.motion = motion
         self.tapped = tapped
     }
 
@@ -49,16 +51,42 @@ final class AstroSettingsHeroItem: ListViewItem, ItemListItem {
 }
 
 private final class AstroSettingsHeroNode: ListViewItemNode {
-    private let mark = ASImageNode()
+    private let mark = AstroOrbitView(frame: .zero)
+    private let motionDisposable = MetaDisposable()
+    private weak var boundMotion: Signal<Bool, NoError>?
+    private var attached = false
+
+    override var visibility: ListViewItemNodeVisibility { didSet { self.updateViewport() } }
+
+    override func didEnterHierarchy() {
+        super.didEnterHierarchy()
+        self.attached = true
+        self.updateViewport()
+    }
+
+    override func didExitHierarchy() {
+        super.didExitHierarchy()
+        self.attached = false
+        self.updateViewport()
+    }
+
+    deinit { self.motionDisposable.dispose() }
+
+    private func updateViewport() {
+        if self.attached, case let .visible(fraction, rect) = self.visibility {
+            self.mark.inViewport = fraction > 0 && rect.intersects(self.mark.frame)
+        } else {
+            self.mark.inViewport = false
+        }
+    }
+
     private let title = UILabel()
     private let version = UILabel()
     private let accessible = AccessibilityAreaNode()
 
     init() {
         super.init(layerBacked: false)
-        self.mark.isAccessibilityElement = false
-        self.mark.isUserInteractionEnabled = false
-        self.addSubnode(self.mark)
+        self.view.addSubview(self.mark)
         self.addSubnode(self.accessible)
         for label in [self.title, self.version] {
             label.numberOfLines = 0
@@ -84,14 +112,22 @@ private final class AstroSettingsHeroNode: ListViewItemNode {
         func height(_ string: String, font: UIFont) -> CGFloat {
             ceil((string as NSString).boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: [.font: font], context: nil).height)
         }
-        let markFrame = CGRect(x: x + (width - 132) / 2, y: 4, width: 132, height: 100)
+        let markWidth = min(132, width)
+        let markFrame = CGRect(x: x + (width - markWidth) / 2, y: 4, width: markWidth, height: markWidth * 100 / 132)
         let nameFrame = CGRect(x: x, y: markFrame.maxY, width: width, height: height("AstroGram", font: nameFont))
         let versionFrame = CGRect(x: x, y: nameFrame.maxY + 3, width: width, height: item.version.map { height($0, font: versionFont) } ?? 0)
         let size = CGSize(width: params.width, height: (item.version == nil ? nameFrame.maxY : versionFrame.maxY) + 18)
         return (ListViewItemNodeLayout(contentSize: size, insets: .zero), { [weak self] in
             guard let self else { return }
-            self.mark.image = AstroOrbitArtwork.image(dark: item.data.theme.overallDarkAppearance)
+            self.mark.dark = item.data.theme.overallDarkAppearance
             self.mark.frame = markFrame
+            self.updateViewport()
+            if self.boundMotion !== item.motion {
+                self.boundMotion = item.motion
+                self.motionDisposable.set((item.motion |> deliverOnMainQueue).startStrict(next: { [weak self] allowed in
+                    self?.mark.screenAllowsMotion = allowed
+                }))
+            }
             self.title.font = nameFont
             self.title.textColor = item.data.theme.list.itemPrimaryTextColor
             self.title.text = "AstroGram"
@@ -107,58 +143,5 @@ private final class AstroSettingsHeroNode: ListViewItemNode {
             self.accessible.accessibilityTraits = [.button, .header]
             self.accessible.activate = { item.tapped(); return true }
         })
-    }
-}
-
-/// Back arc → cut-crystal core → nearer arc. Two cached renders, no display link,
-/// network, external asset, or motion dependency.
-private enum AstroOrbitArtwork {
-    private static let light = render(dark: false)
-    private static let night = render(dark: true)
-
-    static func image(dark: Bool) -> UIImage { dark ? night : light }
-
-    private static func render(dark: Bool) -> UIImage {
-        UIGraphicsImageRenderer(size: CGSize(width: 132, height: 100)).image { _ in
-            func point(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: x, y: y) }
-            func pigment(_ light: UInt32, _ night: UInt32) -> UIColor {
-                UIColor(rgb: dark ? night : light)
-            }
-            func facet(_ vertices: [CGPoint], _ color: UIColor) {
-                guard let first = vertices.first else { return }
-                let path = UIBezierPath()
-                path.move(to: first)
-                for next in vertices.dropFirst() { path.addLine(to: next) }
-                path.close()
-                color.setFill()
-                path.fill()
-            }
-            let rim = UIBezierPath()
-            rim.move(to: point(13, 69))
-            rim.addCurve(to: point(118, 27), controlPoint1: point(5, 48), controlPoint2: point(106, 8))
-            rim.lineWidth = 2
-            pigment(0x788BBC, 0x8FA6D6).setStroke()
-            rim.stroke()
-
-            let peak = point(70, 9), west = point(40, 45), east = point(91, 39)
-            let ridge = point(62, 49), foot = point(60, 85), heel = point(82, 61)
-            facet([peak, west, ridge], pigment(0x91D6ED, 0xB8EDFA))
-            facet([peak, ridge, east], pigment(0x4089BF, 0x72BAE6))
-            facet([west, foot, ridge], pigment(0x486CA8, 0x6A85C7))
-            facet([ridge, foot, heel], pigment(0x34558D, 0x4C659E))
-            facet([ridge, heel, east], pigment(0x254872, 0x38577C))
-            facet([point(68, 16), point(47, 42), point(58, 34)], pigment(0xC2EFF3, 0xE2FCFB))
-
-            let orbit = UIBezierPath()
-            orbit.move(to: point(118, 27))
-            orbit.addCurve(to: point(13, 69), controlPoint1: point(128, 45), controlPoint2: point(28, 91))
-            orbit.addCurve(to: point(118, 27), controlPoint1: point(23, 85), controlPoint2: point(130, 39))
-            orbit.close()
-            pigment(0x315783, 0xC0DCF3).setFill()
-            orbit.fill()
-            let moon = UIBezierPath(ovalIn: CGRect(x: 102, y: 47, width: 6, height: 6))
-            pigment(0x69A7CE, 0xD6EBFF).setFill()
-            moon.fill()
-        }
     }
 }
