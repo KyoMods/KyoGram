@@ -9,6 +9,12 @@ public enum ChatTitleActivityAnimationStyle {
     case slide
 }
 
+public enum ChatTypingIndicatorStyle: Equatable {
+    case standard
+    case wave
+    case stationary
+}
+
 public enum ChatTitleActivityInfoType {
     case online
     case lastSeenTime
@@ -26,14 +32,14 @@ public enum ChatTitleActivityNodeState: Equatable {
     case choosingSticker(NSAttributedString, UIColor)
     case interactingWithEmoji(NSAttributedString, UIColor)
     
-    func contentNode() -> ChatTitleActivityContentNode? {
+    func contentNode(typingStyle: ChatTypingIndicatorStyle) -> ChatTitleActivityContentNode? {
         switch self {
             case .none:
                 return nil
             case let .info(text, _):
                 return ChatTitleActivityContentNode(text: text)
             case let .typingText(text, color):
-                return ChatTypingActivityContentNode(text: text, color: color)
+                return ChatTypingActivityContentNode(text: text, color: color, style: typingStyle)
             case let .uploading(text, color):
                 return ChatUploadingActivityContentNode(text: text, color: color)
             case let .recordingVoice(text, color):
@@ -59,6 +65,7 @@ public enum ChatTitleActivityNodeState: Equatable {
 
 public class ChatTitleActivityNode: ASDisplayNode {
     public private(set) var state: ChatTitleActivityNodeState = .none
+    private var typingStyle: ChatTypingIndicatorStyle = .standard
     
     private var contentNode: ChatTitleActivityContentNode?
     private var nextContentNode: ChatTitleActivityContentNode?
@@ -76,12 +83,19 @@ public class ChatTitleActivityNode: ASDisplayNode {
         return node
     }
     
-    public func transitionToState(_ state: ChatTitleActivityNodeState, animation: ChatTitleActivityAnimationStyle = .crossfade, completion: @escaping () -> Void = {}) -> Bool {
-        if self.state != state {
+    public func transitionToState(_ state: ChatTitleActivityNodeState, animation: ChatTitleActivityAnimationStyle = .crossfade, typingStyle: ChatTypingIndicatorStyle = .standard, completion: @escaping () -> Void = {}) -> Bool {
+        let styleChanged: Bool
+        if case .typingText = state {
+            styleChanged = self.typingStyle != typingStyle
+        } else {
+            styleChanged = false
+        }
+        self.typingStyle = typingStyle
+        if self.state != state || styleChanged {
             let currentState = self.state
             self.state = state
-            
-            let contentNode = state.contentNode()
+
+            let contentNode = state.contentNode(typingStyle: typingStyle)
             if contentNode !== self.contentNode {
                 self.transitionToContentNode(contentNode, state: state, fromState: currentState, animation: animation, completion: completion)
             }

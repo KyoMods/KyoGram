@@ -8,6 +8,8 @@ private let transitionDuration = 0.2
 private let animationKey = "animation"
 
 public class ChatTitleActivityIndicatorNode: ASDisplayNode {
+    var animates: Bool { return true }
+
     public var duration: CFTimeInterval {
         return 0.0
     }
@@ -70,7 +72,9 @@ public class ChatTitleActivityIndicatorNode: ASDisplayNode {
     
     override public func didEnterHierarchy() {
         super.didEnterHierarchy()
-        self.startAnimation()
+        if self.animates {
+            self.startAnimation()
+        }
     }
     
     override public func didExitHierarchy() {

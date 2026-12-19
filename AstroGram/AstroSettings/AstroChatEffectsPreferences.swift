@@ -5,6 +5,7 @@ public enum AstroChatEffect: String, CaseIterable {
     case hideDeleteParticles
     case sendLandingPulse
     case risingMessageText
+    case typingWave
 }
 
 public enum AstroInlineButtonGlass: String, CaseIterable {
@@ -53,7 +54,7 @@ public struct AstroChatEffectsPreferences {
     }
 
     public func usesMotionEffect(_ effect: AstroChatEffect, accountId: Int64, reduceMotion: Bool) -> Bool {
-        guard effect == .sendLandingPulse || effect == .risingMessageText else { return false }
+        guard effect == .sendLandingPulse || effect == .risingMessageText || effect == .typingWave else { return false }
         return !reduceMotion && self.isEnabled(effect, accountId: accountId)
     }
 

@@ -26,10 +26,11 @@ private enum AstroChatEffectEntry: ItemListNodeEntry {
         case .effect(.hideDeleteParticles, _): return 1
         case .effect(.sendLandingPulse, _): return 2
         case .effect(.risingMessageText, _): return 3
-        case .glassHeader: return 4
-        case .glass(.stock, _): return 5
-        case .glass(.system, _): return 6
-        case .glass(.tinted, _): return 7
+        case .effect(.typingWave, _): return 4
+        case .glassHeader: return 5
+        case .glass(.stock, _): return 6
+        case .glass(.system, _): return 7
+        case .glass(.tinted, _): return 8
         }
     }
 
@@ -69,6 +70,9 @@ private enum AstroChatEffectEntry: ItemListNodeEntry {
         case .risingMessageText:
             title = "Slide In New Message Text"
             description = "Gently slides the text into its bubble when new messages are animated into the list."
+        case .typingWave:
+            title = "Wave Typing Indicator"
+            description = "Changes the three dots in the chat title to a wave when someone is typing."
         }
         return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, text: description, value: enabled, sectionId: self.section, style: .blocks, updated: { update(effect, $0) })
     }
