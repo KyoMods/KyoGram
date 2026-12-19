@@ -51,6 +51,18 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertEqual(AstroRoundImportGeometry.innerFrame(side: 400, padding: .nan), CGRect(x: 0, y: 0, width: 400, height: 400))
     }
 
+    func testFullScreenMusicUsesAvailableListAndPersists() throws {
+        XCTAssertEqual(AstroMusicPlayerLayout.listTopInset(availableHeight: 500.0, fullScreen: false), 283.0)
+        XCTAssertEqual(AstroMusicPlayerLayout.listTopInset(availableHeight: 500.0, fullScreen: true), 0.0)
+        XCTAssertEqual(AstroMusicPlayerLayout.listTopInset(availableHeight: 150.0, fullScreen: false), 0.0)
+        let suite = "AstroMusicPlayerTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertFalse(AstroMediaSettings(defaults: defaults).fullScreenMusicPlayer)
+        AstroMediaSettings(defaults: defaults).fullScreenMusicPlayer = true
+        XCTAssertTrue(AstroMediaSettings(defaults: defaults).fullScreenMusicPlayer)
+    }
+
     func testBottomVideoControlsReserveFooterAndFallBackOnShortScreens() {
         XCTAssertEqual(AstroVideoControlsPlacement.verticalOffset(container: 800, controls: 60, top: 50, reservedBottom: 170, preferBottom: true), 570)
         XCTAssertEqual(AstroVideoControlsPlacement.verticalOffset(container: 200, controls: 60, top: 50, reservedBottom: 170, preferBottom: true), 70)
