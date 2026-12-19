@@ -997,6 +997,18 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             }
         }
 
+        if messages.count == 1, !isEmbeddedMode, !isAction, !isSharedMediaPolls,
+           chatPresentationInterfaceState.presentationReady, !chatPresentationInterfaceState.isNotAccessible,
+           !chatPresentationInterfaceState.copyProtectionEnabled, !chatPresentationInterfaceState.myCopyProtectionEnabled,
+           case let .peer(peerId) = chatPresentationInterfaceState.chatLocation, peerId == message.id.peerId,
+           astroIsExportableOwnText(message, accountPeerId: context.account.peerId) {
+            actions.append(.action(ContextMenuActionItem(text: "Export My Text as ZIP…", icon: { _ in nil }, action: { controller, _ in
+                controller?.dismiss(completion: {
+                    astroConfirmExportOwnText(context: context, controllerInteraction: controllerInteraction, messageId: message.id)
+                })
+            })))
+        }
+
         if isSharedMediaPolls && messages.count == 1 {
             actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.SharedMedia_ViewInChat, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/GoToMessage"), color: theme.actionSheet.primaryTextColor)

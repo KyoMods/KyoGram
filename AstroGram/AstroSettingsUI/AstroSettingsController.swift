@@ -36,6 +36,7 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
     case localHistoryDescription
     case localHistoryLink
     case stickerSize(AstroStickerSize, Bool)
+    case localArchivePreview
     case translation(AstroTranslationProvider, Bool)
     case translationDescription
     case mediaSettings
@@ -51,7 +52,7 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
         return 0
     }
     var stableId: Int {
-        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .observedActivityDescription: return 15; case .readDates: return 16; case .readDatesDescription: return 17; case .mediaSettings: return 18; case .activityPrivacy: return 180; case .chatListPreferences: return 510; case .profilePreferences: return 511; case let .chatOption(option, _): return option.rawValue; case .localHistory: return 519; case .localHistoryDescription: return 520; case .localHistoryLink: return 521; case .powerPreferences: return 512; case .botNotice: return 513; case let .stickerSize(value, _): return value.rawValue; case .classicAppearance: return 514; case .disableNativeGlass: return 515; case .showStoryRepost: return 516 }
+        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .observedActivityDescription: return 15; case .readDates: return 16; case .readDatesDescription: return 17; case .mediaSettings: return 18; case .activityPrivacy: return 180; case .chatListPreferences: return 510; case .profilePreferences: return 511; case let .chatOption(option, _): return option.rawValue; case .localHistory: return 519; case .localHistoryDescription: return 520; case .localHistoryLink: return 521; case .powerPreferences: return 512; case .botNotice: return 513; case let .stickerSize(value, _): return value.rawValue; case .classicAppearance: return 514; case .disableNativeGlass: return 515; case .showStoryRepost: return 516; case .localArchivePreview: return 181 }
     }
     static func <(lhs: Self, rhs: Self) -> Bool { lhs.stableId < rhs.stableId }
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
@@ -111,6 +112,8 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
             case .exactViewCounts: title = "Show Exact Post View Counts"
             }
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, value: enabled, sectionId: self.section, style: .blocks, updated: { update(option.rawValue, $0) })
+        case .localArchivePreview:
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Open Local Archive Preview", label: "", sectionId: self.section, style: .blocks, action: { update(181, true) })
         case let .observedActivity(enabled):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Save Observed Activity", value: enabled, sectionId: self.section, style: .blocks, updated: { update(10, $0) })
         case .observedActivityDescription:
@@ -186,11 +189,14 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     let botNotice = ValuePromise(AstroBotNoticePreferences.shared.isEnabled(accountId: botNoticeAccountId), ignoreRepeated: true)
     let classicAppearance = ValuePromise(settings.classicSettingsAppearance, ignoreRepeated: true)
     let showStoryRepost = ValuePromise(settings.showStoryRepostAction, ignoreRepeated: true)
+    var openLocalArchivePreview: (() -> Void)?
     let update: (Int, Bool) -> Void = { item, value in
         if item == 12 {
             openMediaSettings?()
         } else if item == 180 {
             openActivityPrivacy?()
+        } else if item == 181 {
+            openLocalArchivePreview?()
         } else if item == 516 {
             settings.showStoryRepostAction = value
             showStoryRepost.set(value)
@@ -303,6 +309,7 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
         entries.append(.readDatesDescription)
         entries.append(.mediaSettings)
         entries.append(.activityPrivacy)
+        entries.append(.localArchivePreview)
         entries.append(.chatListPreferences)
         entries.append(.profilePreferences)
         entries.append(.powerPreferences)
@@ -345,6 +352,10 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     }
     openLocalHistory = { [weak controller] in
         controller?.push(astroLocalHistoryController(context: context))
+    }
+    openLocalArchivePreview = { [weak controller] in
+        guard let controller else { return }
+        astroPickLocalArchive(context: context, parent: controller)
     }
     openDevSettings = { [weak controller] in
         controller?.push(astroDevSettingsController(context: context))
