@@ -25,7 +25,7 @@ final class AstroChatWallpaperDecoration {
     private var isDark = false
     private var visibleTop: CGFloat = 0.0
 
-    init(context: AccountContext, wallpaperLayer: CALayer) {
+    init(context: AccountContext, wallpaperLayer: CALayer, refreshMessageMaterial: @escaping () -> Void) {
         self.accountId = context.account.id.int64
         self.wallpaperLayer = wallpaperLayer
         let names: [Notification.Name] = [
@@ -39,7 +39,11 @@ final class AstroChatWallpaperDecoration {
         ]
         self.observers = names.map { name in
             NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
-                self?.reconcile()
+                guard let self else { return }
+                self.reconcile()
+                if name == AstroChatEffectsPreferences.didChange || name == UIAccessibility.reduceTransparencyStatusDidChangeNotification || name == UIAccessibility.darkerSystemColorsStatusDidChangeNotification {
+                    refreshMessageMaterial()
+                }
             }
         }
         self.applicationState.set((combineLatest(

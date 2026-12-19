@@ -1074,7 +1074,11 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
     override func didLoad() {
         super.didLoad()
         if self.context.sharedContext.applicationBindings.isMainApp {
-            self.astroWallpaperDecoration = AstroChatWallpaperDecoration(context: self.context, wallpaperLayer: self.backgroundNode.layer)
+            self.astroWallpaperDecoration = AstroChatWallpaperDecoration(context: self.context, wallpaperLayer: self.backgroundNode.layer, refreshMessageMaterial: { [weak self] in
+                self?.historyNode.forEachItemNode { node in
+                    (node as? ChatMessageBubbleItemNode)?.refreshAstroMessageMaterialTint()
+                }
+            })
             self.astroWallpaperDecoration?.setFocused(self.isInFocus)
         }
         
