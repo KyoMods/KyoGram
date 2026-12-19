@@ -47,7 +47,11 @@ private struct AstroFolderRow: ItemListNodeEntry {
 private final class AstroFolderListController: ItemListController {
     private var lockObservers: [NSObjectProtocol] = []
     private var privacyCover: UIView?
-    private var isExpired = false
+    private(set) var isExpired = false
+
+    var canActOnFolder: Bool {
+        return !self.isExpired && self.isViewLoaded && self.view.window != nil && UIApplication.shared.applicationState == .active
+    }
 
     func relockWhenBackgrounded() {
         let center = NotificationCenter.default
@@ -85,16 +89,63 @@ private func astroFolderPage(context: AccountContext, title: String, rows: Signa
     return AstroFolderListController(context: context, state: state)
 }
 
-private func astroFolderAuth(_ reason: String, result: @escaping (Bool) -> Void) {
+private func astroFolderAuth(context: AccountContext, owner: AstroFolderListController, reason: String, result: @escaping (Bool) -> Void) {
     let auth = LAContext()
     var error: NSError?
-    guard auth.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else {
+    guard owner.canActOnFolder, auth.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else {
         result(false)
         return
     }
-    auth.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { success, _ in
+
+    let center = NotificationCenter.default
+    let accountId = context.account.id
+    var ended = false
+    var backgroundObserver: NSObjectProtocol?
+    var activeObserver: NSObjectProtocol?
+    func finish(_ allowed: Bool) {
+        guard !ended else { return }
+        ended = true
+        if let backgroundObserver { center.removeObserver(backgroundObserver) }
+        if let activeObserver { center.removeObserver(activeObserver) }
+        auth.invalidate()
+        result(allowed)
+    }
+    func verify(_ owner: AstroFolderListController?) {
+        guard !ended, let owner, owner.canActOnFolder,
+              owner.navigationController?.topViewController === owner else {
+            finish(false)
+            return
+        }
+        let _ = (context.sharedContext.activeAccountContexts
+        |> take(1)
+        |> deliverOnMainQueue).startStandalone(next: { [weak owner] accounts in
+            guard !ended, let owner, owner.canActOnFolder, owner.navigationController?.topViewController === owner,
+                  accounts.primary?.account.id == accountId else {
+                finish(false)
+                return
+            }
+            finish(true)
+        })
+    }
+
+    backgroundObserver = center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
+        finish(false)
+    }
+    auth.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { [weak owner] success, _ in
         Queue.mainQueue().async {
-            withExtendedLifetime(auth) { result(success) }
+            guard !ended, success, UIApplication.shared.applicationState != .background else {
+                finish(false)
+                return
+            }
+            // Face ID itself can make the app briefly inactive. Wait for the
+            // active state, but never let a response cross a background event.
+            if UIApplication.shared.applicationState == .inactive {
+                activeObserver = center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak owner] _ in
+                    verify(owner)
+                }
+            } else {
+                verify(owner)
+            }
         }
     }
 }
@@ -110,13 +161,13 @@ private extension AstroSmartFolder {
 }
 
 func astroLocalFoldersController(context: AccountContext) -> ViewController {
-    let accountId = context.account.peerId.toInt64()
+    let accountId = context.account.id.int64
     let store = AstroLocalFolders()
     let folders = ValuePromise(store.folders(accountId: accountId), ignoreRepeated: true)
     let name = ValuePromise("", ignoreRepeated: true)
     var proposedName = ""
     var latestFolders = store.folders(accountId: accountId)
-    weak var owner: ItemListController?
+    weak var owner: AstroFolderListController?
     let refresh: ([AstroLocalFolder]) -> Void = { values in
         latestFolders = values
         folders.set(values)
@@ -136,7 +187,7 @@ func astroLocalFoldersController(context: AccountContext) -> ViewController {
         return rows
     }
     let actions = AstroFolderActions(pick: { key in
-        guard let controller = owner else { return }
+        guard let controller = owner, controller.canActOnFolder else { return }
         if key == "all-accounts" {
             controller.push(astroAllAccountsChatController(context: context))
             return
@@ -160,7 +211,7 @@ func astroLocalFoldersController(context: AccountContext) -> ViewController {
         }
         guard let id = UUID(uuidString: key), let folder = latestFolders.first(where: { $0.id == id }) else { return }
         if folder.requiresOwnerAuthentication {
-            astroFolderAuth("Unlock this local chat folder.") { [weak controller] opened in
+            astroFolderAuth(context: context, owner: controller, reason: "Unlock this local chat folder.") { [weak controller] opened in
                 guard opened, let controller, controller.view.window != nil,
                       controller.navigationController?.topViewController === controller,
                       let current = store.folders(accountId: accountId).first(where: { $0.id == id }) else { return }
@@ -179,13 +230,13 @@ func astroLocalFoldersController(context: AccountContext) -> ViewController {
 }
 
 private func astroLocalFolderEditor(context: AccountContext, folder: AstroLocalFolder, store: AstroLocalFolders, refresh: @escaping ([AstroLocalFolder]) -> Void) -> ViewController {
-    let accountId = context.account.peerId.toInt64()
+    let accountId = context.account.id.int64
     let state = ValuePromise(folder, ignoreRepeated: true)
     let nameDraft = ValuePromise(folder.title, ignoreRepeated: true)
     var pendingName = folder.title
     var current = folder
     var names: [Int64: EnginePeer] = [:]
-    weak var owner: ItemListController?
+    weak var owner: AstroFolderListController?
     let save: (AstroLocalFolder) -> Void = { edited in
         guard let saved = store.write(edited, accountId: accountId).first(where: { $0.id == edited.id }) else { return }
         current = saved
@@ -226,7 +277,7 @@ private func astroLocalFolderEditor(context: AccountContext, folder: AstroLocalF
     }
 
     let actions = AstroFolderActions(pick: { key in
-        guard let controller = owner else { return }
+        guard let controller = owner, controller.canActOnFolder else { return }
         if key == "rename" {
             let title = AstroLocalFolders.title(pendingName)
             guard !title.isEmpty else { return }
@@ -237,7 +288,8 @@ private func astroLocalFolderEditor(context: AccountContext, folder: AstroLocalF
         } else if key == "add" {
             let select = context.sharedContext.makePeerSelectionController(PeerSelectionControllerParams(context: context, filter: [.excludeSecretChats, .doNotSearchMessages], hasGlobalSearch: false, title: "Add Chat to Folder", excludedPeerIds: Set(current.peerIds.map { EnginePeer.Id($0) })))
             select.peerSelected = { [weak controller, weak select] peer, _ in
-                guard controller != nil, let select else { return }
+                guard let controller, !controller.isExpired, UIApplication.shared.applicationState == .active,
+                      let select, select.isViewLoaded, select.view.window != nil else { return }
                 if case .secretChat = peer { return }
                 var edited = current
                 edited.peerIds.append(peer.id.toInt64())
@@ -246,7 +298,8 @@ private func astroLocalFolderEditor(context: AccountContext, folder: AstroLocalF
             }
             controller.push(select)
         } else if key == "lock" {
-            astroFolderAuth(current.requiresOwnerAuthentication ? "Turn off the lock for this local folder." : "Protect this local folder with your device passcode or Face ID.") { [weak controller] authenticated in
+            let reason = current.requiresOwnerAuthentication ? "Turn off the lock for this local folder." : "Protect this local folder with your device passcode or Face ID."
+            astroFolderAuth(context: context, owner: controller, reason: reason) { [weak controller] authenticated in
                 guard authenticated, let controller, controller.view.window != nil,
                       controller.navigationController?.topViewController === controller else { return }
                 var edited = current
@@ -258,8 +311,9 @@ private func astroLocalFolderEditor(context: AccountContext, folder: AstroLocalF
             controller.present(textAlertController(context: context, title: "Delete Local Folder?", text: "Chats will not be deleted.", actions: [
                 TextAlertAction(type: .genericAction, title: "Cancel", action: {}),
                 TextAlertAction(type: .destructiveAction, title: "Delete Folder", action: { [weak controller] in
+                    guard let controller, controller.canActOnFolder else { return }
                     refresh(store.remove(current.id, accountId: accountId))
-                    controller?.dismiss()
+                    controller.dismiss()
                 })
             ]), in: .window(.root))
         } else if key.hasPrefix("remove:"), let id = Int64(key.dropFirst("remove:".count)) {
@@ -270,6 +324,7 @@ private func astroLocalFolderEditor(context: AccountContext, folder: AstroLocalF
             controller.push(context.sharedContext.makeChatController(context: context, chatLocation: .peer(id: peer.id), subject: nil, botStart: nil, mode: .standard(.default), params: nil))
         }
     }, editName: { text in
+        guard owner?.canActOnFolder == true else { return }
         pendingName = text
         nameDraft.set(text)
     })
@@ -283,7 +338,7 @@ private func astroLocalFolderEditor(context: AccountContext, folder: AstroLocalF
 }
 
 private func astroSmartFolderController(context: AccountContext, kind: AstroSmartFolder) -> ViewController {
-    weak var owner: ItemListController?
+    weak var owner: AstroFolderListController?
     var peers: [String: EnginePeer] = [:]
     let rows = combineLatest(
         context.sharedContext.subscribeChatListData(context: context, location: .chatList(groupId: .root)),
@@ -326,7 +381,7 @@ private struct AstroAccountChatRow {
 }
 
 private func astroAllAccountsChatController(context: AccountContext) -> ViewController {
-    weak var owner: ItemListController?
+    weak var owner: AstroFolderListController?
     var targets: [String: AstroAccountChatRow] = [:]
     let accountItems = activeAccountsAndPeers(context: context, includePrimary: true)
     |> mapToSignal { _, accounts -> Signal<[[AstroAccountChatRow]], NoError> in
@@ -358,7 +413,7 @@ private func astroAllAccountsChatController(context: AccountContext) -> ViewCont
             let accountTag = String(String(first.account.account.peerId.id._internalGetInt64Value()).suffix(4))
             rows.append(AstroFolderRow(order: rows.count, title: "\(first.accountName) · \(accountTag)", kind: .info))
             for item in items {
-                let key = AstroLocalFolders.accountChatKey(accountPeerId: item.account.account.peerId.toInt64(), peerId: item.peer.id.toInt64())
+                let key = AstroLocalFolders.accountChatKey(accountRecordId: item.account.account.id.int64, peerId: item.peer.id.toInt64())
                 targets[key] = item
                 rows.append(AstroFolderRow(order: rows.count, title: item.peer.compactDisplayTitle, kind: .action(key, false)))
             }
@@ -367,7 +422,7 @@ private func astroAllAccountsChatController(context: AccountContext) -> ViewCont
         return rows
     }
     let actions = AstroFolderActions(pick: { key in
-        guard let controller = owner, let target = targets[key] else { return }
+        guard let controller = owner, controller.canActOnFolder, let target = targets[key] else { return }
         let accountId = target.account.account.id
         if accountId == context.account.id {
             context.sharedContext.astroOpenChatInAccount(accountId: accountId, peerId: target.peer.id)

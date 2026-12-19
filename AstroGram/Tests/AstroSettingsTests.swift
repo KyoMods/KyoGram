@@ -22,10 +22,10 @@ final class AstroSettingsTests: XCTestCase {
     }
 
     func testAstroAllAccountsKeepsIdenticalPeersInDistinctAccounts() {
-        let a = AstroLocalFolders.accountChatKey(accountPeerId: 7, peerId: 90)
-        let b = AstroLocalFolders.accountChatKey(accountPeerId: 8, peerId: 90)
+        let a = AstroLocalFolders.accountChatKey(accountRecordId: 7, peerId: 90)
+        let b = AstroLocalFolders.accountChatKey(accountRecordId: 8, peerId: 90)
         XCTAssertNotEqual(a, b)
-        XCTAssertEqual(a, AstroLocalFolders.accountChatKey(accountPeerId: 7, peerId: 90))
+        XCTAssertEqual(a, AstroLocalFolders.accountChatKey(accountRecordId: 7, peerId: 90))
     }
 
     func testAstroSmartFolderFiltersUseOnlyExplicitSignals() {

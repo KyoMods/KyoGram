@@ -71,8 +71,8 @@ public struct AstroLocalFolders {
         }
     }
 
-    public static func accountChatKey(accountPeerId: Int64, peerId: Int64) -> String {
-        return "\(accountPeerId):\(peerId)"
+    public static func accountChatKey(accountRecordId: Int64, peerId: Int64) -> String {
+        return "\(accountRecordId):\(peerId)"
     }
 
     public static func title(_ text: String) -> String {
