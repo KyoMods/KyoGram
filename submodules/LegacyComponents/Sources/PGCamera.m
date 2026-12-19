@@ -16,6 +16,8 @@ NSString *const PGCameraTorchActiveKey = @"torchActive";
 NSString *const PGCameraTorchAvailableKey = @"torchAvailable";
 NSString *const PGCameraAdjustingFocusKey = @"adjustingFocus";
 
+typedef void (^PGCameraPhotoCompletion)(UIImage *image, PGCameraShotMetadata *metadata);
+
 @interface PGCamera () 
 {
     dispatch_queue_t cameraProcessingQueue;
@@ -37,12 +39,15 @@ NSString *const PGCameraAdjustingFocusKey = @"adjustingFocus";
         
     TGCameraPreviewView *_previewView;
     
+    // The camera queue owns this request until a matching completion or cancellation.
+    NSNumber *_photoCaptureRequestId;
+    PGCameraPhotoCompletion _photoCaptureCompletion;
     UIInterfaceOrientation _currentPhotoOrientation;
     
     NSTimeInterval _captureStartTime;
 }
 
-@property (nonatomic, copy) void(^photoCaptureCompletionBlock)(UIImage *image, PGCameraShotMetadata *metadata);
+- (void)_cancelPendingPhotoCapture;
 
 @end
 
@@ -126,7 +131,10 @@ NSString *const PGCameraAdjustingFocusKey = @"adjustingFocus";
 
     __weak PGCamera *weakSelf = self;
     [[PGCameraCaptureSession cameraQueue] dispatch:^{
-        [weakSelf.captureSession astroAbortChatVideoForCaptureStop];
+        PGCamera *strongSelf = weakSelf;
+        if (strongSelf != nil && notification.object == strongSelf.captureSession)
+            [strongSelf _cancelPendingPhotoCapture];
+        [strongSelf.captureSession astroAbortChatVideoForCaptureStop];
     }];
     TGDispatchAfter(1.5f, [PGCameraCaptureSession cameraQueue]._dispatch_queue, ^
     {
@@ -160,7 +168,13 @@ NSString *const PGCameraAdjustingFocusKey = @"adjustingFocus";
     TGLegacyLog(@"WARNING: Camera was interrupted with reason %d", reason);
     if (self.captureInterrupted != nil)
         self.captureInterrupted(reason);
-    
+
+    if (notification.object == self.captureSession) {
+        [[PGCameraCaptureSession cameraQueue] dispatch:^{
+            [self _cancelPendingPhotoCapture];
+        }];
+    }
+
     if (self.captureSession.astroChatVideoClipState != PGAstroChatVideoClipIdle) {
         [[PGCameraCaptureSession cameraQueue] dispatch:^{
             [self.captureSession astroAbortChatVideoForCaptureStop];
@@ -278,6 +292,7 @@ NSString *const PGCameraAdjustingFocusKey = @"adjustingFocus";
     [[PGCameraCaptureSession cameraQueue] dispatch:^
     {
         [self.captureSession astroAbortChatVideoForCaptureStop];
+        [self _cancelPendingPhotoCapture];
         if (_invalidated)
         {
 #if !TARGET_IPHONE_SIMULATOR
@@ -378,62 +393,113 @@ NSString *const PGCameraAdjustingFocusKey = @"adjustingFocus";
     return normalized;
 }
 
-- (void)takePhotoWithCompletion:(void (^)(UIImage *result, PGCameraShotMetadata *metadata))completion
+- (void)_completePhotoCaptureWithImage:(UIImage *)image metadata:(PGCameraShotMetadata *)metadata
 {
-    bool videoMirrored = !self.disableResultMirroring ? _previewView.captureConnection.videoMirrored : false;
-    
-    void (^takePhoto)(void) = ^
-    {
-        self.photoCaptureCompletionBlock = completion;
-        [[PGCameraCaptureSession cameraQueue] dispatch:^
-        {
-            if (!self.captureSession.isRunning || _invalidated)
-                return;
-            
-            AVCaptureConnection *imageConnection = [self.captureSession.imageOutput connectionWithMediaType:AVMediaTypeVideo];
-            [imageConnection setVideoMirrored:videoMirrored];
-            
-            UIInterfaceOrientation orientation = UIInterfaceOrientationPortrait;
-            if (self.requestedCurrentInterfaceOrientation != nil)
-                orientation = self.requestedCurrentInterfaceOrientation(NULL);
-            [imageConnection setVideoOrientation:[PGCamera _videoOrientationForInterfaceOrientation:orientation mirrored:false]];
-            
-            _currentPhotoOrientation = orientation;
-            
-            AVCapturePhotoSettings *photoSettings = [AVCapturePhotoSettings photoSettings];
-            photoSettings.flashMode = self.captureSession.currentDeviceFlashMode;
-            [self.captureSession.imageOutput capturePhotoWithSettings:photoSettings delegate:self];
-        }];
-    };
-    
-    NSTimeInterval delta = CFAbsoluteTimeGetCurrent() - _captureStartTime;
-    if (CFAbsoluteTimeGetCurrent() - _captureStartTime > 0.4)
-        takePhoto();
-    else
-        TGDispatchAfter(0.4 - delta, [[PGCameraCaptureSession cameraQueue] _dispatch_queue], takePhoto);
+    NSAssert([[PGCameraCaptureSession cameraQueue] isCurrentQueue], @"Photo requests are camera-queue confined");
+    PGCameraPhotoCompletion completion = _photoCaptureCompletion;
+    _photoCaptureCompletion = nil;
+    _photoCaptureRequestId = nil;
+    if (completion != nil)
+        TGDispatchOnMainThread(^{ completion(image, metadata); });
 }
 
-- (void)captureOutput:(AVCapturePhotoOutput *)output didFinishProcessingPhoto:(AVCapturePhoto *)photo error:(NSError *)error {
-    if (error) {
-        NSLog(@"Error capturing photo: %@", error);
-        return;
-    }
-    
-    NSData *photoData = [photo fileDataRepresentation];
-    UIImage *capturedImage = [UIImage imageWithData:photoData];
-    
-    PGCameraShotMetadata *metadata = [[PGCameraShotMetadata alloc] init];
-    metadata.deviceAngle = [PGCameraShotMetadata relativeDeviceAngleFromAngle:_deviceAngleSampler.currentDeviceAngle orientation:_currentPhotoOrientation];
-    
-    UIImage *image = [self normalizeImageOrientation:capturedImage];
-    
-    TGDispatchOnMainThread(^
-    {
-        if (self.photoCaptureCompletionBlock != nil) {
-            self.photoCaptureCompletionBlock(image, metadata);
-            self.photoCaptureCompletionBlock = nil;
+- (void)_cancelPendingPhotoCapture
+{
+    if (_photoCaptureRequestId != nil)
+        [self _completePhotoCaptureWithImage:nil metadata:nil];
+}
+
+- (void)takePhotoWithCompletion:(PGCameraPhotoCompletion)completion
+{
+    bool videoMirrored = !self.disableResultMirroring ? _previewView.captureConnection.videoMirrored : false;
+
+    [[PGCameraCaptureSession cameraQueue] dispatch:^{
+        if (_photoCaptureRequestId != nil || !self.captureSession.isRunning || _invalidated) {
+            if (completion != nil)
+                TGDispatchOnMainThread(^{ completion(nil, nil); });
+            return;
         }
-    });
+
+        AVCapturePhotoSettings *photoSettings = [AVCapturePhotoSettings photoSettings];
+        NSNumber *requestId = @(photoSettings.uniqueID);
+        _photoCaptureRequestId = requestId;
+        _photoCaptureCompletion = [completion copy];
+
+        void (^takePhoto)(void) = ^{
+            if (![_photoCaptureRequestId isEqualToNumber:requestId])
+                return;
+
+            AVCapturePhotoOutput *output = self.captureSession.imageOutput;
+            AVCaptureConnection *imageConnection = [output connectionWithMediaType:AVMediaTypeVideo];
+            if (!self.captureSession.isRunning || self.captureSession.isInterrupted || _invalidated || imageConnection == nil) {
+                [self _cancelPendingPhotoCapture];
+                return;
+            }
+
+            @try {
+                if (imageConnection.isVideoMirroringSupported)
+                    [imageConnection setVideoMirrored:videoMirrored];
+
+                UIInterfaceOrientation orientation = UIInterfaceOrientationPortrait;
+                if (self.requestedCurrentInterfaceOrientation != nil)
+                    orientation = self.requestedCurrentInterfaceOrientation(NULL);
+                if (imageConnection.isVideoOrientationSupported)
+                    [imageConnection setVideoOrientation:[PGCamera _videoOrientationForInterfaceOrientation:orientation mirrored:false]];
+                _currentPhotoOrientation = orientation;
+
+                photoSettings.flashMode = self.captureSession.currentDeviceFlashMode;
+                [output capturePhotoWithSettings:photoSettings delegate:self];
+            } @catch (NSException *exception) {
+                TGLegacyLog(@"Error starting photo capture: %@", exception);
+                [self _cancelPendingPhotoCapture];
+            }
+        };
+
+        NSTimeInterval delay = 0.4 - (CFAbsoluteTimeGetCurrent() - _captureStartTime);
+        if (delay <= 0.0)
+            takePhoto();
+        else
+            TGDispatchAfter(delay, [PGCameraCaptureSession cameraQueue]._dispatch_queue, takePhoto);
+    }];
+}
+
+- (void)captureOutput:(AVCapturePhotoOutput *)output didFinishProcessingPhoto:(AVCapturePhoto *)photo error:(NSError *)error
+{
+    if (error != nil)
+        TGLegacyLog(@"Error processing photo: %@", error);
+
+    NSData *photoData = error == nil ? [photo fileDataRepresentation] : nil;
+    UIImage *capturedImage = photoData.length > 0 ? [UIImage imageWithData:photoData] : nil;
+    NSNumber *requestId = @(photo.resolvedSettings.uniqueID);
+
+    [[PGCameraCaptureSession cameraQueue] dispatch:^{
+        if (![_photoCaptureRequestId isEqualToNumber:requestId])
+            return;
+
+        if (capturedImage == nil) {
+            [self _cancelPendingPhotoCapture];
+            return;
+        }
+
+        PGCameraShotMetadata *metadata = [[PGCameraShotMetadata alloc] init];
+        metadata.deviceAngle = [PGCameraShotMetadata relativeDeviceAngleFromAngle:_deviceAngleSampler.currentDeviceAngle orientation:_currentPhotoOrientation];
+
+        UIImage *image = [self normalizeImageOrientation:capturedImage];
+        [self _completePhotoCaptureWithImage:image metadata:image != nil ? metadata : nil];
+    }];
+}
+
+- (void)captureOutput:(AVCapturePhotoOutput *)output didFinishCaptureForResolvedSettings:(AVCaptureResolvedPhotoSettings *)settings error:(NSError *)error
+{
+    if (error != nil)
+        TGLegacyLog(@"Error completing photo capture: %@", error);
+
+    NSNumber *requestId = @(settings.uniqueID);
+    [[PGCameraCaptureSession cameraQueue] dispatch:^{
+        // A terminal callback may be the only callback when capture fails.
+        if ([_photoCaptureRequestId isEqualToNumber:requestId])
+            [self _cancelPendingPhotoCapture];
+    }];
 }
 
 - (void)startVideoRecordingForMoment:(bool)moment completion:(void (^)(NSURL *, CGAffineTransform transform, CGSize dimensions, NSTimeInterval duration, bool success))completion

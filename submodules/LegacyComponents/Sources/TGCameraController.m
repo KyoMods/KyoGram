@@ -1124,25 +1124,34 @@ static CGPoint TGCameraControllerClampPointToScreenSize(__unused id self, __unus
             [_previewView blink];
         });
         
-        if (![self willPresentResultController])
-        {
-        }
-        else
+        bool willPresentResult = [self willPresentResultController];
+        bool restoreVolumeOnFailure = willPresentResult && _buttonHandler.enabled;
+        if (willPresentResult)
         {
             _buttonHandler.enabled = false;
             [_buttonHandler ignoreEventsFor:1.5f andDisable:true];
         }
-                
+
         [_camera takePhotoWithCompletion:^(UIImage *result, PGCameraShotMetadata *metadata)
         {
             __strong TGCameraController *strongSelf = weakSelf;
-            if (strongSelf == nil)
+            if (strongSelf == nil || strongSelf->_dismissing)
                 return;
-        
+
+            // PGCamera completes on the main queue, including failed captures.
+            if (result == nil)
+            {
+                strongSelf->_shutterIsBusy = false;
+                strongSelf->_camera.disabled = false;
+                if (restoreVolumeOnFailure)
+                    strongSelf->_buttonHandler.enabled = true;
+                return;
+            }
+
             TGDispatchOnMainThread(^
             {
                 strongSelf->_shutterIsBusy = false;
-                
+
                 if (strongSelf->_intent == TGCameraControllerAvatarIntent || strongSelf->_intent == TGCameraControllerSignupAvatarIntent)
                 {
                     [strongSelf presentPhotoResultControllerWithImage:result metadata:metadata completion:^{}];
@@ -1230,16 +1239,21 @@ static CGPoint TGCameraControllerClampPointToScreenSize(__unused id self, __unus
     [_camera takePhotoWithCompletion:^(UIImage *result, PGCameraShotMetadata *metadata)
     {
         __strong TGCameraController *strongSelf = weakSelf;
-        if (strongSelf == nil)
+        if (strongSelf == nil || strongSelf->_dismissing)
             return;
-        
+
         TGDispatchOnMainThread(^
         {
             [strongSelf->_interfaceView setToastMessage:nil animated:true];
-            
+
             strongSelf->_shutterIsBusy = false;
-            
             [strongSelf->_rectangleView drawRectangle:nil];
+            if (result == nil)
+            {
+                strongSelf->_camera.disabled = false;
+                return;
+            }
+
             strongSelf->_rectangleView.enabled = false;
             
             TGDispatchAfter(2.0, dispatch_get_main_queue(), ^{

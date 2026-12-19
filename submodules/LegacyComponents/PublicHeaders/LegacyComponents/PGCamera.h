@@ -116,6 +116,7 @@ typedef enum
 
 - (void)captureNextFrameCompletion:(void (^)(UIImage * image))completion;
 
+// Completion runs on the main queue. A failed or cancelled capture returns nil image and metadata.
 - (void)takePhotoWithCompletion:(void (^)(UIImage *result, PGCameraShotMetadata *metadata))completion;
 
 - (void)startVideoRecordingForMoment:(bool)moment completion:(void (^)(NSURL *, CGAffineTransform transform, CGSize dimensions, NSTimeInterval duration, bool success))completion;
