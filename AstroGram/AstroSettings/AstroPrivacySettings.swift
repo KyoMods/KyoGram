@@ -62,6 +62,39 @@ public struct AstroPrivacySettings {
         nonmutating set { self.set(newValue, option: "suppressAutomaticRead") }
     }
 
+    public var privateChatStopWords: [String] {
+        return self.defaults.stringArray(forKey: self.key("privateChatStopWords")) ?? []
+    }
+
+    public func setPrivateChatStopWords(_ draft: String) {
+        let terms = Self.normalizedPrivateChatStopWords(draft)
+        self.defaults.set(terms, forKey: self.key("privateChatStopWords"))
+    }
+
+    public static func normalizedPrivateChatStopWords(_ draft: String) -> [String] {
+        var seen = Set<String>()
+        var result: [String] = []
+        for rawTerm in draft.split(separator: ",") {
+            let term = String(rawTerm.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60))
+            let normalized = term.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+            if !term.isEmpty && seen.insert(normalized).inserted {
+                result.append(term)
+            }
+            if result.count == 24 {
+                break
+            }
+        }
+        return result
+    }
+
+    public static func containsPrivateChatStopWord(_ text: String, terms: [String]) -> Bool {
+        guard !text.isEmpty else { return false }
+        let locale = Locale(identifier: "en_US_POSIX")
+        return terms.contains { term in
+            return !term.isEmpty && text.range(of: term, options: [.caseInsensitive, .diacriticInsensitive], range: nil, locale: locale) != nil
+        }
+    }
+
     public var requireWebWarnings: Bool {
         get { self.defaults.bool(forKey: self.key("requireWebWarnings")) }
         nonmutating set { self.set(newValue, option: "requireWebWarnings") }

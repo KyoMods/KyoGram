@@ -7,24 +7,36 @@ import PresentationDataUtils
 import SwiftSignalKit
 import TelegramUIPreferences
 
+private struct AstroPrivacyActions {
+    let update: (Int, Bool) -> Void
+    let editStopWords: (String) -> Void
+}
+
 private struct AstroPrivacyEntry: ItemListNodeEntry {
     let stableId: Int
     let title: String
     let value: Bool
     let enabled: Bool
+    var editableText: String? = nil
 
-    var section: ItemListSectionId { return 0 }
+    var section: ItemListSectionId { return self.stableId >= 16 ? 1 : 0 }
 
     static func < (lhs: Self, rhs: Self) -> Bool {
         return lhs.stableId < rhs.stableId
     }
 
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
-        if self.stableId == 0 || self.stableId == 7 || self.stableId == 10 || self.stableId == 14 {
+        if self.stableId == 0 || self.stableId == 7 || self.stableId == 10 || self.stableId == 14 || self.stableId == 16 {
             return ItemListTextItem(presentationData: presentationData, text: .plain(self.title), sectionId: self.section)
         }
-        let update = arguments as! (Int, Bool) -> Void
-        return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: self.title, value: self.value, enabled: self.enabled, sectionId: self.section, style: .blocks, updated: { update(self.stableId, $0) })
+        let actions = arguments as! AstroPrivacyActions
+        if let editableText {
+            return ItemListSingleLineInputItem(presentationData: presentationData, systemStyle: .glass, title: NSAttributedString(string: ""), text: editableText, placeholder: "Words or phrases, separated by commas", type: .regular(capitalization: false, autocorrection: false), returnKeyType: .done, clearType: .always, maxLength: 1024, sectionId: self.section, textUpdated: actions.editStopWords, action: { actions.update(18, true) })
+        }
+        if self.stableId == 18 {
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: self.title, enabled: self.enabled, label: "", sectionId: self.section, style: .blocks, action: { actions.update(18, true) })
+        }
+        return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: self.title, value: self.value, enabled: self.enabled, sectionId: self.section, style: .blocks, updated: { actions.update(self.stableId, $0) })
     }
 }
 
@@ -41,6 +53,12 @@ func astroPrivacySettingsController(context: AccountContext) -> ViewController {
         return ActionDisposable {
             NotificationCenter.default.removeObserver(observation)
         }
+    }
+    var stopWordDraft = privacy.privateChatStopWords.joined(separator: ", ")
+    let stopWords = ValuePromise(stopWordDraft, ignoreRepeated: true)
+    let editStopWords: (String) -> Void = { value in
+        stopWordDraft = value
+        stopWords.set(value)
     }
     let update: (Int, Bool) -> Void = { item, value in
         switch item {
@@ -72,13 +90,17 @@ func astroPrivacySettingsController(context: AccountContext) -> ViewController {
             privacy.markPrivateChatReadAfterReply = value
         case 15:
             privacy.requireWebWarnings = value
+        case 18:
+            privacy.setPrivateChatStopWords(stopWordDraft)
+            editStopWords(privacy.privateChatStopWords.joined(separator: ", "))
         default:
             break
         }
     }
-    let state = combineLatest(context.sharedContext.presentationData, change, astroNotificationDisplaySettings(engine: context.engine))
+    let actions = AstroPrivacyActions(update: update, editStopWords: editStopWords)
+    let state = combineLatest(context.sharedContext.presentationData, change, astroNotificationDisplaySettings(engine: context.engine), stopWords.get())
     |> deliverOnMainQueue
-    |> map { presentationData, _, hideRecipientAccount -> (ItemListControllerState, (ItemListNodeState, (Int, Bool) -> Void)) in
+    |> map { presentationData, _, hideRecipientAccount, stopWordDraft -> (ItemListControllerState, (ItemListNodeState, AstroPrivacyActions)) in
         let data = ItemListPresentationData(presentationData)
         let controller = ItemListControllerState(presentationData: data, title: .text("Activity Privacy"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
         let ghost = privacy.ghostMode
@@ -98,9 +120,12 @@ func astroPrivacySettingsController(context: AccountContext) -> ViewController {
             AstroPrivacyEntry(stableId: 12, title: "Hide Account Name in New Notifications", value: hideRecipientAccount, enabled: true),
             AstroPrivacyEntry(stableId: 13, title: "Mark Private Chats Read After Replying", value: privacy.markPrivateChatReadAfterReply, enabled: true),
             AstroPrivacyEntry(stableId: 14, title: "Once Telegram delivers an ordinary reply, send a read receipt through the message you replied to. Scheduled replies and secret chats are unchanged.", value: false, enabled: false),
-            AstroPrivacyEntry(stableId: 15, title: "Warn Before HTTP Links and Mini Apps", value: privacy.requireWebWarnings, enabled: true)
+            AstroPrivacyEntry(stableId: 15, title: "Warn Before HTTP Links and Mini Apps", value: privacy.requireWebWarnings, enabled: true),
+            AstroPrivacyEntry(stableId: 16, title: "Stop words hide matching incoming text in ordinary private chat history on this device. They do not delete messages or change search, notifications, or other devices. Reopen an existing chat after saving. Clear and save to turn filtering off.", value: false, enabled: false),
+            AstroPrivacyEntry(stableId: 17, title: "", value: false, enabled: true, editableText: stopWordDraft),
+            AstroPrivacyEntry(stableId: 18, title: "Save Private Chat Stop Words", value: false, enabled: true)
         ]
-        return (controller, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), update))
+        return (controller, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), actions))
     }
     return ItemListController(context: context, state: state)
 }

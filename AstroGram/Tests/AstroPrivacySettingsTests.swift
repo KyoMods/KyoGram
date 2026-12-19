@@ -58,6 +58,22 @@ final class AstroPrivacySettingsTests: XCTestCase {
         XCTAssertFalse(first.publishes(.typing, peerId: 555))
     }
 
+    func testStopWordsNormalizeAndStayLocalToAccount() throws {
+        let (defaults, suite) = try self.makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let first = AstroPrivacySettings(accountId: 101, defaults: defaults)
+        let second = AstroPrivacySettings(accountId: 202, defaults: defaults)
+        XCTAssertTrue(first.privateChatStopWords.isEmpty)
+        first.setPrivateChatStopWords(" price alert, CAFE, café, , separate phrase ")
+        XCTAssertEqual(first.privateChatStopWords, ["price alert", "CAFE", "separate phrase"])
+        XCTAssertTrue(AstroPrivacySettings.containsPrivateChatStopWord("New PRICE ALERT", terms: first.privateChatStopWords))
+        XCTAssertTrue(AstroPrivacySettings.containsPrivateChatStopWord("Café closed today", terms: first.privateChatStopWords))
+        XCTAssertFalse(AstroPrivacySettings.containsPrivateChatStopWord("A daily summary", terms: first.privateChatStopWords))
+        XCTAssertFalse(AstroPrivacySettings.containsPrivateChatStopWord("Café closed today", terms: second.privateChatStopWords))
+        first.setPrivateChatStopWords("")
+        XCTAssertTrue(first.privateChatStopWords.isEmpty)
+    }
+
     func testWebTransportWarningIsOptInAndOnlyForHTTP() throws {
         let (defaults, suite) = try self.makeDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }
