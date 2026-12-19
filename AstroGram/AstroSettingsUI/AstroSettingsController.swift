@@ -30,6 +30,7 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
     case localHistory(Bool)
     case localHistoryDescription
     case localHistoryLink
+    case quickRepliesLink
     case stickerSize(AstroStickerSize, Bool)
     case messageMenuOption(AstroMessageMenuOption, Bool)
     case translation(AstroTranslationProvider, Bool)
@@ -39,7 +40,7 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
         return 0
     }
     var stableId: Int {
-        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .observedActivityDescription: return 15; case .readDates: return 16; case .readDatesDescription: return 17; case let .chatOption(option, _): return option.rawValue; case .localHistory: return 519; case .localHistoryDescription: return 520; case .localHistoryLink: return 521; case let .stickerSize(value, _): return value.rawValue; case let .messageMenuOption(option, _): return option.rawValue }
+        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .observedActivityDescription: return 15; case .readDates: return 16; case .readDatesDescription: return 17; case let .chatOption(option, _): return option.rawValue; case .localHistory: return 519; case .localHistoryDescription: return 520; case .localHistoryLink: return 521; case .quickRepliesLink: return 635; case let .stickerSize(value, _): return value.rawValue; case let .messageMenuOption(option, _): return option.rawValue }
     }
     static func <(lhs: Self, rhs: Self) -> Bool { lhs.stableId < rhs.stableId }
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
@@ -69,6 +70,8 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Keep Local Message History", value: enabled, sectionId: self.section, style: .blocks, updated: { update(519, $0) })
         case .localHistoryDescription:
             return ItemListTextItem(presentationData: presentationData, text: .plain("Keep recent edits and deletions of ordinary text already visible on this device. No protected chats or media. Limited to 7 days and 128 entries; disabling clears this account's archive."), sectionId: self.section)
+        case .quickRepliesLink:
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Quick Replies", label: "", sectionId: self.section, style: .blocks, action: { update(635, true) })
         case .localHistoryLink:
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Local Message History", label: "", sectionId: self.section, style: .blocks, action: { update(521, true) })
         case let .chatOption(option, enabled):
@@ -146,6 +149,7 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     let stickerSize = ValuePromise(chatOptions.stickerSize(accountId: chatAccountId), ignoreRepeated: true)
     let historyEnabled = ValuePromise(AstroLocalMessageHistory.shared.isEnabled(accountId: archiveAccountId), ignoreRepeated: true)
     var openLocalHistory: (() -> Void)?
+    var openQuickReplies: (() -> Void)?
     let enabledChatOptions = ValuePromise(chatOptions.enabledOptions(accountId: chatAccountId), ignoreRepeated: true)
     let background = ValuePromise(settings.backgroundNotifications, ignoreRepeated: true)
     let extended = ValuePromise(settings.extendedBackgroundNotifications, ignoreRepeated: true)
@@ -160,6 +164,8 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
             historyEnabled.set(value)
         } else if item == 521 {
             openLocalHistory?()
+        } else if item == 635 {
+            openQuickReplies?()
         } else if let menuOption = AstroMessageMenuOption(rawValue: item) {
             chatOptions.setMenuPreference(menuOption, enabled: value, accountId: chatAccountId)
             enabledMenuOptions.set(chatOptions.enabledMenuOptions(accountId: chatAccountId))
@@ -253,6 +259,7 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
             entries.append(.localHistoryLink)
         }
         entries.append(contentsOf: AstroChatOption.allCases.filter { $0 != .fadeDeletedHistory || historyEnabled }.map { .chatOption($0, enabledChatOptions.contains($0)) })
+        entries.append(.quickRepliesLink)
         entries.append(contentsOf: AstroMessageMenuOption.allCases.map { .messageMenuOption($0, enabledMenuOptions.contains($0)) })
         entries.append(contentsOf: AstroStickerSize.allCases.map { .stickerSize($0, $0 == stickerSize) })
         let listState = ItemListNodeState(
@@ -266,6 +273,9 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     let controller = ItemListController(context: context, state: state)
     openLocalHistory = { [weak controller] in
         controller?.push(astroLocalHistoryController(context: context))
+    }
+    openQuickReplies = { [weak controller] in
+        controller?.push(astroQuickRepliesController(context: context))
     }
     openDevSettings = { [weak controller] in
         controller?.push(astroDevSettingsController(context: context))

@@ -9,6 +9,7 @@ swift_library(
         "AstroLocalMessageHistory.swift",
         "AstroContactNotes.swift",
         "AstroReplyReminder.swift",
+        "AstroQuickReplies.swift",
         "AstroPasscodeMigration.swift",
         "AstroStorageCopy.swift",
         "AstroStartupStorage.swift",
