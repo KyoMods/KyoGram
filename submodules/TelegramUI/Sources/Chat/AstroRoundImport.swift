@@ -69,6 +69,11 @@ private final class AstroRoundSource {
               let track = try await asset.loadTracks(withMediaType: .video).first else {
             throw AstroRoundImportError.unsupported
         }
+        // Reject reference movies, including an alternate or auxiliary track that
+        // could ask AVFoundation to obtain samples from outside the chosen file.
+        for candidate in try await asset.load(.tracks) {
+            guard try await candidate.load(.isSelfContained) else { throw AstroRoundImportError.unsupported }
+        }
         let trackRange = try await track.load(.timeRange)
         let assetDuration = try await asset.load(.duration)
         let start = CMTimeMaximum(.zero, trackRange.start)
@@ -123,7 +128,7 @@ private final class AstroRoundImportEditor: UIViewController, UIDocumentPickerDe
     private let saveButton = UIButton(type: .system)
     private let player = AVPlayer()
     private let playerLayer = AVPlayerLayer()
-    private let activeAccount = Atomic(false)
+    private let activeAccount = Atomic(value: false)
     private var accountObserver: Disposable?
     private var invalidated = false
     private var providerProgress: Progress?
@@ -618,6 +623,7 @@ extension ChatControllerImpl {
     @available(iOS 15.0, *)
     func astroPresentRoundVideoPicker() {
         guard self.astroCanImportRoundVideo, self.astroRoundVideoPickerDelegate == nil,
+              let chatNavigation = self.effectiveNavigationController, chatNavigation.topViewController === self,
               let root = self.viewIfLoaded?.window?.rootViewController, root.presentedViewController == nil,
               let peerId = self.chatLocation.peerId else { return }
         let chatLocation = self.chatLocation
@@ -637,7 +643,8 @@ extension ChatControllerImpl {
                 }
                 let editor = AstroRoundImportEditor(isRussian: isRussian, accountCanExport: accountCanExport, completion: { [weak self, weak root] editor, result in
                     guard let self, let root, editor.hasActivePresentation,
-                          self.viewIfLoaded?.window?.rootViewController === root,
+                            self.viewIfLoaded?.window?.rootViewController === root,
+                          self.effectiveNavigationController?.topViewController === self,
                           self.chatLocation == chatLocation, self.chatLocation.peerId == peerId,
                           self.astroCanImportRoundVideo, let data = try? Data(contentsOf: result.file.url) else { return false }
                     let resource = LocalFileMediaResource(fileId: Int64.random(in: Int64.min ... Int64.max), size: Int64(data.count))
