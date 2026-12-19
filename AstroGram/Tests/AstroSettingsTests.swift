@@ -118,6 +118,13 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertFalse(restored.usesBubbleGlow(accountId: 2, reduceTransparency: false, increaseContrast: false))
         XCTAssertFalse(restored.usesDeleteParticles(accountId: 1, supported: true, reduceMotion: false))
         XCTAssertTrue(restored.usesDeleteParticles(accountId: 2, supported: true, reduceMotion: false))
+        for effect in [AstroChatEffect.sendLandingPulse, .risingMessageText] {
+            XCTAssertFalse(restored.usesMotionEffect(effect, accountId: 1, reduceMotion: false))
+            restored.setEnabled(effect, enabled: true, accountId: 1)
+            XCTAssertTrue(restored.usesMotionEffect(effect, accountId: 1, reduceMotion: false))
+            XCTAssertFalse(restored.usesMotionEffect(effect, accountId: 1, reduceMotion: true))
+            XCTAssertFalse(restored.usesMotionEffect(effect, accountId: 2, reduceMotion: false))
+        }
     }
 
     func testAstroPreviewCleanupIsOptInAndClaimsOnlyOncePerInterval() throws {

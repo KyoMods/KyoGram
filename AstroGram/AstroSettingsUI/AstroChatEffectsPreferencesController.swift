@@ -14,6 +14,8 @@ private struct AstroChatEffectEntry: ItemListNodeEntry {
         switch self.effect {
         case .bubbleGlow: return 0
         case .hideDeleteParticles: return 1
+        case .sendLandingPulse: return 2
+        case .risingMessageText: return 3
         }
     }
 
@@ -30,6 +32,12 @@ private struct AstroChatEffectEntry: ItemListNodeEntry {
         case .hideDeleteParticles:
             title = "Turn Off Deletion Particles"
             description = "Keeps the usual list transition instead of the dust effect when a message is removed."
+        case .sendLandingPulse:
+            title = "Text Send Landing Pulse"
+            description = "Adds a tiny bounce at the end of the animation when you send text from the composer."
+        case .risingMessageText:
+            title = "Slide In New Message Text"
+            description = "Gently slides the text into its bubble when new messages are animated into the list."
         }
         let effect = self.effect
         return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, text: description, value: self.enabled, sectionId: self.section, style: .blocks, updated: { update(effect, $0) })

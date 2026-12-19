@@ -8,6 +8,7 @@ import ComponentDisplayAdapters
 import ChatMessageItem
 import ChatMessageItemImpl
 import ChatMessageItemView
+import ChatMessageBubbleItemNode
 
 // Shared by the chat's diamonds; their existing animation clocks advance this spring on demand.
 // All inputs are user-scroll deltas in screen coordinates, with downward content movement positive.
@@ -1155,7 +1156,10 @@ final class CoreListChatHistoryBackend: ASDisplayNode, ChatHistoryListViewBacken
             // travelling forward from before index 0 is the block rising from under the input panel.
             self.coreList.animateInsertedBlock(identities: arrivingStableIds,
                                                origin: .beforeBlock,
-                                               transition: transition)
+                                               transition: transition,
+                                               animateContent: { hostView in
+                ((hostView as? CoreListNodeHostView)?.itemNode as? ChatMessageBubbleItemNode)?.animateAstroTextArrivalIfEnabled()
+            })
         }
 
         // Transaction end is where programmatic movement is reported: setOffset / applyShift /

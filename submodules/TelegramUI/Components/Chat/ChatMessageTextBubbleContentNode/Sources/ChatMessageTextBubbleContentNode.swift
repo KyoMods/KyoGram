@@ -1127,6 +1127,21 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
         }
     }
     
+    public func animateAstroTextArrival() {
+        let animation = CABasicAnimation(keyPath: "position.y")
+        animation.fromValue = 3.0
+        animation.toValue = 0.0
+        animation.duration = 0.22
+        animation.isAdditive = true
+        animation.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        // Move the entire visual text container, keeping highlights and spoiler coverings aligned.
+        self.containerNode.layer.add(animation, forKey: "AstroGram.textArrival")
+    }
+
+    public func cancelAstroTextArrival() {
+        self.containerNode.layer.removeAnimation(forKey: "AstroGram.textArrival")
+    }
+
     override public func animateInsertion(_ currentTimestamp: Double, duration: Double) {
         self.textNode.textNode.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
         if let statusNode = self.statusNode, statusNode.alpha != 0.0 {
