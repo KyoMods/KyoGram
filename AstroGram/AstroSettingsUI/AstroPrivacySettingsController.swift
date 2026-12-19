@@ -80,8 +80,8 @@ func astroPrivacySettingsController(context: AccountContext) -> ViewController {
             AstroPrivacyEntry(stableId: 3, title: "Hide Recording Indicator", value: ghost || privacy.suppressRecording, enabled: !ghost),
             AstroPrivacyEntry(stableId: 4, title: "Hide Upload Indicator", value: ghost || privacy.suppressUploading, enabled: !ghost),
             AstroPrivacyEntry(stableId: 5, title: "Keep Private Chats Unread by Default", value: !privacy.automaticallyReadsPrivateChats, enabled: !ghost),
-            AstroPrivacyEntry(stableId: 6, title: "Confirm Manual Read Receipts", value: privacy.confirmManualRead, enabled: true),
-            AstroPrivacyEntry(stableId: 7, title: "Use Mark Read Through Here in a private message’s menu to send a read receipt. This does not change secret chats, groups, or read actions taken on other devices.", value: false, enabled: false),
+            AstroPrivacyEntry(stableId: 6, title: "Confirm “Mark Read Through Here”", value: privacy.confirmManualRead, enabled: true),
+            AstroPrivacyEntry(stableId: 7, title: "Use Mark Read Through Here in a private message’s menu to send a read receipt. This does not change secret chats, groups, chat-list swipe actions, or reads on other devices.", value: false, enabled: false),
             AstroPrivacyEntry(stableId: 8, title: "Send Without Sound in Ghost Mode", value: privacy.silentSend == .ghostOnly, enabled: true),
             AstroPrivacyEntry(stableId: 9, title: "Always Send Without Sound", value: privacy.silentSend == .always, enabled: true),
             AstroPrivacyEntry(stableId: 10, title: "Sending without sound uses Telegram’s muted delivery in supported chats. Scheduling remains available from Telegram’s existing Send menu when the chat supports it.", value: false, enabled: false)

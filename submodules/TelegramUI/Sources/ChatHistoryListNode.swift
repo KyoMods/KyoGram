@@ -577,6 +577,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
     private var canReadHistoryValue: Bool = false
     private var canReadHistoryDisposable: Disposable?
     private var astroReadPreferencesObserver: NSObjectProtocol?
+    private let astroAutoReadAllowed = ValuePromise<Bool>(true, ignoreRepeated: true)
     
     var suspendReadingReactions: Bool = false {
         didSet {
@@ -2668,7 +2669,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
     }
     
     private var astroAllowsAutomaticRead: Bool {
-        guard case let .peer(peerId) = self.chatLocation, peerId.namespace == Namespaces.Peer.CloudUser, peerId != self.context.account.peerId else {
+        guard case let .peer(peerId) = self.chatLocation, peerId.namespace == Namespaces.Peer.CloudUser, peerId != self.context.account.peerId, !peerId.isRepliesOrVerificationCodes else {
             return true
         }
         return AstroPrivacySettings(accountId: self.context.account.peerId.toInt64()).automaticallyReadsPrivateChats
@@ -2678,19 +2679,21 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         if self.astroReadPreferencesObserver == nil {
             let accountId = self.context.account.peerId.toInt64()
             self.astroReadPreferencesObserver = NotificationCenter.default.addObserver(forName: AstroPrivacySettings.publicationDidChange, object: nil, queue: .main) { [weak self] notification in
-                if (notification.object as? NSNumber)?.int64Value == accountId {
-                    self?.updateReadHistoryActions()
+                if (notification.object as? NSNumber)?.int64Value == accountId, let self {
+                    self.astroAutoReadAllowed.set(self.astroAllowsAutomaticRead)
+                    self.updateReadHistoryActions()
                 }
             }
         }
+        self.astroAutoReadAllowed.set(self.astroAllowsAutomaticRead)
         let previousMaxIncomingMessageIndexByNamespace = Atomic<[MessageId.Namespace: MessageIndex]>(value: [:])
-        let readHistory = combineLatest(self.maxVisibleIncomingMessageIndex.get(), self.canReadHistory.get())
+        let readHistory = combineLatest(queue: .mainQueue(), self.maxVisibleIncomingMessageIndex.get(), self.canReadHistory.get(), self.astroAutoReadAllowed.get())
         
-        self.readHistoryDisposable.set((readHistory |> deliverOnMainQueue).startStrict(next: { [weak self] messageIndex, canRead in
+        self.readHistoryDisposable.set((readHistory |> deliverOnMainQueue).startStrict(next: { [weak self] messageIndex, canRead, astroAutoReadAllowed in
             guard let strongSelf = self else {
                 return
             }
-            if !canRead || !strongSelf.astroAllowsAutomaticRead {
+            if !canRead || !astroAutoReadAllowed || !strongSelf.astroAllowsAutomaticRead {
                 return
             }
             

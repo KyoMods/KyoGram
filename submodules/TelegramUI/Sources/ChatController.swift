@@ -8999,15 +8999,20 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         }
     }
         
-    func transformEnqueueMessages(_ messages: [EnqueueMessage], silentPosting: Bool, scheduleTime: Int32? = nil, repeatPeriod: Int32? = nil, postpone: Bool = false) -> [EnqueueMessage] {
-        let defaultSilentPosting: Bool
-        if let peerId = self.chatLocation.peerId, peerId != self.context.account.peerId,
-           peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudGroup || peerId.namespace == Namespaces.Peer.CloudChannel {
-            defaultSilentPosting = AstroPrivacySettings(accountId: self.context.account.peerId.toInt64()).defaultsToSilentSending
-        } else {
-            defaultSilentPosting = false
+    private func astroEffectiveSilentPosting(_ explicitlySilent: Bool, peerId: EnginePeer.Id?) -> Bool {
+        guard !explicitlySilent, let peerId, peerId != self.context.account.peerId else {
+            return explicitlySilent
         }
-        let silentPosting = silentPosting || defaultSilentPosting
+        switch peerId.namespace {
+        case Namespaces.Peer.CloudUser, Namespaces.Peer.CloudGroup, Namespaces.Peer.CloudChannel:
+            return AstroPrivacySettings(accountId: self.context.account.peerId.toInt64()).defaultsToSilentSending
+        default:
+            return false
+        }
+    }
+
+    func transformEnqueueMessages(_ messages: [EnqueueMessage], silentPosting: Bool, scheduleTime: Int32? = nil, repeatPeriod: Int32? = nil, postpone: Bool = false) -> [EnqueueMessage] {
+        let silentPosting = self.astroEffectiveSilentPosting(silentPosting, peerId: self.chatLocation.peerId)
         var defaultThreadId: Int64?
         var defaultReplyMessageSubject: EngineMessageReplySubject?
         switch self.chatLocation {
@@ -9486,7 +9491,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             let replyMessageSubject = self.presentationInterfaceState.interfaceState.replyMessageSubject
             
             let sendPaidMessageStars = self.presentationInterfaceState.sendPaidMessageStars
-            if self.context.engine.messages.enqueueOutgoingMessageWithChatContextResult(to: peerId, threadId: self.chatLocation.threadId, botId: results.botId, result: result, replyToMessageId: replyMessageSubject?.subjectModel, hideVia: hideVia, silentPosting: silentPosting, scheduleTime: scheduleTime, sendPaidMessageStars: sendPaidMessageStars, postpone: postpone) {
+            if self.context.engine.messages.enqueueOutgoingMessageWithChatContextResult(to: peerId, threadId: self.chatLocation.threadId, botId: results.botId, result: result, replyToMessageId: replyMessageSubject?.subjectModel, hideVia: hideVia, silentPosting: self.astroEffectiveSilentPosting(silentPosting, peerId: peerId), scheduleTime: scheduleTime, sendPaidMessageStars: sendPaidMessageStars, postpone: postpone) {
                 self.chatDisplayNode.setupSendActionOnViewUpdate({ [weak self] in
                     if let strongSelf = self {
                         strongSelf.chatDisplayNode.collapseInput()
