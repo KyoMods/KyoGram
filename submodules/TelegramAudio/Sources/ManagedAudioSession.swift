@@ -78,7 +78,7 @@ private func nativeCategoryForType(_ type: ManagedAudioSessionType, headphones: 
             return .playback
         } else {
             switch outputMode {
-            case .custom(.speaker), .system:
+            case .custom(.speaker), .system, .systemWithBuiltInMicrophone:
                 return .playAndRecord
             default:
                 return .playback
@@ -123,31 +123,9 @@ private extension AudioSessionOutput {
 
 public enum AudioSessionOutputMode: Equatable {
     case system
+    case systemWithBuiltInMicrophone // ASTROGRAM: retain system output policy, prefer the built-in input.
     case speakerIfNoHeadphones
     case custom(AudioSessionOutput)
-    
-    public static func ==(lhs: AudioSessionOutputMode, rhs: AudioSessionOutputMode) -> Bool {
-        switch lhs {
-            case .system:
-                if case .system = rhs {
-                    return true
-                } else {
-                    return false
-                }
-            case .speakerIfNoHeadphones:
-                if case .speakerIfNoHeadphones = rhs {
-                    return true
-                } else {
-                    return false
-                }
-            case let .custom(output):
-                if case .custom(output) = rhs {
-                    return true
-                } else {
-                    return false
-                }
-        }
-    }
 }
 
 private final class HolderRecord {
@@ -305,7 +283,7 @@ public extension ManagedAudioSession {
         activate: @escaping (AudioSessionActivationState) -> Void,
         deactivate: @escaping (Bool) -> Signal<Void, NoError>
     ) -> Disposable {
-        return self.push(audioSessionType: audioSessionType, once: once, manualActivate: { control in
+        return self.push(audioSessionType: audioSessionType, outputMode: outputMode, once: once, manualActivate: { control in
             control.setupAndActivate(synchronous: false, { state in
                 activate(state)
             })
@@ -897,6 +875,7 @@ public final class ManagedAudioSessionImpl: NSObject, ManagedAudioSession {
         
         let wasPlaybackActive = self.currentTypeAndOutputMode?.0.isPlay ?? false
         self.currentTypeAndOutputMode = nil
+        self.astroMicrophoneOverrideActive = false
         
         managedAudioSessionLog("ManagedAudioSession setting active false")
         do {
@@ -1044,7 +1023,7 @@ public final class ManagedAudioSessionImpl: NSObject, ManagedAudioSession {
         do {
             var resetToBuiltin = false
             switch outputMode {
-            case .system:
+            case .system, .systemWithBuiltInMicrophone:
                 resetToBuiltin = true
             case let .custom(output):
                 switch output {
@@ -1093,7 +1072,16 @@ public final class ManagedAudioSessionImpl: NSObject, ManagedAudioSession {
         }
     }
     
+    private var astroMicrophoneOverrideActive = false
+
     private func setupOutputMode(_ outputMode: AudioSessionOutputMode, type: ManagedAudioSessionType) throws {
+        let session = AVAudioSession.sharedInstance()
+        let prefersBuiltIn = outputMode == .systemWithBuiltInMicrophone && type.isRecord
+        if self.astroMicrophoneOverrideActive, !prefersBuiltIn {
+            // Drop this recorder's preference before another client applies its own output policy.
+            try? session.setPreferredInput(nil)
+            self.astroMicrophoneOverrideActive = false
+        }
         managedAudioSessionLog("ManagedAudioSession setup \(outputMode) for \(type)")
         managedAudioSessionLog("ManagedAudioSession input before setupOutputMode: \(audioInputStateDescription()) headset=\(self.isHeadsetPluggedInValue) options=\(AVAudioSession.sharedInstance().categoryOptions.rawValue)")
         defer {
@@ -1101,7 +1089,7 @@ public final class ManagedAudioSessionImpl: NSObject, ManagedAudioSession {
         }
         var resetToBuiltin = false
         switch outputMode {
-        case .system:
+        case .system, .systemWithBuiltInMicrophone:
             resetToBuiltin = true
         case let .custom(output):
             switch output {
@@ -1199,6 +1187,17 @@ public final class ManagedAudioSessionImpl: NSObject, ManagedAudioSession {
                     }
                 default:
                     try AVAudioSession.sharedInstance().overrideOutputAudioPort(.none)
+            }
+        }
+
+        // ASTROGRAM: some routes, devices or audio accessories do not expose a built-in input.
+        // Leave the system-selected input untouched when it is unavailable or refused.
+        if prefersBuiltIn, let input = session.availableInputs?.first(where: { $0.portType == .builtInMic }) {
+            do {
+                try session.setPreferredInput(input)
+                self.astroMicrophoneOverrideActive = true
+            } catch {
+                managedAudioSessionLog("ManagedAudioSession could not select the built-in microphone")
             }
         }
     }

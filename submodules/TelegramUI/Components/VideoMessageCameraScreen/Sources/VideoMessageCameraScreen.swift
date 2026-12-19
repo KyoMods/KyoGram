@@ -2220,7 +2220,7 @@ public class VideoMessageCameraScreen: ViewController {
             audioSessionType = .record(speaker: false, video: false, withOthers: true)
         }
       
-        self.audioSessionDisposable = self.context.sharedContext.mediaManager.audioSession.push(audioSessionType: audioSessionType, activate: { [weak self] _ in
+        self.audioSessionDisposable = self.context.sharedContext.mediaManager.audioSession.push(audioSessionType: audioSessionType, outputMode: AstroMediaSettings().roundBuiltInMicrophone ? .systemWithBuiltInMicrophone : .system, activate: { [weak self] _ in
             if let self {
                 Queue.mainQueue().after(0.05) {
                     self.node.setupCamera()
