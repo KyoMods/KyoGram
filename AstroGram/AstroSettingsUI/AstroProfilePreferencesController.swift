@@ -1,0 +1,71 @@
+import Foundation
+import AccountContext
+import AstroSettings
+import Display
+import ItemListUI
+import PresentationDataUtils
+import SwiftSignalKit
+
+private struct AstroProfilePreferencesArguments {
+    let setOption: (AstroProfileOption, Bool) -> Void
+    let setAlias: (String) -> Void
+}
+
+private enum AstroProfilePreferenceEntry: ItemListNodeEntry {
+    case option(Int, AstroProfileOption, Bool)
+    case alias(String)
+
+    var section: ItemListSectionId { return 0 }
+    var stableId: Int {
+        switch self {
+        case let .option(index, _, _): return index
+        case .alias: return 10
+        }
+    }
+
+    static func < (lhs: Self, rhs: Self) -> Bool { return lhs.stableId < rhs.stableId }
+
+    func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
+        let args = arguments as! AstroProfilePreferencesArguments
+        switch self {
+        case let .option(_, option, value):
+            let title: String
+            switch option {
+            case .identifiers: title = "Show ID and Profile Photo Data Center"
+            case .creationDate: title = "Show Group or Channel Creation Date"
+            case .registrationDate: title = "Show Registration Month When Telegram Provides It"
+            case .mutualContact: title = "Show Mutual Contact Status"
+            }
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: title, value: value, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { args.setOption(option, $0) })
+        case let .alias(value):
+            return ItemListSingleLineInputItem(presentationData: presentationData, systemStyle: .glass, title: NSAttributedString(string: ""), text: value, placeholder: "Your local-only profile name", maxLength: 48, sectionId: self.section, textUpdated: args.setAlias, action: {})
+        }
+    }
+}
+
+func astroProfilePreferencesController(context: AccountContext) -> ViewController {
+    let preferences = AstroProfilePreferences()
+    let accountId = context.account.peerId.toInt64()
+    let options = AstroProfileOption.allCases
+    let optionValues = ValuePromise(options.map { preferences[$0] }, ignoreRepeated: true)
+    let alias = ValuePromise(preferences.alias(accountId: accountId) ?? "", ignoreRepeated: true)
+    let args = AstroProfilePreferencesArguments(setOption: { option, value in
+        preferences[option] = value
+        optionValues.set(options.map { preferences[$0] })
+    }, setAlias: { value in
+        preferences.setAlias(value, accountId: accountId)
+        alias.set(value)
+    })
+
+    let state = combineLatest(context.sharedContext.presentationData, optionValues.get(), alias.get())
+    |> map { presentation, values, aliasValue -> (ItemListControllerState, (ItemListNodeState, AstroProfilePreferencesArguments)) in
+        let data = ItemListPresentationData(presentation)
+        var entries = zip(options, values).enumerated().map { index, item in
+            return AstroProfilePreferenceEntry.option(index, item.0, item.1)
+        }
+        entries.append(.alias(aliasValue))
+        let controller = ItemListControllerState(presentationData: data, title: .text("Profile Information"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentation.strings.Common_Back))
+        return (controller, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), args))
+    }
+    return ItemListController(context: context, state: state)
+}

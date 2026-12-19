@@ -55,6 +55,30 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertEqual(reopened.roundCamera, .front)
     }
 
+    func testAstroProfileAliasIsLocalAndAccountScoped() throws {
+        let suite = "AstroProfileTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = AstroProfilePreferences(defaults: defaults)
+        preferences.setAlias("  Test\nName  ", accountId: 1)
+        XCTAssertEqual(preferences.alias(accountId: 1), "Test Name")
+        XCTAssertNil(preferences.alias(accountId: 2))
+        preferences.setAlias(String(repeating: "👩🏿‍🚀", count: 60), accountId: 1)
+        XCTAssertEqual(preferences.alias(accountId: 1)?.count, 48)
+        preferences.setAlias(" \n ", accountId: 1)
+        XCTAssertNil(preferences.alias(accountId: 1))
+    }
+
+    func testAstroTelegramRegistrationMonthValidation() {
+        let month = AstroProfilePreferences.registrationMonth("12.2022")
+        XCTAssertEqual(month?.monthIndex, 11)
+        XCTAssertEqual(month?.yearSince1900, 122)
+        XCTAssertNil(AstroProfilePreferences.registrationMonth(nil))
+        XCTAssertNil(AstroProfilePreferences.registrationMonth("0.2022"))
+        XCTAssertNil(AstroProfilePreferences.registrationMonth("13.2022"))
+        XCTAssertNil(AstroProfilePreferences.registrationMonth("12.-2147483648"))
+    }
+
     func testAstroChatListPreferencesPersistAndScopeRememberedFolderByAccount() throws {
         let suite = "AstroChatListTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

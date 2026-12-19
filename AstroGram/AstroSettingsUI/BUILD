@@ -7,6 +7,7 @@ swift_library(
         "AstroChatListPreferencesController.swift",
         "AstroMediaSettingsController.swift",
         "AstroPrivacySettingsController.swift",
+        "AstroProfilePreferencesController.swift",
         "AstroSettingsController.swift",
         "AstroSettingsHeader.swift",
     ],

@@ -1,5 +1,6 @@
 import AstroSettings
 import Foundation
+import AstroSettings
 import UIKit
 import AsyncDisplayKit
 import Display
@@ -1206,6 +1207,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                     displayStandardTitle = true
                     title = presentationData.strings.Conversation_SavedMessages
                 }
+            } else if self.isMyProfile, peer.id == self.context.account.peerId,
+                      let alias = AstroProfilePreferences().alias(accountId: self.context.account.peerId.toInt64()) {
+                title = alias
             } else if peer.id.isAnonymousSavedMessages {
                 title = presentationData.strings.ChatList_AuthorHidden
             } else if let threadData = threadData {

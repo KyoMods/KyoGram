@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings
 import UIKit
 import Display
 import AccountContext
@@ -900,6 +901,56 @@ func infoItems(
         }
     }
     
+    if let peer = data.peer, case .secretChat = peer {
+        // Profile metadata does not appear on secret-chat-specific profiles.
+    } else if let peer = data.peer {
+        let options = AstroProfilePreferences()
+        func appendAstroProfileValue(_ id: String, _ label: String, _ value: String) {
+            items[.peerInfoTrailing]?.append(PeerInfoScreenLabeledValueItem(
+                id: id,
+                label: label,
+                text: value,
+                action: nil,
+                requestLayout: { _ in }
+            ))
+        }
+
+        if options[.identifiers] {
+            appendAstroProfileValue("astroPeerId", "Telegram ID", "\(peer.id.id._internalGetInt64Value())")
+            if let resource = peer.smallProfileImage?.resource as? CloudPeerPhotoSizeMediaResource, resource.datacenterId > 0 {
+                appendAstroProfileValue("astroPhotoDC", "Profile Photo Data Center", "DC \(resource.datacenterId)")
+            }
+        }
+
+        if options[.creationDate] {
+            let timestamp: Int32?
+            switch peer {
+            case let .legacyGroup(group): timestamp = group.creationDate
+            // The API's channel.date is the join date for a current member.
+            // Report creation only when Telegram returns it for a non-member.
+            case let .channel(channel) where channel.participationStatus == .left: timestamp = channel.creationDate
+            default: timestamp = nil
+            }
+            if let timestamp, timestamp > 0 {
+                let formatter = DateFormatter()
+                formatter.locale = Locale(identifier: presentationData.strings.baseLanguageCode)
+                formatter.dateStyle = .medium
+                formatter.timeStyle = .none
+                formatter.timeZone = TimeZone(secondsFromGMT: 0)
+                appendAstroProfileValue("astroCreated", "Created", formatter.string(from: Date(timeIntervalSince1970: TimeInterval(timestamp))))
+            }
+        }
+
+        if case let .user(user) = peer, user.id != context.account.peerId, let userData = data.cachedData as? CachedUserData {
+            if options[.registrationDate], let month = AstroProfilePreferences.registrationMonth(userData.peerStatusSettings?.registrationDate) {
+                appendAstroProfileValue("astroRegistered", "Registration Month", stringForMonth(strings: presentationData.strings, month: month.monthIndex, ofYear: month.yearSince1900))
+            }
+            if options[.mutualContact], user.botInfo == nil {
+                appendAstroProfileValue("astroMutualContact", "Mutual Contact", user.flags.contains(.mutualContact) ? "Yes" : "No")
+            }
+        }
+    }
+
     var result: [(AnyHashable, [PeerInfoScreenItem])] = []
     for section in InfoSection.allCases {
         if let sectionItems = items[section], !sectionItems.isEmpty {
