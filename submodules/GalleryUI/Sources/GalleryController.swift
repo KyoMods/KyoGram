@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings // ASTROGRAM
 import UIKit
 import Display
 import QuickLook
@@ -569,13 +570,14 @@ public final class GalleryControllerPresentationArguments {
 
 private enum GalleryMessageHistoryView {
     case view(MessageHistoryView, Bool)
+    case astroCombined([MessageHistoryEntry], HistoryViewInputTag, Bool, Bool, Bool)
     case entries([MessageHistoryEntry], Bool, Bool)
     
     var entries: [MessageHistoryEntry] {
         switch self {
         case let .view(view, _):
             return view.entries
-        case let .entries(entries, _, _):
+        case let .entries(entries, _, _), let .astroCombined(entries, _, _, _, _):
             return entries
         }
     }
@@ -586,12 +588,14 @@ private enum GalleryMessageHistoryView {
             return nil
         case let .view(view, _):
             return view.tag
+        case let .astroCombined(_, tag, _, _, _):
+            return tag
         }
     }
     
     var hasEarlier: Bool {
         switch self {
-        case let .entries(_, hasEarlier, _):
+        case let .entries(_, hasEarlier, _), let .astroCombined(_, _, _, hasEarlier, _):
             return hasEarlier
         case let .view(view, _):
             return view.earlierId != nil
@@ -600,7 +604,7 @@ private enum GalleryMessageHistoryView {
     
     var hasLater: Bool {
         switch self {
-        case let .entries(_ , _, hasLater):
+        case let .entries(_, _, hasLater), let .astroCombined(_, _, _, _, hasLater):
             return hasLater
         case let .view(view, _):
             return view.laterId != nil
@@ -609,11 +613,41 @@ private enum GalleryMessageHistoryView {
     
     var peerIsCopyProtected: Bool {
         switch self {
-        case let .view(_, peerIsCopyProtected):
+        case let .view(_, peerIsCopyProtected), let .astroCombined(_, _, peerIsCopyProtected, _, _):
             return peerIsCopyProtected
         case .entries:
             return false
         }
+    }
+}
+
+// ASTROGRAM: keep protected and expiring items in the stock, explicitly opened viewer.
+private func astroCanIncludeInCombinedGallery(_ message: Message) -> Bool {
+    return message.id.peerId.namespace != Namespaces.Peer.SecretChat &&
+        !message.containsSecretMedia && message.minAutoremoveOrClearTimeout == nil &&
+        !message.isCopyProtected() && message.paidContent == nil && message.adAttribute == nil
+}
+
+// ASTROGRAM: tags are indexed individually by Postbox; do not query an unindexed OR mask.
+private func astroGalleryHistoryView(context: AccountContext, location: ChatLocationInput, anchor: MessageIndex, tag: HistoryViewInputTag, namespaces: MessageIdNamespaces, peerIsCopyProtected: Bool, combineMedia: Bool) -> Signal<GalleryMessageHistoryView?, NoError> {
+    func load(_ inputTag: HistoryViewInputTag) -> Signal<MessageHistoryView, NoError> {
+        return context.account.postbox.aroundMessageHistoryViewForLocation(location, anchor: .index(anchor), ignoreMessagesInTimestampRange: nil, ignoreMessageIds: Set(), count: 50, clipHoles: false, fixedCombinedReadStates: nil, topTaggedMessageIdNamespaces: [], tag: inputTag, appendMessagesFromTheSameGroup: false, namespaces: namespaces, orderStatistics: [.combinedLocation])
+        |> map { view, _, _ in view }
+    }
+    guard combineMedia, !peerIsCopyProtected, tag == .tag(.photoOrVideo) || tag == .tag(.gif) else {
+        return load(tag) |> map { .view($0, peerIsCopyProtected) }
+    }
+
+    return combineLatest(load(.tag(.photoOrVideo)), load(.tag(.gif)))
+    |> map { photos, gifs in
+        if photos.isLoading || gifs.isLoading {
+            // An unfilled index cannot establish a shared window yet.
+            return .view(tag == .tag(.photoOrVideo) ? photos : gifs, peerIsCopyProtected)
+        }
+        let hasEarlier = (photos.earlierId != nil, gifs.earlierId != nil)
+        let hasLater = (photos.laterId != nil, gifs.laterId != nil)
+        let entries = AstroGalleryMerge.orderedWindow(photos.entries, gifs.entries, indexedBy: { $0.index }, identifiedBy: { $0.message.id }, hasEarlier: hasEarlier, hasLater: hasLater, including: { astroCanIncludeInCombinedGallery($0.message) })
+        return .astroCombined(entries, tag, peerIsCopyProtected, hasEarlier.0 || hasEarlier.1, hasLater.0 || hasLater.1)
     }
 }
 
@@ -744,6 +778,7 @@ public class GalleryController: ViewController, StandalonePresentableController,
     private var hasRightEntries: Bool = false
     private var loadingMore: Bool = false
     private var tag: HistoryViewInputTag?
+    private let astroCombineGalleryMedia = AstroMediaSettings().combineGalleryMedia
     private var centralEntryStableId: GalleryEntryStableId?
     private var configuration: GalleryConfiguration?
     
@@ -885,6 +920,7 @@ public class GalleryController: ViewController, StandalonePresentableController,
                     return messages.first(where: { $0.id == messageId }).flatMap { ($0, false) }
                 }
         }
+        let astroCombineGalleryMedia = self.astroCombineGalleryMedia
         let messageView = message
         |> filter({ $0 != nil })
         |> mapToSignal { messageAndPeerIsCopyProtected -> Signal<GalleryMessageHistoryView?, NoError> in
@@ -906,11 +942,7 @@ public class GalleryController: ViewController, StandalonePresentableController,
                         } else {
                             inputTag = .tag(tags)
                         }
-                        return context.account.postbox.aroundMessageHistoryViewForLocation(context.chatLocationInput(for: chatLocation, contextHolder: chatLocationContextHolder), anchor: .index(message.index), ignoreMessagesInTimestampRange: nil, ignoreMessageIds: Set(), count: 50, clipHoles: false, fixedCombinedReadStates: nil, topTaggedMessageIdNamespaces: [], tag: inputTag, appendMessagesFromTheSameGroup: false, namespaces: namespaces, orderStatistics: [.combinedLocation])
-                        |> mapToSignal { (view, _, _) -> Signal<GalleryMessageHistoryView?, NoError> in
-                            let mapped = GalleryMessageHistoryView.view(view, peerIsCopyProtected)
-                            return .single(mapped)
-                        }
+                        return astroGalleryHistoryView(context: context, location: context.chatLocationInput(for: chatLocation, contextHolder: chatLocationContextHolder), anchor: message.index, tag: inputTag, namespaces: namespaces, peerIsCopyProtected: peerIsCopyProtected, combineMedia: astroCombineGalleryMedia && astroCanIncludeInCombinedGallery(message))
                     } else {
                         return .single(GalleryMessageHistoryView.entries([MessageHistoryEntry(message: message, isRead: false, location: nil, monthLocation: nil, attributes: MutableMessageHistoryEntryAttributes(authorIsContact: false))], false, false))
                 }
@@ -1743,11 +1775,7 @@ public class GalleryController: ViewController, StandalonePresentableController,
                                 } else {
                                     namespaces = .not(Namespaces.Message.allNonRegular)
                                 }
-                                let signal = strongSelf.context.account.postbox.aroundMessageHistoryViewForLocation(strongSelf.context.chatLocationInput(for: chatLocation, contextHolder: chatLocationContextHolder), anchor: .index(reloadAroundIndex), ignoreMessagesInTimestampRange: nil, ignoreMessageIds: Set(), count: 50, clipHoles: false, fixedCombinedReadStates: nil, topTaggedMessageIdNamespaces: [], tag: tag, appendMessagesFromTheSameGroup: false, namespaces: namespaces, orderStatistics: [.combinedLocation])
-                                |> mapToSignal { (view, _, _) -> Signal<GalleryMessageHistoryView?, NoError> in
-                                    let mapped = GalleryMessageHistoryView.view(view, peerIsCopyProtected)
-                                    return .single(mapped)
-                                }
+                                let signal = astroGalleryHistoryView(context: strongSelf.context, location: strongSelf.context.chatLocationInput(for: chatLocation, contextHolder: chatLocationContextHolder), anchor: reloadAroundIndex, tag: tag, namespaces: namespaces, peerIsCopyProtected: peerIsCopyProtected, combineMedia: strongSelf.astroCombineGalleryMedia && astroCanIncludeInCombinedGallery(message))
                                 |> take(1)
                                 
                                 strongSelf.updateVisibleDisposable.set((signal

@@ -112,6 +112,39 @@ public enum AstroCapturedPhotoJPEG: String, CaseIterable {
     }
 }
 
+public enum AstroVideoControlsPlacement {
+    public static func verticalOffset(container: Double, controls: Double, top: Double, reservedBottom: Double, preferBottom: Bool) -> Double {
+        let centered = max(0.0, floor((container - controls) / 2.0))
+        guard preferBottom else { return centered }
+        let bottom = floor(container - controls - reservedBottom)
+        return bottom >= top ? bottom : centered
+    }
+}
+
+public enum AstroGalleryMerge {
+    // When either tag has more history, don't display another tag's distant entries
+    // beyond its loaded boundary. The pager will fetch the next shared window.
+    public static func orderedWindow<Entry, Index: Comparable, ID: Hashable>(
+        _ first: [Entry],
+        _ second: [Entry],
+        indexedBy index: (Entry) -> Index,
+        identifiedBy id: (Entry) -> ID,
+        hasEarlier: (Bool, Bool),
+        hasLater: (Bool, Bool),
+        including: (Entry) -> Bool = { _ in true }
+    ) -> [Entry] {
+        let lower = [hasEarlier.0 ? first.first.map(index) : nil, hasEarlier.1 ? second.first.map(index) : nil].compactMap { $0 }.max()
+        let upper = [hasLater.0 ? first.last.map(index) : nil, hasLater.1 ? second.last.map(index) : nil].compactMap { $0 }.min()
+        var seen = Set<ID>()
+        return (first + second).sorted { index($0) < index($1) }.filter { entry in
+            let value = index(entry)
+            if let lower, value < lower { return false }
+            if let upper, value > upper { return false }
+            return including(entry) && seen.insert(id(entry)).inserted
+        }
+    }
+}
+
 public struct AstroMediaSettings {
     private static let roundCameraKey = "AstroGram.roundCamera"
     private static let roundLastFrontKey = "AstroGram.roundLastFrontCamera"
@@ -126,7 +159,10 @@ public struct AstroMediaSettings {
     private static let capturedPhotoJPEGKey = "AstroGram.capturedPhotoJPEG"
     private static let capturedPhotoHDKey = "AstroGram.capturedPhotoHD"
     private static let galleryPhotoHDKey = "AstroGram.galleryPhotoHD"
+    private static let combineGalleryMediaKey = "AstroGram.combineGalleryMedia"
+    private static let bottomVideoControlsKey = "AstroGram.bottomVideoControls"
     private static let higherVideoQualityKey = "AstroGram.higherVideoQuality"
+    private static let showQuickTranslationKey = "AstroGram.showQuickTranslation"
     private static let splitTranscriptionKey = "AstroGram.splitTranscription"
     private static let confirmCallKey = "AstroGram.confirmOutgoingCall"
 
@@ -201,9 +237,24 @@ public struct AstroMediaSettings {
         nonmutating set { self.defaults.set(newValue, forKey: Self.galleryPhotoHDKey) }
     }
 
+    public var combineGalleryMedia: Bool {
+        get { self.defaults.bool(forKey: Self.combineGalleryMediaKey) }
+        nonmutating set { self.defaults.set(newValue, forKey: Self.combineGalleryMediaKey) }
+    }
+
+    public var bottomVideoControls: Bool {
+        get { self.defaults.bool(forKey: Self.bottomVideoControlsKey) }
+        nonmutating set { self.defaults.set(newValue, forKey: Self.bottomVideoControlsKey) }
+    }
+
     public var higherVideoQuality: Bool {
         get { self.defaults.bool(forKey: Self.higherVideoQualityKey) }
         nonmutating set { self.defaults.set(newValue, forKey: Self.higherVideoQualityKey) }
+    }
+
+    public var showQuickTranslation: Bool {
+        get { self.defaults.bool(forKey: Self.showQuickTranslationKey) }
+        nonmutating set { self.defaults.set(newValue, forKey: Self.showQuickTranslationKey) }
     }
 
     public var splitTranscription: Bool {
