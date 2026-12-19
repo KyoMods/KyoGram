@@ -19,6 +19,7 @@ swift_library(
         "AstroReplyReminderController.swift",
         "AstroSettingsController.swift",
         "AstroSettingsHeader.swift",
+        "AstroTouchSoundController.swift",
     ],
     deps = [
         "//AstroGram/AstroChatArchive",

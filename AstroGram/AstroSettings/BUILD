@@ -24,6 +24,7 @@ swift_library(
         "AstroSearchWeek.swift",
         "AstroChatTextScale.swift",
         "AstroChatFavoriteReactions.swift",
+        "AstroTouchSounds.swift",
         "AstroPasscodeMigration.swift",
         "AstroPrivacySettings.swift",
         "AstroLocalSendDays.swift",

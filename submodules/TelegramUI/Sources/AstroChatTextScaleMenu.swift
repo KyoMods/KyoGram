@@ -2,6 +2,7 @@ import UIKit
 import AccountContext
 import AppBundle
 import AstroSettings
+import AstroSettingsUI
 import ChatControllerInteraction
 import ContextUI
 import Display
@@ -37,7 +38,9 @@ func astroDeviceChatTextScaleMenuItem(context: AccountContext, peerId: EnginePee
                     astroWithActiveChatAccount(context: context, interaction: interaction) {
                         let _ = (astroSetDeviceChatTextScale(account: context.account, peerId: peerId, choice: choice)
                         |> deliverOnMainQueue).startStandalone(next: { done in
-                            if !done, interaction.canReadHistory {
+                            if done {
+                                astroPlayConfiguredTouchSound(context: context)
+                            } else if interaction.canReadHistory {
                                 interaction.displayUndo(.info(title: nil, text: "Text size is not available for this chat.", timeout: nil, customUndoText: nil))
                             }
                         })
