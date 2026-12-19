@@ -9248,6 +9248,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         fromGallery: Bool = false,
         signals: [Any]?,
         originalMediaReference: AnyMediaReference? = nil,
+        astroEncodeOwnPhotos: Bool = false,
         silentPosting: Bool,
         scheduleTime: Int32? = nil,
         replyToSubject: ChatInterfaceState.ReplyMessageSubject? = nil,
@@ -9260,13 +9261,14 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 self?.commitEnqueueMediaMessages(signals: signals, silentPosting: silentPosting, scheduleTime: scheduleTime, postpone: postpone, parameters: parameters, getAnimatedTransitionSource: getAnimatedTransitionSource, completion: completion)
             })
         } else {
-            self.commitEnqueueMediaMessages(signals: signals, originalMediaReference: originalMediaReference, silentPosting: silentPosting, scheduleTime: scheduleTime, replyToSubject: replyToSubject, parameters: parameters, getAnimatedTransitionSource: getAnimatedTransitionSource, completion: completion)
+            self.commitEnqueueMediaMessages(signals: signals, originalMediaReference: originalMediaReference, astroEncodeOwnPhotos: astroEncodeOwnPhotos, silentPosting: silentPosting, scheduleTime: scheduleTime, replyToSubject: replyToSubject, parameters: parameters, getAnimatedTransitionSource: getAnimatedTransitionSource, completion: completion)
         }
     }
     
     private func commitEnqueueMediaMessages(
         signals: [Any]?,
         originalMediaReference: AnyMediaReference? = nil,
+        astroEncodeOwnPhotos: Bool = false,
         silentPosting: Bool,
         scheduleTime: Int32? = nil,
         postpone: Bool = false,
@@ -9282,7 +9284,18 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             }
         }
         
-        self.enqueueMediaMessageDisposable.set((legacyAssetPickerEnqueueMessages(context: self.context, account: self.context.account, signals: signals!, originalMediaReference: originalMediaReference)
+        // ASTROGRAM: only the ordinary chat camera and media picker opt in.
+        let state = self.presentationInterfaceState
+        let photoSettings: (AstroOutgoingPhotoSize, AstroOutgoingPhotoQuality)?
+        if astroEncodeOwnPhotos, originalMediaReference == nil, let peerId = self.chatLocation.peerId,
+           peerId.namespace != Namespaces.Peer.SecretChat, !state.copyProtectionEnabled, !state.myCopyProtectionEnabled,
+           state.sendPaidMessageStars == nil, state.interfaceState.postSuggestionState == nil {
+            let settings = AstroMediaSettings()
+            photoSettings = (settings.outgoingPhotoSize, settings.outgoingPhotoQuality)
+        } else {
+            photoSettings = nil
+        }
+        self.enqueueMediaMessageDisposable.set((legacyAssetPickerEnqueueMessages(context: self.context, account: self.context.account, signals: signals!, originalMediaReference: originalMediaReference, astroPhotoSettings: photoSettings)
         |> deliverOnMainQueue).startStrict(next: { [weak self] items in
             guard let strongSelf = self else {
                 return

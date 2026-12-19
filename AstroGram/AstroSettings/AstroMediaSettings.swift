@@ -112,6 +112,53 @@ public enum AstroCapturedPhotoJPEG: String, CaseIterable {
     }
 }
 
+public enum AstroOutgoingPhotoSize: String, CaseIterable {
+    case standard
+    case compact
+    case detail
+
+    public var maximumSide: Int32? {
+        switch self {
+        case .standard: return nil
+        case .compact: return 960
+        case .detail: return 2048
+        }
+    }
+}
+
+public enum AstroOutgoingPhotoQuality: String, CaseIterable {
+    case standard
+    case compact
+    case detail
+
+    public var jpegPercentage: Int32? {
+        switch self {
+        case .standard: return nil
+        case .compact: return 48
+        case .detail: return 84
+        }
+    }
+}
+
+public struct AstroPhotoSendEncoding {
+    public let maximumSide: Int32?
+    public let jpegPercentage: Int32?
+
+    public static func fittedPixels(for source: CGSize, maximumSide: Int32) -> CGSize? {
+        guard maximumSide > 0, source.width.isFinite, source.height.isFinite,
+              source.width > 0.0, source.height > 0.0 else { return nil }
+        let edge = CGFloat(maximumSide)
+        let scale = min(1.0, edge / max(source.width, source.height))
+        // Preserve the shorter axis of an extremely narrow pano after rounding.
+        return CGSize(width: max(1.0, floor(source.width * scale)), height: max(1.0, floor(source.height * scale)))
+    }
+
+    public static func resolve(size: AstroOutgoingPhotoSize, quality: AstroOutgoingPhotoQuality, forceHD: Bool, isOrdinaryPhoto: Bool) -> Self? {
+        guard isOrdinaryPhoto, !forceHD, size != .standard || quality != .standard else { return nil }
+        return Self(maximumSide: size.maximumSide, jpegPercentage: quality.jpegPercentage)
+    }
+}
+
 public enum AstroRoundImportGeometry {
     // At most sixty seconds, while keeping a non-empty selection at either edge.
     public static func trim(start: Double, end: Double, duration: Double, changingStart: Bool) -> Range<Double>? {
@@ -194,6 +241,8 @@ public struct AstroMediaSettings {
     private static let voiceBuiltInMicKey = "AstroGram.voiceBuiltInMicrophone"
     private static let galleryCameraKey = "AstroGram.galleryCamera"
     private static let galleryLiveCameraKey = "AstroGram.galleryLiveCameraPreview"
+    private static let outgoingPhotoSizeKey = "AstroGram.outgoingPhotoSize"
+    private static let outgoingPhotoQualityKey = "AstroGram.outgoingPhotoQuality"
     private static let capturedPhotoJPEGKey = "AstroGram.capturedPhotoJPEG"
     private static let capturedPhotoHDKey = "AstroGram.capturedPhotoHD"
     private static let galleryPhotoHDKey = "AstroGram.galleryPhotoHD"
@@ -259,6 +308,16 @@ public struct AstroMediaSettings {
     public var galleryLiveCameraPreview: Bool {
         get { self.defaults.object(forKey: Self.galleryLiveCameraKey) as? Bool ?? true }
         nonmutating set { self.defaults.set(newValue, forKey: Self.galleryLiveCameraKey) }
+    }
+
+    public var outgoingPhotoSize: AstroOutgoingPhotoSize {
+        get { self.defaults.string(forKey: Self.outgoingPhotoSizeKey).flatMap(AstroOutgoingPhotoSize.init(rawValue:)) ?? .standard }
+        nonmutating set { self.defaults.set(newValue.rawValue, forKey: Self.outgoingPhotoSizeKey) }
+    }
+
+    public var outgoingPhotoQuality: AstroOutgoingPhotoQuality {
+        get { self.defaults.string(forKey: Self.outgoingPhotoQualityKey).flatMap(AstroOutgoingPhotoQuality.init(rawValue:)) ?? .standard }
+        nonmutating set { self.defaults.set(newValue.rawValue, forKey: Self.outgoingPhotoQualityKey) }
     }
 
     public var capturedPhotoJPEG: AstroCapturedPhotoJPEG {
