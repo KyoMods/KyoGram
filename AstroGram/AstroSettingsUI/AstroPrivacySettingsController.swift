@@ -121,7 +121,7 @@ func astroPrivacySettingsController(context: AccountContext) -> ViewController {
             AstroPrivacyEntry(stableId: 13, title: "Mark Private Chats Read After Replying", value: privacy.markPrivateChatReadAfterReply, enabled: true),
             AstroPrivacyEntry(stableId: 14, title: "Once Telegram delivers an ordinary reply, send a read receipt through the message you replied to. Scheduled replies and secret chats are unchanged.", value: false, enabled: false),
             AstroPrivacyEntry(stableId: 15, title: "Warn Before HTTP Links and Mini Apps", value: privacy.requireWebWarnings, enabled: true),
-            AstroPrivacyEntry(stableId: 16, title: "Stop words hide matching incoming text in ordinary private chat history on this device. They do not delete messages or change search, notifications, or other devices. Clear and save to turn filtering off.", value: false, enabled: false),
+            AstroPrivacyEntry(stableId: 16, title: "Stop words hide matching incoming text in ordinary private chat history on this device. They do not delete messages or change search, notifications, or other devices. Reopen an existing chat after saving. Clear and save to turn filtering off.", value: false, enabled: false),
             AstroPrivacyEntry(stableId: 17, title: "", value: false, enabled: true, editableText: stopWordDraft),
             AstroPrivacyEntry(stableId: 18, title: "Save Private Chat Stop Words", value: false, enabled: true)
         ]
