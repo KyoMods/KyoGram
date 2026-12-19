@@ -34,6 +34,19 @@ final class AstroPrivacySettingsTests: XCTestCase {
         XCTAssertFalse(account.publishes(.uploading))
     }
 
+    func testMarkReadAfterReplyRequiresSeparateOptIn() throws {
+        let (defaults, suite) = try self.makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let first = AstroPrivacySettings(accountId: 101, defaults: defaults)
+        let second = AstroPrivacySettings(accountId: 202, defaults: defaults)
+        first.ghostMode = true
+        XCTAssertFalse(first.markPrivateChatReadAfterReply)
+        first.markPrivateChatReadAfterReply = true
+        XCTAssertTrue(first.markPrivateChatReadAfterReply)
+        XCTAssertFalse(first.automaticallyReadsPrivateChats)
+        XCTAssertFalse(second.markPrivateChatReadAfterReply)
+    }
+
     func testHidePhoneIsNotSharedWithAnotherAccount() throws {
         let (defaults, suite) = try self.makeDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }
