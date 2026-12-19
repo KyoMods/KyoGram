@@ -27,6 +27,10 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
     case readDates(Bool)
     case readDatesDescription
     case activityPrivacy
+    case chatOption(AstroChatOption, Bool)
+    case localHistory(Bool)
+    case localHistoryDescription
+    case localHistoryLink
     case translation(AstroTranslationProvider, Bool)
     case translationDescription
     case mediaSettings
@@ -37,7 +41,7 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
         return 0
     }
     var stableId: Int {
-        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .observedActivityDescription: return 15; case .readDates: return 16; case .readDatesDescription: return 17; case .mediaSettings: return 18; case .activityPrivacy: return 180; case .chatListPreferences: return 510; case .profilePreferences: return 511 }
+        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .observedActivityDescription: return 15; case .readDates: return 16; case .readDatesDescription: return 17; case .mediaSettings: return 18; case .activityPrivacy: return 180; case .chatListPreferences: return 510; case .profilePreferences: return 511; case let .chatOption(option, _): return option.rawValue; case .localHistory: return 519; case .localHistoryDescription: return 520; case .localHistoryLink: return 521 }
     }
     static func <(lhs: Self, rhs: Self) -> Bool { lhs.stableId < rhs.stableId }
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
@@ -51,6 +55,22 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Profile Information", label: "", sectionId: self.section, style: .blocks, action: { update(511, true) })
         case .chatListPreferences:
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Chat List and Stories", label: "", sectionId: self.section, style: .blocks, action: { update(510, true) })
+        case let .localHistory(enabled):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Keep Local Message History", value: enabled, sectionId: self.section, style: .blocks, updated: { update(519, $0) })
+        case .localHistoryDescription:
+            return ItemListTextItem(presentationData: presentationData, text: .plain("Keep recent edits and deletions of ordinary text already visible on this device. No protected chats or media. Limited to 7 days and 128 entries; disabling clears this account's archive."), sectionId: self.section)
+        case .localHistoryLink:
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Local Message History", label: "", sectionId: self.section, style: .blocks, action: { update(521, true) })
+        case let .chatOption(option, enabled):
+            let title: String
+            switch option {
+            case .fadeDeletedHistory: title = "Dim Deleted Text in Local History"
+            case .disableNextChannel: title = "Don't Swipe to the Next Channel"
+            case .disableNextTopic: title = "Don't Swipe to the Next Topic"
+            case .timestampSeconds: title = "Show Seconds in Message Times"
+            case .exactViewCounts: title = "Show Exact Post View Counts"
+            }
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: title, value: enabled, sectionId: self.section, style: .blocks, updated: { update(option.rawValue, $0) })
         case let .observedActivity(enabled):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Save Observed Activity", value: enabled, sectionId: self.section, style: .blocks, updated: { update(10, $0) })
         case .observedActivityDescription:
@@ -94,6 +114,12 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
 
 public func astroSettingsController(context: AccountContext) -> ViewController {
     let settings = AstroSettings()
+    let chatOptions = AstroChatOptions()
+    let chatAccountId = context.account.peerId.toInt64()
+    let archiveAccountId = context.account.id.int64
+    let historyEnabled = ValuePromise(AstroLocalMessageHistory.shared.isEnabled(accountId: archiveAccountId), ignoreRepeated: true)
+    var openLocalHistory: (() -> Void)?
+    let enabledChatOptions = ValuePromise(chatOptions.enabledOptions(accountId: chatAccountId), ignoreRepeated: true)
     let background = ValuePromise(settings.backgroundNotifications, ignoreRepeated: true)
     let extended = ValuePromise(settings.extendedBackgroundNotifications, ignoreRepeated: true)
     let hideTabBar = ValuePromise(settings.hideTabBar, ignoreRepeated: true)
@@ -114,6 +140,14 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
             openProfilePreferences?()
         } else if item == 510 {
             openChatListPreferences?()
+        } else if item == 519 {
+            AstroLocalMessageHistory.shared.setEnabled(value, accountId: archiveAccountId)
+            historyEnabled.set(value)
+        } else if item == 521 {
+            openLocalHistory?()
+        } else if let option = AstroChatOption(rawValue: item) {
+            chatOptions.set(option, enabled: value, accountId: chatAccountId)
+            enabledChatOptions.set(chatOptions.enabledOptions(accountId: chatAccountId))
         } else if item == 1 {
             settings.backgroundNotifications = value
             background.set(value)
@@ -173,8 +207,8 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     |> map { data in
         data.entries[ApplicationSpecificSharedDataKeys.experimentalUISettings]?.get(ExperimentalUISettings.self) ?? .defaultSettings
     }
-    let state = combineLatest(context.sharedContext.presentationData, background.get(), extended.get(), experimentalSettings, hideTabBar.get(), translationProvider.get(), disableStorySwipe.get(), observedActivity.get(), readDates.get())
-    |> map { presentationData, background, extended, experimentalSettings, hideTabBar, translationProvider, disableStorySwipe, observedActivity, readDates -> (ItemListControllerState, (ItemListNodeState, (Int, Bool) -> Void)) in
+    let state = combineLatest(context.sharedContext.presentationData, background.get(), extended.get(), experimentalSettings, hideTabBar.get(), translationProvider.get(), disableStorySwipe.get(), observedActivity.get(), readDates.get(), enabledChatOptions.get(), historyEnabled.get())
+    |> map { presentationData, background, extended, experimentalSettings, hideTabBar, translationProvider, disableStorySwipe, observedActivity, readDates, enabledChatOptions, historyEnabled -> (ItemListControllerState, (ItemListNodeState, (Int, Bool) -> Void)) in
         let listPresentationData = ItemListPresentationData(presentationData)
         let controllerState = ItemListControllerState(
             presentationData: listPresentationData,
@@ -196,6 +230,12 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
         entries.append(.activityPrivacy)
         entries.append(.chatListPreferences)
         entries.append(.profilePreferences)
+        entries.append(.localHistory(historyEnabled))
+        entries.append(.localHistoryDescription)
+        if historyEnabled {
+            entries.append(.localHistoryLink)
+        }
+        entries.append(contentsOf: AstroChatOption.allCases.filter { $0 != .fadeDeletedHistory || historyEnabled }.map { .chatOption($0, enabledChatOptions.contains($0)) })
         let listState = ItemListNodeState(
             presentationData: listPresentationData,
             entries: entries,
@@ -216,6 +256,9 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     }
     openChatListPreferences = { [weak controller] in
         controller?.push(astroChatListPreferencesController(context: context))
+    }
+    openLocalHistory = { [weak controller] in
+        controller?.push(astroLocalHistoryController(context: context))
     }
     openDevSettings = { [weak controller] in
         controller?.push(astroDevSettingsController(context: context))

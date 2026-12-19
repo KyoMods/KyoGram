@@ -5,6 +5,7 @@ swift_library(
     module_name = "AstroSettingsUI",
     srcs = [
         "AstroChatListPreferencesController.swift",
+        "AstroLocalHistoryController.swift",
         "AstroMediaSettingsController.swift",
         "AstroPrivacySettingsController.swift",
         "AstroProfilePreferencesController.swift",
@@ -21,6 +22,8 @@ swift_library(
         "//submodules/PresentationDataUtils",
         "//submodules/SSignalKit/SwiftSignalKit",
         "//submodules/TelegramPresentationData",
+        "//submodules/TelegramCore",
+        "//submodules/Postbox",
         "//submodules/TelegramUIPreferences",
     ],
     visibility = ["//submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen:__pkg__"],
