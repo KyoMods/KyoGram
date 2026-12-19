@@ -952,7 +952,7 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
     }
     
     private var effectiveHeaderHeight: CGFloat {
-        var headerHeight: CGFloat = 38.0
+        var headerHeight: CGFloat = self.astroFullScreenMusic ? 48.0 : 38.0
         if let playlistLocation = self.playlistLocation as? PeerMessagesPlaylistLocation, case .savedMusic = playlistLocation {
             headerHeight = 78.0
         }
