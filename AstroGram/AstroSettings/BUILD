@@ -14,6 +14,7 @@ swift_library(
         "//AstroGram/AstroSettingsUI:__pkg__",
         "//AstroGram/Tests:__pkg__",
         "//submodules/ChatListUI:__pkg__",
+        "//submodules/SettingsUI:__pkg__",
         "//submodules/TelegramCore:__pkg__",
         "//submodules/TelegramUI/Components/ChatTitleView:__pkg__",
         "//submodules/TranslateUI:__pkg__",
