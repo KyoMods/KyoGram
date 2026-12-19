@@ -37,7 +37,12 @@ jobs:
           key: bazel-repositories-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('MODULE.bazel.lock', 'versions.json') }}
           restore-keys: |
             bazel-repositories-${{ runner.os }}-${{ runner.arch }}-
-      - name: Prepare placeholder configuration
+      - name: Prepare build configuration
+        env:
+          ASTRO_API_ID: ${{ secrets.ASTRO_API_ID }}
+          ASTRO_API_HASH: ${{ secrets.ASTRO_API_HASH }}
+          ASTRO_TEAM_ID: ${{ secrets.ASTRO_TEAM_ID }}
+          ASTRO_BUNDLE_ID: ${{ vars.ASTRO_BUNDLE_ID }}
         run: |
           set -euo pipefail
           mkdir -p build-input/configuration-repository/provisioning
@@ -48,15 +53,37 @@ jobs:
           import json, os, platform, sys
           sys.path.insert(0, 'build-system/Make')
           from BuildConfiguration import build_configuration_from_json
+          api_id = os.environ.get('ASTRO_API_ID', '').strip()
+          api_hash = os.environ.get('ASTRO_API_HASH', '').strip()
+          team_id = os.environ.get('ASTRO_TEAM_ID', '').strip()
+          placeholder = not (api_id and api_hash and api_id != '0')
+          if placeholder:
+              api_id = '0'
+              api_hash = '0' * 32
+              team_id = ''
+          elif not api_id.isdigit():
+              raise SystemExit('ASTRO_API_ID must be a positive integer')
+          elif len(api_hash) != 32 or any(c not in '0123456789abcdefABCDEF' for c in api_hash):
+              raise SystemExit('ASTRO_API_HASH must be 32 hexadecimal characters')
           data = json.load(open('build-system/template_minimal_development_configuration.json'))
-          data.update(bundle_id='org.astrogram.local', api_id='0', api_hash='0' * 32, team_id='', app_specific_url_scheme='astrogram', enable_icloud=False, enable_siri=False)
+          data.update(
+              bundle_id=os.environ.get('ASTRO_BUNDLE_ID', 'org.astrogram.local'),
+              api_id=api_id,
+              api_hash=api_hash,
+              team_id=team_id,
+              app_specific_url_scheme='astrogram',
+              enable_icloud=False,
+              enable_siri=False,
+          )
           path = 'build-input/ci-configuration.json'
-          with open(path, 'w') as f: json.dump(data, f)
+          with open(path, 'w') as f:
+              json.dump(data, f)
           arch = 'arm64' if platform.machine() == 'arm64' else 'x86_64'
           build_configuration_from_json(path).write_to_variables_file(
               bazel_path=os.path.abspath('build-input/bazel-9.2.0-darwin-' + arch),
               use_xcode_managed_codesigning=False, aps_environment='production',
               path='build-input/configuration-repository/variables.bzl')
+          print('credentials:', 'placeholder (set ASTRO_API_ID / ASTRO_API_HASH secrets)' if placeholder else 'provided by repository secrets')
           PY
           cp -R build-system/bazel-rules/rules_apple build-input/rules-apple-unsigned
           patch -d build-input/rules-apple-unsigned -p1 < .github/ci/rules-apple-unsigned.patch
@@ -72,10 +99,10 @@ jobs:
             --define=buildNumber=1 --repository_cache="$HOME/astrogram-repository-cache" \
             --jobs=3 --@rules_rust//rust/settings:lto=fat --features=swift.opt_uses_wmo \
             --features=swift.opt_uses_osize --features=dead_strip --objc_enable_binary_stripping
-      - name: Upload placeholder-credentials IPA
+      - name: Upload unsigned IPA
         uses: actions/upload-artifact@v4
         with:
-          name: AstroGram-unsigned-placeholder-credentials
+          name: AstroGram-unsigned
           path: bazel-bin/Telegram/Telegram.ipa
           if-no-files-found: error
           retention-days: 7
