@@ -293,6 +293,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
     private let selectedButtonNode: SelectedButtonNode
     
     public var openCamera: ((Any?) -> Void)?
+    public var astroOpenRoundVideoPicker: (title: String, action: () -> Void)? // ASTROGRAM
     public var presentSchedulePicker: (Bool, @escaping (Int32, Bool) -> Void) -> Void = { _, _ in }
     public var presentTimerPicker: (@escaping (Int32) -> Void) -> Void = { _ in }
     public var getCaptionPanelView: () -> TGCaptionPanelView? = { return nil }
@@ -2749,7 +2750,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             }
             
             self.titleView.segmentsHidden = true
-            moreIsVisible = count > 0
+            moreIsVisible = count > 0 || self.astroOpenRoundVideoPicker != nil
         }
         
         let useGlassButtons = (isBack || !self.controllerNode.scrolledToTop) && !self.controllerNode.isSwitchingAssetGroup
@@ -3149,6 +3150,17 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             return
         }
         let strings = self.presentationData.strings
+        if self.selectionCount == 0, let roundPicker = self.astroOpenRoundVideoPicker {
+            let items: [ContextMenuItem] = [.action(ContextMenuActionItem(text: roundPicker.title, icon: { theme in
+                return UIImage(systemName: "video.circle")?.withTintColor(theme.contextMenu.primaryColor)
+            }, action: { _, dismiss in
+                dismiss(.default)
+                roundPicker.action()
+            }))]
+            let controller = makeContextController(presentationData: self.presentationData, source: .reference(MediaPickerContextReferenceContentSource(controller: self, sourceView: view)), items: .single(ContextController.Items(content: .list(items))), gesture: gesture)
+            self.presentInGlobalOverlay(controller)
+            return
+        }
         if case let .assets(_, mode) = self.subject, [.createSticker].contains(mode) {
             var items: [ContextMenuItem] = []
             if mode != .addImage {
