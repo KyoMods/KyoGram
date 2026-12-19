@@ -142,6 +142,24 @@ public enum AstroRecentPhotoPolicy {
     }
 }
 
+public enum AstroChatVideoProfile: String, CaseIterable {
+    case automatic
+    case hd30
+    case hd60
+    case fullHD30
+    case fullHD60
+
+    public var format: (width: Int32, height: Int32, fps: Int32)? {
+        switch self {
+        case .automatic: return nil
+        case .hd30: return (1280, 720, 30)
+        case .hd60: return (1280, 720, 60)
+        case .fullHD30: return (1920, 1080, 30)
+        case .fullHD60: return (1920, 1080, 60)
+        }
+    }
+}
+
 public enum AstroOutgoingPhotoSize: String, CaseIterable {
     case standard
     case compact
@@ -281,6 +299,8 @@ public struct AstroMediaSettings {
     private static let galleryLiveCameraKey = "AstroGram.galleryLiveCameraPreview"
     private static let outgoingPhotoSizeKey = "AstroGram.outgoingPhotoSize"
     private static let outgoingPhotoQualityKey = "AstroGram.outgoingPhotoQuality"
+    private static let frontChatVideoProfileKey = "AstroGram.frontChatVideoProfile"
+    private static let rearChatVideoProfileKey = "AstroGram.rearChatVideoProfile"
     private static let capturedPhotoJPEGKey = "AstroGram.capturedPhotoJPEG"
     private static let capturedPhotoHDKey = "AstroGram.capturedPhotoHD"
     private static let galleryPhotoHDKey = "AstroGram.galleryPhotoHD"
@@ -361,6 +381,16 @@ public struct AstroMediaSettings {
     public var outgoingPhotoQuality: AstroOutgoingPhotoQuality {
         get { self.defaults.string(forKey: Self.outgoingPhotoQualityKey).flatMap(AstroOutgoingPhotoQuality.init(rawValue:)) ?? .standard }
         nonmutating set { self.defaults.set(newValue.rawValue, forKey: Self.outgoingPhotoQualityKey) }
+    }
+
+    public var frontChatVideoProfile: AstroChatVideoProfile {
+        get { self.defaults.string(forKey: Self.frontChatVideoProfileKey).flatMap(AstroChatVideoProfile.init(rawValue:)) ?? .automatic }
+        nonmutating set { self.defaults.set(newValue.rawValue, forKey: Self.frontChatVideoProfileKey) }
+    }
+
+    public var rearChatVideoProfile: AstroChatVideoProfile {
+        get { self.defaults.string(forKey: Self.rearChatVideoProfileKey).flatMap(AstroChatVideoProfile.init(rawValue:)) ?? .automatic }
+        nonmutating set { self.defaults.set(newValue.rawValue, forKey: Self.rearChatVideoProfileKey) }
     }
 
     public var capturedPhotoJPEG: AstroCapturedPhotoJPEG {

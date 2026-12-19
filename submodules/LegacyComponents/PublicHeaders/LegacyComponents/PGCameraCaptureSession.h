@@ -6,7 +6,26 @@
 @class PGRectangleDetector;
 @class SQueue;
 
+// ASTROGRAM: a requested, session-local ordinary chat video format.
+@interface PGAstroChatVideoProfile : NSObject
+@property (nonatomic, readonly) int32_t width;
+@property (nonatomic, readonly) int32_t height;
+@property (nonatomic, readonly) int32_t fps;
+- (instancetype)initWithWidth:(int32_t)width height:(int32_t)height fps:(int32_t)fps NS_SWIFT_NAME(init(width:height:fps:));
+@end
+
+typedef enum {
+    PGAstroChatVideoClipIdle,
+    PGAstroChatVideoClipStaged,
+    PGAstroChatVideoClipRecording,
+    PGAstroChatVideoClipFinishing
+} PGAstroChatVideoClipState;
+
 @interface PGCameraCaptureSession : AVCaptureSession
+
+@property (atomic, readonly) PGAstroChatVideoClipState astroChatVideoClipState;
+- (void)astroAbortChatVideoForCaptureStop;
+- (bool)astroStageChatVideoForDelay:(NSTimeInterval)delay begin:(void (^)(void))begin cancelled:(void (^)(void))cancelled;
 
 @property (nonatomic, readonly) AVCaptureDevice *videoDevice;
 
@@ -62,6 +81,10 @@
 - (void)stopVideoRecording;
 
 - (void)captureNextFrameCompletion:(void (^)(UIImage * image))completion;
+
++ (bool)astroSupportsChatVideoProfile:(PGAstroChatVideoProfile *)profile position:(PGCameraPosition)position NS_SWIFT_NAME(astroSupportsChatVideoProfile(_:position:));
+- (void)astroSetChatVideoProfilesForOwner:(NSUUID *)owner front:(PGAstroChatVideoProfile *)front rear:(PGAstroChatVideoProfile *)rear;
+- (void)astroClearChatVideoProfilesForOwner:(NSUUID *)owner;
 
 + (AVCaptureDevice *)_deviceWithCameraPosition:(PGCameraPosition)position;
 

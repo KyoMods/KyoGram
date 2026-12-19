@@ -5,6 +5,7 @@
 #import <LegacyComponents/TGMediaSelectionContext.h>
 
 @class PGCamera;
+@class PGAstroChatVideoProfile;
 @class TGCameraPreviewView;
 @class TGMediaSelectionContext;
 @class TGMediaEditingContext;
@@ -50,6 +51,8 @@ typedef enum {
 // ASTROGRAM: opt-in camera defaults supplied by the chat camera entry point.
 @property (nonatomic, assign) bool astroHighQualityPhoto;
 @property (nonatomic, assign) CGFloat astroPhotoJPEGQuality;
+- (void)astroSetChatVideoProfilesForFront:(PGAstroChatVideoProfile *)front rear:(PGAstroChatVideoProfile *)rear NS_SWIFT_NAME(astroSetChatVideoProfiles(front:rear:));
+
 
 @property (nonatomic, strong) NSAttributedString *forcedCaption;
 

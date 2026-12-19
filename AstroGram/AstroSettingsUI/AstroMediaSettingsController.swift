@@ -1,4 +1,5 @@
 import AVFoundation
+import LegacyComponents // ASTROGRAM: query the device used by the stock chat camera.
 import AccountContext
 import AstroSettings
 import Display
@@ -6,6 +7,25 @@ import ItemListUI
 import PresentationDataUtils
 import SwiftSignalKit
 import TelegramPresentationData
+
+private enum AstroChatVideoSide: CaseIterable {
+    case front
+    case rear
+
+    var cameraPosition: PGCameraPosition {
+        switch self {
+        case .front: return PGCameraPositionFront
+        case .rear: return PGCameraPositionRear
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .front: return "Chat Video Camera: Front"
+        case .rear: return "Chat Video Camera: Rear"
+        }
+    }
+}
 
 private enum AstroMediaSettingsEntry: ItemListNodeEntry {
     case roundHeader
@@ -33,6 +53,9 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
     case outgoingPhotoQualityHeader
     case outgoingPhotoQuality(AstroOutgoingPhotoQuality, Bool)
     case outgoingPhotoDescription
+    case chatVideoProfileHeader(AstroChatVideoSide)
+    case chatVideoProfile(AstroChatVideoSide, AstroChatVideoProfile, Bool)
+    case chatVideoProfileDescription
     case roundVideoQualityHeader
     case roundBitrate(AstroRoundBitrate, Bool)
     case roundBitrateDescription
@@ -62,6 +85,8 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
         case .musicHeader, .fullScreenMusic: return 9
         case .outgoingPhotoSizeHeader, .outgoingPhotoSize: return 10
         case .outgoingPhotoQualityHeader, .outgoingPhotoQuality, .outgoingPhotoDescription: return 11
+        case let .chatVideoProfileHeader(side), let .chatVideoProfile(side, _, _): return side == .front ? 12 : 13
+        case .chatVideoProfileDescription: return 13
         }
     }
 
@@ -106,6 +131,10 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
         case .outgoingPhotoQualityHeader: return 110
         case let .outgoingPhotoQuality(value, _): return 111 + (AstroOutgoingPhotoQuality.allCases.firstIndex(of: value) ?? 0)
         case .outgoingPhotoDescription: return 115
+        case let .chatVideoProfileHeader(side): return side == .front ? 120 : 130
+        case let .chatVideoProfile(side, profile, _):
+            return (side == .front ? 121 : 131) + (AstroChatVideoProfile.allCases.firstIndex(of: profile) ?? 0)
+        case .chatVideoProfileDescription: return 136
         }
     }
 
@@ -197,6 +226,13 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
             return ItemListSectionHeaderItem(presentationData: presentationData, text: "Chat Translation", sectionId: self.section)
         case let .quickTranslation(value):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Quick Translate Button", value: value, sectionId: self.section, style: .blocks, updated: { update(.quickTranslation($0)) })
+        case let .chatVideoProfileHeader(side):
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: side.title, sectionId: self.section)
+        case let .chatVideoProfile(side, profile, selected):
+            let title = profile.format.map { "\($0.height)p · \($0.fps) FPS" } ?? "Automatic"
+            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(.chatVideoProfile(side, profile, true)) })
+        case .chatVideoProfileDescription:
+            return ItemListTextItem(presentationData: presentationData, text: .plain("Applies to new videos recorded in the chat camera. Unsupported formats fall back to Automatic. Telegram may resize a video when sending it."), sectionId: self.section)
         case .outgoingPhotoSizeHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: "Sent Photos: Maximum Size", sectionId: self.section)
         case let .outgoingPhotoSize(value, selected):
@@ -253,10 +289,28 @@ func astroMediaSettingsController(context: AccountContext) -> ViewController {
         case let .fullScreenMusic(value): settings.fullScreenMusicPlayer = value
         case let .outgoingPhotoSize(value, _): settings.outgoingPhotoSize = value
         case let .outgoingPhotoQuality(value, _): settings.outgoingPhotoQuality = value
-        case .roundHeader, .storyHeader, .voiceHeader, .callHeader, .galleryHeader, .attachmentPhotoHeader, .attachmentPhotoDescription, .videoHeader, .roundVideoQualityHeader, .roundBitrateDescription, .translationHeader, .quickTranslationDescription, .musicHeader, .outgoingPhotoSizeHeader, .outgoingPhotoQualityHeader, .outgoingPhotoDescription, .offlineVoiceQueueDescription: return
+        case let .chatVideoProfile(side, profile, _):
+            if side == .front {
+                settings.frontChatVideoProfile = profile
+            } else {
+                settings.rearChatVideoProfile = profile
+            }
+        case .roundHeader, .storyHeader, .voiceHeader, .callHeader, .galleryHeader, .attachmentPhotoHeader, .attachmentPhotoDescription, .videoHeader, .roundVideoQualityHeader, .roundBitrateDescription, .translationHeader, .quickTranslationDescription, .musicHeader, .outgoingPhotoSizeHeader, .outgoingPhotoQualityHeader, .outgoingPhotoDescription, .offlineVoiceQueueDescription, .chatVideoProfileHeader, .chatVideoProfileDescription: return
         }
         version += 1
         changes.set(version)
+    }
+    // This is a read of advertised device formats only, without starting capture
+    // or asking for permission. Recheck against the installed input at runtime.
+    let supportedProfiles = AstroChatVideoSide.allCases.map { side in
+        let formats = AstroChatVideoProfile.allCases.filter { profile in
+            guard let format = profile.format else { return true }
+            return PGCameraCaptureSession.astroSupportsChatVideoProfile(
+                PGAstroChatVideoProfile(width: format.width, height: format.height, fps: format.fps),
+                position: side.cameraPosition
+            )
+        }
+        return (side, formats)
     }
     let state = combineLatest(context.sharedContext.presentationData, changes.get())
     |> map { presentationData, _ -> (ItemListControllerState, (ItemListNodeState, (AstroMediaSettingsEntry) -> Void)) in
@@ -286,6 +340,17 @@ func astroMediaSettingsController(context: AccountContext) -> ViewController {
         entries.append(.outgoingPhotoQualityHeader)
         entries += AstroOutgoingPhotoQuality.allCases.map { .outgoingPhotoQuality($0, $0 == settings.outgoingPhotoQuality) }
         entries.append(.outgoingPhotoDescription)
+        var hasCustomChatVideoProfile = false
+        for (side, formats) in supportedProfiles where formats.count > 1 {
+            hasCustomChatVideoProfile = true
+            let preferred = side == .front ? settings.frontChatVideoProfile : settings.rearChatVideoProfile
+            let selected = formats.contains(preferred) ? preferred : .automatic
+            entries.append(.chatVideoProfileHeader(side))
+            entries += formats.map { .chatVideoProfile(side, $0, $0 == selected) }
+        }
+        if hasCustomChatVideoProfile {
+            entries.append(.chatVideoProfileDescription)
+        }
         return (controller, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), update))
     }
     return ItemListController(context: context, state: state)

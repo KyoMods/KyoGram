@@ -101,6 +101,7 @@ static CGPoint TGCameraControllerClampPointToScreenSize(__unused id self, __unus
     
     TGCameraControllerIntent _intent;
     PGCamera *_camera;
+    NSUUID *_astroChatVideoProfileOwner;
     PGCameraVolumeButtonHandler *_buttonHandler;
     
     UIView *_autorotationCorrectionView;
@@ -191,8 +192,33 @@ static CGPoint TGCameraControllerClampPointToScreenSize(__unused id self, __unus
     return self;
 }
 
+- (void)astroSetChatVideoProfilesForFront:(PGAstroChatVideoProfile *)front rear:(PGAstroChatVideoProfile *)rear
+{
+    if (_intent != TGCameraControllerGenericIntent && _intent != TGCameraControllerGenericVideoOnlyIntent)
+        return;
+
+    PGAstroChatVideoProfile *supportedFront = [PGCameraCaptureSession astroSupportsChatVideoProfile:front position:PGCameraPositionFront] ? front : nil;
+    PGAstroChatVideoProfile *supportedRear = [PGCameraCaptureSession astroSupportsChatVideoProfile:rear position:PGCameraPositionRear] ? rear : nil;
+    if (supportedFront == nil && supportedRear == nil)
+        return;
+
+    _astroChatVideoProfileOwner = [NSUUID UUID];
+    NSUUID *owner = _astroChatVideoProfileOwner;
+    PGCameraCaptureSession *session = _camera.captureSession;
+    [[PGCameraCaptureSession cameraQueue] dispatch:^{
+        [session astroSetChatVideoProfilesForOwner:owner front:supportedFront rear:supportedRear];
+    }];
+}
+
 - (void)dealloc
 {
+    if (_astroChatVideoProfileOwner != nil) {
+        NSUUID *owner = _astroChatVideoProfileOwner;
+        PGCameraCaptureSession *session = _camera.captureSession;
+        [[PGCameraCaptureSession cameraQueue] dispatch:^{
+            [session astroClearChatVideoProfilesForOwner:owner];
+        }];
+    }
     _camera.beganModeChange = nil;
     _camera.finishedModeChange = nil;
     _camera.beganPositionChange = nil;
@@ -1175,14 +1201,19 @@ static CGPoint TGCameraControllerClampPointToScreenSize(__unused id self, __unus
         {
             _stopRecordingOnRelease = false;
             
+            const bool astroOwnsClip = _camera.captureSession.astroChatVideoClipState != PGAstroChatVideoClipIdle;
             [_camera stopVideoRecording];
-            TGDispatchAfter(0.3, dispatch_get_main_queue(), ^{
-                [_camera setZoomLevel:1.0];
-                [_interfaceView setZoomLevel:1.0 displayNeeded:false];
-                _camera.disabled = true;
-            });
+            if (!astroOwnsClip) {
+                TGDispatchAfter(0.3, dispatch_get_main_queue(), ^{
+                    [_camera setZoomLevel:1.0];
+                    [_interfaceView setZoomLevel:1.0 displayNeeded:false];
+                    _camera.disabled = true;
+                });
+            } // the opted clip remains busy until writer or staged cancellation completes
             
-            [_buttonHandler ignoreEventsFor:1.0f andDisable:[self willPresentResultController]];
+            // An opted clip may terminate without a result while the legacy
+            // timer is pending. Throttle the shutter without disabling it.
+            [_buttonHandler ignoreEventsFor:1.0f andDisable:!astroOwnsClip && [self willPresentResultController]];
         }
     }
 }

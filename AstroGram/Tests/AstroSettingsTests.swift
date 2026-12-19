@@ -179,6 +179,24 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertFalse(AstroMusicQuickControlPolicy.acceptsHold(at: CGPoint(x: 10, y: 20), titleArea: title, excludedAreas: []))
     }
 
+    func testChatVideoProfilesAreIndependentAndOptIn() throws {
+        let suite = "AstroChatVideoProfileTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = AstroMediaSettings(defaults: defaults)
+        XCTAssertNil(settings.frontChatVideoProfile.format)
+        XCTAssertNil(settings.rearChatVideoProfile.format)
+        settings.frontChatVideoProfile = .hd30
+        settings.rearChatVideoProfile = .fullHD60
+        XCTAssertEqual(AstroMediaSettings(defaults: defaults).frontChatVideoProfile.format?.width, 1280)
+        XCTAssertEqual(AstroMediaSettings(defaults: defaults).frontChatVideoProfile.format?.fps, 30)
+        XCTAssertEqual(AstroMediaSettings(defaults: defaults).rearChatVideoProfile.format?.height, 1080)
+        XCTAssertEqual(AstroMediaSettings(defaults: defaults).rearChatVideoProfile.format?.fps, 60)
+        settings.frontChatVideoProfile = .automatic
+        XCTAssertNil(settings.frontChatVideoProfile.format)
+        XCTAssertEqual(settings.rearChatVideoProfile, .fullHD60)
+    }
+
     func testBottomVideoControlsReserveFooterAndFallBackOnShortScreens() {
         XCTAssertEqual(AstroVideoControlsPlacement.verticalOffset(container: 800, controls: 60, top: 50, reservedBottom: 170, preferBottom: true), 570)
         XCTAssertEqual(AstroVideoControlsPlacement.verticalOffset(container: 200, controls: 60, top: 50, reservedBottom: 170, preferBottom: true), 70)
