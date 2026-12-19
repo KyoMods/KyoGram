@@ -4,6 +4,11 @@ public enum AstroProfileOption: String, CaseIterable {
     case identifiers, creationDate, registrationDate, mutualContact
 }
 
+public enum AstroProfileDecoration: String, CaseIterable {
+    case statusGlass
+    case giftGlass
+}
+
 public struct AstroProfilePreferences {
     private let defaults: UserDefaults
 
@@ -14,6 +19,18 @@ public struct AstroProfilePreferences {
     public subscript(option: AstroProfileOption) -> Bool {
         get { return self.defaults.bool(forKey: "AstroGram.profile.\(option.rawValue)") }
         nonmutating set { self.defaults.set(newValue, forKey: "AstroGram.profile.\(option.rawValue)") }
+    }
+
+    public func decoration(_ option: AstroProfileDecoration, accountRecordId: Int64) -> Bool {
+        return self.defaults.bool(forKey: "AstroGram.profileDecoration.\(accountRecordId).\(option.rawValue)")
+    }
+
+    public func setDecoration(_ option: AstroProfileDecoration, enabled: Bool, accountRecordId: Int64) {
+        self.defaults.set(enabled, forKey: "AstroGram.profileDecoration.\(accountRecordId).\(option.rawValue)")
+    }
+
+    public func usesDecoration(_ option: AstroProfileDecoration, accountRecordId: Int64, hasExistingContent: Bool, reduceTransparency: Bool, increaseContrast: Bool) -> Bool {
+        return hasExistingContent && !reduceTransparency && !increaseContrast && self.decoration(option, accountRecordId: accountRecordId)
     }
 
     public func alias(accountId: Int64) -> String? {

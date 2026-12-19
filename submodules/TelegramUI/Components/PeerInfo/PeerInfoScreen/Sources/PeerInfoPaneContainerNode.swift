@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings
 import UIKit
 import AsyncDisplayKit
 import Display
@@ -56,17 +57,20 @@ private final class GiftsTabItemComponent: Component {
     let icons: [ProfileGiftsContext.State.StarGift]
     let title: String
     let theme: PresentationTheme
+    let glass: Bool
     
     init(
         context: AccountContext,
         icons: [ProfileGiftsContext.State.StarGift],
         title: String,
-        theme: PresentationTheme
+        theme: PresentationTheme,
+        glass: Bool
     ) {
         self.context = context
         self.icons = icons
         self.title = title
         self.theme = theme
+        self.glass = glass
     }
     
     static func ==(lhs: GiftsTabItemComponent, rhs: GiftsTabItemComponent) -> Bool {
@@ -76,13 +80,14 @@ private final class GiftsTabItemComponent: Component {
         if lhs.title != rhs.title {
             return false
         }
-        if lhs.theme !== rhs.theme {
+        if lhs.theme !== rhs.theme || lhs.glass != rhs.glass {
             return false
         }
         return true
     }
     
     final class View: UIView {
+        private var glassView: GlassBackgroundView?
         private let title = ComponentView<Empty>()
         private let icon = ComponentView<Empty>()
         private var iconLayers: [AnyHashable: InlineStickerItemLayer] = [:]
@@ -194,6 +199,24 @@ private final class GiftsTabItemComponent: Component {
                 self.iconLayers.removeAll()
             }
             
+            let glassWidth = max(0.0, iconOffset - titleSize.width - textSpacing - iconSpacing)
+            if component.glass, glassWidth > 0.0 {
+                let view = self.glassView ?? GlassBackgroundView()
+                if view.superview !== self {
+                    view.isUserInteractionEnabled = false
+                    view.isAccessibilityElement = false
+                    self.insertSubview(view, at: 0)
+                    view.layer.zPosition = -1.0
+                    self.glassView = view
+                }
+                let rect = CGRect(x: titleSize.width + textSpacing, y: 0.0, width: glassWidth, height: 18.0)
+                view.frame = rect
+                view.update(size: rect.size, cornerRadius: rect.height * 0.5, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: .panel), transition: .immediate)
+            } else {
+                self.glassView?.removeFromSuperview()
+                self.glassView = nil
+            }
+
             let titleFrame = CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: titleSize)
             if let titleView = self.title.view {
                 if titleView.superview == nil {
@@ -1309,8 +1332,9 @@ final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizerDelegat
                         if let gifts = data?.profileGiftsContext?.currentState?.gifts.prefix(3) {
                             icons = Array(gifts)
                         }
+                        let glass = AstroProfilePreferences().usesDecoration(.giftGlass, accountRecordId: self.context.account.id.int64, hasExistingContent: !icons.isEmpty, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled)
                         content = .custom(AnyComponent(
-                            GiftsTabItemComponent(context: self.context, icons: icons, title: presentationData.strings.PeerInfo_PaneGifts, theme: presentationData.theme)
+                            GiftsTabItemComponent(context: self.context, icons: icons, title: presentationData.strings.PeerInfo_PaneGifts, theme: presentationData.theme, glass: glass)
                         ))
                         canReorder = true
                     case .polls:

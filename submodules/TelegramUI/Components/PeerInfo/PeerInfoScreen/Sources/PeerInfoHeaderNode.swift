@@ -24,6 +24,7 @@ import ContextUI
 import ManagedAnimationNode
 import ComponentFlow
 import EmojiStatusComponent
+import GlassBackgroundComponent
 import AnimationCache
 import MultiAnimationRenderer
 import ComponentDisplayAdapters
@@ -137,6 +138,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     var statusIconSize: CGSize?
     let titleExpandedStatusIconView: ComponentHostView<Empty>
     var titleExpandedStatusIconSize: CGSize?
+    private var loadedAstroStatusFileId: Int64?
+    private var astroStatusGlass: GlassBackgroundView?
+    private var astroExpandedStatusGlass: GlassBackgroundView?
     
     var subtitleRating: ComponentView<Empty>?
     
@@ -415,6 +419,42 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         self.displayPremiumIntro?(self.isAvatarExpanded ? self.titleExpandedCredibilityIconView : self.titleCredibilityIconView, nil, .never(), self.isAvatarExpanded)
     }
     
+    private func updateAstroStatusGlass() {
+        let decoration: AstroProfileDecoration?
+        if case let .emojiStatus(status) = self.currentStatusIcon, self.loadedAstroStatusFileId == status.fileId {
+            if case .starGift = status.content {
+                decoration = .giftGlass
+            } else {
+                decoration = .statusGlass
+            }
+        } else {
+            decoration = nil
+        }
+        let theme = self.presentationData?.theme
+        let enabled = decoration.map { option in
+            AstroProfilePreferences().usesDecoration(option, accountRecordId: self.context.account.id.int64, hasExistingContent: true, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled)
+        } ?? false
+
+        func apply(_ current: GlassBackgroundView?, host: ComponentHostView<Empty>, expanded: Bool) -> GlassBackgroundView? {
+            guard enabled, let theme, host.bounds.width > 0.0, host.bounds.height > 0.0 else {
+                current?.removeFromSuperview()
+                return nil
+            }
+            let glass = current ?? GlassBackgroundView()
+            if glass.superview !== host {
+                glass.isUserInteractionEnabled = false
+                glass.isAccessibilityElement = false
+                host.insertSubview(glass, at: 0)
+            }
+            // Keep the decorative backing inside the icon's original area; don't restyle credibility marks.
+            glass.frame = host.bounds
+            glass.update(size: glass.bounds.size, cornerRadius: glass.bounds.height * 0.5, isDark: expanded || theme.overallDarkAppearance, tintColor: .init(kind: .panel), transition: .immediate)
+            return glass
+        }
+        self.astroStatusGlass = apply(self.astroStatusGlass, host: self.titleStatusIconView, expanded: false)
+        self.astroExpandedStatusGlass = apply(self.astroExpandedStatusGlass, host: self.titleExpandedStatusIconView, expanded: true)
+    }
+
     func invokeDisplayGiftInfo() {
         guard case let .emojiStatus(status) = self.currentStatusIcon, case let .starGift(_, _, title, _, _, _, _, _, _) = status.content else {
             return
@@ -1018,6 +1058,8 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                             return
                         }
                         
+                        strongSelf.loadedAstroStatusFileId = emojiFile?.fileId.id
+                        strongSelf.updateAstroStatusGlass()
                         // `.never()` until the pack is known; nil once it is known there is none (the
                         // emoji names no pack, or its owner deleted it), so a tap still opens the screen.
                         if let emojiFile = emojiFile {
@@ -1642,6 +1684,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             nextIconX += 4.0 + statusIconSize.width
             nextExpandedIconX += 4.0 + titleExpandedStatusIconSize.width
         }
+        self.updateAstroStatusGlass()
         
         if let credibilityIconSize = self.credibilityIconSize, let titleExpandedCredibilityIconSize = self.titleExpandedCredibilityIconSize, credibilityIconSize.width > 0.0 {
             let offset = (credibilityIconSize.width + 4.0) / 2.0

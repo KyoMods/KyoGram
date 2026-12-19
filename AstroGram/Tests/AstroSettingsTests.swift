@@ -167,6 +167,22 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertTrue(preferences.allowsSpeculativeStoryLoading(inForeground: true, thermal: .serious))
     }
 
+    func testAstroProfileDecorationsRequireExistingContentAndRespectAccessibility() throws {
+        let suite = "AstroProfileDecoration.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let profile = AstroProfilePreferences(defaults: defaults)
+        for option in AstroProfileDecoration.allCases {
+            XCTAssertFalse(profile.usesDecoration(option, accountRecordId: 1, hasExistingContent: true, reduceTransparency: false, increaseContrast: false))
+            profile.setDecoration(option, enabled: true, accountRecordId: 1)
+            XCTAssertTrue(profile.usesDecoration(option, accountRecordId: 1, hasExistingContent: true, reduceTransparency: false, increaseContrast: false))
+            XCTAssertFalse(profile.usesDecoration(option, accountRecordId: 1, hasExistingContent: false, reduceTransparency: false, increaseContrast: false))
+            XCTAssertFalse(profile.usesDecoration(option, accountRecordId: 1, hasExistingContent: true, reduceTransparency: true, increaseContrast: false))
+            XCTAssertFalse(profile.usesDecoration(option, accountRecordId: 1, hasExistingContent: true, reduceTransparency: false, increaseContrast: true))
+            XCTAssertFalse(profile.usesDecoration(option, accountRecordId: 2, hasExistingContent: true, reduceTransparency: false, increaseContrast: false))
+        }
+    }
+
     func testAstroProfileAliasIsLocalAndAccountScoped() throws {
         let suite = "AstroProfileTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
