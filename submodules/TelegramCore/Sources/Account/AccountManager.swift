@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings
 import Postbox
 import SwiftSignalKit
 import TelegramApi
@@ -366,6 +367,7 @@ public func currentAccount(allocateIfNotExists: Bool, networkArguments: NetworkI
 }
 
 public func logoutFromAccount(id: AccountRecordId, accountManager: AccountManager<TelegramAccountManagerTypes>, alreadyLoggedOutRemotely: Bool) -> Signal<Void, NoError> {
+    AstroLocalMessageHistory.shared.setEnabled(false, accountId: id.int64)
     Logger.shared.log("AccountManager", "logoutFromAccount \(id)")
     return accountManager.transaction { transaction -> Void in
         transaction.updateRecord(id, { current in

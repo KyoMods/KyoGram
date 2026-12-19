@@ -1,10 +1,12 @@
 import Foundation
+import AstroSettings
 import UIKit
 import SwiftSignalKit
 import Display
 import AsyncDisplayKit
 import TelegramCore
 import TelegramPresentationData
+import LocalizedPeerData
 import TelegramUIPreferences
 import MediaResources
 import AccountContext
@@ -1329,7 +1331,8 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
             strongSelf.isDraggingForOverscrollAction = false
             let expandProgress = strongSelf.currentOverscrollExpandProgress
             strongSelf.currentOverscrollExpandProgress = 0.0
-            if strongSelf.offerNextChannelToRead, expandProgress >= 0.99 {
+            if strongSelf.offerNextChannelToRead, expandProgress >= 0.99,
+               AstroChatOptions().permitsNextUnreadNavigation(isTopic: strongSelf.chatLocation.threadId != nil, accountId: strongSelf.context.account.peerId.toInt64()) {
                 if let nextChannelToRead = strongSelf.nextChannelToRead {
                     // A landing may already be running from an earlier release — the control stays at
                     // full expansion for its whole duration, so a second qualifying release inside it
@@ -3080,6 +3083,50 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         }
     }
     
+    private func astroObserveVisibleMessages(historyView: ChatHistoryView, earliest: Int, latest: Int) {
+        let localHistory = AstroLocalMessageHistory.shared
+        let accountId = self.context.account.id.int64
+        guard case .default = self.source, self.subject == nil, self.canReadHistoryValue,
+              localHistory.isEnabled(accountId: accountId),
+              let peerId = self.chatLocation.peerId else { return }
+        if historyView.associatedData.isCopyProtectionEnabled {
+            localHistory.forgetChat(peerId: peerId.toInt64(), accountId: accountId)
+            return
+        }
+        guard !historyView.originalView.isLoading else { return }
+        let allowsGlobalId = peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudGroup
+        guard allowsGlobalId || peerId.namespace == Namespaces.Peer.CloudChannel else { return }
+        let lower = max(0, earliest)
+        let upper = min(latest, historyView.filteredEntries.count - 1)
+        guard lower <= upper else { return }
+
+        var observations: [AstroHistoryObservation] = []
+        var ineligible = Set<AstroHistoryMessageKey>()
+        let data = self.context.sharedContext.currentPresentationData.with { $0 }
+        for index in lower ... upper {
+            guard case let .MessageEntry(message, _, _, _, _, _) = historyView.filteredEntries[index],
+                  message.id.peerId == peerId, message.id.namespace == Namespaces.Message.Cloud else { continue }
+            let key = AstroHistoryMessageKey(peerId: peerId.toInt64(), messageId: message.id.id, usesGlobalId: allowsGlobalId)
+            guard let peer = message.peers[peerId], !message.text.isEmpty, message.media.isEmpty,
+                  !message.isCopyProtected(), !peer.isCopyProtectionEnabled, !peer.hasSensitiveContent(platform: "ios"), !message.containsSecretMedia,
+                  message.restrictedContentAttribute == nil,
+                  !message.attributes.contains(where: {
+                      $0 is AutoremoveTimeoutMessageAttribute || $0 is AutoclearTimeoutMessageAttribute
+                  }) else {
+                ineligible.insert(key)
+                continue
+            }
+            let title = EnginePeer(peer).displayTitle(strings: data.strings, displayOrder: data.nameDisplayOrder)
+            observations.append(AstroHistoryObservation(key: key, chatTitle: title, text: message.text, revision: message.editedTime ?? message.timestamp))
+        }
+        if !ineligible.isEmpty {
+            localHistory.forgetMessages(keys: ineligible, accountId: accountId)
+        }
+        if !observations.isEmpty {
+            localHistory.observe(observations, accountId: accountId)
+        }
+    }
+
     private func processDisplayedItemRangeChanged(displayedRange: ListViewDisplayedItemRange, transactionState: ChatHistoryTransactionOpaqueState) {
         let historyView = transactionState.historyView
         var isTopReplyThreadMessageShownValue = false
@@ -3094,6 +3141,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                 return
             }
             
+            self.astroObserveVisibleMessages(historyView: historyView, earliest: indexRange.0, latest: indexRange.1)
             var messageIdsToTranslate: [MessageId] = []
             var messageIdsToFactCheck: [MessageId] = []
             if let translateToLanguage {

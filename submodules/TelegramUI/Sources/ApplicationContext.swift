@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings
 import UIKit
 import Intents
 import TelegramPresentationData
@@ -152,6 +153,7 @@ final class AuthorizedApplicationContext {
     private var displayAlertsDisposable: Disposable?
     private var removeNotificationsDisposable: Disposable?
     
+    private var astroHistoryDeletionDisposable: Disposable?
     private var applicationInForegroundDisposable: Disposable?
     
     private var showCallsTab: Bool
@@ -266,6 +268,21 @@ final class AuthorizedApplicationContext {
         }
         
         let accountId = context.account.id
+        self.astroHistoryDeletionDisposable = context.account.stateManager.deletedMessages.start(next: { messages in
+            var exact = Set<AstroHistoryMessageKey>()
+            var global = Set<Int32>()
+            for message in messages {
+                switch message {
+                case let .global(id):
+                    global.insert(id)
+                case let .messageId(id):
+                    guard id.namespace == Namespaces.Message.Cloud else { continue }
+                    let usesGlobalId = id.peerId.namespace == Namespaces.Peer.CloudUser || id.peerId.namespace == Namespaces.Peer.CloudGroup
+                    exact.insert(AstroHistoryMessageKey(peerId: id.peerId.toInt64(), messageId: id.id, usesGlobalId: usesGlobalId))
+                }
+            }
+            AstroLocalMessageHistory.shared.markDeleted(keys: exact, globalIds: global, accountId: accountId.int64)
+        })
         self.loggedOutDisposable.set((context.account.loggedOut
         |> deliverOnMainQueue).start(next: { [weak self] value in
             if value {
@@ -851,6 +868,7 @@ final class AuthorizedApplicationContext {
         self.inAppNotificationSettingsDisposable.dispose()
         self.notificationMessagesDisposable.dispose()
         self.astroBackgroundAccountsDisposable.dispose()
+        self.astroHistoryDeletionDisposable?.dispose()
         self.termsOfServiceUpdatesDisposable.dispose()
         self.passcodeLockDisposable.dispose()
         self.passcodeStatusDisposable.dispose()

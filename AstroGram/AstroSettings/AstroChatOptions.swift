@@ -1,6 +1,7 @@
 import Foundation
 
 public enum AstroChatOption: Int, CaseIterable {
+    case fadeDeletedHistory = 522
     case disableNextChannel = 537
     case disableNextTopic = 538
     case timestampSeconds = 539

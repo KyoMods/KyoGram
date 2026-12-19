@@ -3,7 +3,7 @@ load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
 swift_library(
     name = "AstroSettingsUI",
     module_name = "AstroSettingsUI",
-    srcs = ["AstroSettingsController.swift", "AstroSettingsHeader.swift"],
+    srcs = ["AstroSettingsController.swift", "AstroSettingsHeader.swift", "AstroLocalHistoryController.swift"],
     deps = [
         "//AstroGram/AstroLiveActivity",
         "//AstroGram/AstroSettings",
@@ -14,6 +14,8 @@ swift_library(
         "//submodules/PresentationDataUtils",
         "//submodules/SSignalKit/SwiftSignalKit",
         "//submodules/TelegramPresentationData",
+        "//submodules/TelegramCore",
+        "//submodules/Postbox",
         "//submodules/TelegramUIPreferences",
     ],
     visibility = ["//submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen:__pkg__"],
