@@ -1,3 +1,4 @@
+import AVFoundation
 import AccountContext
 import AstroSettings
 import Display
@@ -11,6 +12,7 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
     case round(AstroRoundCamera, Bool)
     case preserveRoundZoom(Bool)
     case roundBuiltInMicrophone(Bool)
+    case ultraWideRoundCamera(Bool)
     case storyHeader
     case story(AstroStoryCamera, Bool)
     case voiceHeader
@@ -23,7 +25,7 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
 
     var section: ItemListSectionId {
         switch self {
-        case .roundHeader, .round, .preserveRoundZoom, .roundBuiltInMicrophone: return 0
+        case .roundHeader, .round, .preserveRoundZoom, .roundBuiltInMicrophone, .ultraWideRoundCamera: return 0
         case .storyHeader, .story: return 1
         case .voiceHeader, .voiceBuiltInMicrophone: return 2
         case .callHeader, .confirmCall: return 3
@@ -37,6 +39,7 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
         case let .round(value, _): return 1 + (AstroRoundCamera.allCases.firstIndex(of: value) ?? 0)
         case .preserveRoundZoom: return 8
         case .roundBuiltInMicrophone: return 9
+        case .ultraWideRoundCamera: return 7
         case .storyHeader: return 10
         case let .story(value, _): return 11 + (AstroStoryCamera.allCases.firstIndex(of: value) ?? 0)
         case .voiceHeader: return 20
@@ -85,6 +88,8 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
             return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(.story(value, true)) })
         case let .preserveRoundZoom(value):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Keep Zoom When Switching Cameras", value: value, sectionId: self.section, style: .blocks, updated: { update(.preserveRoundZoom($0)) })
+        case let .ultraWideRoundCamera(value):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Use 0.5× Rear Camera When Available", value: value, sectionId: self.section, style: .blocks, updated: { update(.ultraWideRoundCamera($0)) })
         case let .roundBuiltInMicrophone(value):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Prefer Built-in Microphone", value: value, sectionId: self.section, style: .blocks, updated: { update(.roundBuiltInMicrophone($0)) })
         case let .voiceBuiltInMicrophone(value):
@@ -109,6 +114,7 @@ func astroMediaSettingsController(context: AccountContext) -> ViewController {
         case let .story(value, _): settings.storyCamera = value
         case let .preserveRoundZoom(value): settings.preserveRoundZoom = value
         case let .roundBuiltInMicrophone(value): settings.roundBuiltInMicrophone = value
+        case let .ultraWideRoundCamera(value): settings.ultraWideRoundCamera = value
         case let .voiceBuiltInMicrophone(value): settings.voiceBuiltInMicrophone = value
         case let .confirmCall(value): settings.confirmOutgoingCall = value
         case let .galleryCamera(value): settings.galleryCamera = value
@@ -124,6 +130,9 @@ func astroMediaSettingsController(context: AccountContext) -> ViewController {
         let controller = ItemListControllerState(presentationData: data, title: .text("Camera & Calls"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
         var entries: [AstroMediaSettingsEntry] = [.roundHeader]
         entries += AstroRoundCamera.allCases.map { .round($0, $0 == settings.roundCamera) }
+        if #available(iOS 13.0, *), AVCaptureDevice.default(.builtInUltraWideCamera, for: .video, position: .back) != nil {
+            entries.append(.ultraWideRoundCamera(settings.ultraWideRoundCamera))
+        }
         entries.append(.preserveRoundZoom(settings.preserveRoundZoom))
         entries.append(.roundBuiltInMicrophone(settings.roundBuiltInMicrophone))
         entries.append(.storyHeader)

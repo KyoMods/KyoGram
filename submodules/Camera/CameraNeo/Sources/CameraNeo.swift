@@ -613,22 +613,23 @@ final class CameraNeo: NSObject, CameraProtocol {
     }
 
     private func configureSingleCameraVideo(position: Camera.Position, addOutput: Bool) -> Bool {
-        guard let device = self.makeVideoDevice(position: position) else {
+        // ASTROGRAM: try the requested rear lens, then fall back to the original device if it
+        // does not expose a compatible video format or cannot be attached to this session.
+        func usableInput(for device: AVCaptureDevice?) -> AVCaptureDeviceInput? {
+            guard let device, self.configureCaptureFormat(device: device),
+                  let input = try? AVCaptureDeviceInput(device: device), self.session.canAddInput(input) else {
+                return nil
+            }
+            return input
+        }
+        var preferredInput: AVCaptureDeviceInput?
+        if #available(iOS 13.0, *), position == .back, self.configuration.astroPreferUltraWide {
+            preferredInput = usableInput(for: AVCaptureDevice.default(.builtInUltraWideCamera, for: .video, position: .back))
+        }
+        guard let videoInput = preferredInput ?? usableInput(for: self.makeVideoDevice(position: position)) else {
             return false
         }
-        guard self.configureCaptureFormat(device: device) else {
-            return false
-        }
-
-        let videoInput: AVCaptureDeviceInput
-        do {
-            videoInput = try AVCaptureDeviceInput(device: device)
-        } catch {
-            return false
-        }
-        guard self.session.canAddInput(videoInput) else {
-            return false
-        }
+        let device = videoInput.device
         self.session.addInput(videoInput)
         self.configureFrameRate(roundVideoFrameRate, device: device, input: videoInput)
 

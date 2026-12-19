@@ -30,11 +30,18 @@ final class CameraDevice {
     
     private(set) var audioDevice: AVCaptureDevice? = nil
         
-    func configure(for session: CameraSession, position: Camera.Position, dual: Bool, switchAudio: Bool) {
+    func configure(for session: CameraSession, position: Camera.Position, dual: Bool, switchAudio: Bool, astroPreferUltraWide: Bool = false) {
         self.position = position
         
         var selectedDevice: AVCaptureDevice?
-        if #available(iOS 13.0, *), position != .front && !dual {
+        if #available(iOS 13.0, *), position == .back, !dual, astroPreferUltraWide,
+           let ultraWide = AVCaptureDevice.default(.builtInUltraWideCamera, for: .video, position: .back),
+           ultraWide.formats.contains(where: { format in
+               let size = CMVideoFormatDescriptionGetDimensions(format.formatDescription)
+               return size.width <= 640 && size.height <= 480 && CMFormatDescriptionGetMediaSubType(format.formatDescription) == kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange
+           }) {
+            selectedDevice = ultraWide
+        } else if #available(iOS 13.0, *), position != .front && !dual {
             if let device = AVCaptureDevice.default(.builtInTripleCamera, for: .video, position: position) {
                 selectedDevice = device
             } else if let device = AVCaptureDevice.default(.builtInDualCamera, for: .video, position: position) {

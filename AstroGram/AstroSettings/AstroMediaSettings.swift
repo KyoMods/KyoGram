@@ -72,6 +72,7 @@ public struct AstroMediaSettings {
     private static let roundLastFrontKey = "AstroGram.roundLastFrontCamera"
     private static let storyCameraKey = "AstroGram.storyCamera"
     private static let preserveRoundZoomKey = "AstroGram.preserveRoundZoom"
+    private static let ultraWideRoundCameraKey = "AstroGram.ultraWideRoundCamera"
     private static let roundBuiltInMicKey = "AstroGram.roundBuiltInMicrophone"
     private static let voiceBuiltInMicKey = "AstroGram.voiceBuiltInMicrophone"
     private static let galleryCameraKey = "AstroGram.galleryCamera"
@@ -102,6 +103,11 @@ public struct AstroMediaSettings {
     public var preserveRoundZoom: Bool {
         get { self.defaults.bool(forKey: Self.preserveRoundZoomKey) }
         nonmutating set { self.defaults.set(newValue, forKey: Self.preserveRoundZoomKey) }
+    }
+
+    public var ultraWideRoundCamera: Bool {
+        get { self.defaults.bool(forKey: Self.ultraWideRoundCameraKey) }
+        nonmutating set { self.defaults.set(newValue, forKey: Self.ultraWideRoundCameraKey) }
     }
 
     public var roundBuiltInMicrophone: Bool {
