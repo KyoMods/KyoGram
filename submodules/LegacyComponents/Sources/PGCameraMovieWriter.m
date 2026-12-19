@@ -52,6 +52,13 @@
     return self;
 }
 
+- (void)_astroNotifyStartupFailure
+{
+    void (^failed)(void) = self.astroStartupFailed;
+    if (failed != nil)
+        TGDispatchOnMainThread(failed);
+}
+
 - (void)startRecording
 {
     [_queue dispatch:^
@@ -70,12 +77,18 @@
         
         _assetWriter = [[AVAssetWriter alloc] initWithURL:[NSURL fileURLWithPath:path] fileType:[PGCameraMovieWriter outputFileType] error:&error];
 
-        if (_assetWriter == nil && error != nil)
+        if (_assetWriter == nil && (error != nil || self.astroStartupFailed != nil))
         {
             TGLegacyLog(@"ERROR: camera movie writer failed to initialize: %@", error);
+            [self _astroNotifyStartupFailure];
             return;
         }
-        
+        if (self.astroStartupFailed != nil
+            && ![_assetWriter canApplyOutputSettings:_videoOutputSettings forMediaType:AVMediaTypeVideo]) {
+            [self _astroNotifyStartupFailure];
+            return;
+        }
+
         _videoInput = [[AVAssetWriterInput alloc] initWithMediaType:AVMediaTypeVideo outputSettings:_videoOutputSettings];
         _videoInput.expectsMediaDataInRealTime = true;
         _videoInput.transform = _videoTransform;
@@ -87,6 +100,7 @@
         else
         {
             TGLegacyLog(@"ERROR: camera movie writer failed to add video input");
+            [self _astroNotifyStartupFailure];
             return;
         }
         
@@ -101,11 +115,16 @@
             else
             {
                 TGLegacyLog(@"ERROR: camera movie writer failed to add audio input");
+                [self _astroNotifyStartupFailure];
                 return;
             }
         }
         
-        [_assetWriter startWriting];
+        BOOL writing = [_assetWriter startWriting];
+        if (!writing && self.astroStartupFailed != nil) {
+            [self _astroNotifyStartupFailure];
+            return;
+        }
         _isRecording = true;
     }];
 }
@@ -114,8 +133,18 @@
 {
     [_queue dispatch:^
     {
-        if (fabs(CFAbsoluteTimeGetCurrent() - _captureStartTime) < 0.5)
+        const CFTimeInterval elapsed = fabs(CFAbsoluteTimeGetCurrent() - _captureStartTime);
+        if (elapsed < 0.5) {
+            if (self.astroStartupFailed != nil && _isRecording) {
+                // A custom-format clip can be stopped while its writer is still
+                // being created; preserve the minimum duration without losing stop.
+                TGDispatchAfter(0.55 - elapsed, _queue._dispatch_queue, ^{
+                    if (_isRecording && !_stopIminent)
+                        [self stopRecordingWithCompletion:completion];
+                });
+            }
             return;
+        }
         
         _stopIminent = true;
         _finishCompletion = completion;

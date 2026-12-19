@@ -21,4 +21,20 @@ static inline bool AstroChatCameraMatchesFormat(
         && minimumFPS <= requestedFPS && maximumFPS >= requestedFPS;
 }
 
+typedef enum {
+    AstroChatCameraLeaseLeaveUnchanged,
+    AstroChatCameraLeaseApplyProfile,
+    AstroChatCameraLeaseRestoreStock
+} AstroChatCameraLeaseAction;
+
+static inline AstroChatCameraLeaseAction AstroChatCameraChooseLeaseAction(
+    bool clipInFlight, bool hasCurrentOwner, bool hasSupportedProfile, bool previouslyApplied
+) {
+    if (clipInFlight)
+        return AstroChatCameraLeaseLeaveUnchanged;
+    if (hasCurrentOwner && hasSupportedProfile)
+        return AstroChatCameraLeaseApplyProfile;
+    return previouslyApplied ? AstroChatCameraLeaseRestoreStock : AstroChatCameraLeaseLeaveUnchanged;
+}
+
 #endif

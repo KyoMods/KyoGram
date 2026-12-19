@@ -11,7 +11,6 @@
 
 #import <LegacyComponents/PGCamera.h>
 #import <LegacyComponents/PGCameraCaptureSession.h>
-#import <LegacyComponents/PGCameraCaptureSession.h>
 #import <LegacyComponents/PGCameraDeviceAngleSampler.h>
 #import <LegacyComponents/PGCameraVolumeButtonHandler.h>
 
@@ -195,15 +194,19 @@ static CGPoint TGCameraControllerClampPointToScreenSize(__unused id self, __unus
 
 - (void)astroSetChatVideoProfilesForFront:(PGAstroChatVideoProfile *)front rear:(PGAstroChatVideoProfile *)rear
 {
-    if ((_intent != TGCameraControllerGenericIntent && _intent != TGCameraControllerGenericVideoOnlyIntent)
-        || (front == nil && rear == nil))
+    if (_intent != TGCameraControllerGenericIntent && _intent != TGCameraControllerGenericVideoOnlyIntent)
+        return;
+
+    PGAstroChatVideoProfile *supportedFront = [PGCameraCaptureSession astroSupportsChatVideoProfile:front position:PGCameraPositionFront] ? front : nil;
+    PGAstroChatVideoProfile *supportedRear = [PGCameraCaptureSession astroSupportsChatVideoProfile:rear position:PGCameraPositionRear] ? rear : nil;
+    if (supportedFront == nil && supportedRear == nil)
         return;
 
     _astroChatVideoProfileOwner = [NSUUID UUID];
     NSUUID *owner = _astroChatVideoProfileOwner;
     PGCameraCaptureSession *session = _camera.captureSession;
     [[PGCameraCaptureSession cameraQueue] dispatch:^{
-        [session astroSetChatVideoProfilesForOwner:owner front:front rear:rear];
+        [session astroSetChatVideoProfilesForOwner:owner front:supportedFront rear:supportedRear];
     }];
 }
 

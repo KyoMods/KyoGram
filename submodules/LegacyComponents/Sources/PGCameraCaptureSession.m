@@ -95,6 +95,8 @@ static AVCaptureDeviceFormat *AstroChatVideoFormatForDevice(AVCaptureDevice *dev
     PGAstroChatVideoProfile *_astroRearChatProfile;
     PGAstroChatVideoProfile *_astroAppliedChatProfile;
     NSInteger _astroDefaultFrameRate;
+    NSUUID *_astroChatClipToken;
+    bool _astroResetAfterChatClip;
 
     
     bool _initialized;
@@ -108,6 +110,9 @@ static AVCaptureDeviceFormat *AstroChatVideoFormatForDevice(AVCaptureDevice *dev
 
 - (bool)_astroApplyChatVideoProfileToDevice:(AVCaptureDevice *)device defaultFrameRate:(NSInteger)stockRate;
 - (void)_astroRestoreChatVideoDefaultIfNeeded;
+- (PGAstroChatVideoProfile *)_astroChatProfileForDevice:(AVCaptureDevice *)device;
+- (void)_astroStartVideoWriterWithOrientation:(AVCaptureVideoOrientation)orientation mirrored:(bool)mirrored retryStock:(bool)retryStock completion:(void (^)(NSURL *, CGAffineTransform, CGSize, NSTimeInterval, bool))completion;
+- (void)_astroFinishChatVideoConfiguration;
 
 @property (nonatomic, copy) void(^capturedFrameCompletion)(UIImage *image);
 
@@ -276,6 +281,10 @@ static AVCaptureDeviceFormat *AstroChatVideoFormatForDevice(AVCaptureDevice *dev
 - (void)reset
 {
     NSAssert([[PGCameraCaptureSession cameraQueue] isCurrentQueue], @"[[PGCameraCaptureSession cameraQueue] isCurrentQueue]");
+    if (_astroChatClipToken != nil) {
+        _astroResetAfterChatClip = true;
+        return;
+    }
     [self beginConfiguration];
     
     [self _removeAudioInputEndAudioSession:true];
@@ -330,6 +339,9 @@ static AVCaptureDeviceFormat *AstroChatVideoFormatForDevice(AVCaptureDevice *dev
 {
     NSAssert([[PGCameraCaptureSession cameraQueue] isCurrentQueue], @"[[PGCameraCaptureSession cameraQueue] isCurrentQueue]");
     
+    if (_astroChatClipToken != nil)
+        return;
+
     _astroAppliedChatProfile = nil;
     _currentMode = mode;
     
@@ -395,19 +407,27 @@ static AVCaptureDeviceFormat *AstroChatVideoFormatForDevice(AVCaptureDevice *dev
     return AstroChatVideoFormatForDevice([self _deviceWithCameraPosition:position], profile) != nil;
 }
 
+- (PGAstroChatVideoProfile *)_astroChatProfileForDevice:(AVCaptureDevice *)device
+{
+    if (device == nil)
+        return nil;
+    switch (device.position) {
+        case AVCaptureDevicePositionFront: return _astroFrontChatProfile;
+        case AVCaptureDevicePositionBack: return _astroRearChatProfile;
+        default: return nil;
+    }
+}
+
 - (bool)_astroApplyChatVideoProfileToDevice:(AVCaptureDevice *)device defaultFrameRate:(NSInteger)stockRate
 {
+    if (_astroChatClipToken != nil)
+        return false;
     _astroAppliedChatProfile = nil;
     if (_astroChatVideoOwner == nil || _currentMode != PGCameraModeVideo || _movieWriter.isRecording
         || device == nil || device != _videoInput.device || ![self.inputs containsObject:_videoInput])
         return false;
 
-    PGAstroChatVideoProfile *profile = nil;
-    switch (device.position) {
-        case AVCaptureDevicePositionFront: profile = _astroFrontChatProfile; break;
-        case AVCaptureDevicePositionBack: profile = _astroRearChatProfile; break;
-        default: break;
-    }
+    PGAstroChatVideoProfile *profile = [self _astroChatProfileForDevice:device];
     AVCaptureDeviceFormat *format = AstroChatVideoFormatForDevice(device, profile);
     if (format == nil || ![self canSetSessionPreset:AVCaptureSessionPresetInputPriority]
         || ![device lockForConfiguration:NULL])
@@ -452,8 +472,17 @@ static AVCaptureDeviceFormat *AstroChatVideoFormatForDevice(AVCaptureDevice *dev
     _astroChatVideoOwner = owner;
     _astroFrontChatProfile = front;
     _astroRearChatProfile = rear;
-    if (_initialized && _currentMode == PGCameraModeVideo && !_movieWriter.isRecording && _videoDevice != nil) {
-        const bool previouslyApplied = _astroAppliedChatProfile != nil;
+    if (!_initialized || _currentMode != PGCameraModeVideo || _videoDevice == nil)
+        return;
+
+    const bool previouslyApplied = _astroAppliedChatProfile != nil;
+    const bool supports = AstroChatVideoFormatForDevice(_videoDevice, [self _astroChatProfileForDevice:_videoDevice]) != nil;
+    AstroChatCameraLeaseAction action = AstroChatCameraChooseLeaseAction(
+        _astroChatClipToken != nil || _movieWriter.isRecording, true, supports, previouslyApplied
+    );
+    if (action == AstroChatCameraLeaseRestoreStock) {
+        [self _astroRestoreChatVideoDefaultIfNeeded];
+    } else if (action == AstroChatCameraLeaseApplyProfile) {
         NSInteger stockRate = previouslyApplied ? _astroDefaultFrameRate : _frameRate;
         [self beginConfiguration];
         const bool applied = [self _astroApplyChatVideoProfileToDevice:_videoDevice defaultFrameRate:stockRate];
@@ -462,8 +491,10 @@ static AVCaptureDeviceFormat *AstroChatVideoFormatForDevice(AVCaptureDevice *dev
             [self setFrameRate:stockRate forDevice:_videoDevice];
         }
         [self commitConfiguration];
-        [self _enableLowLightBoost];
-        [self _enableVideoStabilization];
+        if (applied || previouslyApplied) {
+            [self _enableLowLightBoost];
+            [self _enableVideoStabilization];
+        }
     }
 }
 
@@ -481,8 +512,10 @@ static AVCaptureDeviceFormat *AstroChatVideoFormatForDevice(AVCaptureDevice *dev
 
 - (void)_astroRestoreChatVideoDefaultIfNeeded
 {
-    if (_astroAppliedChatProfile != nil && _currentMode == PGCameraModeVideo && !_movieWriter.isRecording
-        && _videoDevice != nil && _videoDevice == _videoInput.device && [self.inputs containsObject:_videoInput]) {
+    if (AstroChatCameraChooseLeaseAction(_astroChatClipToken != nil || _movieWriter.isRecording, false, false,
+                                        _astroAppliedChatProfile != nil) == AstroChatCameraLeaseRestoreStock
+        && _currentMode == PGCameraModeVideo && _videoDevice != nil
+        && _videoDevice == _videoInput.device && [self.inputs containsObject:_videoInput]) {
         [self beginConfiguration];
         _astroAppliedChatProfile = nil;
         [self switchToBestVideoFormatForDevice:_videoDevice];
@@ -1005,7 +1038,7 @@ static AVCaptureDeviceFormat *AstroChatVideoFormatForDevice(AVCaptureDevice *dev
 {
     NSAssert([[PGCameraCaptureSession cameraQueue] isCurrentQueue], @"[[PGCameraCaptureSession cameraQueue] isCurrentQueue]");
     bool hasChatProfiles = _astroChatVideoOwner != nil;
-    if (hasChatProfiles && _movieWriter.isRecording)
+    if (_astroChatClipToken != nil || (hasChatProfiles && _movieWriter.isRecording))
         return;
     AVCaptureDevice *deviceForTargetPosition = [PGCameraCaptureSession _deviceWithCameraPosition:position];
     if ([_videoDevice isEqual:deviceForTargetPosition])
@@ -1187,7 +1220,7 @@ static AVCaptureDeviceFormat *AstroChatVideoFormatForDevice(AVCaptureDevice *dev
 
 - (void)startVideoRecordingWithOrientation:(AVCaptureVideoOrientation)orientation mirrored:(bool)mirrored completion:(void (^)(NSURL *outputURL, CGAffineTransform transform, CGSize dimensions, NSTimeInterval duration, bool success))completion
 {
-    if (_movieWriter.isRecording)
+    if (_astroChatClipToken != nil || _movieWriter.isRecording)
         return;
     
     if (_videoFlashMode == PGCameraFlashModeAuto)
@@ -1203,43 +1236,103 @@ static AVCaptureDeviceFormat *AstroChatVideoFormatForDevice(AVCaptureDevice *dev
     _captureVideoOrientation = orientation;
     _captureMirrored = mirrored;
     
+    [self _astroStartVideoWriterWithOrientation:orientation mirrored:mirrored retryStock:true completion:completion];
+}
+
+- (void)_astroStartVideoWriterWithOrientation:(AVCaptureVideoOrientation)orientation mirrored:(bool)mirrored retryStock:(bool)retryStock completion:(void (^)(NSURL *, CGAffineTransform, CGSize, NSTimeInterval, bool))completion
+{
     NSDictionary *videoSettings = [_videoOutput recommendedVideoSettingsForAssetWriterWithOutputFileType:AVFileTypeMPEG4];
     if (_astroAppliedChatProfile != nil) {
         NSInteger width = [videoSettings[AVVideoWidthKey] integerValue];
         NSInteger height = [videoSettings[AVVideoHeightKey] integerValue];
-        if (MAX(width, height) != _astroAppliedChatProfile.width || MIN(width, height) != _astroAppliedChatProfile.height) {
-            // The actual video output must agree before allocating the writer.
+        CMTime duration = CMTimeMake(1, _astroAppliedChatProfile.fps);
+        AVCaptureDeviceFormat *activeFormat = _videoDevice.activeFormat;
+        const bool validActiveFormat = activeFormat != nil && _videoDevice == _videoInput.device
+            && AstroChatVideoFormatForDevice(_videoDevice, _astroAppliedChatProfile) == activeFormat
+            && CMTimeCompare(_videoDevice.activeVideoMinFrameDuration, duration) == 0
+            && CMTimeCompare(_videoDevice.activeVideoMaxFrameDuration, duration) == 0;
+        if (!validActiveFormat || MAX(width, height) != _astroAppliedChatProfile.width || MIN(width, height) != _astroAppliedChatProfile.height) {
+            // The real device and video output must agree before allocating the writer.
             [self _astroRestoreChatVideoDefaultIfNeeded];
             videoSettings = [_videoOutput recommendedVideoSettingsForAssetWriterWithOutputFileType:AVFileTypeMPEG4];
         }
     }
     NSDictionary *audioSettings = [_audioOutput recommendedAudioSettingsForAssetWriterWithOutputFileType:AVFileTypeMPEG4];
-    
-    _movieWriter = [[PGCameraMovieWriter alloc] initWithVideoTransform:TGTransformForVideoOrientation(orientation, mirrored) videoOutputSettings:videoSettings audioOutputSettings:audioSettings];
-    _movieWriter.finishedWithMovieAtURL = completion;
-    [_movieWriter startRecording];
+
+    const bool customFormat = _astroAppliedChatProfile != nil;
+    PGCameraMovieWriter *writer = [[PGCameraMovieWriter alloc] initWithVideoTransform:TGTransformForVideoOrientation(orientation, mirrored) videoOutputSettings:videoSettings audioOutputSettings:audioSettings];
+    _movieWriter = writer;
+    if (_astroChatVideoOwner == nil && !customFormat) {
+        writer.finishedWithMovieAtURL = completion;
+        [writer startRecording];
+        return;
+    }
+
+    // isRecording later becomes true on the writer's queue, and becomes false
+    // before finalization. Fence this clip on the camera queue.
+    NSUUID *token = [NSUUID UUID];
+    _astroChatClipToken = token;
+    __weak PGCameraCaptureSession *weakSelf = self;
+    writer.finishedWithMovieAtURL = ^(NSURL *url, CGAffineTransform transform, CGSize dimensions, NSTimeInterval duration, bool success) {
+        [[PGCameraCaptureSession cameraQueue] dispatch:^{
+            PGCameraCaptureSession *strongSelf = weakSelf;
+            if (strongSelf == nil || ![strongSelf->_astroChatClipToken isEqual:token])
+                return;
+            strongSelf->_astroChatClipToken = nil;
+            strongSelf->_movieWriter = nil;
+            [strongSelf _astroFinishChatVideoConfiguration];
+            if (completion != nil)
+                TGDispatchOnMainThread(^{ completion(url, transform, dimensions, duration, success); });
+        }];
+    };
+    writer.astroStartupFailed = ^{
+        [[PGCameraCaptureSession cameraQueue] dispatch:^{
+            PGCameraCaptureSession *strongSelf = weakSelf;
+            if (strongSelf == nil || ![strongSelf->_astroChatClipToken isEqual:token])
+                return;
+            strongSelf->_astroChatClipToken = nil;
+            strongSelf->_movieWriter = nil;
+            if (retryStock && customFormat && strongSelf->_astroChatVideoOwner != nil && !strongSelf->_astroResetAfterChatClip) {
+                [strongSelf _astroRestoreChatVideoDefaultIfNeeded];
+                [strongSelf _astroStartVideoWriterWithOrientation:orientation mirrored:mirrored retryStock:false completion:completion];
+            } else {
+                [strongSelf _astroFinishChatVideoConfiguration];
+                if (completion != nil)
+                    TGDispatchOnMainThread(^{ completion(nil, CGAffineTransformIdentity, CGSizeZero, 0.0, false); });
+            }
+        }];
+    };
+    [writer startRecording];
+}
+
+- (void)_astroFinishChatVideoConfiguration
+{
+    _videoFlashMode = PGCameraFlashModeOff;
+    if (_astroResetAfterChatClip) {
+        _astroResetAfterChatClip = false;
+        [self reset];
+    } else if (_astroChatVideoOwner == nil) {
+        [self _astroRestoreChatVideoDefaultIfNeeded];
+    }
 }
 
 - (void)stopVideoRecording
 {
+    if (_astroChatClipToken != nil) {
+        // The writer's private queue will process this after startup.
+        [_movieWriter stopRecordingWithCompletion:nil];
+        return;
+    }
     if (!_movieWriter.isRecording)
         return;
-    
+
     __weak PGCameraCaptureSession *weakSelf = self;
-    [_movieWriter stopRecordingWithCompletion:^
-    {
-        __strong PGCameraCaptureSession *strongSelf = weakSelf;
+    [_movieWriter stopRecordingWithCompletion:^{
+        PGCameraCaptureSession *strongSelf = weakSelf;
         if (strongSelf == nil)
             return;
-        
         strongSelf->_movieWriter = nil;
-        
         strongSelf->_videoFlashMode = PGCameraFlashModeOff;
-        [[PGCameraCaptureSession cameraQueue] dispatch:^{
-            // A controller can disappear while its last clip is finishing.
-            if (strongSelf->_astroChatVideoOwner == nil)
-                [strongSelf _astroRestoreChatVideoDefaultIfNeeded];
-        }];
     }];
 }
 

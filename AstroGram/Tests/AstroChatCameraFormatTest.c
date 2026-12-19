@@ -15,5 +15,14 @@ int main(void) {
     assert(!AstroChatCameraMatchesFormat(1920, 1080, 25, 1920, 1080, true, 24.0, 60.0));
     assert(!AstroChatCameraMatchesFormat(1920, 1080, 30, 1920, 1080, true, NAN, 60.0));
     assert(!AstroChatCameraMatchesFormat(1920, 1080, 30, 1920, 1080, true, 24.0, INFINITY));
+    // Auto/unsupported preferences do not take control; writer creation,
+    // active recording, and finalization all block device/lease changes.
+    assert(AstroChatCameraChooseLeaseAction(false, false, false, false) == AstroChatCameraLeaseLeaveUnchanged);
+    assert(AstroChatCameraChooseLeaseAction(false, true, false, false) == AstroChatCameraLeaseLeaveUnchanged);
+    assert(AstroChatCameraChooseLeaseAction(false, true, true, false) == AstroChatCameraLeaseApplyProfile);
+    assert(AstroChatCameraChooseLeaseAction(true, true, true, true) == AstroChatCameraLeaseLeaveUnchanged);
+    assert(AstroChatCameraChooseLeaseAction(true, false, false, true) == AstroChatCameraLeaseLeaveUnchanged);
+    assert(AstroChatCameraChooseLeaseAction(false, false, false, true) == AstroChatCameraLeaseRestoreStock);
+    assert(AstroChatCameraChooseLeaseAction(false, true, false, true) == AstroChatCameraLeaseRestoreStock);
     return 0;
 }

@@ -71,9 +71,9 @@
 
 - (void)captureNextFrameCompletion:(void (^)(UIImage * image))completion;
 
-+ (bool)astroSupportsChatVideoProfile:(PGAstroChatVideoProfile * _Nonnull)profile position:(PGCameraPosition)position NS_SWIFT_NAME(astroSupportsChatVideoProfile(_:position:));
-- (void)astroSetChatVideoProfilesForOwner:(NSUUID * _Nonnull)owner front:(PGAstroChatVideoProfile * _Nullable)front rear:(PGAstroChatVideoProfile * _Nullable)rear;
-- (void)astroClearChatVideoProfilesForOwner:(NSUUID * _Nonnull)owner;
++ (bool)astroSupportsChatVideoProfile:(PGAstroChatVideoProfile *)profile position:(PGCameraPosition)position NS_SWIFT_NAME(astroSupportsChatVideoProfile(_:position:));
+- (void)astroSetChatVideoProfilesForOwner:(NSUUID *)owner front:(PGAstroChatVideoProfile *)front rear:(PGAstroChatVideoProfile *)rear;
+- (void)astroClearChatVideoProfilesForOwner:(NSUUID *)owner;
 
 + (AVCaptureDevice *)_deviceWithCameraPosition:(PGCameraPosition)position;
 
