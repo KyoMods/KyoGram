@@ -33,3 +33,9 @@ swift_test(
     srcs = ["AstroChatArchiveTests.swift"],
     deps = ["//AstroGram/AstroChatArchive"],
 )
+
+swift_test(
+    name = "AstroLocalSendDaysTests",
+    srcs = ["AstroLocalSendDaysTests.swift"],
+    deps = ["//AstroGram/AstroSettings"],
+)

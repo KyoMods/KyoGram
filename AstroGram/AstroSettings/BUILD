@@ -19,6 +19,7 @@ swift_library(
         "AstroQuickReplies.swift",
         "AstroPasscodeMigration.swift",
         "AstroPrivacySettings.swift",
+        "AstroLocalSendDays.swift",
         "AstroStorageCopy.swift",
         "AstroStartupStorage.swift",
     ],
