@@ -63,6 +63,27 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertTrue(AstroMediaSettings(defaults: defaults).fullScreenMusicPlayer)
     }
 
+    func testSentPhotoSettingsRespectStockProtectionAndHD() throws {
+        XCTAssertNil(AstroPhotoSendEncoding.resolve(size: .standard, quality: .standard, forceHD: false, isOrdinaryPhoto: true))
+        XCTAssertNil(AstroPhotoSendEncoding.resolve(size: .compact, quality: .compact, forceHD: true, isOrdinaryPhoto: true))
+        XCTAssertNil(AstroPhotoSendEncoding.resolve(size: .detail, quality: .detail, forceHD: false, isOrdinaryPhoto: false))
+        let sizeOnly = try XCTUnwrap(AstroPhotoSendEncoding.resolve(size: .compact, quality: .standard, forceHD: false, isOrdinaryPhoto: true))
+        XCTAssertEqual(sizeOnly.maximumSide, 960)
+        XCTAssertNil(sizeOnly.jpegPercentage)
+        let qualityOnly = try XCTUnwrap(AstroPhotoSendEncoding.resolve(size: .standard, quality: .detail, forceHD: false, isOrdinaryPhoto: true))
+        XCTAssertNil(qualityOnly.maximumSide)
+        XCTAssertEqual(qualityOnly.jpegPercentage, 84)
+        let suite = "AstroPhotoSendTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertEqual(AstroMediaSettings(defaults: defaults).outgoingPhotoSize, .standard)
+        XCTAssertEqual(AstroMediaSettings(defaults: defaults).outgoingPhotoQuality, .standard)
+        AstroMediaSettings(defaults: defaults).outgoingPhotoSize = .detail
+        AstroMediaSettings(defaults: defaults).outgoingPhotoQuality = .compact
+        XCTAssertEqual(AstroMediaSettings(defaults: defaults).outgoingPhotoSize.maximumSide, 2048)
+        XCTAssertEqual(AstroMediaSettings(defaults: defaults).outgoingPhotoQuality.jpegPercentage, 48)
+    }
+
     func testBottomVideoControlsReserveFooterAndFallBackOnShortScreens() {
         XCTAssertEqual(AstroVideoControlsPlacement.verticalOffset(container: 800, controls: 60, top: 50, reservedBottom: 170, preferBottom: true), 570)
         XCTAssertEqual(AstroVideoControlsPlacement.verticalOffset(container: 200, controls: 60, top: 50, reservedBottom: 170, preferBottom: true), 70)

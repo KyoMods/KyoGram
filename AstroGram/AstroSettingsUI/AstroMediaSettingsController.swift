@@ -26,6 +26,11 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
     case attachmentPhotoHD(Bool)
     case attachmentPhotoJPEG(AstroCapturedPhotoJPEG, Bool)
     case attachmentPhotoDescription
+    case outgoingPhotoSizeHeader
+    case outgoingPhotoSize(AstroOutgoingPhotoSize, Bool)
+    case outgoingPhotoQualityHeader
+    case outgoingPhotoQuality(AstroOutgoingPhotoQuality, Bool)
+    case outgoingPhotoDescription
     case roundVideoQualityHeader
     case roundBitrate(AstroRoundBitrate, Bool)
     case roundBitrateDescription
@@ -53,6 +58,8 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
         case .roundVideoQualityHeader, .roundBitrate, .roundBitrateDescription: return 7
         case .translationHeader, .quickTranslation, .quickTranslationDescription: return 8
         case .musicHeader, .fullScreenMusic: return 9
+        case .outgoingPhotoSizeHeader, .outgoingPhotoSize: return 10
+        case .outgoingPhotoQualityHeader, .outgoingPhotoQuality, .outgoingPhotoDescription: return 11
         }
     }
 
@@ -90,6 +97,11 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
         case .quickTranslationDescription: return 82
         case .musicHeader: return 90
         case .fullScreenMusic: return 91
+        case .outgoingPhotoSizeHeader: return 100
+        case let .outgoingPhotoSize(value, _): return 101 + (AstroOutgoingPhotoSize.allCases.firstIndex(of: value) ?? 0)
+        case .outgoingPhotoQualityHeader: return 110
+        case let .outgoingPhotoQuality(value, _): return 111 + (AstroOutgoingPhotoQuality.allCases.firstIndex(of: value) ?? 0)
+        case .outgoingPhotoDescription: return 115
         }
     }
 
@@ -177,6 +189,18 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
             return ItemListSectionHeaderItem(presentationData: presentationData, text: "Chat Translation", sectionId: self.section)
         case let .quickTranslation(value):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Quick Translate Button", value: value, sectionId: self.section, style: .blocks, updated: { update(.quickTranslation($0)) })
+        case .outgoingPhotoSizeHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: "Sent Photos: Maximum Size", sectionId: self.section)
+        case let .outgoingPhotoSize(value, selected):
+            let title = value.maximumSide.map { "\($0) px on the longest side" } ?? "Telegram Default"
+            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(.outgoingPhotoSize(value, true)) })
+        case .outgoingPhotoQualityHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: "Sent Photos: JPEG Quality", sectionId: self.section)
+        case let .outgoingPhotoQuality(value, selected):
+            let title = value.jpegPercentage.map { "\($0)%" } ?? "Telegram Default"
+            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(.outgoingPhotoQuality(value, true)) })
+        case .outgoingPhotoDescription:
+            return ItemListTextItem(presentationData: presentationData, text: .plain("Changes ordinary photos selected from Photos or taken in chat before uploading. HD, files and protected photos keep their usual behavior."), sectionId: self.section)
         case .musicHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: "Music", sectionId: self.section)
         case let .fullScreenMusic(value):
@@ -218,7 +242,9 @@ func astroMediaSettingsController(context: AccountContext) -> ViewController {
         case let .roundBitrate(value, _): settings.roundBitrate = value
         case let .quickTranslation(value): settings.showQuickTranslation = value
         case let .fullScreenMusic(value): settings.fullScreenMusicPlayer = value
-        case .roundHeader, .storyHeader, .voiceHeader, .callHeader, .galleryHeader, .attachmentPhotoHeader, .attachmentPhotoDescription, .videoHeader, .roundVideoQualityHeader, .roundBitrateDescription, .translationHeader, .quickTranslationDescription, .musicHeader: return
+        case let .outgoingPhotoSize(value, _): settings.outgoingPhotoSize = value
+        case let .outgoingPhotoQuality(value, _): settings.outgoingPhotoQuality = value
+        case .roundHeader, .storyHeader, .voiceHeader, .callHeader, .galleryHeader, .attachmentPhotoHeader, .attachmentPhotoDescription, .videoHeader, .roundVideoQualityHeader, .roundBitrateDescription, .translationHeader, .quickTranslationDescription, .musicHeader, .outgoingPhotoSizeHeader, .outgoingPhotoQualityHeader, .outgoingPhotoDescription: return
         }
         version += 1
         changes.set(version)
@@ -246,6 +272,11 @@ func astroMediaSettingsController(context: AccountContext) -> ViewController {
         entries.append(.roundBitrateDescription)
         entries += [.translationHeader, .quickTranslation(settings.showQuickTranslation), .quickTranslationDescription]
         entries += [.musicHeader, .fullScreenMusic(settings.fullScreenMusicPlayer)]
+        entries.append(.outgoingPhotoSizeHeader)
+        entries += AstroOutgoingPhotoSize.allCases.map { .outgoingPhotoSize($0, $0 == settings.outgoingPhotoSize) }
+        entries.append(.outgoingPhotoQualityHeader)
+        entries += AstroOutgoingPhotoQuality.allCases.map { .outgoingPhotoQuality($0, $0 == settings.outgoingPhotoQuality) }
+        entries.append(.outgoingPhotoDescription)
         return (controller, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), update))
     }
     return ItemListController(context: context, state: state)

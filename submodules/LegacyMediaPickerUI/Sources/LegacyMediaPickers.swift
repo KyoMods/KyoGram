@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings // ASTROGRAM
 import UIKit
 import LegacyComponents
 import SwiftSignalKit
@@ -371,7 +372,8 @@ public func legacyAssetPickerEnqueueMessages(
     context: AccountContext,
     account: Account,
     signals: [Any],
-    originalMediaReference: AnyMediaReference? = nil
+    originalMediaReference: AnyMediaReference? = nil,
+    astroPhotoSettings: (AstroOutgoingPhotoSize, AstroOutgoingPhotoQuality)? = nil
 ) -> Signal<[LegacyAssetPickerEnqueueMessage], Void> {
     return Signal { subscriber in
         let disposable = SSignal.combineSignals(signals).start(next: { anyValues in
@@ -390,6 +392,9 @@ public func legacyAssetPickerEnqueueMessages(
                 if let item = (item as? NSDictionary)?.object(forKey: "item") as? LegacyAssetItemWrapper {
                     switch item.item {
                         case let .image(data, thumbnail, caption, stickers, video, adjustments):
+                            let photoEncoding = astroPhotoSettings.flatMap { size, quality in
+                                AstroPhotoSendEncoding.resolve(size: size, quality: quality, forceHD: item.forceHd, isOrdinaryPhoto: video == nil && item.timer == nil && item.price == nil && item.spoiler != true)
+                            }
                             var representations: [TelegramMediaImageRepresentation] = []
                             if let thumbnail = thumbnail {
                                 let resource = LocalFileMediaResource(fileId: Int64.random(in: Int64.min ... Int64.max))
@@ -405,7 +410,8 @@ public func legacyAssetPickerEnqueueMessages(
                                     var randomId: Int64 = 0
                                     arc4random_buf(&randomId, 8)
                                     let tempFilePath = NSTemporaryDirectory() + "\(randomId).jpeg"
-                                    let maxSize = item.forceHd ? CGSize(width: 2560.0, height: 2560.0) : CGSize(width: 1280.0, height: 1280.0)
+                                    let maximumSide = photoEncoding?.maximumSide.map(CGFloat.init) ?? (item.forceHd ? 2560.0 : 1280.0)
+                                    let maxSize = CGSize(width: maximumSide, height: maximumSide)
                                     let scaledSize = image.size.aspectFittedOrSmaller(maxSize)
                                 
                                     if let scaledImage = TGScaleImageToPixelSize(image, scaledSize) {
@@ -413,8 +419,9 @@ public func legacyAssetPickerEnqueueMessages(
                                         defer {
                                             EngineTempBox.shared.dispose(tempFile)
                                         }
-                                        if let scaledImageData = compressImageToJPEG(scaledImage, quality: 0.6, tempFilePath: tempFile.path) {
-                                            let _ = try? scaledImageData.write(to: URL(fileURLWithPath: tempFilePath))
+                                        let jpegQuality = photoEncoding?.jpegPercentage.map { Float($0) / 100.0 } ?? 0.6
+                                        if let scaledImageData = compressImageToJPEG(scaledImage, quality: jpegQuality, tempFilePath: tempFile.path),
+                                           (try? scaledImageData.write(to: URL(fileURLWithPath: tempFilePath), options: .atomic)) != nil {
 
                                             let resource = LocalFileReferenceMediaResource(localFilePath: tempFilePath, randomId: randomId)
                                             representations.append(TelegramMediaImageRepresentation(dimensions: PixelDimensions(scaledSize), resource: resource, progressiveSizes: [], immediateThumbnailData: nil, hasVideo: false, isPersonal: false))
@@ -619,8 +626,10 @@ public func legacyAssetPickerEnqueueMessages(
                                         var randomId: Int64 = 0
                                         arc4random_buf(&randomId, 8)
                                         let size = CGSize(width: CGFloat(asset.pixelWidth), height: CGFloat(asset.pixelHeight))
-                                        let scaledSize = size.aspectFittedOrSmaller(CGSize(width: 1280.0, height: 1280.0))
-                                        let resource = PhotoLibraryMediaResource(localIdentifier: asset.localIdentifier, uniqueId: Int64.random(in: Int64.min ... Int64.max), forceHd: item.forceHd)
+                                        let encoding = asset.mediaSubtypes.contains(.photoLive) ? nil : photoEncoding
+                                        let maximumSide = CGFloat(encoding?.maximumSide ?? 1280)
+                                        let scaledSize = size.aspectFittedOrSmaller(CGSize(width: maximumSide, height: maximumSide))
+                                        let resource = PhotoLibraryMediaResource(localIdentifier: asset.localIdentifier, uniqueId: Int64.random(in: Int64.min ... Int64.max), width: encoding?.maximumSide, height: encoding?.maximumSide, quality: encoding?.jpegPercentage, forceHd: item.forceHd)
                                     
                                         let media: EngineRawMedia
                                         representations.append(TelegramMediaImageRepresentation(dimensions: PixelDimensions(scaledSize), resource: resource, progressiveSizes: [], immediateThumbnailData: nil, hasVideo: false, isPersonal: false))

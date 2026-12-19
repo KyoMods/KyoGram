@@ -549,7 +549,7 @@ extension ChatControllerImpl {
                                 self?.editMessageMediaWithLegacySignals(signals)
                                 completion()
                             } else {
-                                self?.enqueueMediaMessages(fromGallery: fromGallery, signals: signals, silentPosting: silentPosting, scheduleTime: scheduleTime, parameters: parameters, getAnimatedTransitionSource: getAnimatedTransitionSource, completion: completion)
+                                self?.enqueueMediaMessages(fromGallery: fromGallery, signals: signals, astroEncodeOwnPhotos: true, silentPosting: silentPosting, scheduleTime: scheduleTime, parameters: parameters, getAnimatedTransitionSource: getAnimatedTransitionSource, completion: completion)
                             }
                         })
                         return true
@@ -2044,7 +2044,7 @@ extension ChatControllerImpl {
                             strongSelf.editMessageMediaWithLegacySignals(signals)
                         }
                     } else {
-                        strongSelf.enqueueMediaMessages(signals: signals, silentPosting: silentPosting, scheduleTime: scheduleTime > 0 ? scheduleTime : nil, parameters: parameters)
+                        strongSelf.enqueueMediaMessages(signals: signals, astroEncodeOwnPhotos: true, silentPosting: silentPosting, scheduleTime: scheduleTime > 0 ? scheduleTime : nil, parameters: parameters)
                     }
                     if !inputText.string.isEmpty {
                         strongSelf.clearInputText()

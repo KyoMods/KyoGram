@@ -182,7 +182,10 @@ public func fetchPhotoLibraryResource(localIdentifier: String, width: Int32?, he
                                     defer {
                                         EngineTempBox.shared.dispose(tempFile)
                                     }
-                                    if let scaledImage = scaledImage, let data = compressImageToJPEG(scaledImage, quality: 0.6, tempFilePath: tempFile.path) {
+                                    // ASTROGRAM: ordinary photo sends can carry an explicit JPEG quality.
+                                    // Explicit format experiments retain their own existing behavior.
+                                    let jpegQuality = format == nil ? (quality.map { Float(min(100, max(0, $0))) / 100.0 } ?? 0.6) : 0.6
+                                    if let scaledImage = scaledImage, let data = compressImageToJPEG(scaledImage, quality: jpegQuality, tempFilePath: tempFile.path) {
     #if DEBUG
                                         print("compression completion \((CACurrentMediaTime() - startTime) * 1000.0) ms")
     #endif
