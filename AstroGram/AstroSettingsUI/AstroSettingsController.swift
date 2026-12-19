@@ -12,6 +12,10 @@ import TelegramUIPreferences
 
 public let astroSettingsTitle = "AstroGram Settings"
 
+func astroSettingsSystemStyle() -> ItemListSystemStyle {
+    return AstroSettings().classicSettingsAppearance ? .legacy : .glass
+}
+
 private enum AstroSettingsEntry: ItemListNodeEntry {
     case background(Bool)
     case backgroundDescription
@@ -32,51 +36,60 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
     case profilePreferences
     case powerPreferences
     case botNotice(Bool)
+    case classicAppearance(Bool)
+    case disableNativeGlass(Bool)
+    case showStoryRepost(Bool)
 
     var section: ItemListSectionId {
         return 0
     }
     var stableId: Int {
-        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .observedActivityDescription: return 15; case .readDates: return 16; case .readDatesDescription: return 17; case .chatListPreferences: return 510; case .profilePreferences: return 511; case .powerPreferences: return 512; case .botNotice: return 513 }
+        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .observedActivityDescription: return 15; case .readDates: return 16; case .readDatesDescription: return 17; case .chatListPreferences: return 510; case .profilePreferences: return 511; case .powerPreferences: return 512; case .botNotice: return 513; case .classicAppearance: return 514; case .disableNativeGlass: return 515; case .showStoryRepost: return 516 }
     }
     static func <(lhs: Self, rhs: Self) -> Bool { lhs.stableId < rhs.stableId }
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
         let update = arguments as! (Int, Bool) -> Void
         switch self {
+        case let .classicAppearance(enabled):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Classic Astro Settings Appearance", text: "Reopen settings to apply its classic controls.", value: enabled, sectionId: self.section, style: .blocks, updated: { update(514, $0) })
+        case let .disableNativeGlass(enabled):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Use Classic Glass Instead of Liquid Glass", text: "Reopen screens or restart the app to refresh existing controls.", value: enabled, sectionId: self.section, style: .blocks, updated: { update(515, $0) })
+        case let .showStoryRepost(enabled):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Show Repost to Story in Share Sheet", value: enabled, sectionId: self.section, style: .blocks, updated: { update(516, $0) })
         case let .botNotice(enabled):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Warn on Opening Bot Chats", value: enabled, sectionId: self.section, style: .blocks, updated: { update(513, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Warn on Opening Bot Chats", value: enabled, sectionId: self.section, style: .blocks, updated: { update(513, $0) })
         case .powerPreferences:
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Power and Animation", label: "", sectionId: self.section, style: .blocks, action: { update(512, true) })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Power and Animation", label: "", sectionId: self.section, style: .blocks, action: { update(512, true) })
         case .profilePreferences:
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Profile Information", label: "", sectionId: self.section, style: .blocks, action: { update(511, true) })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Profile Information", label: "", sectionId: self.section, style: .blocks, action: { update(511, true) })
         case .chatListPreferences:
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Chat List and Stories", label: "", sectionId: self.section, style: .blocks, action: { update(510, true) })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Chat List and Stories", label: "", sectionId: self.section, style: .blocks, action: { update(510, true) })
         case let .observedActivity(enabled):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Save Observed Activity", value: enabled, sectionId: self.section, style: .blocks, updated: { update(10, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Save Observed Activity", value: enabled, sectionId: self.section, style: .blocks, updated: { update(10, $0) })
         case .observedActivityDescription:
             return ItemListTextItem(presentationData: presentationData, text: .plain("Remember when a person was observed online on this account. A ~ marks an approximate time. Telegram may not provide an online status."), sectionId: self.section)
         case let .readDates(enabled):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Save Read Dates", value: enabled, sectionId: self.section, style: .blocks, updated: { update(11, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Save Read Dates", value: enabled, sectionId: self.section, style: .blocks, updated: { update(11, $0) })
         case .readDatesDescription:
             return ItemListTextItem(presentationData: presentationData, text: .plain("Remember exact read dates for this account returned by Telegram when you view message details. Dates unavailable from Telegram cannot be recovered."), sectionId: self.section)
         case let .background(enabled):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Background Notifications", value: enabled, sectionId: self.section, style: .blocks, updated: { update(1, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Background Notifications", value: enabled, sectionId: self.section, style: .blocks, updated: { update(1, $0) })
         case .backgroundDescription:
             return ItemListTextItem(presentationData: presentationData, text: .plain("Receive notifications in the background when standard push notifications are unavailable. Delivery depends on iOS limitations."), sectionId: self.section)
         case let .extended(enabled):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Extended Background Activity", value: enabled, sectionId: self.section, style: .blocks, updated: { update(2, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Extended Background Activity", value: enabled, sectionId: self.section, style: .blocks, updated: { update(2, $0) })
         case .extendedDescription:
             return ItemListTextItem(presentationData: presentationData, text: .plain("Plays silent audio in the background and shows a Live Activity. May increase battery use and interfere with audio. Requires Background Notifications."), sectionId: self.section)
         case let .localTranscription(enabled):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Apple Voice Transcription", value: enabled, sectionId: self.section, style: .blocks, updated: { update(3, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Apple Voice Transcription", value: enabled, sectionId: self.section, style: .blocks, updated: { update(3, $0) })
         case .localTranscriptionDescription:
             return ItemListTextItem(presentationData: presentationData, text: .plain("Apple may receive selected voice messages to transcribe them."), sectionId: self.section)
         case let .foldersAtBottom(enabled):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Folders at Bottom", value: enabled, sectionId: self.section, style: .blocks, updated: { update(4, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Folders at Bottom", value: enabled, sectionId: self.section, style: .blocks, updated: { update(4, $0) })
         case let .hideTabBar(enabled):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Hide Bottom Navigation", value: enabled, sectionId: self.section, style: .blocks, updated: { update(5, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Hide Bottom Navigation", value: enabled, sectionId: self.section, style: .blocks, updated: { update(5, $0) })
         case let .disableStorySwipe(enabled):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Disable Swipe to Open Story Camera", value: enabled, sectionId: self.section, style: .blocks, updated: { update(9, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Disable Swipe to Open Story Camera", value: enabled, sectionId: self.section, style: .blocks, updated: { update(9, $0) })
         case let .translation(provider, selected):
             let title: String
             let action: Int
@@ -85,7 +98,7 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
             case .google: title = "Translate with Google"; action = 7
             case .system: title = "Translate with iOS"; action = 8
             }
-            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(action, true) })
+            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(action, true) })
         case .translationDescription:
             return ItemListTextItem(presentationData: presentationData, text: .plain("Telegram and Google receive the text you choose to translate. System translation depends on iOS and language availability."), sectionId: self.section)
         }
@@ -115,8 +128,22 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     var openPowerPreferences: (() -> Void)?
     let botNoticeAccountId = context.account.peerId.toInt64()
     let botNotice = ValuePromise(AstroBotNoticePreferences.shared.isEnabled(accountId: botNoticeAccountId), ignoreRepeated: true)
+    let classicAppearance = ValuePromise(settings.classicSettingsAppearance, ignoreRepeated: true)
+    let showStoryRepost = ValuePromise(settings.showStoryRepostAction, ignoreRepeated: true)
     let update: (Int, Bool) -> Void = { item, value in
-        if item == 513 {
+        if item == 516 {
+            settings.showStoryRepostAction = value
+            showStoryRepost.set(value)
+        } else if item == 515 {
+            let _ = updateExperimentalUISettingsInteractively(accountManager: context.sharedContext.accountManager, { current in
+                var current = current
+                current.fakeGlass = value
+                return current
+            }).startStandalone()
+        } else if item == 514 {
+            settings.classicSettingsAppearance = value
+            classicAppearance.set(value)
+        } else if item == 513 {
             AstroBotNoticePreferences.shared.setEnabled(value, accountId: botNoticeAccountId)
             botNotice.set(value)
         } else if item == 512 {
@@ -184,8 +211,8 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     |> map { data in
         data.entries[ApplicationSpecificSharedDataKeys.experimentalUISettings]?.get(ExperimentalUISettings.self) ?? .defaultSettings
     }
-    let state = combineLatest(context.sharedContext.presentationData, background.get(), extended.get(), experimentalSettings, hideTabBar.get(), translationProvider.get(), disableStorySwipe.get(), observedActivity.get(), readDates.get(), botNotice.get())
-    |> map { presentationData, background, extended, experimentalSettings, hideTabBar, translationProvider, disableStorySwipe, observedActivity, readDates, botNotice -> (ItemListControllerState, (ItemListNodeState, (Int, Bool) -> Void)) in
+    let state = combineLatest(context.sharedContext.presentationData, background.get(), extended.get(), experimentalSettings, hideTabBar.get(), translationProvider.get(), disableStorySwipe.get(), observedActivity.get(), readDates.get(), botNotice.get(), classicAppearance.get(), showStoryRepost.get())
+    |> map { presentationData, background, extended, experimentalSettings, hideTabBar, translationProvider, disableStorySwipe, observedActivity, readDates, botNotice, classicAppearance, showStoryRepost -> (ItemListControllerState, (ItemListNodeState, (Int, Bool) -> Void)) in
         let listPresentationData = ItemListPresentationData(presentationData)
         let controllerState = ItemListControllerState(
             presentationData: listPresentationData,
@@ -207,6 +234,11 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
         entries.append(.profilePreferences)
         entries.append(.powerPreferences)
         entries.append(.botNotice(botNotice))
+        entries.append(.classicAppearance(classicAppearance))
+        if #available(iOS 26.0, *) {
+            entries.append(.disableNativeGlass(experimentalSettings.fakeGlass))
+        }
+        entries.append(.showStoryRepost(showStoryRepost))
         let listState = ItemListNodeState(
             presentationData: listPresentationData,
             entries: entries,
@@ -245,9 +277,9 @@ private enum AstroDevEntry: ItemListNodeEntry {
         let select = arguments as! (AstroStorageModeRequest) -> Void
         switch self {
         case let .standalone(selected):
-            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: "Limited", style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { select(.standalone) })
+            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Limited", style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { select(.standalone) })
         case let .shared(selected):
-            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: "Standalone", style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { select(.shared) })
+            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Standalone", style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { select(.shared) })
         case .description:
             return ItemListTextItem(presentationData: presentationData, text: .plain("Each mode keeps a separate copy. Restart AstroGram to switch."), sectionId: self.section)
         }

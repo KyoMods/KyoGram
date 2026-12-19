@@ -4,6 +4,19 @@ import Darwin
 import XCTest
 
 final class AstroSettingsTests: XCTestCase {
+    func testAstroPresentationPreferencesPreserveStockDefaults() throws {
+        let suite = "AstroPresentation.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = AstroSettings(defaults: defaults)
+        XCTAssertFalse(preferences.classicSettingsAppearance)
+        XCTAssertTrue(preferences.showStoryRepostAction)
+        preferences.classicSettingsAppearance = true
+        preferences.showStoryRepostAction = false
+        XCTAssertTrue(AstroSettings(defaults: defaults).classicSettingsAppearance)
+        XCTAssertFalse(AstroSettings(defaults: defaults).showStoryRepostAction)
+    }
+
     func testAstroLocalRoutesAreAnAllowlistWithoutNavigationParameters() {
         XCTAssertEqual(AstroLocalRoute(url: "astrogram://settings"), .settings)
         XCTAssertEqual(AstroLocalRoute(url: "ASTROGRAM://PROFILE/"), .profile)

@@ -36,9 +36,9 @@ private enum AstroProfilePreferenceEntry: ItemListNodeEntry {
             case .registrationDate: title = "Show Registration Month When Telegram Provides It"
             case .mutualContact: title = "Show Mutual Contact Status"
             }
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: title, value: value, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { args.setOption(option, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, value: value, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { args.setOption(option, $0) })
         case let .alias(value):
-            return ItemListSingleLineInputItem(presentationData: presentationData, systemStyle: .glass, title: NSAttributedString(string: ""), text: value, placeholder: "Your local-only profile name", maxLength: 48, sectionId: self.section, textUpdated: args.setAlias, action: {})
+            return ItemListSingleLineInputItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: NSAttributedString(string: ""), text: value, placeholder: "Your local-only profile name", maxLength: 48, sectionId: self.section, textUpdated: args.setAlias, action: {})
         }
     }
 }
