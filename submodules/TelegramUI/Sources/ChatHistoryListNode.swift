@@ -1,3 +1,4 @@
+import AstroSettings
 import Foundation
 import UIKit
 import SwiftSignalKit
@@ -575,6 +576,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
     let canReadHistory = Promise<Bool>()
     private var canReadHistoryValue: Bool = false
     private var canReadHistoryDisposable: Disposable?
+    private var astroReadPreferencesObserver: NSObjectProtocol?
     
     var suspendReadingReactions: Bool = false {
         didSet {
@@ -1418,6 +1420,9 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         self.interactiveReadActionDisposable?.dispose()
         self.interactiveReadReactionsDisposable?.dispose()
         self.canReadHistoryDisposable?.dispose()
+        if let astroReadPreferencesObserver = self.astroReadPreferencesObserver {
+            NotificationCenter.default.removeObserver(astroReadPreferencesObserver)
+        }
         self.loadedMessagesFromCachedDataDisposable?.dispose()
         self.preloadAdPeerDisposable.dispose()
         self.preloadRecommendedChannelsDisposable.dispose()
@@ -2662,7 +2667,22 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         self.historyDisposable.set(nil)
     }
     
+    private var astroAllowsAutomaticRead: Bool {
+        guard case let .peer(peerId) = self.chatLocation, peerId.namespace == Namespaces.Peer.CloudUser, peerId != self.context.account.peerId else {
+            return true
+        }
+        return AstroPrivacySettings(accountId: self.context.account.peerId.toInt64()).automaticallyReadsPrivateChats
+    }
+
     private func beginReadHistoryManagement() {
+        if self.astroReadPreferencesObserver == nil {
+            let accountId = self.context.account.peerId.toInt64()
+            self.astroReadPreferencesObserver = NotificationCenter.default.addObserver(forName: AstroPrivacySettings.publicationDidChange, object: nil, queue: .main) { [weak self] notification in
+                if (notification.object as? NSNumber)?.int64Value == accountId {
+                    self?.updateReadHistoryActions()
+                }
+            }
+        }
         let previousMaxIncomingMessageIndexByNamespace = Atomic<[MessageId.Namespace: MessageIndex]>(value: [:])
         let readHistory = combineLatest(self.maxVisibleIncomingMessageIndex.get(), self.canReadHistory.get())
         
@@ -2670,7 +2690,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
             guard let strongSelf = self else {
                 return
             }
-            if !canRead {
+            if !canRead || !strongSelf.astroAllowsAutomaticRead {
                 return
             }
             
@@ -4909,9 +4929,10 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
     private func updateReadHistoryActions() {
         let canRead = self.canReadHistoryValue && self.isScrollAtBottomPosition
         
-        if canRead != (self.interactiveReadActionDisposable != nil) {
+        let canAutomaticallyRead = canRead && self.astroAllowsAutomaticRead
+        if canAutomaticallyRead != (self.interactiveReadActionDisposable != nil) {
             if let interactiveReadActionDisposable = self.interactiveReadActionDisposable {
-                if !canRead {
+                if !canAutomaticallyRead {
                     interactiveReadActionDisposable.dispose()
                     self.interactiveReadActionDisposable = nil
                 }

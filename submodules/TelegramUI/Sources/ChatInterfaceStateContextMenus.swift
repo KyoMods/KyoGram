@@ -1,3 +1,4 @@
+import AstroSettings
 import Foundation
 import UIKit
 import TelegramCore
@@ -963,6 +964,37 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
         let isPremium = accountPeer?.isPremium ?? false
 
         var actions: [ContextMenuItem] = []
+
+        if messages.count == 1, !isEmbeddedMode, !isAction, message.id.namespace == Namespaces.Message.Cloud,
+           message.flags.contains(.Incoming), !message.containsSecretMedia,
+           case let .peer(peerId) = chatPresentationInterfaceState.chatLocation,
+           peerId == message.id.peerId, peerId.namespace == Namespaces.Peer.CloudUser,
+           peerId != context.account.peerId, !peerId.isRepliesOrVerificationCodes {
+            let privacy = AstroPrivacySettings(accountId: context.account.peerId.toInt64())
+            if !privacy.automaticallyReadsPrivateChats {
+                actions.append(.action(ContextMenuActionItem(text: "Mark Read Through Here", icon: { _ in nil }, action: { controller, completion in
+                    let apply = {
+                        guard controllerInteraction.canReadHistory else { return }
+                        let _ = context.engine.messages.applyMaxReadIndexInteractively(index: message.index).startStandalone()
+                    }
+                    controller?.dismiss(completion: {
+                        if privacy.confirmManualRead {
+                            controllerInteraction.presentControllerInCurrent(textAlertController(
+                                context: context,
+                                title: "Send Read Receipt?",
+                                text: "Messages through this point will be marked read on Telegram.",
+                                actions: [
+                                    TextAlertAction(type: .genericAction, title: chatPresentationInterfaceState.strings.Common_Cancel, action: {}),
+                                    TextAlertAction(type: .defaultAction, title: "Mark Read", action: apply)
+                                ]
+                            ), nil)
+                        } else {
+                            apply()
+                        }
+                    })
+                })))
+            }
+        }
 
         if isSharedMediaPolls && messages.count == 1 {
             actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.SharedMedia_ViewInChat, icon: { theme in

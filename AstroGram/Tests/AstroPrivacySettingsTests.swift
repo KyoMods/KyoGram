@@ -34,6 +34,31 @@ final class AstroPrivacySettingsTests: XCTestCase {
         XCTAssertFalse(account.publishes(.uploading))
     }
 
+    func testManualReadConfirmationDoesNotChangeAutomaticReadPolicy() throws {
+        let (defaults, suite) = try self.makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let first = AstroPrivacySettings(accountId: 101, defaults: defaults)
+        let second = AstroPrivacySettings(accountId: 202, defaults: defaults)
+        XCTAssertTrue(first.automaticallyReadsPrivateChats)
+        XCTAssertFalse(first.confirmManualRead)
+
+        first.confirmManualRead = true
+        XCTAssertTrue(first.automaticallyReadsPrivateChats)
+        XCTAssertTrue(first.confirmManualRead)
+
+        first.suppressAutomaticRead = true
+        XCTAssertFalse(first.automaticallyReadsPrivateChats)
+        XCTAssertTrue(second.automaticallyReadsPrivateChats)
+        XCTAssertFalse(second.confirmManualRead)
+
+        first.suppressAutomaticRead = false
+        first.ghostMode = true
+        XCTAssertFalse(first.automaticallyReadsPrivateChats)
+        first.ghostMode = false
+        XCTAssertTrue(first.automaticallyReadsPrivateChats)
+        XCTAssertTrue(first.confirmManualRead)
+    }
+
     func testGhostKeepsIndividualSettingsAndOtherAccountsUnchanged() throws {
         let (defaults, suite) = try self.makeDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }

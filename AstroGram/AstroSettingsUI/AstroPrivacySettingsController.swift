@@ -19,7 +19,7 @@ private struct AstroPrivacyEntry: ItemListNodeEntry {
     }
 
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
-        if self.stableId == 0 {
+        if self.stableId == 0 || self.stableId == 7 {
             return ItemListTextItem(presentationData: presentationData, text: .plain(self.title), sectionId: self.section)
         }
         let update = arguments as! (Int, Bool) -> Void
@@ -51,6 +51,10 @@ func astroPrivacySettingsController(context: AccountContext) -> ViewController {
             privacy.suppressRecording = value
         case 4:
             privacy.suppressUploading = value
+        case 5:
+            privacy.suppressAutomaticRead = value
+        case 6:
+            privacy.confirmManualRead = value
         default:
             break
         }
@@ -62,11 +66,14 @@ func astroPrivacySettingsController(context: AccountContext) -> ViewController {
         let controller = ItemListControllerState(presentationData: data, title: .text("Activity Privacy"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
         let ghost = privacy.ghostMode
         let entries = [
-            AstroPrivacyEntry(stableId: 0, title: "These settings apply to this account on this app. They change only optional indicators, not delivery. A previously shared indicator may take a moment to disappear.", value: false, enabled: false),
-            AstroPrivacyEntry(stableId: 1, title: "Ghost Mode: Hide Activity Indicators", value: ghost, enabled: true),
+            AstroPrivacyEntry(stableId: 0, title: "These settings apply to this account on this app. They do not change message delivery. A previously shared indicator may take a moment to disappear.", value: false, enabled: false),
+            AstroPrivacyEntry(stableId: 1, title: "Ghost Mode", value: ghost, enabled: true),
             AstroPrivacyEntry(stableId: 2, title: "Hide Typing Indicator", value: ghost || privacy.suppressTyping, enabled: !ghost),
             AstroPrivacyEntry(stableId: 3, title: "Hide Recording Indicator", value: ghost || privacy.suppressRecording, enabled: !ghost),
-            AstroPrivacyEntry(stableId: 4, title: "Hide Upload Indicator", value: ghost || privacy.suppressUploading, enabled: !ghost)
+            AstroPrivacyEntry(stableId: 4, title: "Hide Upload Indicator", value: ghost || privacy.suppressUploading, enabled: !ghost),
+            AstroPrivacyEntry(stableId: 5, title: "Keep Private Chats Unread by Default", value: !privacy.automaticallyReadsPrivateChats, enabled: !ghost),
+            AstroPrivacyEntry(stableId: 6, title: "Confirm Manual Read Receipts", value: privacy.confirmManualRead, enabled: true),
+            AstroPrivacyEntry(stableId: 7, title: "Use Mark Read Through Here in a private message’s menu to send a read receipt. This does not change secret chats, groups, or read actions taken on other devices.", value: false, enabled: false)
         ]
         return (controller, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), update))
     }

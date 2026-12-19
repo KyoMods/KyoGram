@@ -45,6 +45,20 @@ public struct AstroPrivacySettings {
         nonmutating set { self.set(newValue, option: "suppressUploading") }
     }
 
+    public var suppressAutomaticRead: Bool {
+        get { self.defaults.bool(forKey: self.key("suppressAutomaticRead")) }
+        nonmutating set { self.set(newValue, option: "suppressAutomaticRead") }
+    }
+
+    public var confirmManualRead: Bool {
+        get { self.defaults.bool(forKey: self.key("confirmManualRead")) }
+        nonmutating set { self.set(newValue, option: "confirmManualRead") }
+    }
+
+    public var automaticallyReadsPrivateChats: Bool {
+        return !self.ghostMode && !self.suppressAutomaticRead
+    }
+
     public enum ActivityKind {
         case typing
         case recording
