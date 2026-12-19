@@ -97,7 +97,7 @@ private struct AstroRoundResult {
 private final class AstroRoundImportEditor: UIViewController {
     private let isRussian: Bool
     private let accountCanExport: Signal<Bool, NoError>
-    private let completion: (AstroRoundResult) async -> Bool
+    private let completion: (AstroRoundImportEditor, AstroRoundResult) -> Bool
     private let scroll = UIScrollView()
     private let stack = UIStackView()
     private let preview = UIView()
@@ -111,6 +111,7 @@ private final class AstroRoundImportEditor: UIViewController {
     private let sendButton = UIButton(type: .system)
     private let player = AVPlayer()
     private let playerLayer = AVPlayerLayer()
+    private let activeAccount = Atomic(false)
     private var accountObserver: Disposable?
     private var invalidated = false
     private var providerProgress: Progress?
@@ -119,7 +120,7 @@ private final class AstroRoundImportEditor: UIViewController {
     private var source: AstroRoundSource?
     private var selection: Range<Double> = 0.0 ..< 0.0
 
-    init(isRussian: Bool, accountCanExport: Signal<Bool, NoError>, completion: @escaping (AstroRoundResult) async -> Bool) {
+    init(isRussian: Bool, accountCanExport: Signal<Bool, NoError>, completion: @escaping (AstroRoundImportEditor, AstroRoundResult) -> Bool) {
         self.isRussian = isRussian
         self.accountCanExport = accountCanExport
         self.completion = completion
@@ -197,9 +198,22 @@ private final class AstroRoundImportEditor: UIViewController {
         self.status.text = self.local("Reading the selected clip…", "Открываю выбранное видео…")
         self.stack.addArrangedSubview(self.status)
         self.setEditingEnabled(false)
-        self.accountObserver = (self.accountCanExport |> deliverOnMainQueue).start(next: { [weak self] canExport in
-            if !canExport { self?.cancel() }
+        let activeAccount = self.activeAccount
+        self.accountObserver = self.accountCanExport.start(next: { [weak self] canExport in
+            let _ = activeAccount.swap(canExport)
+            if !canExport {
+                DispatchQueue.main.async { [weak self] in self?.cancel() }
+            }
         })
+    }
+
+    var hasActivePresentation: Bool {
+        guard !self.invalidated, self.activeAccount.with({ $0 }),
+              let navigation = self.navigationController, navigation.topViewController === self,
+              let root = self.viewIfLoaded?.window?.rootViewController,
+              root.presentedViewController === navigation, !navigation.isBeingDismissed,
+              self.presentedViewController == nil, UIApplication.shared.applicationState == .active else { return false }
+        return true
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -357,11 +371,8 @@ private final class AstroRoundImportEditor: UIViewController {
             do {
                 let result = try await Self.export(source: source, range: timeRange, x: x, y: y)
                 try Task.checkCancellation()
-                guard let self, !self.invalidated, self.view.window != nil,
-                      self.navigationController?.topViewController === self,
-                      self.presentedViewController == nil,
-                      UIApplication.shared.applicationState == .active else { return }
-                if await self.completion(result) {
+                guard let self, self.hasActivePresentation else { return }
+                if self.completion(self, result) {
                     self.dismiss(animated: true)
                 } else {
                     self.status.text = self.local("Video messages are no longer available in this chat.", "В этом чате больше нельзя отправить кружок.")
@@ -479,27 +490,26 @@ extension ChatControllerImpl {
     @available(iOS 15.0, *)
     func astroPresentRoundVideoPicker() {
         guard self.astroCanImportRoundVideo, self.astroRoundVideoPickerDelegate == nil,
-              self.viewIfLoaded?.window != nil, self.presentedViewController == nil,
+              let root = self.viewIfLoaded?.window?.rootViewController, root.presentedViewController == nil,
               let peerId = self.chatLocation.peerId else { return }
         let chatLocation = self.chatLocation
         let reply = self.presentationInterfaceState.interfaceState.replyMessageSubject?.subjectModel
         let isRussian = self.presentationData.strings.baseLanguageCode.hasPrefix("ru")
-        let delegate = AstroRoundPhotoPickerDelegate(completion: { [weak self] picker, provider in
-            picker.dismiss(animated: true, completion: { [weak self] in
+        let delegate = AstroRoundPhotoPickerDelegate(completion: { [weak self, weak root] picker, provider in
+            picker.dismiss(animated: true, completion: { [weak self, weak root] in
                 guard let self else { return }
                 self.astroRoundVideoPickerDelegate = nil
-                guard let provider, self.astroCanImportRoundVideo, self.chatLocation == chatLocation,
-                      self.viewIfLoaded?.window != nil, self.presentedViewController == nil else { return }
+                guard let provider, let root, self.astroCanImportRoundVideo, self.chatLocation == chatLocation,
+                      self.viewIfLoaded?.window?.rootViewController === root, root.presentedViewController == nil else { return }
                 let shared = self.context.sharedContext
                 let accountId = self.context.account.id
                 let accountCanExport = combineLatest(shared.activeAccountContexts, shared.appLockContext.isPasscodeLocked, shared.applicationBindings.applicationIsActive)
                 |> map { accounts, isLocked, isActive in
                     accounts.primary?.account.id == accountId && !isLocked && isActive
                 }
-                let editor = AstroRoundImportEditor(isRussian: isRussian, accountCanExport: accountCanExport, completion: { [weak self] result in
-                    guard await accountCanExport.get(), !Task.isCancelled,
-                          UIApplication.shared.applicationState == .active,
-                          let self, self.viewIfLoaded?.window != nil, self.presentedViewController != nil,
+                let editor = AstroRoundImportEditor(isRussian: isRussian, accountCanExport: accountCanExport, completion: { [weak self, weak root] editor, result in
+                    guard let self, let root, editor.hasActivePresentation,
+                          self.viewIfLoaded?.window?.rootViewController === root,
                           self.chatLocation == chatLocation, self.chatLocation.peerId == peerId,
                           self.astroCanImportRoundVideo else { return false }
                     let resource = LocalFileMediaResource(fileId: Int64.random(in: Int64.min ... Int64.max), size: Int64(result.data.count))
@@ -516,7 +526,7 @@ extension ChatControllerImpl {
                 })
                 let navigation = UINavigationController(rootViewController: editor)
                 navigation.isModalInPresentation = true
-                self.present(navigation, animated: true, completion: { [weak editor] in editor?.load(from: provider) })
+                root.present(navigation, animated: true, completion: { [weak editor] in editor?.load(from: provider) })
             })
         })
         var config = PHPickerConfiguration()
@@ -527,6 +537,6 @@ extension ChatControllerImpl {
         picker.isModalInPresentation = true
         picker.delegate = delegate
         self.astroRoundVideoPickerDelegate = delegate
-        self.present(picker, animated: true)
+        root.present(picker, animated: true)
     }
 }
