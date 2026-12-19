@@ -3,6 +3,7 @@ import Foundation
 public enum AstroChatListOption: String, CaseIterable {
     case hideAllChatsTab, compactFolderTitles, rememberFolder, compactRows, compactPreview
     case disableSwipes, hideDeleteSwipe, hideStoryStrip, confirmOpeningStory
+    case searchClockAndWeek
 }
 
 public struct AstroChatListAppearance: Equatable {

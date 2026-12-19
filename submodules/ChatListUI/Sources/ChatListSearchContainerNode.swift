@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings
 import LottieSettings
 import UIKit
 import AsyncDisplayKit
@@ -179,6 +180,10 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
     }
     
     private var validLayout: (ContainerViewLayout, CGFloat)?
+    private var astroWeekWidget: AstroSearchWeekWidget?
+    private var astroWeekNeedsLayout = false
+    private var astroChatListPrefObserver: NSObjectProtocol?
+
     
     private let sharedOpenStoryDisposable = MetaDisposable()
     private var recentAppsDisposable: Disposable?
@@ -221,6 +226,10 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
         self.paneContainerNode.clipsToBounds = true
         
         super.init()
+        self.astroChatListPrefObserver = NotificationCenter.default.addObserver(forName: AstroChatListPreferences.didChange, object: nil, queue: .main) { [weak self] _ in
+            self?.astroRefreshWeekLayoutIfNeeded()
+        }
+
         
         if let folder {
             self.searchOptionsValue = self.currentSearchOptions.withUpdatedFolder(folder)
@@ -594,6 +603,7 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
         self.suggestedFiltersDisposable.dispose()
         self.shareStatusDisposable?.dispose()
         self.sharedOpenStoryDisposable.dispose()
+        if let astroChatListPrefObserver { NotificationCenter.default.removeObserver(astroChatListPrefObserver) }
         self.recentAppsDisposable?.dispose()
         self.refreshedGlobalPostSearchStateDisposable?.dispose()
         
@@ -676,6 +686,7 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
         }
         self.searchOptionsValue = options
         self.searchOptions.set(.single(options))
+        self.astroRefreshWeekLayoutIfNeeded()
         
         if let (peerId, isGroup, peerName) = options?.peer {
             let image: UIImage?
@@ -719,6 +730,7 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
         
         self.searchQuery.set(.single(searchQuery))
         self.searchQueryValue = searchQuery
+        self.astroRefreshWeekLayoutIfNeeded()
         
         self.suggestedDates.set(.single(suggestDates(for: text, strings: self.presentationData.strings, dateTimeFormat: self.presentationData.dateTimeFormat)))
     }
@@ -756,6 +768,7 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
         self.selectedFilter = .filter(filterKey)
         self.selectedFilterPromise.set(.single(self.selectedFilter))
         self.transitionFraction = transitionFraction
+        self.astroRefreshWeekLayoutIfNeeded()
         
         if let (layout, _) = self.validLayout {
             self.updateFilterContainerNode(layout: layout, transition: transition)
@@ -832,13 +845,53 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
         self.filterContainerNode.update(size: CGSize(width: layout.size.width - (layout.safeInsets.left + filtersInsets.left) * 2.0, height: 40.0), sideInset: 0.0, filters: filters.map { .filter($0) }, displayGlobalPostsNewBadge: self.displayGlobalPostsNewBadge, selectedFilter: self.selectedFilter?.id, transitionFraction: self.transitionFraction, presentationData: self.presentationData, transition: .animated(duration: 0.4, curve: .spring))
     }
 
+    private func astroShouldShowWeek(layout: ContainerViewLayout, navigationBarHeight: CGFloat) -> Bool {
+        guard case .chatList(.root) = self.location, self.requestPeerType == nil, self.peersFilter.isEmpty,
+              self.searchQueryValue == nil, self.searchOptionsValue == nil,
+              self.stateValue.selectedMessageIds == nil,
+              self.paneContainerNode.currentPaneKey == .chats,
+              layout.size.height - navigationBarHeight - layout.insets(options: [.input]).bottom >= 180 else { return false }
+        return AstroChatListPreferences()[.searchClockAndWeek]
+    }
+
+    private func astroRefreshWeekLayoutIfNeeded() {
+        guard !self.astroWeekNeedsLayout, let (layout, height) = self.validLayout,
+              self.astroShouldShowWeek(layout: layout, navigationBarHeight: height) != (self.astroWeekWidget != nil) else { return }
+        self.astroWeekNeedsLayout = true
+        // Search pane updates may run during layout. Defer the inset change until it returns.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.astroWeekNeedsLayout = false
+            if let (layout, height) = self.validLayout {
+                self.containerLayoutUpdated(layout, navigationBarHeight: height, transition: .immediate)
+            }
+        }
+    }
+
     override public func containerLayoutUpdated(_ layout: ContainerViewLayout, navigationBarHeight: CGFloat, transition: ContainedViewLayoutTransition) {
         super.containerLayoutUpdated(layout, navigationBarHeight: navigationBarHeight, transition: transition)
         
         let isFirstTime = self.validLayout == nil
         self.validLayout = (layout, navigationBarHeight)
         
-        let topInset = navigationBarHeight
+        var topInset = navigationBarHeight
+        if self.astroShouldShowWeek(layout: layout, navigationBarHeight: navigationBarHeight) {
+            let widget: AstroSearchWeekWidget
+            if let current = self.astroWeekWidget {
+                widget = current
+            } else {
+                widget = AstroSearchWeekWidget(frame: .zero)
+                self.astroWeekWidget = widget
+                self.view.addSubview(widget)
+            }
+            widget.update(theme: self.presentationData.theme)
+            let sideInset = max(layout.safeInsets.left, layout.safeInsets.right) + 12
+            transition.updateFrame(view: widget, frame: CGRect(x: sideInset, y: topInset, width: max(0, layout.size.width - 2 * sideInset), height: AstroSearchWeekWidget.height))
+            topInset += AstroSearchWeekWidget.height + 4
+        } else if let widget = self.astroWeekWidget {
+            self.astroWeekWidget = nil
+            widget.removeFromSuperview()
+        }
         
         var filtersInsets = UIEdgeInsets(top: 0.0, left: 12.0, bottom: layout.insets(options: [.input]).bottom, right: 12.0)
         if filtersInsets.bottom == 84.0 {
