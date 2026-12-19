@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings // ASTROGRAM
 import UIKit
 import AsyncDisplayKit
 import SwiftSignalKit
@@ -818,7 +819,9 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                 if let transcribedText = transcribedText, case .expanded = effectiveAudioTranscriptionState {
                     switch transcribedText {
                     case let .success(text, isPending):
-                        textString = NSAttributedString(string: text, font: textFont, textColor: messageTheme.primaryTextColor)
+                        let splitTranscription = AstroMediaSettings().splitTranscription
+                        let displayText = AstroTranscriptFormatting.displayText(text, enabled: splitTranscription, isPending: isPending)
+                        textString = NSAttributedString(string: displayText, font: textFont, textColor: messageTheme.primaryTextColor)
                         
                         if isPending {
                             let modifiedString = NSMutableAttributedString(attributedString: textString!)
@@ -830,7 +833,8 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                                 isTranslating = true
                                 for attribute in arguments.message.attributes {
                                     if let attribute = attribute as? TranslationMessageAttribute, !attribute.text.isEmpty, attribute.toLang == translateToLanguage {
-                                        textString = NSAttributedString(string: attribute.text, font: textFont, textColor: messageTheme.primaryTextColor)
+                                        let displayText = AstroTranscriptFormatting.displayText(attribute.text, enabled: splitTranscription, isPending: false)
+                                        textString = NSAttributedString(string: displayText, font: textFont, textColor: messageTheme.primaryTextColor)
                                         isTranslating = false
                                         break
                                     }

@@ -67,6 +67,23 @@ public enum AstroRoundZoom {
     }
 }
 
+public enum AstroTranscriptFormatting {
+    // Change display whitespace only. Pending recognizer output is still mutable.
+    private static let phraseSeparator = try? NSRegularExpression(
+        pattern: #"([!?…。！？]+["”»\)\]]*|(?<!\b[A-ZА-Я])(?<!\b[Mm][Rr])(?<!\b[Dd][Rr])\.["”»\)\]]*)[ \t]+(?=[\p{Lu}\p{Lo}])"#
+    )
+
+    private static let unspacedEastAsianSeparator = try? NSRegularExpression(
+        pattern: #"([。！？]+[」』”’》）]*)(?=[\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}])"#
+    )
+
+    public static func displayText(_ text: String, enabled: Bool, isPending: Bool) -> String {
+        guard enabled, !isPending, let separator = self.phraseSeparator else { return text }
+        let spacedText = separator.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: "$1\n")
+        return self.unspacedEastAsianSeparator?.stringByReplacingMatches(in: spacedText, range: NSRange(spacedText.startIndex..., in: spacedText), withTemplate: "$1\n") ?? spacedText
+    }
+}
+
 public struct AstroMediaSettings {
     private static let roundCameraKey = "AstroGram.roundCamera"
     private static let roundLastFrontKey = "AstroGram.roundLastFrontCamera"
@@ -77,6 +94,7 @@ public struct AstroMediaSettings {
     private static let voiceBuiltInMicKey = "AstroGram.voiceBuiltInMicrophone"
     private static let galleryCameraKey = "AstroGram.galleryCamera"
     private static let galleryLiveCameraKey = "AstroGram.galleryLiveCameraPreview"
+    private static let splitTranscriptionKey = "AstroGram.splitTranscription"
     private static let confirmCallKey = "AstroGram.confirmOutgoingCall"
 
     private let defaults: UserDefaults
@@ -128,6 +146,11 @@ public struct AstroMediaSettings {
     public var galleryLiveCameraPreview: Bool {
         get { self.defaults.object(forKey: Self.galleryLiveCameraKey) as? Bool ?? true }
         nonmutating set { self.defaults.set(newValue, forKey: Self.galleryLiveCameraKey) }
+    }
+
+    public var splitTranscription: Bool {
+        get { self.defaults.bool(forKey: Self.splitTranscriptionKey) }
+        nonmutating set { self.defaults.set(newValue, forKey: Self.splitTranscriptionKey) }
     }
 
     public var confirmOutgoingCall: Bool {

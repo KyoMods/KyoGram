@@ -21,6 +21,7 @@ swift_library(
         "//submodules/TelegramUI/Components/VideoMessageCameraScreen:__pkg__",
         "//submodules/ChatListUI:__pkg__",
         "//submodules/SettingsUI:__pkg__",
+        "//submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode:__pkg__",
         "//submodules/TelegramCore:__pkg__",
         "//submodules/TelegramUI/Components/ChatTitleView:__pkg__",
         "//submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode:__pkg__",
