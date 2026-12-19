@@ -17,6 +17,19 @@ final class AstroChatOptionsTests: XCTestCase {
         XCTAssertTrue(options.enabledOptions(accountId: 10).isEmpty)
     }
 
+    func testSwipeDefaultsToReplyAndCanBeSetPerAccount() throws {
+        let suite = "AstroChatOptionsTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let options = AstroChatOptions(defaults: defaults)
+        XCTAssertEqual(options.swipeChoice(accountId: 1), .reply)
+        options.setSwipeChoice(.menu, accountId: 1)
+        options.setSwipeChoice(.off, accountId: 2)
+        XCTAssertEqual(options.swipeChoice(accountId: 1), .menu)
+        XCTAssertEqual(options.swipeChoice(accountId: 2), .off)
+        XCTAssertEqual(options.swipeChoice(accountId: 3), .reply)
+    }
+
     func testMenuVisibilityPreferencesKeepUpstreamDefaultsAndAccountIsolation() throws {
         let suite = "AstroChatOptionsTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
