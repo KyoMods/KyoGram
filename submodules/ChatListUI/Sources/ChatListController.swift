@@ -2166,12 +2166,27 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             }
             |> distinctUntilChanged
             
+            let astroPowerUpdates = Signal<AstroThermalLevel, NoError> { subscriber in
+                let center = NotificationCenter.default
+                let observers = [AstroPowerPreferences.didChange, ProcessInfo.thermalStateDidChangeNotification].map { name in
+                    center.addObserver(forName: name, object: nil, queue: .main) { _ in
+                        subscriber.putNext(.current)
+                    }
+                }
+                subscriber.putNext(.current)
+                return ActionDisposable {
+                    observers.forEach { center.removeObserver($0) }
+                }
+            }
+
             self.preloadStorySubscriptionsDisposable = (combineLatest(queue: .mainQueue(),
                 self.context.engine.messages.preloadStorySubscriptions(isHidden: self.location == .chatList(groupId: .archive), preferHighQuality: preferHighQualityStories),
                 self.context.sharedContext.automaticMediaDownloadSettings,
-                automaticDownloadNetworkType
+                automaticDownloadNetworkType,
+                self.context.sharedContext.applicationBindings.applicationInForeground,
+                astroPowerUpdates
             )
-            |> deliverOnMainQueue).startStrict(next: { [weak self] resources, automaticMediaDownloadSettings, automaticDownloadNetworkType in
+            |> deliverOnMainQueue).startStrict(next: { [weak self] resources, automaticMediaDownloadSettings, automaticDownloadNetworkType, isInForeground, thermal in
                 guard let self else {
                     return
                 }
@@ -2182,7 +2197,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                 }
                 
                 var resources = resources
-                if !autodownloadEnabled {
+                if !autodownloadEnabled || !AstroPowerPreferences().allowsSpeculativeStoryLoading(inForeground: isInForeground, thermal: thermal) {
                     resources.removeAll()
                 }
                 

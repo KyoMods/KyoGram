@@ -1,4 +1,5 @@
 import UIKit
+import AstroSettings
 import UIKitRuntimeUtils
 
 @objc private class CALayerAnimationDelegate: NSObject, CAAnimationDelegate {
@@ -55,7 +56,10 @@ public extension CAAnimation {
 private func adjustFrameRate(animation: CAAnimation) {
     if #available(iOS 15.0, *) {
         let maxFps = Float(UIScreen.main.maximumFramesPerSecond)
-        if maxFps > 61.0 {
+        if let cap = AstroPowerPreferences().requestedFPS(thermal: .current) {
+            let fps = min(maxFps, Float(cap))
+            animation.preferredFrameRateRange = CAFrameRateRange(minimum: min(30.0, fps), maximum: fps, preferred: fps)
+        } else if maxFps > 61.0 {
             var preferredFps: Float = maxFps
             if let animation = animation as? CABasicAnimation {
                 if animation.keyPath == "opacity" {

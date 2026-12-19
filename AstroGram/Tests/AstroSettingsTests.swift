@@ -71,6 +71,33 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertEqual(reopened.roundCamera, .front)
     }
 
+    func testAstroRenderBudgetPreservesElapsedTimeAndLowerClientRequests() {
+        XCTAssertEqual(AstroPowerPreferences.boundedDisplayFPS(screen: 120, requested: 24, cap: 60), 24)
+        XCTAssertEqual(AstroPowerPreferences.boundedDisplayFPS(screen: 120, requested: 60, cap: 30), 30)
+        XCTAssertEqual(AstroPowerPreferences.callbackDuration(requested: 1.0 / 60.0, elapsed: 1.0 / 30.0, constrained: true), 1.0 / 30.0)
+        XCTAssertEqual(AstroPowerPreferences.callbackDuration(requested: 1.0 / 60.0, elapsed: 1.0 / 30.0, constrained: false), 1.0 / 60.0)
+    }
+
+    func testAstroPowerBudgetsOnlyReduceOptionalWork() throws {
+        let suite = "AstroPowerTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = AstroPowerPreferences(defaults: defaults)
+        XCTAssertNil(preferences.requestedFPS(thermal: .critical))
+        XCTAssertTrue(preferences.allowsSpeculativeStoryLoading(inForeground: false, thermal: .critical))
+        preferences[.cap60] = true
+        XCTAssertEqual(preferences.requestedFPS(thermal: .nominal), 60)
+        preferences[.thermalAdaptation] = true
+        XCTAssertEqual(preferences.requestedFPS(thermal: .serious), 45)
+        XCTAssertEqual(preferences.requestedFPS(thermal: .critical), 30)
+        preferences[.pauseBackgroundPreviewLoading] = true
+        XCTAssertFalse(preferences.allowsSpeculativeStoryLoading(inForeground: false, thermal: .nominal))
+        XCTAssertTrue(preferences.allowsSpeculativeStoryLoading(inForeground: true, thermal: .nominal))
+        preferences[.protectAtCriticalHeat] = true
+        XCTAssertFalse(preferences.allowsSpeculativeStoryLoading(inForeground: true, thermal: .critical))
+        XCTAssertTrue(preferences.allowsSpeculativeStoryLoading(inForeground: true, thermal: .serious))
+    }
+
     func testAstroProfileAliasIsLocalAndAccountScoped() throws {
         let suite = "AstroProfileTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

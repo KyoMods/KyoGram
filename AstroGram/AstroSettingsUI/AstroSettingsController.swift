@@ -36,12 +36,13 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
     case mediaSettings
     case chatListPreferences
     case profilePreferences
+    case powerPreferences
 
     var section: ItemListSectionId {
         return 0
     }
     var stableId: Int {
-        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .observedActivityDescription: return 15; case .readDates: return 16; case .readDatesDescription: return 17; case .mediaSettings: return 18; case .activityPrivacy: return 180; case .chatListPreferences: return 510; case .profilePreferences: return 511; case let .chatOption(option, _): return option.rawValue; case .localHistory: return 519; case .localHistoryDescription: return 520; case .localHistoryLink: return 521 }
+        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .observedActivityDescription: return 15; case .readDates: return 16; case .readDatesDescription: return 17; case .mediaSettings: return 18; case .activityPrivacy: return 180; case .chatListPreferences: return 510; case .profilePreferences: return 511; case let .chatOption(option, _): return option.rawValue; case .localHistory: return 519; case .localHistoryDescription: return 520; case .localHistoryLink: return 521; case .powerPreferences: return 512 }
     }
     static func <(lhs: Self, rhs: Self) -> Bool { lhs.stableId < rhs.stableId }
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
@@ -51,6 +52,8 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Camera & Calls", label: "", sectionId: self.section, style: .blocks, action: { update(12, true) })
         case .activityPrivacy:
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Activity Privacy", label: "", sectionId: self.section, style: .blocks, action: { update(180, true) })
+        case .powerPreferences:
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Power and Animation", label: "", sectionId: self.section, style: .blocks, action: { update(512, true) })
         case .profilePreferences:
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Profile Information", label: "", sectionId: self.section, style: .blocks, action: { update(511, true) })
         case .chatListPreferences:
@@ -134,11 +137,14 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     var openActivityPrivacy: (() -> Void)?
     var openChatListPreferences: (() -> Void)?
     var openProfilePreferences: (() -> Void)?
+    var openPowerPreferences: (() -> Void)?
     let update: (Int, Bool) -> Void = { item, value in
         if item == 12 {
             openMediaSettings?()
         } else if item == 180 {
             openActivityPrivacy?()
+        } else if item == 512 {
+            openPowerPreferences?()
         } else if item == 511 {
             openProfilePreferences?()
         } else if item == 510 {
@@ -233,6 +239,7 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
         entries.append(.activityPrivacy)
         entries.append(.chatListPreferences)
         entries.append(.profilePreferences)
+        entries.append(.powerPreferences)
         entries.append(.localHistory(historyEnabled))
         entries.append(.localHistoryDescription)
         if historyEnabled {
@@ -253,6 +260,9 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     }
     openActivityPrivacy = { [weak controller] in
         controller?.push(astroPrivacySettingsController(context: context))
+    }
+    openPowerPreferences = { [weak controller] in
+        controller?.push(astroPowerPreferencesController(context: context))
     }
     openProfilePreferences = { [weak controller] in
         controller?.push(astroProfilePreferencesController(context: context))

@@ -8,6 +8,7 @@ swift_library(
         "AstroLocalHistoryController.swift",
         "AstroMediaSettingsController.swift",
         "AstroPrivacySettingsController.swift",
+        "AstroPowerPreferencesController.swift",
         "AstroProfilePreferencesController.swift",
         "AstroSettingsController.swift",
         "AstroSettingsHeader.swift",
