@@ -33,8 +33,8 @@ class CameraInput {
             self.videoInput = nil
         }
         if let videoInput = try? AVCaptureDeviceInput(device: device) {
-            self.videoInput = videoInput
             if session.session.canAddInput(videoInput) {
+                self.videoInput = videoInput
                 if session.hasMultiCam {
                     session.session.addInputWithNoConnections(videoInput)
                 } else {

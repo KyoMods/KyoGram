@@ -70,10 +70,11 @@ final class CameraDevice {
         }
     }
     
-    func configureDeviceFormat(maxDimensions: CMVideoDimensions, maxFramerate: Double) {
+    func configureDeviceFormat(maxDimensions: CMVideoDimensions, maxFramerate: Double) -> Bool {
         guard let device = self.videoDevice else {
-            return
+            return false
         }
+        var appliedFormat = false
         self.transaction(device) { device in
             var maxWidth: Int32 = 0
             var maxHeight: Int32 = 0
@@ -142,6 +143,7 @@ final class CameraDevice {
                     bestFormat = candidates.last
                 }
                 device.activeFormat = bestFormat!
+                appliedFormat = true
                     
                 Logger.shared.log("Camera", "Selected format:")
                 Logger.shared.log("Camera", bestFormat!.description)
@@ -169,6 +171,7 @@ final class CameraDevice {
                 device.exposureMode = .continuousAutoExposure
             }
         }
+        return appliedFormat
     }
     
     func transaction(_ device: AVCaptureDevice, update: (AVCaptureDevice) -> Void) {

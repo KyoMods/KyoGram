@@ -68,9 +68,24 @@ final class CameraDeviceContext {
         
         self.previewView = previewView
                 
+        let maxDimensions = self.maxDimensions(additional: self.additional, preferWide: preferWide)
+        let framerate = self.preferredMaxFrameRate(useLower: preferLowerFramerate)
         self.device.configure(for: session, position: position, dual: !self.exclusive || self.additional, switchAudio: switchAudio, astroPreferUltraWide: astroPreferUltraWide)
-        self.device.configureDeviceFormat(maxDimensions: self.maxDimensions(additional: self.additional, preferWide: preferWide), maxFramerate: self.preferredMaxFrameRate(useLower: preferLowerFramerate))
-        self.input.configure(for: session, device: self.device, audio: audio && switchAudio)
+        let configuredFormat = self.device.configureDeviceFormat(maxDimensions: maxDimensions, maxFramerate: framerate)
+        var choseUltraWide = false
+        if #available(iOS 13.0, *), astroPreferUltraWide {
+            choseUltraWide = self.device.videoDevice?.deviceType == .builtInUltraWideCamera
+        }
+        if !choseUltraWide || configuredFormat {
+            self.input.configure(for: session, device: self.device, audio: audio && switchAudio)
+        }
+        if choseUltraWide, !configuredFormat || self.input.videoInput == nil {
+            // ASTROGRAM: a present lens is not necessarily usable in the active session.
+            self.input.invalidate(for: session, switchAudio: switchAudio)
+            self.device.configure(for: session, position: position, dual: !self.exclusive || self.additional, switchAudio: switchAudio)
+            let _ = self.device.configureDeviceFormat(maxDimensions: maxDimensions, maxFramerate: framerate)
+            self.input.configure(for: session, device: self.device, audio: audio && switchAudio)
+        }
         self.output.configure(for: session, device: self.device, input: self.input, previewView: previewView, audio: audio && switchAudio, photo: photo, metadata: metadata)
         
         self.output.configureVideoStabilization()

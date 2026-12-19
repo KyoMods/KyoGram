@@ -872,12 +872,7 @@ public class VideoMessageCameraScreen: ViewController {
         // ASTROGRAM: shared state for pinch and the hands-free zoom slider.
         private let astroZoomSlider = UISlider()
         private let astroPreserveZoom = AstroMediaSettings().preserveRoundZoom
-        private let astroPreferUltraWide: Bool = {
-            if #available(iOS 13.0, *), AstroMediaSettings().ultraWideRoundCamera {
-                return AVCaptureDevice.default(.builtInUltraWideCamera, for: .video, position: .back) != nil
-            }
-            return false
-        }()
+        private let astroPreferUltraWide: Bool
         private var astroZoom = 1.0
         private var astroMaximumZoom = 1.0
         private var astroZoomRangeGeneration = 0
@@ -978,7 +973,14 @@ public class VideoMessageCameraScreen: ViewController {
             self.previewContainerContentView.clipsToBounds = true
             self.previewContainerView.addSubview(self.previewContainerContentView)
                         
-            let isDualCameraEnabled = !self.astroPreferUltraWide && cameraImpl.isDualCameraSupported(forRoundVideo: true)
+            let astroPreferUltraWide: Bool
+            if #available(iOS 13.0, *), AstroMediaSettings().ultraWideRoundCamera {
+                astroPreferUltraWide = AVCaptureDevice.default(.builtInUltraWideCamera, for: .video, position: .back) != nil
+            } else {
+                astroPreferUltraWide = false
+            }
+            self.astroPreferUltraWide = astroPreferUltraWide
+            let isDualCameraEnabled = !astroPreferUltraWide && cameraImpl.isDualCameraSupported(forRoundVideo: true)
             let isFrontPosition = controller.astroInitialFrontCamera // ASTROGRAM: configured per recording
             
             self.mainPreviewView = cameraImpl.makeCameraSimplePreviewView(frame: .zero, main: true, roundVideo: true)
