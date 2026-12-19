@@ -154,6 +154,21 @@ final class AstroSettingsTests: XCTestCase {
         }
     }
 
+    func testAstroMiniAvatarRequiresOptInAndVisibleGroupAuthor() throws {
+        let suite = "AstroMiniAvatar.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let effects = AstroChatEffectsPreferences(defaults: defaults)
+        XCTAssertFalse(effects.showsAuthorMiniAvatar(accountId: 1, hasVisibleDirectGroupAuthor: true, availableWidth: 180.0))
+        effects.setEnabled(.authorMiniAvatar, enabled: true, accountId: 1)
+        XCTAssertTrue(effects.showsAuthorMiniAvatar(accountId: 1, hasVisibleDirectGroupAuthor: true, availableWidth: 180.0))
+        XCTAssertFalse(effects.showsAuthorMiniAvatar(accountId: 2, hasVisibleDirectGroupAuthor: true, availableWidth: 180.0))
+        XCTAssertFalse(effects.showsAuthorMiniAvatar(accountId: 1, hasVisibleDirectGroupAuthor: false, availableWidth: 180.0))
+        XCTAssertFalse(effects.showsAuthorMiniAvatar(accountId: 1, hasVisibleDirectGroupAuthor: true, availableWidth: 110.0))
+        XCTAssertEqual(AstroChatEffectsPreferences.miniAvatarNameWidth(availableAfterStockBadges: 100.0, extraBadgeWidth: 23.0), 44.0)
+        XCTAssertNil(AstroChatEffectsPreferences.miniAvatarNameWidth(availableAfterStockBadges: 100.0, extraBadgeWidth: 24.0))
+    }
+
     func testAstroInlineGlassKeepsSemanticAndAccessibleButtonsStock() throws {
         let suite = "AstroInlineGlass.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

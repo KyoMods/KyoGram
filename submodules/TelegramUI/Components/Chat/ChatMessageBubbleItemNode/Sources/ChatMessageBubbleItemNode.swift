@@ -2790,6 +2790,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         
         var hasTitleAvatar = false
         var hasTitleTopicNavigation = false
+        var titleAvatarDiameter: CGFloat = 26.0
         
         if displayHeader {
             let bubbleWidthInsets: CGFloat = mosaicRange == nil ? layoutConstants.text.bubbleInsets.left + layoutConstants.text.bubbleInsets.right : 0.0
@@ -2807,6 +2808,24 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     }
                 }
                 
+                if !hasTitleAvatar, incoming, !item.presentationData.isPreview, authorNameString != nil, inlineBotNameString == nil,
+                   !overrideEffectiveAuthor, !isEphemeralMessage, firstMessage.adAttribute == nil, firstMessage.forwardInfo == nil,
+                   !firstMessage.attributes.contains(where: { $0 is InlineBotMessageAttribute || $0 is GuestChatMessageAttribute }),
+                   let author = firstMessage.author as? TelegramUser, author.id == effectiveAuthor?.id,
+                   author.id.namespace == Namespaces.Peer.CloudUser, author.id != item.context.account.peerId,
+                   !EnginePeer(author).isDeleted,
+                   let chatPeer = firstMessage.peers[firstMessage.id.peerId] {
+                    let isGroup: Bool
+                    if let channel = chatPeer as? TelegramChannel, case .group = channel.info {
+                        isGroup = true
+                    } else {
+                        isGroup = chatPeer is TelegramGroup
+                    }
+                    if AstroChatEffectsPreferences.shared.showsAuthorMiniAvatar(accountId: item.context.account.id.int64, hasVisibleDirectGroupAuthor: isGroup, availableWidth: maximumNodeWidth) {
+                        hasTitleAvatar = true
+                        titleAvatarDiameter = 20.0
+                    }
+                }
                 let inlineBotNameColor = messageTheme.accentTextColor
                 
                 let attributedString: NSAttributedString
@@ -2925,13 +2944,25 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 
                 let closeButtonWidth: CGFloat = item.message.adAttribute != nil ? 18.0 : 0.0
                 
-                let sizeAndApply = authorNameLayout(TextNodeLayoutArguments(attributedString: attributedString, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: max(0, maximumNodeWidth - layoutConstants.text.bubbleInsets.left - layoutConstants.text.bubbleInsets.right - credibilityIconWidth - rankBadgeSizeAndApply.0.size.width - closeButtonWidth), height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
+                let stockNameWidth = max(0, maximumNodeWidth - layoutConstants.text.bubbleInsets.left - layoutConstants.text.bubbleInsets.right - credibilityIconWidth - rankBadgeSizeAndApply.0.size.width - closeButtonWidth)
+                var maxNameWidth = stockNameWidth
+                if titleAvatarDiameter == 20.0 {
+                    let extraBadgeWidth = boostBadgeWidth + (rankBadgeSizeAndApply.0.size.width > 0.0 ? 3.0 : 0.0)
+                    if let width = AstroChatEffectsPreferences.miniAvatarNameWidth(availableAfterStockBadges: stockNameWidth, extraBadgeWidth: extraBadgeWidth) {
+                        maxNameWidth = width
+                    } else {
+                        // Never let the decorative avatar displace the existing sender name.
+                        hasTitleAvatar = false
+                        titleAvatarDiameter = 26.0
+                    }
+                }
+                let sizeAndApply = authorNameLayout(TextNodeLayoutArguments(attributedString: attributedString, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: maxNameWidth, height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
                 nameNodeSizeApply = (sizeAndApply.0.size, {
                     return sizeAndApply.1()
                 })
 
                 if let viaSuffix {
-                    let (viaLayout, _) = viaMeasureLayout(TextNodeLayoutArguments(attributedString: viaSuffix, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: max(0, maximumNodeWidth - layoutConstants.text.bubbleInsets.left - layoutConstants.text.bubbleInsets.right - credibilityIconWidth - rankBadgeSizeAndApply.0.size.width - closeButtonWidth), height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
+                    let (viaLayout, _) = viaMeasureLayout(TextNodeLayoutArguments(attributedString: viaSuffix, backgroundColor: nil, maximumNumberOfLines: 1, truncationType: .end, constrainedSize: CGSize(width: maxNameWidth, height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: nil, insets: UIEdgeInsets()))
                     viaWidth = viaLayout.size.width + 3.0
                 }
                 
@@ -2939,15 +2970,15 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 
                 var nameAvatarSpaceWidth: CGFloat = 0.0
                 if hasTitleAvatar {
-                    headerSize.height += 12.0
-                    nameAvatarSpaceWidth += 26.0 + 5.0
+                    headerSize.height += titleAvatarDiameter == 20.0 ? 6.0 : 12.0
+                    nameAvatarSpaceWidth += titleAvatarDiameter + 5.0
                     if hasTitleTopicNavigation {
                         nameAvatarSpaceWidth += 4.0 + 26.0
                         if let channel = item.message.peers[item.message.id.peerId], channel.isForum {
                             nameAvatarSpaceWidth += 18.0
                         }
                     }
-                    nameNodeOriginY += 5.0
+                    nameNodeOriginY += titleAvatarDiameter == 20.0 ? 2.0 : 5.0
                 }
                 
                 var headerSizeWidth = nameAvatarSpaceWidth + nameNodeSizeApply.0.width + 8.0 + credibilityIconWidth + boostBadgeWidth + closeButtonWidth + bubbleWidthInsets
@@ -3855,6 +3886,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 contentOrigin: contentOrigin.offsetBy(dx: 0.0, dy: layoutInsets.top),
                 nameNodeOriginY: layoutInsets.top + nameNodeOriginY + detachedContentNodesHeight + additionalTopHeight,
                 hasTitleAvatar: hasTitleAvatar,
+                titleAvatarDiameter: titleAvatarDiameter,
                 hasTitleTopicNavigation: hasTitleTopicNavigation,
                 authorNameColor: authorNameColor,
                 layoutConstants: layoutConstants,
@@ -3929,6 +3961,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         contentOrigin: CGPoint,
         nameNodeOriginY: CGFloat,
         hasTitleAvatar: Bool,
+        titleAvatarDiameter: CGFloat,
         hasTitleTopicNavigation: Bool,
         authorNameColor: UIColor?,
         layoutConstants: ChatMessageItemLayoutConstants,
@@ -4136,7 +4169,11 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     strongSelf.clippingNode.addSubnode(nameAvatarNode)
                 }
                 
-                let nameAvatarFrame = CGRect(origin: CGPoint(x: nameNodeFrame.minX, y: nameNodeFrame.minY - 4.0), size: CGSize(width: 26.0, height: 26.0))
+                let avatarYOffset: CGFloat = titleAvatarDiameter == 20.0 ? 2.0 : 4.0
+                let avatarDimensions = CGSize(width: titleAvatarDiameter, height: titleAvatarDiameter)
+                let nameAvatarFrame = CGRect(origin: CGPoint(x: nameNodeFrame.minX, y: nameNodeFrame.minY - avatarYOffset), size: avatarDimensions)
+                nameAvatarNode.isUserInteractionEnabled = titleAvatarDiameter != 20.0
+                nameAvatarNode.accessibilityElementsHidden = titleAvatarDiameter == 20.0
                 
                 let nameNavigationSize: CGSize
                 var threadInfo: Message.AssociatedThreadInfo?
@@ -4203,7 +4240,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                         animation.animator.updateFrame(layer: nameNavigateButton.layer, frame: nameNavigateFrame, completion: nil)
                     }
                 } else {
-                    nameAvatarNode.frame = CGRect(origin: CGPoint(x: previousNameNodeFrame.minX - 26.0 * 0.5, y: previousNameNodeFrame.minY - 4.0), size: CGSize(width: 26.0, height: 26.0))
+                    nameAvatarNode.frame = CGRect(origin: CGPoint(x: previousNameNodeFrame.minX - titleAvatarDiameter * 0.5, y: previousNameNodeFrame.minY - avatarYOffset), size: avatarDimensions)
                     animation.animator.updateFrame(layer: nameAvatarNode.layer, frame: nameAvatarFrame, completion: nil)
                     if animation.isAnimated {
                         animation.transition.animateTransformScale(view: nameAvatarNode.view, from: 0.001)
@@ -4220,14 +4257,15 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     }
                 }
                 
-                nameNodeFrame.origin.x += 26.0 + 5.0
+                nameNodeFrame.origin.x += titleAvatarDiameter + 5.0
             } else {
                 if let nameAvatarNode = strongSelf.nameAvatarNode {
                     strongSelf.nameAvatarNode = nil
                     nameAvatarNode.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.1, removeOnCompletion: false, completion: { [weak nameAvatarNode] _ in
                         nameAvatarNode?.removeFromSupernode()
                     })
-                    animation.animator.updateFrame(layer: nameAvatarNode.layer, frame: CGRect(origin: CGPoint(x: nameNodeFrame.minX - 26.0 * 0.5, y: nameNodeFrame.minY - 4.0), size: CGSize(width: 26.0, height: 26.0)), completion: nil)
+                    let previousSize = nameAvatarNode.bounds.size
+                    animation.animator.updateFrame(layer: nameAvatarNode.layer, frame: CGRect(origin: CGPoint(x: nameNodeFrame.minX - previousSize.width * 0.5, y: nameNodeFrame.minY - (previousSize.height == 20.0 ? 2.0 : 4.0)), size: previousSize), completion: nil)
                     animation.transition.updateTransformScale(node: nameAvatarNode, scale: CGPoint(x: 0.001, y: 0.001))
                 }
                 if let nameNavigateButton = strongSelf.nameNavigateButton {

@@ -27,10 +27,11 @@ private enum AstroChatEffectEntry: ItemListNodeEntry {
         case .effect(.sendLandingPulse, _): return 2
         case .effect(.risingMessageText, _): return 3
         case .effect(.typingWave, _): return 4
-        case .glassHeader: return 5
-        case .glass(.stock, _): return 6
-        case .glass(.system, _): return 7
-        case .glass(.tinted, _): return 8
+        case .effect(.authorMiniAvatar, _): return 5
+        case .glassHeader: return 6
+        case .glass(.stock, _): return 7
+        case .glass(.system, _): return 8
+        case .glass(.tinted, _): return 9
         }
     }
 
@@ -73,6 +74,9 @@ private enum AstroChatEffectEntry: ItemListNodeEntry {
         case .typingWave:
             title = "Wave Typing Indicator"
             description = "Changes the three dots in the chat title to a wave when someone is typing."
+        case .authorMiniAvatar:
+            title = "Mini Avatars by Group Sender Names"
+            description = "Shows a small avatar alongside an existing sender name on incoming group messages. It doesn't show an avatar for anonymous or forwarded senders."
         }
         return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, text: description, value: enabled, sectionId: self.section, style: .blocks, updated: { update(effect, $0) })
     }
