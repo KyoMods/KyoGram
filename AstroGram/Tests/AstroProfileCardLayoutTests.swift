@@ -40,6 +40,24 @@ final class AstroProfileCardLayoutTests: XCTestCase {
         XCTAssertNil(placement(available: 177))
     }
 
+    func testDynamicIslandKeepsAllNativeAvatarCollapseInputs() throws {
+        let native = AstroProfileCardLayout.spacing(cardEnabled: false, hasDynamicIsland: true)
+        let island = AstroProfileCardLayout.spacing(cardEnabled: true, hasDynamicIsland: true)
+        XCTAssertEqual(island, native)
+        XCTAssertEqual(island.avatarTop, 0)
+        XCTAssertEqual(island.title, 0)
+        XCTAssertEqual(island.headerGrowth, 0)
+        let expandedSpacing = AstroProfileCardLayout.spacing(cardEnabled: true, hasDynamicIsland: false)
+        XCTAssertGreaterThan(expandedSpacing.avatarTop, 0)
+        XCTAssertGreaterThan(expandedSpacing.title, 0)
+        XCTAssertEqual(expandedSpacing.headerGrowth, expandedSpacing.avatarTop + expandedSpacing.title)
+        let initialScroll: CGFloat = 5
+        let photo = CGRect(x: 145, y: 59 + 22 + island.avatarTop - initialScroll, width: 100, height: 100)
+        let card = try XCTUnwrap(AstroProfileCardLayout.placement(width: 390, safeInset: 16, navigationBottom: 103, contentOffset: initialScroll, avatar: photo, detailsBottom: 221, availableBottom: 245))
+        XCTAssertEqual(card.frame.minY, 106)
+        XCTAssertGreaterThan(card.opacity, 0)
+    }
+
     func testOffByDefaultAndSeparateFromExistingAvatarEffects() throws {
         let name = "AstroProfileCardLayoutTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))

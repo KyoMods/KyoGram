@@ -723,6 +723,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             && !self.view.traitCollection.preferredContentSizeCategory.isAccessibilityCategory
             && AstroProfileCardLayout.supportsGeometry(width: width, height: containerHeight, safeInset: containerInset)
             && AstroProfilePreferences().decoration(.cardLayout, accountRecordId: self.context.account.id.int64)
+        let cardSpacing = AstroProfileCardLayout.spacing(cardEnabled: cardLayout, hasDynamicIsland: deviceMetrics.hasDynamicIsland)
 
         var currentSavedMusic: TelegramMediaFile?
         if let peer, peer.id != self.context.account.peerId || self.isMyProfile, let screenData {
@@ -790,7 +791,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         let transitionSourceTitleFrame = CGRect()
         let transitionSourceSubtitleFrame = CGRect()
         
-        let avatarFrame = CGRect(origin: CGPoint(x: floor((width - avatarSize) / 2.0), y: statusBarHeight + 22.0 + (cardLayout ? AstroProfileCardLayout.avatarTopSpacing : 0)), size: CGSize(width: avatarSize, height: avatarSize))
+        let avatarFrame = CGRect(origin: CGPoint(x: floor((width - avatarSize) / 2.0), y: statusBarHeight + 22.0 + cardSpacing.avatarTop), size: CGSize(width: avatarSize, height: avatarSize))
         
         let regularNavigationContentsAccentColor: UIColor = peer?.effectiveProfileColor != nil ? .white : presentationData.theme.list.itemAccentColor
         let collapsedHeaderNavigationContentsAccentColor = presentationData.theme.list.itemAccentColor
@@ -863,7 +864,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         
         let headerButtonBackgroundColor: UIColor
         
-        var panelWithAvatarHeight: CGFloat = 35.0 + avatarSize + (cardLayout ? AstroProfileCardLayout.headerGrowth : 0)
+        var panelWithAvatarHeight: CGFloat = 35.0 + avatarSize + cardSpacing.headerGrowth
         if threadData != nil {
             panelWithAvatarHeight += 10.0
         }
@@ -1886,7 +1887,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             }
             usernameFrame = CGRect(origin: CGPoint(x: width - usernameSize.width - 16.0, y: minTitleFrame.midY - usernameSize.height / 2.0), size: usernameSize)
         } else {
-            titleFrame = CGRect(origin: CGPoint(x: floorToScreenPixels((width - titleSize.width) / 2.0), y: avatarFrame.maxY + 9.0 + (cardLayout ? AstroProfileCardLayout.titleSpacing : 0) + (subtitleSize.height.isZero ? 11.0 : 0.0)), size: titleSize)
+            titleFrame = CGRect(origin: CGPoint(x: floorToScreenPixels((width - titleSize.width) / 2.0), y: avatarFrame.maxY + 9.0 + cardSpacing.title + (subtitleSize.height.isZero ? 11.0 : 0.0)), size: titleSize)
             
             var titleCollapseOffset = titleFrame.midY - statusBarHeight - titleLockOffset
             if case .regular = metrics.widthClass, !isSettings, !isMyProfile {

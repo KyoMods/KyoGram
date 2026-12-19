@@ -7,9 +7,19 @@ public struct AstroProfileCardLayout {
         public let opacity: CGFloat
     }
 
-    public static let avatarTopSpacing: CGFloat = 34.0
-    public static let titleSpacing: CGFloat = 4.0
-    public static let headerGrowth: CGFloat = avatarTopSpacing + titleSpacing
+    public struct Spacing: Equatable {
+        public let avatarTop: CGFloat
+        public let title: CGFloat
+        public var headerGrowth: CGFloat { self.avatarTop + self.title }
+    }
+
+    /// The stock Dynamic Island Lottie mask is fixed in world coordinates and
+    /// shares its collapse progress with the native avatar and title layout.
+    /// Keep all three native geometry inputs identical on those devices.
+    public static func spacing(cardEnabled: Bool, hasDynamicIsland: Bool) -> Spacing {
+        guard cardEnabled, !hasDynamicIsland else { return Spacing(avatarTop: 0, title: 0) }
+        return Spacing(avatarTop: 34, title: 4)
+    }
 
     public static func supportsGeometry(width: CGFloat, height: CGFloat, safeInset: CGFloat) -> Bool {
         guard width.isFinite, height.isFinite, safeInset.isFinite, safeInset >= 0 else { return false }

@@ -7,7 +7,9 @@ change the other person's profile or publish your settings.
 
 The card uses the same avatar, name, presence, badges, buttons and profile
 sections as the standard view. It creates more room around the avatar and
-identity on ordinary iPhone profiles and fades away while scrolling. The
+identity on ordinary iPhone profiles and fades away while scrolling. On
+Dynamic Island devices only the card is added: the native positioning and
+avatar collapse mask remain unchanged. The
 existing Profile Wall stays below the header; the optional floating bubbles for
 your own avatar remain above the card. Opening an avatar or starting to edit
 the profile returns to the native presentation.
@@ -21,7 +23,9 @@ or tap handling.
 ## iOS smoke check
 
 1. Enable the card in Profile Information. Visit your ordinary profile and an
-   ordinary contact. Scroll up and back down, then open and close the avatar.
+   ordinary contact. Scroll up and back down, including the first few points
+   on a Dynamic Island model; the avatar must follow the unchanged native
+   collapse. Then open and close the avatar.
 2. With the card enabled, turn on your own floating bubbles. Verify both render,
    stories and badge buttons still open, and Profile Wall keeps its original
    preview and channel destination.
