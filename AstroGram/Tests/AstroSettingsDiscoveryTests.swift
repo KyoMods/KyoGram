@@ -54,6 +54,20 @@ final class AstroSettingsDiscoveryTests: XCTestCase {
         XCTAssertEqual(rowIDs(screen("  ")), [])
     }
 
+    func testSearchCanFindRealSubmenuDestinationsWithoutInventingRoutes() {
+        for term in ["theme", "themes", "темы"] {
+            XCTAssertEqual(rowIDs(screen(term)), [546])
+        }
+        for term in ["import", "export", "импорт", "экспорт"] {
+            XCTAssertEqual(rowIDs(screen(term)), [541])
+        }
+        for term in ["bitrate", "битрейт"] {
+            XCTAssertEqual(rowIDs(screen(term)), [18])
+        }
+        // Per-chat text size belongs to a chat's own menu, not this screen.
+        XCTAssertEqual(screen("шрифт"), [.search("шрифт"), .noMatches])
+    }
+
     func testEachGettableResultHasAnActionAndSharedFootnotesAreNotDuplicated() {
         for row in fixture where !row.isFootnote {
             for label in [row.label.russian, row.label.english] {

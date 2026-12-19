@@ -22,7 +22,7 @@ extension AstroSettingsScreenEntry: ItemListNodeEntry {
             let mark = NSTextAttachment()
             mark.image = UIImage(systemName: "magnifyingglass")?.withTintColor(data.theme.list.itemSecondaryTextColor, renderingMode: .alwaysOriginal)
             mark.bounds = CGRect(x: 0, y: -2, width: 16, height: 16)
-            return ItemListSingleLineInputItem(presentationData: data, systemStyle: astroSettingsSystemStyle(), title: NSAttributedString(attachment: mark), text: query, placeholder: russian ? "Поиск по настройкам" : "Search settings", type: .regular(capitalization: false, autocorrection: false), returnKeyType: .search, spacing: 9, clearType: .always, maxLength: 160, sectionId: self.section, textUpdated: actions.search, action: actions.endEditing)
+            return ItemListSingleLineInputItem(presentationData: data, systemStyle: astroSettingsSystemStyle(), title: NSAttributedString(attachment: mark), text: query, placeholder: russian ? "Поиск в этом меню" : "Search this menu", type: .regular(capitalization: false, autocorrection: false), returnKeyType: .search, spacing: 9, clearType: .always, maxLength: 160, sectionId: self.section, textUpdated: actions.search, action: actions.endEditing)
         case let .group(group, expanded, _):
             let label = expanded ? (russian ? "Свернуть" : "Collapse") : ""
             return ItemListDisclosureItem(presentationData: data, systemStyle: astroSettingsSystemStyle(), icon: AstroSettingsIcons.icon(group), title: group.title.display(russian), label: label, sectionId: self.section, style: .blocks, disclosureStyle: expanded ? .none : .arrow, action: {
@@ -34,7 +34,7 @@ extension AstroSettingsScreenEntry: ItemListNodeEntry {
         case let .setting(row):
             return row.item(presentationData: data, arguments: actions.update)
         case .noMatches:
-            return ItemListTextItem(presentationData: data, text: .plain(russian ? "Ничего не найдено. Попробуйте другое слово." : "No settings found. Try another word."), sectionId: self.section, textSize: .larger, textAlignment: .center)
+            return ItemListTextItem(presentationData: data, text: .plain(russian ? "В этом меню ничего не найдено. Попробуйте другое слово." : "No matches in this menu. Try another word."), sectionId: self.section, textSize: .larger, textAlignment: .center)
         }
     }
 }

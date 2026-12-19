@@ -157,7 +157,7 @@ enum AstroSettingsScreenEntry: Comparable {
             } else {
                 var ids = Set<Int>()
                 for row in groupRows where !row.isFootnote {
-                    let labels = [row.label, group.title] + [row.subtitle, row.footnote?.label].compactMap { $0 }
+                    let labels = [row.label, group.title] + [row.subtitle, row.footnote?.label, row.routeKeywords].compactMap { $0 }
                     if search.matches(labels) {
                         ids.insert(row.stableId)
                         if let footnote = row.footnote { ids.insert(footnote.stableId) }

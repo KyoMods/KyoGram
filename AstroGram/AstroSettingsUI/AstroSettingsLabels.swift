@@ -33,6 +33,21 @@ extension AstroSettingsEntry {
         }
     }
 
+    /// Words for controls actually present behind a disclosure. Matches open that
+    /// existing submenu, never a speculative destination or a device-wide index.
+    var routeKeywords: AstroSettingsLabel? {
+        switch self {
+        case .localAppearanceThemes:
+            return .init("themes accents palette bubble corners sender colors", "темы палитра акцент цвета имён углы пузырей")
+        case .appearancePresets:
+            return .init("import export transfer", "импорт экспорт перенос")
+        case .mediaSettings:
+            return .init("video message recording bitrate", "видео кружки запись битрейт")
+        default:
+            return nil
+        }
+    }
+
     var subtitle: AstroSettingsLabel? {
         switch self {
         case .classicAppearance: return .init("Reopen settings to apply its classic controls.", "Откройте настройки заново, чтобы применить оформление.")
