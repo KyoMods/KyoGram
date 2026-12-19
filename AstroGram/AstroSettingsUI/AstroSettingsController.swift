@@ -62,6 +62,7 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
             let title: String
             switch option {
             case .fadeDeletedHistory: title = "Dim Deleted Text in Local History"
+            case .repeatTextInComposer: title = "Offer Repeat Text in the Message Menu"
             case .confirmStickers: title = "Confirm Before Sending Stickers"
             case .confirmGIFs: title = "Confirm Before Sending GIFs"
             case .hideGreetingSticker: title = "Hide Greeting Stickers"
@@ -69,6 +70,7 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
             case .doubleTapToEditOwnText: title = "Double-Tap My Text Messages to Edit"
             case .hideRecordingButton: title = "Hide the Recording Button"
             case .hideSendAsButton: title = "Hide Send As for My Account"
+            case .wideChannelPosts: title = "Expand Channel Posts to Available Width"
             case .hideSubscriberChannelButton: title = "Hide Channel Subscriber Bar"
             case .disableNextChannel: title = "Don't Swipe to the Next Channel"
             case .disableNextTopic: title = "Don't Swipe to the Next Topic"

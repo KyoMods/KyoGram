@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings
 import LottieSettings
 import UIKit
 import AsyncDisplayKit
@@ -1717,6 +1718,11 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         
         var allowFullWidth = false
         let chatLocationPeerId: PeerId = item.chatLocation.peerId ?? item.content.firstMessage.id.peerId
+        if case .peer = item.chatLocation, item.associatedData.subject == nil,
+           let channel = firstMessage.peers[chatLocationPeerId] as? TelegramChannel, case .broadcast = channel.info,
+           AstroChatOptions().contains(.wideChannelPosts, accountId: item.context.account.peerId.toInt64()) {
+            allowFullWidth = true
+        }
         
         /*let isInlinePage = false
         for attribute in item.message.attributes {

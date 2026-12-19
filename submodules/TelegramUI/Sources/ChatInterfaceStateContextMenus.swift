@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings
 import UIKit
 import TelegramCore
 import AsyncDisplayKit
@@ -1348,6 +1349,19 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
         }
         
         let isCopyProtected = chatPresentationInterfaceState.copyProtectionEnabled || message.isCopyProtected()
+        if messages.count == 1, AstroChatOptions().contains(.repeatTextInComposer, accountId: context.account.peerId.toInt64()),
+           chatPresentationInterfaceState.interfaceState.editMessage == nil,
+           canSendMessagesToChat(chatPresentationInterfaceState), message.id.peerId == chatPresentationInterfaceState.chatLocation.peerId,
+           message.id.namespace == Namespaces.Message.Cloud, message.id.peerId.namespace != Namespaces.Peer.SecretChat,
+           !isCopyProtected, astroHistoryAllowsText(message) {
+            actions.append(.action(ContextMenuActionItem(text: "Repeat Text in Composer", icon: { theme in
+                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Copy"), color: theme.actionSheet.primaryTextColor)
+            }, action: { _, dismiss in
+                dismiss(.default)
+                // Never send or replace the draft automatically. The normal composer and Send retain their checks.
+                interfaceInteraction.insertText(NSAttributedString(string: message.text))
+            })))
+        }
         if !messageText.isEmpty || richMessageMarkdown != nil || (resourceAvailable && isImage) || diceEmoji != nil {
             if !isExpired {
                 if !isPoll {
