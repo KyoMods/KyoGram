@@ -126,29 +126,6 @@ public enum AudioSessionOutputMode: Equatable {
     case systemWithBuiltInMicrophone // ASTROGRAM: retain system output policy, prefer the built-in input.
     case speakerIfNoHeadphones
     case custom(AudioSessionOutput)
-    
-    public static func ==(lhs: AudioSessionOutputMode, rhs: AudioSessionOutputMode) -> Bool {
-        switch lhs {
-            case .system:
-                if case .system = rhs {
-                    return true
-                } else {
-                    return false
-                }
-            case .speakerIfNoHeadphones:
-                if case .speakerIfNoHeadphones = rhs {
-                    return true
-                } else {
-                    return false
-                }
-            case let .custom(output):
-                if case .custom(output) = rhs {
-                    return true
-                } else {
-                    return false
-                }
-        }
-    }
 }
 
 private final class HolderRecord {
