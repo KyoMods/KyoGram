@@ -67,7 +67,7 @@ jobs:
               raise SystemExit('ASTRO_API_HASH must be 32 hexadecimal characters')
           data = json.load(open('build-system/template_minimal_development_configuration.json'))
           data.update(
-              bundle_id=os.environ.get('ASTRO_BUNDLE_ID', 'org.astrogram.local'),
+              bundle_id=(os.environ.get('ASTRO_BUNDLE_ID') or 'org.astrogram.local').strip() or 'org.astrogram.local',
               api_id=api_id,
               api_hash=api_hash,
               team_id=team_id,
