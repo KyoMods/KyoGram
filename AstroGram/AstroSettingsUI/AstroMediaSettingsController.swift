@@ -18,6 +18,8 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
     case voiceHeader
     case voiceBuiltInMicrophone(Bool)
     case splitTranscription(Bool)
+    case offlineVoiceQueue(Bool)
+    case offlineVoiceQueueDescription
     case galleryHeader
     case galleryCamera(Bool)
     case galleryLiveCamera(Bool, Bool)
@@ -50,7 +52,7 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
         switch self {
         case .roundHeader, .round, .preserveRoundZoom, .roundBuiltInMicrophone, .ultraWideRoundCamera: return 0
         case .storyHeader, .story: return 1
-        case .voiceHeader, .voiceBuiltInMicrophone, .splitTranscription: return 2
+        case .voiceHeader, .voiceBuiltInMicrophone, .splitTranscription, .offlineVoiceQueue, .offlineVoiceQueueDescription: return 2
         case .callHeader, .confirmCall: return 3
         case .galleryHeader, .galleryCamera, .galleryLiveCamera, .galleryPhotoHD, .bottomVideoControls, .combineGalleryMedia: return 4
         case .attachmentPhotoHeader, .attachmentPhotoHD, .attachmentPhotoJPEG, .attachmentPhotoDescription: return 5
@@ -75,6 +77,8 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
         case .voiceHeader: return 20
         case .voiceBuiltInMicrophone: return 21
         case .splitTranscription: return 22
+        case .offlineVoiceQueue: return 23
+        case .offlineVoiceQueueDescription: return 24
         case .callHeader: return 30
         case .confirmCall: return 31
         case .galleryHeader: return 40
@@ -147,6 +151,10 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Prefer Built-in Microphone", value: value, sectionId: self.section, style: .blocks, updated: { update(.roundBuiltInMicrophone($0)) })
         case let .voiceBuiltInMicrophone(value):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Prefer Built-in Microphone", value: value, sectionId: self.section, style: .blocks, updated: { update(.voiceBuiltInMicrophone($0)) })
+        case let .offlineVoiceQueue(value):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Queue Downloaded Voice and Video Messages", value: value, sectionId: self.section, style: .blocks, updated: { update(.offlineVoiceQueue($0)) })
+        case .offlineVoiceQueueDescription:
+            return ItemListTextItem(presentationData: presentationData, text: .plain("Continue with downloaded messages in this chat. No next clip is downloaded. Tapping an undownloaded clip still opens it normally without starting a queue."), sectionId: self.section)
         case let .splitTranscription(value):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Split Transcripts by Sentence", value: value, sectionId: self.section, style: .blocks, updated: { update(.splitTranscription($0)) })
         case let .galleryCamera(value):
@@ -230,6 +238,7 @@ func astroMediaSettingsController(context: AccountContext) -> ViewController {
         case let .ultraWideRoundCamera(value): settings.ultraWideRoundCamera = value
         case let .voiceBuiltInMicrophone(value): settings.voiceBuiltInMicrophone = value
         case let .splitTranscription(value): settings.splitTranscription = value
+        case let .offlineVoiceQueue(value): settings.offlineVoiceQueue = value
         case let .confirmCall(value): settings.confirmOutgoingCall = value
         case let .galleryCamera(value): settings.galleryCamera = value
         case let .galleryLiveCamera(value, _): settings.galleryLiveCameraPreview = value
@@ -244,7 +253,7 @@ func astroMediaSettingsController(context: AccountContext) -> ViewController {
         case let .fullScreenMusic(value): settings.fullScreenMusicPlayer = value
         case let .outgoingPhotoSize(value, _): settings.outgoingPhotoSize = value
         case let .outgoingPhotoQuality(value, _): settings.outgoingPhotoQuality = value
-        case .roundHeader, .storyHeader, .voiceHeader, .callHeader, .galleryHeader, .attachmentPhotoHeader, .attachmentPhotoDescription, .videoHeader, .roundVideoQualityHeader, .roundBitrateDescription, .translationHeader, .quickTranslationDescription, .musicHeader, .outgoingPhotoSizeHeader, .outgoingPhotoQualityHeader, .outgoingPhotoDescription: return
+        case .roundHeader, .storyHeader, .voiceHeader, .callHeader, .galleryHeader, .attachmentPhotoHeader, .attachmentPhotoDescription, .videoHeader, .roundVideoQualityHeader, .roundBitrateDescription, .translationHeader, .quickTranslationDescription, .musicHeader, .outgoingPhotoSizeHeader, .outgoingPhotoQualityHeader, .outgoingPhotoDescription, .offlineVoiceQueueDescription: return
         }
         version += 1
         changes.set(version)
@@ -262,7 +271,7 @@ func astroMediaSettingsController(context: AccountContext) -> ViewController {
         entries.append(.roundBuiltInMicrophone(settings.roundBuiltInMicrophone))
         entries.append(.storyHeader)
         entries += AstroStoryCamera.allCases.map { .story($0, $0 == settings.storyCamera) }
-        entries += [.voiceHeader, .voiceBuiltInMicrophone(settings.voiceBuiltInMicrophone), .splitTranscription(settings.splitTranscription), .callHeader, .confirmCall(settings.confirmOutgoingCall)]
+        entries += [.voiceHeader, .voiceBuiltInMicrophone(settings.voiceBuiltInMicrophone), .splitTranscription(settings.splitTranscription), .offlineVoiceQueue(settings.offlineVoiceQueue), .offlineVoiceQueueDescription, .callHeader, .confirmCall(settings.confirmOutgoingCall)]
         entries += [.galleryHeader, .galleryCamera(settings.galleryCamera), .galleryLiveCamera(settings.galleryLiveCameraPreview, settings.galleryCamera), .galleryPhotoHD(settings.galleryPhotoHD), .bottomVideoControls(settings.bottomVideoControls), .combineGalleryMedia(settings.combineGalleryMedia)]
         entries += [.attachmentPhotoHeader, .attachmentPhotoHD(settings.capturedPhotoHD)]
         entries += AstroCapturedPhotoJPEG.allCases.map { .attachmentPhotoJPEG($0, $0 == settings.capturedPhotoJPEG) }

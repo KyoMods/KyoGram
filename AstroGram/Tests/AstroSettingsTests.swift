@@ -91,6 +91,18 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertNil(AstroPhotoSendEncoding.fittedPixels(for: CGSize(width: 0, height: 6), maximumSide: 960))
     }
 
+    func testOfflineVoiceQueueStartsAtAnchorAndBoundsUniqueNewerItems() throws {
+        XCTAssertEqual(AstroOfflineQueueSelection.newer([42, 12, 31, 31, 51, 35, 20], than: 20, maximum: 3), [31, 35, 42])
+        XCTAssertEqual(AstroOfflineQueueSelection.newer([5, 6], than: 6, maximum: 60), [])
+        XCTAssertEqual(AstroOfflineQueueSelection.newer([5, 6], than: 2, maximum: 0), [])
+        let suite = "AstroOfflineVoiceQueueTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertFalse(AstroMediaSettings(defaults: defaults).offlineVoiceQueue)
+        AstroMediaSettings(defaults: defaults).offlineVoiceQueue = true
+        XCTAssertTrue(AstroMediaSettings(defaults: defaults).offlineVoiceQueue)
+    }
+
     func testBottomVideoControlsReserveFooterAndFallBackOnShortScreens() {
         XCTAssertEqual(AstroVideoControlsPlacement.verticalOffset(container: 800, controls: 60, top: 50, reservedBottom: 170, preferBottom: true), 570)
         XCTAssertEqual(AstroVideoControlsPlacement.verticalOffset(container: 200, controls: 60, top: 50, reservedBottom: 170, preferBottom: true), 70)
