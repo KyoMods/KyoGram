@@ -6,6 +6,7 @@ swift_library(
     srcs = [
         "AstroChatArchiveImport.swift",
         "AstroChatEffectsPreferencesController.swift",
+        "AstroAppearancePreferencesController.swift",
         "AstroPreviewCachePreferencesController.swift",
         "AstroContactNoteController.swift",
         "AstroChatListPreferencesController.swift",

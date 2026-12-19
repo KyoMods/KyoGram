@@ -4,6 +4,61 @@ import Darwin
 import XCTest
 
 final class AstroSettingsTests: XCTestCase {
+    func testAstroAppearanceIsOptInRestorableAndExportable() throws {
+        let suite = "AstroAppearance.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = AstroAppearancePreferences(defaults: defaults)
+        XCTAssertEqual(preferences.options, AstroAppearanceOptions())
+        XCTAssertNil(preferences.options.preset.palette(dark: false))
+        XCTAssertNil(preferences.options.bubbleShape.corners(preset: .native))
+
+        let selected = AstroAppearanceOptions(preset: .meadow, accent: .violet, bubbleShape: .compact, senderColors: .neutral)
+        preferences.setOptions(selected)
+        XCTAssertEqual(AstroAppearancePreferences(defaults: defaults).options, selected)
+        XCTAssertEqual(selected.resolved(increaseContrast: false), selected)
+        XCTAssertEqual(selected.resolved(increaseContrast: true), AstroAppearanceOptions())
+        XCTAssertEqual(preferences.options, selected)
+
+        let data = try JSONEncoder().encode(selected)
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: String])
+        XCTAssertEqual(Set(object.keys), ["preset", "accent", "bubbleShape", "senderColors"])
+        XCTAssertEqual(try JSONDecoder().decode(AstroAppearanceOptions.self, from: data), selected)
+        XCTAssertEqual(selected.bubbleShape.corners(preset: .meadow)?.main, 8)
+        XCTAssertEqual(AstroAppearanceBubbleShape.preset.corners(preset: .meadow)?.main, 20)
+        preferences.setOptions(AstroAppearanceOptions())
+        XCTAssertEqual(preferences.options, AstroAppearanceOptions())
+    }
+
+    func testAstroAppearancePresetsHaveDistinctReadableLightAndDarkAccents() throws {
+        func luminance(_ rgb: UInt32) -> Double {
+            func component(_ shift: UInt32) -> Double {
+                let x = Double((rgb >> shift) & 255) / 255.0
+                return x <= 0.04045 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * component(16) + 0.7152 * component(8) + 0.0722 * component(0)
+        }
+
+        func contrast(_ first: UInt32, _ second: UInt32) -> Double {
+            let lhs = luminance(first)
+            let rhs = luminance(second)
+            return (max(lhs, rhs) + 0.05) / (min(lhs, rhs) + 0.05)
+        }
+
+        let presets = AstroAppearancePreset.allCases.filter { $0 != .native }
+        XCTAssertEqual(presets.count, 4)
+        for dark in [false, true] {
+            var wallpapers = Set<UInt32>()
+            var bubbles = Set<UInt32>()
+            for preset in presets {
+                let palette = try XCTUnwrap(preset.palette(dark: dark))
+                XCTAssertTrue(wallpapers.insert(palette.wallpaper).inserted)
+                XCTAssertTrue(bubbles.insert(palette.outgoingBubble).inserted)
+                XCTAssertGreaterThanOrEqual(contrast(palette.accent, palette.wallpaper), 4.5)
+            }
+        }
+    }
+
     func testRoundCameraChoiceIsSingleUseAndCanBeCancelled() {
         var selection = AstroRoundCameraSelection()
         XCTAssertNil(selection.consume(configuredFront: nil))
