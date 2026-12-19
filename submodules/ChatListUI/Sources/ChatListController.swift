@@ -6356,6 +6356,13 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             let (_, filterItems) = filterItemsAndTotalCount
             
             var items: [ContextMenuItem] = []
+            let astroPrivacy = AstroPrivacySettings(accountId: strongSelf.context.account.peerId.toInt64())
+            let nextGhostMode = !astroPrivacy.ghostMode
+            items.append(.action(ContextMenuActionItem(text: nextGhostMode ? "Enable Ghost Mode" : "Disable Ghost Mode", icon: { _ in nil }, action: { _, done in
+                astroPrivacy.ghostMode = nextGhostMode
+                done(.default)
+            })))
+            items.append(.separator)
             items.append(.action(ContextMenuActionItem(text: presetList.isEmpty ? strongSelf.presentationData.strings.ChatList_AddFolder : strongSelf.presentationData.strings.ChatList_EditFolders, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: presetList.isEmpty ? "Chat/Context Menu/Add" : "Chat/Context Menu/EditFolder"), color: theme.contextMenu.primaryColor)
             }, action: { c, f in

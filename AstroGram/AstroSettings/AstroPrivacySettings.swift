@@ -1,0 +1,100 @@
+import Foundation
+
+/// Local publication preferences for the current Telegram account. These do not
+/// affect what can be viewed, the content sent, or settings on other devices.
+public struct AstroPrivacySettings {
+    public static let publicationDidChange = Notification.Name("AstroGram.privacy.publicationDidChange")
+
+    private let defaults: UserDefaults
+    public let accountId: Int64
+
+    public init(accountId: Int64, defaults: UserDefaults = .standard) {
+        self.accountId = accountId
+        self.defaults = defaults
+    }
+
+    private func key(_ option: String) -> String {
+        return "AstroGram.privacy.\(self.accountId).\(option)"
+    }
+
+    private func set(_ value: Bool, option: String) {
+        guard self.defaults.bool(forKey: self.key(option)) != value else {
+            return
+        }
+        self.defaults.set(value, forKey: self.key(option))
+        NotificationCenter.default.post(name: Self.publicationDidChange, object: NSNumber(value: self.accountId))
+    }
+
+    public var ghostMode: Bool {
+        get { self.defaults.bool(forKey: self.key("ghostMode")) }
+        nonmutating set { self.set(newValue, option: "ghostMode") }
+    }
+
+    public var suppressTyping: Bool {
+        get { self.defaults.bool(forKey: self.key("suppressTyping")) }
+        nonmutating set { self.set(newValue, option: "suppressTyping") }
+    }
+
+    public var suppressRecording: Bool {
+        get { self.defaults.bool(forKey: self.key("suppressRecording")) }
+        nonmutating set { self.set(newValue, option: "suppressRecording") }
+    }
+
+    public var suppressUploading: Bool {
+        get { self.defaults.bool(forKey: self.key("suppressUploading")) }
+        nonmutating set { self.set(newValue, option: "suppressUploading") }
+    }
+
+    public var suppressAutomaticRead: Bool {
+        get { self.defaults.bool(forKey: self.key("suppressAutomaticRead")) }
+        nonmutating set { self.set(newValue, option: "suppressAutomaticRead") }
+    }
+
+    public var confirmManualRead: Bool {
+        get { self.defaults.bool(forKey: self.key("confirmManualRead")) }
+        nonmutating set { self.set(newValue, option: "confirmManualRead") }
+    }
+
+    public enum SilentSend: String {
+        case never
+        case ghostOnly
+        case always
+    }
+
+    public var silentSend: SilentSend {
+        get { self.defaults.string(forKey: self.key("silentSend")).flatMap(SilentSend.init(rawValue:)) ?? .never }
+        nonmutating set {
+            self.defaults.set(newValue.rawValue, forKey: self.key("silentSend"))
+            NotificationCenter.default.post(name: Self.publicationDidChange, object: NSNumber(value: self.accountId))
+        }
+    }
+
+    public var defaultsToSilentSending: Bool {
+        return self.silentSend == .always || (self.silentSend == .ghostOnly && self.ghostMode)
+    }
+
+    public var automaticallyReadsPrivateChats: Bool {
+        return !self.ghostMode && !self.suppressAutomaticRead
+    }
+
+    public enum ActivityKind {
+        case typing
+        case recording
+        case uploading
+    }
+
+    public func publishes(_ kind: ActivityKind) -> Bool {
+        guard !self.ghostMode else {
+            return false
+        }
+        switch kind {
+        case .typing:
+            return !self.suppressTyping
+        case .recording:
+            return !self.suppressRecording
+        case .uploading:
+            return !self.suppressUploading
+        }
+    }
+
+}

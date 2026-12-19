@@ -1,0 +1,101 @@
+import AstroSettings
+import Foundation
+import XCTest
+
+final class AstroPrivacySettingsTests: XCTestCase {
+    private func makeDefaults() throws -> (UserDefaults, String) {
+        let suite = "AstroPrivacySettingsTests.\(UUID().uuidString)"
+        return (try XCTUnwrap(UserDefaults(suiteName: suite)), suite)
+    }
+
+    func testDefaultsAndSeparateActivitySwitches() throws {
+        let (defaults, suite) = try self.makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let account = AstroPrivacySettings(accountId: 101, defaults: defaults)
+        XCTAssertTrue(account.publishes(.typing))
+        XCTAssertTrue(account.publishes(.recording))
+        XCTAssertTrue(account.publishes(.uploading))
+
+        account.suppressTyping = true
+        XCTAssertFalse(account.publishes(.typing))
+        XCTAssertTrue(account.publishes(.recording))
+        XCTAssertTrue(account.publishes(.uploading))
+
+        account.suppressTyping = false
+        account.suppressRecording = true
+        XCTAssertTrue(account.publishes(.typing))
+        XCTAssertFalse(account.publishes(.recording))
+        XCTAssertTrue(account.publishes(.uploading))
+
+        account.suppressRecording = false
+        account.suppressUploading = true
+        XCTAssertTrue(account.publishes(.typing))
+        XCTAssertTrue(account.publishes(.recording))
+        XCTAssertFalse(account.publishes(.uploading))
+    }
+
+    func testSilentSendUsesOnlyTheSelectedMode() throws {
+        let (defaults, suite) = try self.makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let first = AstroPrivacySettings(accountId: 101, defaults: defaults)
+        let second = AstroPrivacySettings(accountId: 202, defaults: defaults)
+        XCTAssertFalse(first.defaultsToSilentSending)
+        first.ghostMode = true
+        XCTAssertFalse(first.defaultsToSilentSending)
+        first.silentSend = .ghostOnly
+        XCTAssertTrue(first.defaultsToSilentSending)
+        first.ghostMode = false
+        XCTAssertFalse(first.defaultsToSilentSending)
+        first.silentSend = .always
+        XCTAssertTrue(first.defaultsToSilentSending)
+        XCTAssertFalse(second.defaultsToSilentSending)
+    }
+
+    func testManualReadConfirmationDoesNotChangeAutomaticReadPolicy() throws {
+        let (defaults, suite) = try self.makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let first = AstroPrivacySettings(accountId: 101, defaults: defaults)
+        let second = AstroPrivacySettings(accountId: 202, defaults: defaults)
+        XCTAssertTrue(first.automaticallyReadsPrivateChats)
+        XCTAssertFalse(first.confirmManualRead)
+
+        first.confirmManualRead = true
+        XCTAssertTrue(first.automaticallyReadsPrivateChats)
+        XCTAssertTrue(first.confirmManualRead)
+
+        first.suppressAutomaticRead = true
+        XCTAssertFalse(first.automaticallyReadsPrivateChats)
+        XCTAssertTrue(second.automaticallyReadsPrivateChats)
+        XCTAssertFalse(second.confirmManualRead)
+
+        first.suppressAutomaticRead = false
+        first.ghostMode = true
+        XCTAssertFalse(first.automaticallyReadsPrivateChats)
+        first.ghostMode = false
+        XCTAssertTrue(first.automaticallyReadsPrivateChats)
+        XCTAssertTrue(first.confirmManualRead)
+    }
+
+    func testGhostKeepsIndividualSettingsAndOtherAccountsUnchanged() throws {
+        let (defaults, suite) = try self.makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let first = AstroPrivacySettings(accountId: 101, defaults: defaults)
+        let second = AstroPrivacySettings(accountId: 202, defaults: defaults)
+
+        first.suppressTyping = true
+        first.ghostMode = true
+        XCTAssertFalse(first.publishes(.typing))
+        XCTAssertFalse(first.publishes(.recording))
+        XCTAssertFalse(first.publishes(.uploading))
+        XCTAssertTrue(second.publishes(.typing))
+        XCTAssertTrue(second.publishes(.recording))
+        XCTAssertTrue(second.publishes(.uploading))
+
+        let reloaded = AstroPrivacySettings(accountId: 101, defaults: defaults)
+        XCTAssertTrue(reloaded.ghostMode)
+        reloaded.ghostMode = false
+        XCTAssertFalse(reloaded.publishes(.typing))
+        XCTAssertTrue(reloaded.publishes(.recording))
+        XCTAssertTrue(reloaded.publishes(.uploading))
+    }
+}

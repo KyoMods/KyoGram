@@ -3,7 +3,12 @@ load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
 swift_library(
     name = "AstroSettingsUI",
     module_name = "AstroSettingsUI",
-    srcs = ["AstroSettingsController.swift", "AstroSettingsHeader.swift", "AstroMediaSettingsController.swift"],
+    srcs = [
+        "AstroMediaSettingsController.swift",
+        "AstroPrivacySettingsController.swift",
+        "AstroSettingsController.swift",
+        "AstroSettingsHeader.swift",
+    ],
     deps = [
         "//AstroGram/AstroLiveActivity",
         "//AstroGram/AstroSettings",

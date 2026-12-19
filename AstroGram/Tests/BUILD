@@ -21,3 +21,9 @@ swift_test(
         "//submodules/TelegramUI:Sources/AstroNotificationPrivacy.swift",
     ],
 )
+
+swift_test(
+    name = "AstroPrivacySettingsTests",
+    srcs = ["AstroPrivacySettingsTests.swift"],
+    deps = ["//AstroGram/AstroSettings"],
+)
