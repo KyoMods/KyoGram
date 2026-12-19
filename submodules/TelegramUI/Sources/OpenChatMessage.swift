@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings // ASTROGRAM
 import MediaPlayer
 import AVFAudio
 import Display
@@ -30,6 +31,9 @@ import BrowserUI
 import PeerMessagesMediaPlaylist
 
 func openChatMessageImpl(_ params: OpenChatMessageParams) -> Bool {
+    if case .default = params.mode {
+        astroCancelPendingVoiceQueue()
+    }
     var story: TelegramMediaStory?
     for media in params.message.media {
         if let media = media as? TelegramMediaStory {
@@ -291,6 +295,7 @@ func openChatMessageImpl(_ params: OpenChatMessageParams) -> Bool {
                 let location: PeerMessagesPlaylistLocation
                 let playerType: MediaManagerPlayerType
                 var control = SharedMediaPlayerControlAction.playback(.play)
+                let useDownloadedVoiceQueue = AstroMediaSettings().offlineVoiceQueue && astroCanQueueDownloadedVoice(params)
                 if case let .timecode(time) = params.mode {
                     control = .seek(time)
                 }
@@ -299,6 +304,8 @@ func openChatMessageImpl(_ params: OpenChatMessageParams) -> Bool {
                         location = playlistLocation
                     } else if params.standalone {
                         location = .recentActions(params.message)
+                    } else if useDownloadedVoiceQueue {
+                        location = .singleMessage(params.message.id)
                     } else {
                         location = .messages(chatLocation: params.chatLocation ?? .peer(id: params.message.id.peerId), tagMask: .voiceOrInstantVideo, at: params.message.id)
                     }
@@ -322,7 +329,9 @@ func openChatMessageImpl(_ params: OpenChatMessageParams) -> Bool {
                     }
                     playerType = (file.isVoice || file.isInstantVideo) ? .voice : .file
                 }
-                params.context.sharedContext.mediaManager.setPlaylist((params.context, PeerMessagesMediaPlaylist(context: params.context, location: location, chatLocationContextHolder: params.chatLocationContextHolder)), type: playerType, control: control)
+                if !useDownloadedVoiceQueue || !(file.isVoice || file.isInstantVideo) || !astroStartDownloadedVoiceQueue(params, control: control) {
+                    params.context.sharedContext.mediaManager.setPlaylist((params.context, PeerMessagesMediaPlaylist(context: params.context, location: location, chatLocationContextHolder: params.chatLocationContextHolder)), type: playerType, control: control)
+                }
             
                 if case .voice = playerType {
                     let _ = (params.context.sharedContext.mediaManager.audioSession.didActivateWithZeroVolume() |> map { _ -> Bool in

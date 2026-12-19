@@ -112,6 +112,27 @@ public enum AstroCapturedPhotoJPEG: String, CaseIterable {
     }
 }
 
+public enum AstroOfflineQueueSelection {
+    // Voice playback runs from an explicitly tapped anchor to newer items.
+    public static func newer<Index: Comparable>(_ entries: [Index], than anchor: Index, maximum: Int) -> [Index] {
+        guard maximum > 0 else { return [] }
+        return Array(orderedUniqueValues(entries).filter { $0 > anchor }.prefix(maximum))
+    }
+
+    public static func authorization(previous: Bool?, current: Bool) -> Bool {
+        // A queue that ever lost its authorization must be rebuilt by another tap.
+        return previous != false && current
+    }
+
+    private static func orderedUniqueValues<Index: Comparable>(_ values: [Index]) -> [Index] {
+        var result: [Index] = []
+        for value in values.sorted() where result.last != value {
+            result.append(value)
+        }
+        return result
+    }
+}
+
 public enum AstroOutgoingPhotoSize: String, CaseIterable {
     case standard
     case compact
@@ -238,6 +259,7 @@ public struct AstroMediaSettings {
     private static let ultraWideRoundCameraKey = "AstroGram.ultraWideRoundCamera"
     private static let roundBitrateKey = "AstroGram.roundBitrate"
     private static let roundBuiltInMicKey = "AstroGram.roundBuiltInMicrophone"
+    private static let offlineVoiceQueueKey = "AstroGram.offlineVoiceQueue"
     private static let voiceBuiltInMicKey = "AstroGram.voiceBuiltInMicrophone"
     private static let galleryCameraKey = "AstroGram.galleryCamera"
     private static let galleryLiveCameraKey = "AstroGram.galleryLiveCameraPreview"
@@ -293,6 +315,11 @@ public struct AstroMediaSettings {
     public var roundBuiltInMicrophone: Bool {
         get { self.defaults.bool(forKey: Self.roundBuiltInMicKey) }
         nonmutating set { self.defaults.set(newValue, forKey: Self.roundBuiltInMicKey) }
+    }
+
+    public var offlineVoiceQueue: Bool {
+        get { self.defaults.bool(forKey: Self.offlineVoiceQueueKey) }
+        nonmutating set { self.defaults.set(newValue, forKey: Self.offlineVoiceQueueKey) }
     }
 
     public var voiceBuiltInMicrophone: Bool {
