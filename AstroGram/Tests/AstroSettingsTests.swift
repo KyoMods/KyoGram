@@ -276,6 +276,14 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertFalse(plays(active: false))
         XCTAssertFalse(plays(accessibility: true))
         XCTAssertFalse(plays(power: true))
+        XCTAssertFalse(effects.playsWallpaperDecoration(.winterWallpaper, accountId: 1, compatibleWallpaper: true, visibleAndActive: true, accessibilityPrefersStill: false, powerPrefersStill: false))
+        effects.setEnabled(.winterWallpaper, enabled: true, accountId: 1)
+        XCTAssertTrue(effects.playsWallpaperDecoration(.winterWallpaper, accountId: 1, compatibleWallpaper: true, visibleAndActive: true, accessibilityPrefersStill: false, powerPrefersStill: false))
+        XCTAssertFalse(effects.playsWallpaperDecoration(.winterWallpaper, accountId: 1, compatibleWallpaper: true, visibleAndActive: false, accessibilityPrefersStill: false, powerPrefersStill: false))
+        XCTAssertEqual(AstroChatEffectsPreferences.winterParticleBirthRate(width: .infinity), 0.0)
+        XCTAssertLessThanOrEqual(AstroChatEffectsPreferences.winterParticleBirthRate(width: 10_000.0), 3.0)
+        XCTAssertEqual(AstroChatEffectsPreferences.winterLightCount(width: 0.0), 0)
+        XCTAssertLessThanOrEqual(AstroChatEffectsPreferences.winterLightCount(width: 10_000.0), 14)
     }
 
     func testAstroMiniAvatarRequiresOptInAndVisibleGroupAuthor() throws {

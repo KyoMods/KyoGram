@@ -8,6 +8,7 @@ public enum AstroChatEffect: String, CaseIterable {
     case typingWave
     case authorMiniAvatar
     case wallpaperGlow
+    case winterWallpaper
 }
 
 public enum AstroInlineButtonGlass: String, CaseIterable {
@@ -43,7 +44,22 @@ public struct AstroChatEffectsPreferences {
     }
 
     public func playsWallpaperGlow(accountId: Int64, compatibleWallpaper: Bool, visibleAndActive: Bool, accessibilityPrefersStill: Bool, powerPrefersStill: Bool) -> Bool {
-        return compatibleWallpaper && visibleAndActive && !accessibilityPrefersStill && !powerPrefersStill && self.isEnabled(.wallpaperGlow, accountId: accountId)
+        return self.playsWallpaperDecoration(.wallpaperGlow, accountId: accountId, compatibleWallpaper: compatibleWallpaper, visibleAndActive: visibleAndActive, accessibilityPrefersStill: accessibilityPrefersStill, powerPrefersStill: powerPrefersStill)
+    }
+
+    public func playsWallpaperDecoration(_ effect: AstroChatEffect, accountId: Int64, compatibleWallpaper: Bool, visibleAndActive: Bool, accessibilityPrefersStill: Bool, powerPrefersStill: Bool) -> Bool {
+        guard effect == .wallpaperGlow || effect == .winterWallpaper else { return false }
+        return compatibleWallpaper && visibleAndActive && !accessibilityPrefersStill && !powerPrefersStill && self.isEnabled(effect, accountId: accountId)
+    }
+
+    public static func winterParticleBirthRate(width: CGFloat) -> Float {
+        guard width.isFinite && width > 0 else { return 0 }
+        return Float(min(3.0, max(0.65, width / 180.0)))
+    }
+
+    public static func winterLightCount(width: CGFloat) -> Int {
+        guard width.isFinite && width >= 64.0 else { return 0 }
+        return Int(min(14.0, max(3.0, width / 48.0)))
     }
 
     public func usesDeleteParticles(accountId: Int64, supported: Bool, reduceMotion: Bool) -> Bool {
