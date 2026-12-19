@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings
 import UIKit
 import AsyncDisplayKit
 import Display
@@ -301,6 +302,24 @@ private func chatForwardOptions(selfController: ChatControllerImpl, sourceView: 
             })))
         }
         
+        if canHideNames && hideNamesEnabled {
+            let preferences = AstroChatOptions()
+            let accountId = selfController.context.account.peerId.toInt64()
+            let choice = AstroSavedForwardOptions(hideNames: hideNames, hideCaptions: hideCaptions && hasCaptions)
+            if preferences.savedForwardOptions(accountId: accountId) != choice {
+                items.append(.action(ContextMenuActionItem(text: "Use These Options for Future Forwards", icon: { _ in nil }, action: { [weak selfController] _, dismiss in
+                    guard let selfController, selfController.presentationInterfaceState.interfaceState.forwardMessageIds == initialForwardMessageIds else { return }
+                    preferences.setSavedForwardOptions(choice, accountId: accountId)
+                    dismiss(.default)
+                })))
+            }
+            if preferences.savedForwardOptions(accountId: accountId) != nil {
+                items.append(.action(ContextMenuActionItem(text: "Forget Saved Forward Options", icon: { _ in nil }, action: { _, dismiss in
+                    preferences.setSavedForwardOptions(nil, accountId: accountId)
+                    dismiss(.default)
+                })))
+            }
+        }
         if !items.isEmpty {
             items.append(.separator)
         }

@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings
 import TelegramPresentationData
 import AccountContext
 import TelegramCore
@@ -377,8 +378,27 @@ extension ChatControllerImpl {
                     }
                 }
                 
+                // Remembered preferences only populate single-recipient drafts. The user can
+                // inspect and edit them before sending; immediate/multi-share paths are untouched.
+                let defaultDraftOptions = ChatInterfaceForwardOptionsState(hideNames: !hasNotOwnMessages, hideCaptions: false, unhideNamesOnCaptionChange: false)
+                var savedDraftOptions: ChatInterfaceForwardOptionsState?
+                if options == nil, let preference = AstroChatOptions().savedForwardOptions(accountId: accountPeerId.toInt64()),
+                   peerId.namespace != Namespaces.Peer.SecretChat, hasNotOwnMessages,
+                   !messages.contains(where: {
+                       $0.id.namespace != Namespaces.Message.Cloud || $0.isCopyProtected() || $0.containsSecretMedia || $0.restrictedContentAttribute != nil
+                   }),
+                   messages.contains(where: { !$0.media.contains(where: { $0 is TelegramMediaDice }) }),
+                   !messages.contains(where: { $0.media.contains(where: { $0 is TelegramMediaPaidContent }) }),
+                   strongSelf.context.isPremium || !messages.contains(where: { $0.richText != nil }) {
+                    let hasCaptions = messages.contains { message in
+                        !message.text.isEmpty && message.media.contains { $0 is TelegramMediaImage || $0 is TelegramMediaFile }
+                    }
+                    let resolved = preference.resolved(canHideNames: true, canHideCaptions: hasCaptions, defaultHideNames: !hasNotOwnMessages)
+                    savedDraftOptions = ChatInterfaceForwardOptionsState(hideNames: resolved.hideNames, hideCaptions: resolved.hideCaptions, unhideNamesOnCaptionChange: false)
+                }
+
                 if case .peer(peerId) = strongSelf.chatLocation, strongSelf.parentController == nil, !isPinnedMessages {
-                    strongSelf.updateChatPresentationInterfaceState(animated: false, interactive: true, { $0.updatedInterfaceState({ $0.withUpdatedForwardMessageIds(messages.map { $0.id }).withUpdatedForwardOptionsState(ChatInterfaceForwardOptionsState(hideNames: !hasNotOwnMessages, hideCaptions: false, unhideNamesOnCaptionChange: false)).withoutSelectionState() }).updatedSearch(nil) })
+                    strongSelf.updateChatPresentationInterfaceState(animated: false, interactive: true, { $0.updatedInterfaceState({ $0.withUpdatedForwardMessageIds(messages.map { $0.id }).withUpdatedForwardOptionsState(savedDraftOptions ?? defaultDraftOptions).withoutSelectionState() }).updatedSearch(nil) })
                     strongSelf.updateItemNodesSearchTextHighlightStates()
                     strongSelf.searchResultsController = nil
                     strongController.dismiss()
@@ -460,7 +480,13 @@ extension ChatControllerImpl {
                                         isChatPinnedMessages = true
                                     }
                                     if !isChatPinnedMessages {
-                                        maybeChat.updateChatPresentationInterfaceState(animated: false, interactive: true, { $0.updatedInterfaceState({ $0.withUpdatedForwardMessageIds(messages.map { $0.id }).withoutSelectionState() }) })
+                                        maybeChat.updateChatPresentationInterfaceState(animated: false, interactive: true, { $0.updatedInterfaceState({ current in
+                                            let updated = current.withUpdatedForwardMessageIds(messages.map { $0.id }).withoutSelectionState()
+                                            if let savedDraftOptions {
+                                                return updated.withUpdatedForwardOptionsState(savedDraftOptions)
+                                            }
+                                            return updated
+                                        }) })
                                         strongSelf.dismiss()
                                         strongController.dismiss()
                                         return
@@ -471,7 +497,7 @@ extension ChatControllerImpl {
                     }
 
                     let _ = (ChatInterfaceState.update(engine: strongSelf.context.engine, peerId: peerId, threadId: threadId, { currentState in
-                        return currentState.withUpdatedForwardMessageIds(messages.map { $0.id }).withUpdatedForwardOptionsState(ChatInterfaceForwardOptionsState(hideNames: !hasNotOwnMessages, hideCaptions: false, unhideNamesOnCaptionChange: false))
+                        return currentState.withUpdatedForwardMessageIds(messages.map { $0.id }).withUpdatedForwardOptionsState(savedDraftOptions ?? defaultDraftOptions)
                     })
                     |> deliverOnMainQueue).startStandalone(completed: {
                         if let strongSelf = self {

@@ -55,6 +55,22 @@ public enum AstroStickerSize: Int, CaseIterable {
     }
 }
 
+public enum AstroSavedForwardOptions: Int, CaseIterable {
+    case keepNamesAndCaptions = 1
+    case hideNames = 2
+    case hideNamesAndCaptions = 3
+
+    public init(hideNames: Bool, hideCaptions: Bool) {
+        self = hideCaptions ? .hideNamesAndCaptions : (hideNames ? .hideNames : .keepNamesAndCaptions)
+    }
+
+    /// The caller applies this only to a draft. Unsupported options fall back to Telegram's normal defaults.
+    public func resolved(canHideNames: Bool, canHideCaptions: Bool, defaultHideNames: Bool) -> (hideNames: Bool, hideCaptions: Bool) {
+        guard canHideNames else { return (defaultHideNames, false) }
+        return (self != .keepNamesAndCaptions, canHideCaptions && self == .hideNamesAndCaptions)
+    }
+}
+
 /// Device-local presentation preferences, scoped to the currently selected Telegram account.
 public struct AstroChatOptions {
     private let defaults: UserDefaults
@@ -102,6 +118,19 @@ public struct AstroChatOptions {
 
     public func setSwipeChoice(_ value: AstroMessageSwipeChoice, accountId: Int64) {
         self.defaults.set(value.rawValue, forKey: "AstroGram.MessageSwipe.\(accountId)")
+    }
+
+    public func savedForwardOptions(accountId: Int64) -> AstroSavedForwardOptions? {
+        return AstroSavedForwardOptions(rawValue: self.defaults.integer(forKey: "AstroGram.ForwardOptions.\(accountId)"))
+    }
+
+    public func setSavedForwardOptions(_ value: AstroSavedForwardOptions?, accountId: Int64) {
+        let key = "AstroGram.ForwardOptions.\(accountId)"
+        if let value {
+            self.defaults.set(value.rawValue, forKey: key)
+        } else {
+            self.defaults.removeObject(forKey: key)
+        }
     }
 
     public func stickerSize(accountId: Int64) -> AstroStickerSize {
