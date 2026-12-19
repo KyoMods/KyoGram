@@ -275,7 +275,17 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     let query = ValuePromise("", ignoreRepeated: true)
     let expanded = ValuePromise<AstroSettingsGroup?>(nil, ignoreRepeated: true)
     var endEditing: (() -> Void)?
-    let actions = AstroSettingsScreenActions(update: update, search: { query.set($0) }, expand: { expanded.set($0) }, endEditing: { endEditing?() }, tapHero: {
+    let presented = ValuePromise(false, ignoreRepeated: true)
+    let heroMotion = combineLatest(
+        presented.get(),
+        context.sharedContext.applicationBindings.applicationInForeground,
+        context.sharedContext.applicationBindings.applicationIsActive,
+        context.sharedContext.appLockContext.isPasscodeLocked,
+        context.sharedContext.presentationData |> map { $0.reduceMotion } |> distinctUntilChanged
+    )
+    |> map { visible, foreground, active, locked, reduceMotion in visible && foreground && active && !locked && !reduceMotion }
+    |> distinctUntilChanged
+    let actions = AstroSettingsScreenActions(update: update, search: { query.set($0) }, expand: { expanded.set($0) }, endEditing: { endEditing?() }, heroMotion: heroMotion, tapHero: {
         tapCount += 1
         if tapCount == 10 {
             tapCount = 0
@@ -344,6 +354,8 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
         return (base.0, (ItemListNodeState(presentationData: base.1, entries: entries, style: .blocks, animateChanges: false), actions))
     }
     let controller = ItemListController(context: context, state: state)
+    controller.didAppear = { _ in presented.set(true) }
+    controller.willDisappear = { _ in presented.set(false) }
     endEditing = { [weak controller] in controller?.view.endEditing(true) }
     openMediaSettings = { [weak controller] in
         controller?.push(astroMediaSettingsController(context: context))

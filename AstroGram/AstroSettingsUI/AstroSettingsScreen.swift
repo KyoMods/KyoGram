@@ -8,6 +8,7 @@ struct AstroSettingsScreenActions {
     let search: (String) -> Void
     let expand: (AstroSettingsGroup?) -> Void
     let endEditing: () -> Void
+    let heroMotion: Signal<Bool, NoError>
     let tapHero: () -> Void
 }
 
@@ -17,7 +18,7 @@ extension AstroSettingsScreenEntry: ItemListNodeEntry {
         let russian = data.strings.baseLanguageCode.hasPrefix("ru")
         switch self {
         case let .hero(version, contentSize):
-            return AstroSettingsHeroItem(data: data, version: version, contentSize: contentSize, section: self.section, tapped: actions.tapHero)
+            return AstroSettingsHeroItem(data: data, version: version, contentSize: contentSize, section: self.section, motion: actions.heroMotion, tapped: actions.tapHero)
         case let .search(query):
             let mark = NSTextAttachment()
             mark.image = UIImage(systemName: "magnifyingglass")?.withTintColor(data.theme.list.itemSecondaryTextColor, renderingMode: .alwaysOriginal)
