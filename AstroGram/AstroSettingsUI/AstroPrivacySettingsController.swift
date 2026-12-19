@@ -63,6 +63,8 @@ func astroPrivacySettingsController(context: AccountContext) -> ViewController {
             if value || privacy.silentSend == .always {
                 privacy.silentSend = value ? .always : .never
             }
+        case 11:
+            privacy.hidePhoneInSettings = value
         default:
             break
         }
@@ -84,7 +86,8 @@ func astroPrivacySettingsController(context: AccountContext) -> ViewController {
             AstroPrivacyEntry(stableId: 7, title: "Use Mark Read Through Here in a private message’s menu to send a read receipt. This does not change secret chats, groups, chat-list swipe actions, or reads on other devices.", value: false, enabled: false),
             AstroPrivacyEntry(stableId: 8, title: "Send Without Sound in Ghost Mode", value: privacy.silentSend == .ghostOnly, enabled: true),
             AstroPrivacyEntry(stableId: 9, title: "Always Send Without Sound", value: privacy.silentSend == .always, enabled: true),
-            AstroPrivacyEntry(stableId: 10, title: "Sending without sound uses Telegram’s muted delivery in supported chats. Scheduling remains available from Telegram’s existing Send menu when the chat supports it.", value: false, enabled: false)
+            AstroPrivacyEntry(stableId: 10, title: "Sending without sound uses Telegram’s muted delivery in supported chats. Scheduling remains available from Telegram’s existing Send menu when the chat supports it.", value: false, enabled: false),
+            AstroPrivacyEntry(stableId: 11, title: "Hide My Number in Settings", value: privacy.hidePhoneInSettings, enabled: true)
         ]
         return (controller, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), update))
     }

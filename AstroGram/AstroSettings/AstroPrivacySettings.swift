@@ -50,6 +50,11 @@ public struct AstroPrivacySettings {
         nonmutating set { self.set(newValue, option: "suppressAutomaticRead") }
     }
 
+    public var hidePhoneInSettings: Bool {
+        get { self.defaults.bool(forKey: self.key("hidePhoneInSettings")) }
+        nonmutating set { self.set(newValue, option: "hidePhoneInSettings") }
+    }
+
     public var confirmManualRead: Bool {
         get { self.defaults.bool(forKey: self.key("confirmManualRead")) }
         nonmutating set { self.set(newValue, option: "confirmManualRead") }
