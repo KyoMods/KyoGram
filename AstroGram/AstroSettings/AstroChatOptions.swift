@@ -9,10 +9,26 @@ public enum AstroChatOption: Int, CaseIterable {
     case doubleTapToEditOwnText = 531
     case hideRecordingButton = 533
     case hideSendAsButton = 534
+    case hideSubscriberChannelButton = 536
     case disableNextChannel = 537
     case disableNextTopic = 538
     case timestampSeconds = 539
+    case hideStickerTimes = 542
     case exactViewCounts = 545
+}
+
+public enum AstroStickerSize: Int, CaseIterable {
+    case compact = 5411
+    case regular = 5412
+    case large = 5413
+
+    public var scale: Double {
+        switch self {
+        case .compact: return 0.75
+        case .regular: return 1.0
+        case .large: return 1.15
+        }
+    }
 }
 
 /// Device-local presentation preferences, scoped to the currently selected Telegram account.
@@ -42,6 +58,15 @@ public struct AstroChatOptions {
 
     public func enabledOptions(accountId: Int64) -> Set<AstroChatOption> {
         return Set(AstroChatOption.allCases.filter { self.contains($0, accountId: accountId) })
+    }
+
+    public func stickerSize(accountId: Int64) -> AstroStickerSize {
+        let value = self.defaults.integer(forKey: "AstroGram.StickerSize.\(accountId)")
+        return AstroStickerSize(rawValue: value) ?? .regular
+    }
+
+    public func setStickerSize(_ value: AstroStickerSize, accountId: Int64) {
+        self.defaults.set(value.rawValue, forKey: "AstroGram.StickerSize.\(accountId)")
     }
 
     public func permitsNextUnreadNavigation(isTopic: Bool, accountId: Int64) -> Bool {
