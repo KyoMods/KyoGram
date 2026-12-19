@@ -4,6 +4,7 @@ import Foundation
 /// ZIP archives are parsed in memory, never extracted to a directory.
 public enum AstroChatArchive {
     public static let maxTextBytes = 64 * 1024
+    public static let maxSelectedMessages = 20
     public static let maxFileBytes = maxTextBytes + 256
     public static let zipFilename = "AstroGram-message.zip"
     private static let member = Data("astrogram-message.txt".utf8)
@@ -15,16 +16,41 @@ public enum AstroChatArchive {
         case unsupportedArchive
     }
 
+    public struct MessageText {
+        public let text: String
+        public let sentAt: Date
+
+        public init(text: String, sentAt: Date) {
+            self.text = text
+            self.sentAt = sentAt
+        }
+    }
+
     /// The caller performs access and rights checks before handing this method
     /// any content. This format deliberately carries no peer IDs or attachments.
-    public static func exportMessage(_ message: String, sentAt: Date) throws -> Data {
-        guard !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            throw Failure.text
+    public static func exportMessages(_ messages: [MessageText]) throws -> Data {
+        guard !messages.isEmpty && messages.count <= self.maxSelectedMessages else {
+            throw Failure.size
         }
-        let timestamp = ISO8601DateFormatter().string(from: sentAt)
-        let text = Data("AstroGram message export\nSent: \(timestamp)\n\n\(message)\n".utf8)
-        _ = try self.validatedText(text)
-        return self.storedZIP(text)
+        let formatter = ISO8601DateFormatter()
+        var data = Data((messages.count == 1 ? "AstroGram message export\n" : "AstroGram selected messages export\n").utf8)
+        for (index, message) in messages.enumerated() {
+            guard message.text.utf8.count <= self.maxTextBytes,
+                  !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw Failure.text
+            }
+            let timestamp = formatter.string(from: message.sentAt)
+            let prefix = index == 0 ? "" : "\n"
+            let entry = Data("\(prefix)Sent: \(timestamp)\n\n\(message.text)\n".utf8)
+            guard entry.count <= self.maxTextBytes - data.count else { throw Failure.size }
+            data.append(entry)
+        }
+        _ = try self.validatedText(data)
+        return self.storedZIP(data)
+    }
+
+    public static func exportMessage(_ message: String, sentAt: Date) throws -> Data {
+        return try self.exportMessages([MessageText(text: message, sentAt: sentAt)])
     }
 
     public static func importTXT(_ data: Data) throws -> String {

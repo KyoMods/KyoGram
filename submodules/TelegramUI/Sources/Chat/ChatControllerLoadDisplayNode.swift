@@ -2122,14 +2122,41 @@ extension ChatControllerImpl {
                     return messages.values.compactMap { $0 }
                 }
                 |> deliverOnMainQueue).startStandalone(next: { messages in
-                    if let strongSelf = self, !messages.isEmpty {
+                    guard let strongSelf = self, !messages.isEmpty else { return }
+                    let messageModels = messages.map { $0._asMessage() }
+                    let shareNormally = { [weak strongSelf] in
+                        guard let strongSelf, strongSelf.presentationInterfaceState.interfaceState.selectionState?.selectedIds == selectedIds else { return }
                         strongSelf.updateChatPresentationInterfaceState(animated: true, interactive: true, { $0.updatedInterfaceState({ $0.withoutSelectionState() }) })
-                        
-                        let shareController = strongSelf.context.sharedContext.makeShareController(context: strongSelf.context, params: ShareControllerParams(subject: .messages(messages.sorted(by: { lhs, rhs in
-                            return lhs.index < rhs.index
-                        }).map { $0._asMessage() }), externalShare: true, immediateExternalShare: true, updatedPresentationData: strongSelf.updatedPresentationData))
+
+                        let shareController = strongSelf.context.sharedContext.makeShareController(context: strongSelf.context, params: ShareControllerParams(subject: .messages(messageModels.sorted { $0.index < $1.index }), externalShare: true, immediateExternalShare: true, updatedPresentationData: strongSelf.updatedPresentationData))
                         strongSelf.chatDisplayNode.dismissInput()
                         strongSelf.present(shareController, in: .window(.root))
+                    }
+                    let state = strongSelf.presentationInterfaceState
+                    if selectedIds.count > 1, state.presentationReady, !state.isNotAccessible,
+                       !state.copyProtectionEnabled, !state.myCopyProtectionEnabled,
+                       case let .peer(peerId) = strongSelf.chatLocation,
+                       let interaction = strongSelf.controllerInteraction, interaction.canReadHistory,
+                       let selection = AstroOwnTextSelection(messages: messageModels, selectedIds: selectedIds, accountPeerId: strongSelf.context.account.peerId),
+                       selection.peerId == peerId {
+                        let stillSelected = { [weak strongSelf] in
+                            guard let strongSelf, case let .peer(currentPeerId) = strongSelf.chatLocation, currentPeerId == peerId else {
+                                return false
+                            }
+                            let current = strongSelf.presentationInterfaceState
+                            return current.interfaceState.selectionState?.selectedIds == selectedIds && !current.isNotAccessible && !current.copyProtectionEnabled && !current.myCopyProtectionEnabled
+                        }
+                        let chooser = textAlertController(context: strongSelf.context, title: "Share Selected Messages", text: "Share as usual, or make a ZIP containing only the selected text you wrote.", actions: [
+                            TextAlertAction(type: .defaultAction, title: "Share Normally", action: shareNormally),
+                            TextAlertAction(type: .defaultAction, title: "Export My Selected Text as ZIP…", action: { [weak strongSelf] in
+                                guard let strongSelf, stillSelected() else { return }
+                                astroConfirmExportOwnText(context: strongSelf.context, controllerInteraction: interaction, selection: selection, isStillSelected: stillSelected)
+                            }),
+                            TextAlertAction(type: .genericAction, title: strongSelf.presentationData.strings.Common_Cancel, action: {})
+                        ], actionLayout: .vertical)
+                        strongSelf.present(chooser, in: .window(.root))
+                    } else {
+                        shareNormally()
                     }
                 })
             }

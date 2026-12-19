@@ -1001,10 +1001,10 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
            chatPresentationInterfaceState.presentationReady, !chatPresentationInterfaceState.isNotAccessible,
            !chatPresentationInterfaceState.copyProtectionEnabled, !chatPresentationInterfaceState.myCopyProtectionEnabled,
            case let .peer(peerId) = chatPresentationInterfaceState.chatLocation, peerId == message.id.peerId,
-           astroIsExportableOwnText(message, accountPeerId: context.account.peerId) {
+           let selection = AstroOwnTextSelection(messages: [message], selectedIds: [message.id], accountPeerId: context.account.peerId) {
             actions.append(.action(ContextMenuActionItem(text: "Export My Text as ZIP…", icon: { _ in nil }, action: { controller, _ in
                 controller?.dismiss(completion: {
-                    astroConfirmExportOwnText(context: context, controllerInteraction: controllerInteraction, messageId: message.id)
+                    astroConfirmExportOwnText(context: context, controllerInteraction: controllerInteraction, selection: selection)
                 })
             })))
         }
