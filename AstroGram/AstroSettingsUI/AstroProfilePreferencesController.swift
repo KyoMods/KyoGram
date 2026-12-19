@@ -31,6 +31,7 @@ private enum AstroProfilePreferenceEntry: ItemListNodeEntry {
         case .decorationHeader: return 11
         case .decoration(.statusGlass, _): return 12
         case .decoration(.giftGlass, _): return 13
+        case .decoration(.avatarRing, _): return 14
         }
     }
 
@@ -60,6 +61,9 @@ private enum AstroProfilePreferenceEntry: ItemListNodeEntry {
             case .giftGlass:
                 title = "Glass Behind Profile Gifts"
                 description = "Styles the existing gifts preview and visible gift statuses. Does not add or change gifts."
+            case .avatarRing:
+                title = "Accent Ring on Your Profile Photo"
+                description = "Draws a thin ring inside your photo using the theme accent. The ring is hidden while there is a story indicator."
             }
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, text: description, value: value, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { args.setDecoration(option, $0) })
         case let .alias(value):

@@ -7,6 +7,7 @@ public enum AstroProfileOption: String, CaseIterable {
 public enum AstroProfileDecoration: String, CaseIterable {
     case statusGlass
     case giftGlass
+    case avatarRing
 }
 
 public struct AstroProfilePreferences {
@@ -31,6 +32,11 @@ public struct AstroProfilePreferences {
 
     public func usesDecoration(_ option: AstroProfileDecoration, accountRecordId: Int64, hasExistingContent: Bool, reduceTransparency: Bool, increaseContrast: Bool) -> Bool {
         return hasExistingContent && !reduceTransparency && !increaseContrast && self.decoration(option, accountRecordId: accountRecordId)
+    }
+
+    public func usesOwnPhotoAccentRing(accountRecordId: Int64, hasOwnPhoto: Bool, hasStoryIndicator: Bool, isExpanded: Bool, reduceTransparency: Bool, increaseContrast: Bool) -> Bool {
+        guard !hasStoryIndicator, !isExpanded else { return false }
+        return self.usesDecoration(.avatarRing, accountRecordId: accountRecordId, hasExistingContent: hasOwnPhoto, reduceTransparency: reduceTransparency, increaseContrast: increaseContrast)
     }
 
     public func alias(accountId: Int64) -> String? {
