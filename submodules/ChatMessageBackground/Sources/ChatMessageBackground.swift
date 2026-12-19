@@ -595,6 +595,39 @@ public func bubbleMaskForType(_ type: ChatMessageBackgroundType, graphics: Princ
 
 public final class ChatMessageBubbleBackdrop: ASDisplayNode {
     public private(set) var backgroundContent: WallpaperBubbleBackgroundNode?
+    private var localMaterialTintLayer: CALayer?
+
+    /// Apply a weak tint only to the existing masked wallpaper surface.
+    /// No new blur/view/gesture is installed, and the original fill stays opaque as designed.
+    public var canTintLocalMaterial: Bool {
+        return !self.overrideMask && self.maskView?.image != nil && self.backgroundContent != nil && self.tearBands.isEmpty
+    }
+
+    public func updateLocalMaterialTint(_ color: UIColor?, size: CGSize) {
+        guard let color, self.canTintLocalMaterial, size.width.isFinite, size.height.isFinite, size.width > 0.0, size.height > 0.0 else {
+            self.clearLocalMaterialTint()
+            return
+        }
+        let layer: CALayer
+        if let current = self.localMaterialTintLayer {
+            layer = current
+        } else {
+            layer = CALayer()
+            self.localMaterialTintLayer = layer
+            // Sits above the wallpaper sample but under the text and all native highlights.
+            self.layer.addSublayer(layer)
+        }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        layer.backgroundColor = color.withAlphaComponent(0.06).cgColor
+        layer.frame = CGRect(origin: .zero, size: size)
+        CATransaction.commit()
+    }
+
+    private func clearLocalMaterialTint() {
+        self.localMaterialTintLayer?.removeFromSuperlayer()
+        self.localMaterialTintLayer = nil
+    }
     
     private var currentType: ChatMessageBackgroundType?
     private var currentMaskMode: Bool?
@@ -617,6 +650,9 @@ public final class ChatMessageBubbleBackdrop: ASDisplayNode {
     public var overrideMask: Bool = false {
         didSet {
             self.maskView?.image = nil
+            if self.overrideMask {
+                self.clearLocalMaterialTint()
+            }
         }
     }
     
@@ -634,6 +670,12 @@ public final class ChatMessageBubbleBackdrop: ASDisplayNode {
             }
             if let backgroundContent = self.backgroundContent {
                 backgroundContent.frame = self.bounds
+            }
+            if let tint = self.localMaterialTintLayer {
+                CATransaction.begin()
+                CATransaction.setDisableActions(true)
+                tint.frame = CGRect(origin: .zero, size: self.bounds.size)
+                CATransaction.commit()
             }
         }
     }
@@ -654,6 +696,9 @@ public final class ChatMessageBubbleBackdrop: ASDisplayNode {
     /// coordinate space and must already have been through `resolveBubbleTearBands`.
     public func setTearBands(_ bands: [BubbleTearBand], animation: ListViewItemUpdateAnimation) {
         self.tearBands = bands
+        if !bands.isEmpty {
+            self.clearLocalMaterialTint()
+        }
         self.updateTearBands(animation: animation)
     }
 
@@ -735,6 +780,9 @@ public final class ChatMessageBubbleBackdrop: ASDisplayNode {
                 maskView.image = self.overrideMask ? nil : bubbleMaskForType(type, graphics: essentialGraphics)
             }
 
+            if !self.canTintLocalMaterial {
+                self.clearLocalMaterialTint()
+            }
             // A mask created or re-imaged just now has no bands yet.
             self.updateTearBands(animation: .None)
         }
@@ -748,6 +796,9 @@ public final class ChatMessageBubbleBackdrop: ASDisplayNode {
         if let backgroundContent = self.backgroundContent {
             animator.updateFrame(layer: backgroundContent.layer, frame: CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: value.size.width, height: value.size.height)), completion: nil)
         }
+        if let tint = self.localMaterialTintLayer {
+            animator.updateFrame(layer: tint, frame: CGRect(origin: .zero, size: value.size), completion: nil)
+        }
         animator.updateFrame(layer: self.layer, frame: value, completion: { _ in
             completion()
         })
@@ -760,6 +811,9 @@ public final class ChatMessageBubbleBackdrop: ASDisplayNode {
         if let backgroundContent = self.backgroundContent {
             transition.updateFrame(layer: backgroundContent.layer, frame: CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: value.size.width, height: value.size.height)))
         }
+        if let tint = self.localMaterialTintLayer {
+            transition.updateFrame(layer: tint, frame: CGRect(origin: .zero, size: value.size))
+        }
         transition.updateFrame(node: self, frame: value, completion: { _ in
             completion()
         })
@@ -771,6 +825,9 @@ public final class ChatMessageBubbleBackdrop: ASDisplayNode {
         }
         if let backgroundContent = self.backgroundContent {
             transition.updateFrame(layer: backgroundContent.layer, frame: CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: value.size.width, height: value.size.height)))
+        }
+        if let tint = self.localMaterialTintLayer {
+            transition.updateFrame(layer: tint, frame: CGRect(origin: .zero, size: value.size))
         }
         transition.updateFrame(layer: self.layer, frame: value, completion: { _ in
             completion()

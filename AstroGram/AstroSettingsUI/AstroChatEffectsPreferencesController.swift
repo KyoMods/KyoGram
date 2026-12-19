@@ -30,10 +30,11 @@ private enum AstroChatEffectEntry: ItemListNodeEntry {
         case .effect(.authorMiniAvatar, _): return 5
         case .effect(.wallpaperGlow, _): return 6
         case .effect(.winterWallpaper, _): return 7
-        case .glassHeader: return 8
-        case .glass(.stock, _): return 9
-        case .glass(.system, _): return 10
-        case .glass(.tinted, _): return 11
+        case .effect(.messageGlassTint, _): return 8
+        case .glassHeader: return 9
+        case .glass(.stock, _): return 10
+        case .glass(.system, _): return 11
+        case .glass(.tinted, _): return 12
         }
     }
 
@@ -85,6 +86,9 @@ private enum AstroChatEffectEntry: ItemListNodeEntry {
         case .winterWallpaper:
             title = "Winter Snow and String Lights"
             description = "Adds subtle snow and a string of lights behind messages on solid or gradient wallpapers. Only runs in the active chat and follows accessibility and power settings."
+        case .messageGlassTint:
+            title = "Tint Translucent Text Bubbles"
+            description = "Adds a hint of your theme accent to existing wallpaper-backed text bubbles. Flat bubbles and content stay unchanged; this does not add extra blur."
         }
         return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, text: description, value: enabled, sectionId: self.section, style: .blocks, updated: { update(effect, $0) })
     }

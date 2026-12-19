@@ -684,6 +684,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
     /// this, since no further call will arrive to reset it.
     private var trailingItemSpaceOffset: CGFloat = 0.0
     private let backgroundWallpaperNode: ChatMessageBubbleBackdrop
+    private var astroTintCanUseLayout = false
     private let backgroundNode: ChatMessageBackground
     private var backgroundHighlightNode: ChatMessageBackground?
     private let shadowNode: ChatMessageShadowNode
@@ -990,6 +991,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             }
             self.backgroundWallpaperNode.setMaskMode(self.backgroundMaskMode)
             self.backgroundNode.setMaskMode(self.backgroundMaskMode)
+            self.refreshAstroMessageMaterialTint()
             if !isExtractedToContextPreview, let (rect, size) = self.absoluteRect {
                 self.updateAbsoluteRect(rect, within: size)
             }
@@ -5830,6 +5832,8 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         }
         strongSelf.shadowNode.setType(type: backgroundType, hasWallpaper: hasWallpaper, graphics: graphics, glow: glow)
         strongSelf.updateBackgroundTear(unsupportedZones, backgroundFrame: backgroundFrame, animation: animation)
+        strongSelf.astroTintCanUseLayout = unsupportedZones.isEmpty
+        strongSelf.refreshAstroMessageMaterialTint(item: item, size: backgroundFrame.size)
 
         let previousContextContentFrame = strongSelf.mainContextSourceNode.contentRect
         strongSelf.mainContextSourceNode.contentRect = backgroundFrame.offsetBy(dx: incomingOffset, dy: 0.0)
@@ -7535,6 +7539,27 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         var rect = rect
         rect.origin.y = containerSize.height - rect.maxY + self.insets.top
         self.updateAbsoluteRectInternal(rect, within: containerSize)
+    }
+
+    public func refreshAstroMessageMaterialTint() {
+        self.refreshAstroMessageMaterialTint(item: self.item, size: self.backgroundWallpaperNode.bounds.size)
+    }
+
+    private func refreshAstroMessageMaterialTint(item: ChatMessageItem?, size: CGSize) {
+        let color: UIColor?
+        if let item,
+           self.astroTintCanUseLayout, self.contentNodes.count == 1,
+           self.contentNodes.first as? ChatMessageTextBubbleContentNode != nil,
+           item.content.firstMessage.media.isEmpty, item.content.firstMessage.adAttribute == nil,
+           !item.presentationData.isPreview, !self.mainContextSourceNode.isExtractedToContextPreview,
+           AstroChatEffectsPreferences.shared.usesMessageGlassTint(accountId: item.context.account.id.int64,
+               hasExistingMaskedBackdrop: !self.backgroundNode.hasImage && self.backgroundWallpaperNode.canTintLocalMaterial,
+               reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled) {
+            color = item.presentationData.theme.theme.list.itemAccentColor
+        } else {
+            color = nil
+        }
+        self.backgroundWallpaperNode.updateLocalMaterialTint(color, size: size)
     }
 
     /// Cuts a full-width band out of the bubble background wherever a content node reports content
