@@ -1,3 +1,4 @@
+import AstroSettings
 import Foundation
 import Postbox
 import SwiftSignalKit
@@ -75,7 +76,49 @@ private final class ManagedLocalTypingActivitiesContext {
     }
 }
 
+private extension PeerInputActivity {
+    var astroPublicationKind: AstroPrivacySettings.ActivityKind? {
+        switch self {
+        case .typingText:
+            return .typing
+        case .recordingVoice, .recordingInstantVideo:
+            return .recording
+        case .uploadingFile, .uploadingPhoto, .uploadingVideo, .uploadingInstantVideo:
+            return .uploading
+        case .playingGame, .speakingInGroupCall, .choosingSticker, .interactingWithEmoji, .seeingEmojiInteraction:
+            return nil
+        }
+    }
+}
+
 func managedLocalTypingActivities(activities: Signal<[PeerActivitySpace: [(PeerId, PeerInputActivityRecord)]], NoError>, postbox: Postbox, network: Network, accountPeerId: PeerId) -> Signal<Void, NoError> {
+    let accountId = accountPeerId.toInt64()
+    let privacy = AstroPrivacySettings(accountId: accountId)
+    let preferenceChanges: Signal<Bool, NoError> = Signal { subscriber in
+        let observation = NotificationCenter.default.addObserver(forName: AstroPrivacySettings.publicationDidChange, object: nil, queue: nil) { notification in
+            if (notification.object as? NSNumber)?.int64Value == accountId {
+                subscriber.putNext(true)
+            }
+        }
+        subscriber.putNext(true)
+        return ActionDisposable {
+            NotificationCenter.default.removeObserver(observation)
+        }
+    }
+    // Filter only the account's own optional outgoing activity indications.
+    // Pending media uploads are produced directly by PendingMessageManager and
+    // must reach this same publication boundary. Their upload itself is untouched.
+    let activities = combineLatest(activities, preferenceChanges)
+    |> map { activities, _ in
+        return activities.mapValues { records in
+            return records.filter { _, record in
+                guard let kind = record.activity.astroPublicationKind else {
+                    return true
+                }
+                return privacy.publishes(kind)
+            }
+        }
+    }
     return Signal { subscriber in
         let context = Atomic(value: ManagedLocalTypingActivitiesContext())
         let disposable = activities.start(next: { activities in
@@ -143,6 +186,9 @@ private func actionFromActivity(_ activity: PeerInputActivity?) -> Api.SendMessa
 
 private func requestActivity(postbox: Postbox, network: Network, accountPeerId: PeerId, peerId: PeerId, threadId: Int64?, activity: PeerInputActivity?) -> Signal<Void, NoError> {
     return postbox.transaction { transaction -> Signal<Void, NoError> in
+        if let kind = activity?.astroPublicationKind, !AstroPrivacySettings(accountId: accountPeerId.toInt64()).publishes(kind) {
+            return .complete()
+        }
         if let peer = transaction.getPeer(peerId) {
             if peerId == accountPeerId {
                 return .complete()
