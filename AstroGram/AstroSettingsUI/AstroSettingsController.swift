@@ -57,6 +57,7 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
             case .confirmGIFs: title = "Confirm Before Sending GIFs"
             case .hideGreetingSticker: title = "Hide Greeting Stickers"
             case .hideSponsoredMessages: title = "Hide Sponsored Messages"
+            case .doubleTapToEditOwnText: title = "Double-Tap My Text Messages to Edit"
             case .hideRecordingButton: title = "Hide the Recording Button"
             case .hideSendAsButton: title = "Hide Send As for My Account"
             case .disableNextChannel: title = "Don't Swipe to the Next Channel"

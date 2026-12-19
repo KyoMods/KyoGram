@@ -338,6 +338,7 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
     public let openSetPeerAvatar: () -> Void
     public let displayPollRestrictedToast: (EngineMessage.Id) -> Void
     
+    public var astroEditOwnMessage: ((EngineRawMessage) -> Bool)?
     public var canPlayMedia: Bool = false
     public var hiddenMedia: [EngineMessage.Id: [EngineRawMedia]] = [:]
     public var expandedTranslationMessageStableIds: Set<UInt32> = Set()
