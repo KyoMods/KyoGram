@@ -796,7 +796,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         }
 
         var getMessageTransitionNode: (() -> ChatMessageTransitionNodeImpl?)?
-        self.historyNode = ChatHistoryListNodeImpl(context: context, updatedPresentationData: controller?.updatedPresentationData ?? (context.sharedContext.currentPresentationData.with({ $0 }), context.sharedContext.presentationData), chatLocation: chatLocation, chatLocationContextHolder: chatLocationContextHolder, adMessagesContext: self.adMessagesContext, tag: tag.flatMap { .tag($0) }, source: source, subject: subject, controllerInteraction: controllerInteraction, selectedMessages: self.selectedMessagesPromise.get(), rotated: historyNodeRotated, isChatPreview: isChatPreview, messageTransitionNode: {
+        self.historyNode = ChatHistoryListNodeImpl(context: context, updatedPresentationData: controller?.updatedPresentationData ?? (context.sharedContext.currentPresentationData.with({ $0 }), context.sharedContext.presentationData), chatLocation: chatLocation, chatLocationContextHolder: chatLocationContextHolder, adMessagesContext: self.adMessagesContext, tag: tag.flatMap { .tag($0) }, source: source, subject: subject, controllerInteraction: controllerInteraction, selectedMessages: self.selectedMessagesPromise.get(), rotated: historyNodeRotated, isChatPreview: isChatPreview, astroUsesDeviceTextScale: chatPresentationInterfaceState.mode == .standard(.default), messageTransitionNode: {
             return getMessageTransitionNode?()
         })
 
@@ -5891,6 +5891,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             selectedMessages: self.selectedMessagesPromise.get(),
             rotated: self.controllerInteraction.chatIsRotated,
             isChatPreview: false,
+            astroUsesDeviceTextScale: self.chatPresentationInterfaceState.mode == .standard(.default),
             messageTransitionNode: {
                 return nil
             }

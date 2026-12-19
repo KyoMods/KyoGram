@@ -527,6 +527,8 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
     private let chatLocationContextHolder: Atomic<ChatLocationContextHolder?>
     private let source: ChatHistoryListSource
     private let subject: ChatControllerSubject?
+    private let astroUsesDeviceTextScale: Bool
+    private let astroDeviceTextScalePeer = ValuePromise<PeerId?>(nil, ignoreRepeated: true)
     // The subject this node was created with. It can differ from the owning controller's `subject`: an in-place
     // thread switch seeds the new node with a `.message` subject while the controller's own stays nil, and the
     // controller's initial-scroll checks (missing-message toast, `?t=` timecode) must then read this one.
@@ -875,6 +877,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         mode: ChatHistoryListMode = .bubbles,
         rotated: Bool = false,
         isChatPreview: Bool,
+        astroUsesDeviceTextScale: Bool = false,
         messageTransitionNode: @escaping () -> ChatMessageTransitionNodeImpl?
     ) {
         self.initTimestamp = CFAbsoluteTimeGetCurrent()
@@ -890,6 +893,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         self.chatLocationContextHolder = chatLocationContextHolder
         self.source = source
         self.subject = subject
+        self.astroUsesDeviceTextScale = astroUsesDeviceTextScale && !isChatPreview
         self.tag = tag
         self.controllerInteraction = controllerInteraction
         self.selectedMessages = selectedMessages
@@ -1195,6 +1199,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         }, queue: .mainQueue())
         self.refreshDisplayedItemRangeTimer?.start()
         
+        self.updateAstroDeviceTextScalePeer()
         self.beginPresentationDataManagement(updated: updatedPresentationData.signal)
         
         self.listView.visibleContentOffsetChanged = { [weak self] offset, _ in
@@ -1462,6 +1467,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
             return
         }
         self.chatLocation = chatLocation
+        self.updateAstroDeviceTextScalePeer()
         
         self.interactiveReadActionDisposable?.dispose()
         self.interactiveReadActionDisposable = nil
@@ -2766,6 +2772,20 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         }).strict()
     }
     
+    private func updateAstroDeviceTextScalePeer() {
+        guard self.astroUsesDeviceTextScale, self.tag == nil, case .default = self.source,
+              case let .peer(peerId) = self.chatLocation, peerId != self.context.account.peerId else {
+            self.astroDeviceTextScalePeer.set(nil)
+            return
+        }
+        switch self.subject {
+        case .none, .message:
+            self.astroDeviceTextScalePeer.set(peerId)
+        default:
+            self.astroDeviceTextScalePeer.set(nil)
+        }
+    }
+
     private func beginPresentationDataManagement(updated: Signal<PresentationData, NoError>) {
         let appConfiguration = self.context.engine.data.subscribe(TelegramEngine.EngineData.Item.Configuration.ApplicationSpecificPreference(key: PreferencesKeys.appConfiguration))
         |> take(1)
@@ -2773,25 +2793,60 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
             return view?.get(AppConfiguration.self) ?? .defaultValue
         }
         
+        let account = self.context.account
+        let deviceTextScale = self.astroDeviceTextScalePeer.get()
+        |> mapToSignal { peerId -> Signal<(PeerId?, AstroChatTextScale), NoError> in
+            guard let peerId else { return .single((nil, .inherit)) }
+            let changes = astroDeviceChatTextScale(account: account, peerId: peerId, keepUpdated: true)
+            |> map { (peerId as PeerId?, $0 ?? .inherit) }
+            return Signal<(PeerId?, AstroChatTextScale), NoError>.single((peerId, .inherit))
+            |> then(changes)
+        }
+        let accessibilitySize: Signal<Bool, NoError>
+        if self.astroUsesDeviceTextScale {
+            accessibilitySize = Signal { subscriber in
+                let token = NotificationCenter.default.addObserver(forName: UIContentSizeCategory.didChangeNotification, object: nil, queue: .main) { _ in
+                    subscriber.putNext(UIApplication.shared.preferredContentSizeCategory.isAccessibilityCategory)
+                }
+                subscriber.putNext(UIApplication.shared.preferredContentSizeCategory.isAccessibilityCategory)
+                return ActionDisposable { NotificationCenter.default.removeObserver(token) }
+            }
+            |> distinctUntilChanged
+        } else {
+            accessibilitySize = .single(false)
+        }
+
         var didSetPresentationData = false
         self.presentationDataDisposable = (combineLatest(queue: .mainQueue(),
             updated |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_beginPresentationDataManagement_updated"),
-            appConfiguration |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_beginPresentationDataManagement_appConfiguration")
+            appConfiguration |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_beginPresentationDataManagement_appConfiguration"),
+            deviceTextScale,
+            accessibilitySize
         )
-        |> deliverOnMainQueue).startStrict(next: { [weak self] presentationData, appConfiguration in
+        |> deliverOnMainQueue).startStrict(next: { [weak self] presentationData, appConfiguration, scopedScale, accessibilitySize in
             if let strongSelf = self {
                 let previousTheme = strongSelf.currentPresentationData.theme
+                let previousFontSize = strongSelf.currentPresentationData.fontSize
                 let previousStrings = strongSelf.currentPresentationData.strings
                 let previousWallpaper = strongSelf.currentPresentationData.theme.wallpaper
                 let previousAnimatedEmojiScale = strongSelf.currentPresentationData.animatedEmojiScale
                 
                 let animatedEmojiConfig = ChatHistoryAnimatedEmojiConfiguration.with(appConfiguration: appConfiguration)
                 
-                if !didSetPresentationData || previousTheme !== presentationData.theme || previousStrings !== presentationData.strings || previousWallpaper != presentationData.chatWallpaper || previousAnimatedEmojiScale != animatedEmojiConfig.scale {
+                let (scopePeer, choice) = scopedScale
+                let resolvedFont: PresentationFontSize
+                if scopePeer == strongSelf.chatLocation.peerId, choice != .inherit {
+                    let points = choice.resolvedPointSize(from: Int(presentationData.chatFontSize.baseDisplaySize), respectsAccessibilitySize: accessibilitySize)
+                    resolvedFont = PresentationFontSize(systemFontSize: CGFloat(points))
+                } else {
+                    resolvedFont = presentationData.chatFontSize
+                }
+
+                if !didSetPresentationData || previousTheme !== presentationData.theme || previousStrings !== presentationData.strings || previousWallpaper != presentationData.chatWallpaper || previousAnimatedEmojiScale != animatedEmojiConfig.scale || previousFontSize != resolvedFont {
                     didSetPresentationData = true
                     
                     let themeData = ChatPresentationThemeData(theme: presentationData.theme, wallpaper: presentationData.chatWallpaper)
-                    let chatPresentationData = ChatPresentationData(theme: themeData, fontSize: presentationData.chatFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameDisplayOrder: presentationData.nameDisplayOrder, disableAnimations: true, largeEmoji: presentationData.largeEmoji, chatBubbleCorners: presentationData.chatBubbleCorners, animatedEmojiScale: animatedEmojiConfig.scale)
+                    let chatPresentationData = ChatPresentationData(theme: themeData, fontSize: resolvedFont, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameDisplayOrder: presentationData.nameDisplayOrder, disableAnimations: true, largeEmoji: presentationData.largeEmoji, chatBubbleCorners: presentationData.chatBubbleCorners, animatedEmojiScale: animatedEmojiConfig.scale)
                     
                     strongSelf.currentPresentationData = chatPresentationData
                     

@@ -959,12 +959,35 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
         return (data, updatingMessageMedia, infoSummaryData, appConfig, isMessageRead, messageViewsPrivacyTips, availableReactions, translationSettings, loggingSettings, notificationSoundList, accountPeer)
     }
     
-    return dataSignal
+    let isOrdinaryHistory: Bool
+    switch chatPresentationInterfaceState.subject {
+    case .none, .message:
+        isOrdinaryHistory = true
+    default:
+        isOrdinaryHistory = false
+    }
+    let textScale: Signal<AstroChatTextScale?, NoError>
+    if isOrdinaryHistory, !isEmbeddedMode, messages.count == 1, !isAction,
+       case .standard(.default) = chatPresentationInterfaceState.mode,
+       case let .peer(peerId) = chatPresentationInterfaceState.chatLocation,
+       message.id.peerId == peerId, astroHistoryAllowsText(message),
+       chatPresentationInterfaceState.presentationReady, !chatPresentationInterfaceState.isNotAccessible,
+       !chatPresentationInterfaceState.copyProtectionEnabled, !chatPresentationInterfaceState.myCopyProtectionEnabled {
+        textScale = astroDeviceChatTextScale(account: context.account, peerId: peerId, keepUpdated: false)
+    } else {
+        textScale = .single(nil)
+    }
+
+    return combineLatest(dataSignal, textScale)
     |> deliverOnMainQueue
-    |> map { [context] data, updatingMessageMedia, infoSummaryData, appConfig, isMessageRead, messageViewsPrivacyTips, availableReactions, _, loggingSettings, notificationSoundList, accountPeer -> ContextController.Items in
+    |> map { [context] payload, textScale -> ContextController.Items in
+        let (data, updatingMessageMedia, infoSummaryData, appConfig, isMessageRead, messageViewsPrivacyTips, availableReactions, _, loggingSettings, notificationSoundList, accountPeer) = payload
         let isPremium = accountPeer?.isPremium ?? false
 
         var actions: [ContextMenuItem] = []
+        if let textScale {
+            actions.append(astroDeviceChatTextScaleMenuItem(context: context, peerId: message.id.peerId, current: textScale, interaction: controllerInteraction))
+        }
 
         if messages.count == 1, !isEmbeddedMode, !isAction, message.id.namespace == Namespaces.Message.Cloud,
            message.flags.contains(.Incoming), !message.containsSecretMedia,
