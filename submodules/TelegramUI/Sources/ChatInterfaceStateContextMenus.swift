@@ -971,7 +971,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
            peerId == message.id.peerId, peerId.namespace == Namespaces.Peer.CloudUser,
            peerId != context.account.peerId, !peerId.isRepliesOrVerificationCodes {
             let privacy = AstroPrivacySettings(accountId: context.account.peerId.toInt64())
-            if !privacy.automaticallyReadsPrivateChats {
+            if !privacy.automaticallyReadsPrivateChat(peerId: peerId.toInt64()) {
                 actions.append(.action(ContextMenuActionItem(text: "Mark Read Through Here", icon: { _ in nil }, action: { controller, completion in
                     let apply = {
                         guard controllerInteraction.canReadHistory else { return }

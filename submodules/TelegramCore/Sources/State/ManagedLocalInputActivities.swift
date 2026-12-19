@@ -111,14 +111,15 @@ func managedLocalTypingActivities(activities: Signal<[PeerActivitySpace: [(PeerI
     let publicationQueue = Queue(name: "AstroGram.localActivityPublication")
     let activities = combineLatest(queue: publicationQueue, activities, preferenceChanges)
     |> map { activities, _ in
-        return activities.mapValues { records in
-            return records.filter { _, record in
+        return Dictionary(uniqueKeysWithValues: activities.map { space, records in
+            let filtered = records.filter { _, record in
                 guard let kind = record.activity.astroPublicationKind else {
                     return true
                 }
-                return privacy.publishes(kind)
+                return privacy.publishes(kind, peerId: space.peerId.toInt64())
             }
-        }
+            return (space, filtered)
+        })
     }
     return Signal { subscriber in
         let context = Atomic(value: ManagedLocalTypingActivitiesContext())
@@ -187,7 +188,7 @@ private func actionFromActivity(_ activity: PeerInputActivity?) -> Api.SendMessa
 
 private func requestActivity(postbox: Postbox, network: Network, accountPeerId: PeerId, peerId: PeerId, threadId: Int64?, activity: PeerInputActivity?) -> Signal<Void, NoError> {
     return postbox.transaction { transaction -> Signal<Void, NoError> in
-        if let kind = activity?.astroPublicationKind, !AstroPrivacySettings(accountId: accountPeerId.toInt64()).publishes(kind) {
+        if let kind = activity?.astroPublicationKind, !AstroPrivacySettings(accountId: accountPeerId.toInt64()).publishes(kind, peerId: peerId.toInt64()) {
             return .complete()
         }
         if let peer = transaction.getPeer(peerId) {

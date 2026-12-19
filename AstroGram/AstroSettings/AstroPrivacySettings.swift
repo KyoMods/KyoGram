@@ -30,6 +30,18 @@ public struct AstroPrivacySettings {
         nonmutating set { self.set(newValue, option: "ghostMode") }
     }
 
+    public func hasGhostException(peerId: Int64) -> Bool {
+        return self.defaults.bool(forKey: self.key("ghostException.\(peerId)"))
+    }
+
+    public func setGhostException(_ value: Bool, peerId: Int64) {
+        self.set(value, option: "ghostException.\(peerId)")
+    }
+
+    public func ghostModeApplies(peerId: Int64?) -> Bool {
+        return self.ghostMode && !(peerId.map { self.hasGhostException(peerId: $0) } ?? false)
+    }
+
     public var suppressTyping: Bool {
         get { self.defaults.bool(forKey: self.key("suppressTyping")) }
         nonmutating set { self.set(newValue, option: "suppressTyping") }
@@ -80,11 +92,19 @@ public struct AstroPrivacySettings {
     }
 
     public var defaultsToSilentSending: Bool {
-        return self.silentSend == .always || (self.silentSend == .ghostOnly && self.ghostMode)
+        return self.defaultsToSilentSending(peerId: nil)
+    }
+
+    public func defaultsToSilentSending(peerId: Int64?) -> Bool {
+        return self.silentSend == .always || (self.silentSend == .ghostOnly && self.ghostModeApplies(peerId: peerId))
     }
 
     public var automaticallyReadsPrivateChats: Bool {
-        return !self.ghostMode && !self.suppressAutomaticRead
+        return self.automaticallyReadsPrivateChat(peerId: nil)
+    }
+
+    public func automaticallyReadsPrivateChat(peerId: Int64?) -> Bool {
+        return !self.ghostModeApplies(peerId: peerId) && !self.suppressAutomaticRead
     }
 
     public enum ActivityKind {
@@ -93,8 +113,8 @@ public struct AstroPrivacySettings {
         case uploading
     }
 
-    public func publishes(_ kind: ActivityKind) -> Bool {
-        guard !self.ghostMode else {
+    public func publishes(_ kind: ActivityKind, peerId: Int64? = nil) -> Bool {
+        guard !self.ghostModeApplies(peerId: peerId) else {
             return false
         }
         switch kind {
