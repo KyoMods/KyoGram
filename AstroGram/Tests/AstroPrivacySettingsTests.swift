@@ -58,6 +58,21 @@ final class AstroPrivacySettingsTests: XCTestCase {
         XCTAssertFalse(first.publishes(.typing, peerId: 555))
     }
 
+    func testWebTransportWarningIsOptInAndOnlyForHTTP() throws {
+        let (defaults, suite) = try self.makeDefaults()
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let first = AstroPrivacySettings(accountId: 101, defaults: defaults)
+        let second = AstroPrivacySettings(accountId: 202, defaults: defaults)
+        XCTAssertFalse(first.warnsAboutWebTransport(scheme: "http"))
+        first.requireWebWarnings = true
+        XCTAssertTrue(first.warnsAboutWebTransport(scheme: "http"))
+        XCTAssertTrue(first.warnsAboutWebTransport(scheme: "HTTP"))
+        XCTAssertFalse(first.warnsAboutWebTransport(scheme: "https"))
+        XCTAssertFalse(first.warnsAboutWebTransport(scheme: "tg"))
+        XCTAssertFalse(first.warnsAboutWebTransport(scheme: nil))
+        XCTAssertFalse(second.warnsAboutWebTransport(scheme: "http"))
+    }
+
     func testMarkReadAfterReplyRequiresSeparateOptIn() throws {
         let (defaults, suite) = try self.makeDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }

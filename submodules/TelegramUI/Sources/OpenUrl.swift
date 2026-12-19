@@ -1,3 +1,4 @@
+import AstroSettings
 import Foundation
 import Display
 import TelegramCore
@@ -374,7 +375,20 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
     openCheckedExternalUrl(context: context, urlContext: urlContext, url: url, forceExternal: forceExternal, presentationData: presentationData, navigationController: navigationController, dismissInput: dismissInput)
 }
 
-private func openCheckedExternalUrl(context: AccountContext, urlContext: OpenURLContext, url: String, forceExternal: Bool, presentationData: PresentationData, navigationController: NavigationController?, dismissInput: @escaping () -> Void) {
+private func openCheckedExternalUrl(context: AccountContext, urlContext: OpenURLContext, url: String, forceExternal: Bool, presentationData: PresentationData, navigationController: NavigationController?, dismissInput: @escaping () -> Void, astroConfirmedPlainHTTP: Bool = false) {
+    let astroPrivacy = AstroPrivacySettings(accountId: context.account.peerId.toInt64())
+    if !astroConfirmedPlainHTTP, let parsed = canonicalExternalUrl(from: url), astroPrivacy.warnsAboutWebTransport(scheme: parsed.scheme) {
+        let target = parsed.host ?? "This website"
+        let controller = textAlertController(context: context, title: "Open an Unencrypted Link?", text: "\(target) uses HTTP. Avoid entering passwords or other sensitive information.", actions: [
+            TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}),
+            TextAlertAction(type: .defaultAction, title: "Open Website", action: {
+                openCheckedExternalUrl(context: context, urlContext: urlContext, url: url, forceExternal: forceExternal, presentationData: presentationData, navigationController: navigationController, dismissInput: dismissInput, astroConfirmedPlainHTTP: true)
+            })
+        ])
+        context.sharedContext.presentGlobalController(controller, nil)
+        return
+    }
+
     if forceExternal || url.lowercased().hasPrefix("tel:") || url.lowercased().hasPrefix("calshow:") {
         if url.lowercased().hasPrefix("tel:+888") {
             context.sharedContext.presentGlobalController(textAlertController(context: context, title: nil, text: presentationData.strings.Conversation_CantPhoneCallAnonymousNumberError, actions: [

@@ -1,3 +1,4 @@
+import AstroSettings
 import Foundation
 import UIKit
 import Display
@@ -36,7 +37,8 @@ func openWebAppImpl(
     /// shimmers) and the `.requestInProgress` title panel is suppressed — two simultaneous progress
     /// indicators for one tap read as a bug. When nil, the panel behaves exactly as before, which is
     /// what surfaces with no inline affordance (reply keyboard, pinned-message panel) rely on.
-    progress: Promise<Bool>? = nil
+    progress: Promise<Bool>? = nil,
+    astroConfirmedMiniAppWarning: Bool = false
 ) {
     if context.isFrozen {
         parentController.push(context.sharedContext.makeAccountFreezeInfoScreen(context: context))
@@ -50,6 +52,24 @@ func openWebAppImpl(
         presentationData = context.sharedContext.currentPresentationData.with({ $0 })
     }
     
+    let astroPrivacy = AstroPrivacySettings(accountId: context.account.peerId.toInt64())
+    if !astroConfirmedMiniAppWarning && astroPrivacy.requireWebWarnings {
+        let controller = textAlertController(context: context, title: "Open a Mini App?", text: "Mini apps can receive data that Telegram shares with their operator. Continue only if you trust the bot.", actions: [
+            TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {
+                progress?.set(.single(false))
+            }),
+            TextAlertAction(type: .defaultAction, title: "Open Mini App", action: { [weak parentController] in
+                guard let parentController else {
+                    progress?.set(.single(false))
+                    return
+                }
+                openWebAppImpl(context: context, parentController: parentController, updatedPresentationData: updatedPresentationData, botPeer: botPeer, chatPeer: chatPeer, threadId: threadId, buttonText: buttonText, url: url, simple: simple, source: source, skipTermsOfService: skipTermsOfService, payload: payload, verifyAgeCompletion: verifyAgeCompletion, isOnramp: isOnramp, willOpen: willOpen, opened: opened, progress: progress, astroConfirmedMiniAppWarning: true)
+            })
+        ], dismissOnOutsideTap: false)
+        parentController.present(controller, in: .window(.root))
+        return
+    }
+
     var skipTermsOfService = skipTermsOfService
     if let whiteListedBots = context.currentAppConfiguration.with({ $0 }).data?["whitelisted_bots"] as? [Double] {
         let botId = botPeer.id.id._internalGetInt64Value()
@@ -736,7 +756,7 @@ public extension ChatControllerImpl {
         ChatControllerImpl.presentBotApp(context: self.context, parentController: self, botApp: botApp, botPeer: botPeer, payload: payload, mode: mode, concealed: concealed, commit: commit)
     }
     
-    internal static func presentBotApp(context: AccountContext, parentController: ViewController, botApp: BotApp?, botPeer: EnginePeer, payload: String?, mode: ResolvedStartAppMode, isOnramp: Bool = false, willOpen: @escaping () -> Void = {}, opened: @escaping () -> Void = {}, concealed: Bool = false, commit: @escaping () -> Void = {}) {
+    internal static func presentBotApp(context: AccountContext, parentController: ViewController, botApp: BotApp?, botPeer: EnginePeer, payload: String?, mode: ResolvedStartAppMode, isOnramp: Bool = false, willOpen: @escaping () -> Void = {}, opened: @escaping () -> Void = {}, concealed: Bool = false, astroConfirmedMiniAppWarning: Bool = false, commit: @escaping () -> Void = {}) {
         let chatController = parentController as? ChatControllerImpl
         let peerId: EnginePeer.Id
         let threadId = chatController?.chatLocation.threadId
@@ -762,6 +782,17 @@ public extension ChatControllerImpl {
         let presentationData = updatedPresentationData?.0 ?? context.sharedContext.currentPresentationData.with { $0 }
         
         if let botApp {
+            if !astroConfirmedMiniAppWarning && AstroPrivacySettings(accountId: context.account.peerId.toInt64()).requireWebWarnings {
+                let controller = textAlertController(context: context, title: "Open a Mini App?", text: "Mini apps can receive data that Telegram shares with their operator. Continue only if you trust the bot.", actions: [
+                    TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}),
+                    TextAlertAction(type: .defaultAction, title: "Open Mini App", action: { [weak parentController] in
+                        guard let parentController else { return }
+                        self.presentBotApp(context: context, parentController: parentController, botApp: botApp, botPeer: botPeer, payload: payload, mode: mode, isOnramp: isOnramp, willOpen: willOpen, opened: opened, concealed: concealed, astroConfirmedMiniAppWarning: true, commit: commit)
+                    })
+                ], dismissOnOutsideTap: false)
+                parentController.present(controller, in: .window(.root))
+                return
+            }
             let openBotApp: (Bool, Bool, BotAppSettings?) -> Void = { [weak parentController, weak chatController] allowWrite, justInstalled, appSettings in
                 commit()
                 
