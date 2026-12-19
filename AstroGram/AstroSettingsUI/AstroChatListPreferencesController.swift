@@ -29,8 +29,10 @@ private struct AstroChatListPreferenceEntry: ItemListNodeEntry {
         case .hideStoryStrip: title = "Hide Stories Above Chats"
         case .confirmOpeningStory: title = "Confirm Opening Stories from Chats"
         case .searchClockAndWeek: title = "Clock and Week Under Search"
+        case .readingRows: title = "Reading Layout for Chats"
         }
-        return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, value: self.value, enabled: self.enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { set(self.option, $0) })
+        let text = self.option == .readingRows ? "Moves the time and delivery status below the preview to leave more room for names. Search, chat pickers, and special rows keep the standard layout." : nil
+        return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, text: text, value: self.value, enabled: self.enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { set(self.option, $0) })
     }
 }
 

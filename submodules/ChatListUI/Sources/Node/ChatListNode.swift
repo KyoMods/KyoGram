@@ -1427,7 +1427,13 @@ public final class ChatListNode: ListViewImpl {
             isSelecting = true
         }
         
-        self.currentState = ChatListNodeState(presentationData: ChatListPresentationData(theme: theme, fontSize: fontSize, strings: strings, dateTimeFormat: dateTimeFormat, nameSortOrder: nameSortOrder, nameDisplayOrder: nameDisplayOrder, disableAnimations: disableAnimations), editing: isSelecting, peerIdWithRevealedOptions: nil, selectedPeerIds: Set(), foundPeers: [], selectedPeerMap: [:], selectedAdditionalCategoryIds: Set(), peerInputActivities: nil, pendingRemovalItemIds: Set(), pendingClearHistoryPeerIds: Set(), hiddenItemShouldBeTemporaryRevealed: false, hiddenPsaPeerId: nil, selectedThreadIds: Set(), archiveStoryState: nil)
+        let astroReadingLayoutAvailable: Bool
+        if case .chatList = location, case .chatList = mode {
+            astroReadingLayoutAvailable = !previewing && !isInlineMode
+        } else {
+            astroReadingLayoutAvailable = false
+        }
+        self.currentState = ChatListNodeState(presentationData: ChatListPresentationData(theme: theme, fontSize: fontSize, strings: strings, dateTimeFormat: dateTimeFormat, nameSortOrder: nameSortOrder, nameDisplayOrder: nameDisplayOrder, disableAnimations: disableAnimations, astroReadingLayoutAvailable: astroReadingLayoutAvailable), editing: isSelecting, peerIdWithRevealedOptions: nil, selectedPeerIds: Set(), foundPeers: [], selectedPeerMap: [:], selectedAdditionalCategoryIds: Set(), peerInputActivities: nil, pendingRemovalItemIds: Set(), pendingClearHistoryPeerIds: Set(), hiddenItemShouldBeTemporaryRevealed: false, hiddenPsaPeerId: nil, selectedThreadIds: Set(), archiveStoryState: nil)
         self.statePromise = ValuePromise(self.currentState, ignoreRepeated: true)
         
         self.theme = theme
@@ -3323,7 +3329,7 @@ public final class ChatListNode: ListViewImpl {
     }
     
     public func updateThemeAndStrings(theme: PresentationTheme, fontSize: PresentationFontSize, strings: PresentationStrings, dateTimeFormat: PresentationDateTimeFormat, nameSortOrder: PresentationPersonNameOrder, nameDisplayOrder: PresentationPersonNameOrder, disableAnimations: Bool) {
-        if theme !== self.currentState.presentationData.theme || strings !== self.currentState.presentationData.strings || dateTimeFormat != self.currentState.presentationData.dateTimeFormat {
+        if theme !== self.currentState.presentationData.theme || strings !== self.currentState.presentationData.strings || dateTimeFormat != self.currentState.presentationData.dateTimeFormat || fontSize != self.currentState.presentationData.fontSize {
             self.theme = theme
             if self.keepTopItemOverscrollBackground != nil {
                 self.keepTopItemOverscrollBackground = ListViewKeepTopItemOverscrollBackground(color:  theme.chatList.pinnedItemBackgroundColor, direction: true)
@@ -3332,7 +3338,7 @@ public final class ChatListNode: ListViewImpl {
             
             self.updateState { state in
                 var state = state
-                state.presentationData = ChatListPresentationData(theme: theme, fontSize: fontSize, strings: strings, dateTimeFormat: dateTimeFormat, nameSortOrder: nameSortOrder, nameDisplayOrder: nameDisplayOrder, disableAnimations: disableAnimations)
+                state.presentationData = ChatListPresentationData(theme: theme, fontSize: fontSize, strings: strings, dateTimeFormat: dateTimeFormat, nameSortOrder: nameSortOrder, nameDisplayOrder: nameDisplayOrder, disableAnimations: disableAnimations, astroReadingLayoutAvailable: state.presentationData.astroReadingLayoutAvailable)
                 return state
             }
         }
@@ -3341,7 +3347,7 @@ public final class ChatListNode: ListViewImpl {
     func refreshAstroChatListAppearance() {
         self.updateState { state in
             let old = state.presentationData
-            let updated = ChatListPresentationData(theme: old.theme, fontSize: old.fontSize, strings: old.strings, dateTimeFormat: old.dateTimeFormat, nameSortOrder: old.nameSortOrder, nameDisplayOrder: old.nameDisplayOrder, disableAnimations: old.disableAnimations)
+            let updated = ChatListPresentationData(theme: old.theme, fontSize: old.fontSize, strings: old.strings, dateTimeFormat: old.dateTimeFormat, nameSortOrder: old.nameSortOrder, nameDisplayOrder: old.nameDisplayOrder, disableAnimations: old.disableAnimations, astroReadingLayoutAvailable: old.astroReadingLayoutAvailable)
             guard old.astroAppearance != updated.astroAppearance else { return state }
             var state = state
             state.presentationData = updated

@@ -1,5 +1,6 @@
 import Foundation
 import UIKit
+import AstroSettings
 import AsyncDisplayKit
 import Display
 import SwiftSignalKit
@@ -3854,12 +3855,27 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 insets: UIEdgeInsets(top: 2.0, left: 1.0, bottom: 2.0, right: 1.0)
             ))
             
+            // Search and recipient pickers share this item class, but only real
+            // chat-list controllers opt into the reading layout during construction.
+            let usesReadingLayout: Bool
+            if item.presentationData.astroReadingLayoutAvailable, item.presentationData.astroAppearance.readingRows,
+               !isSearching, !displayAsMessage, !item.useCommunityViewLayout, !item.interaction.isInlineMode,
+               item.interaction.inlineNavigationLocation == nil, !item.editing, !item.hiddenOffset,
+               promoInfo == nil, forumThread == nil, topForumTopicItems.isEmpty, itemTags.isEmpty,
+               actionButtonTitleNodeLayoutAndApply == nil,
+               case .chatList = item.index, case let .peer(peerData) = item.content, peerData.customMessageListData == nil {
+                usesReadingLayout = AstroChatListReadingFooter.canUse(contentWidth: rawContentWidth, timeWidth: dateLayout.size.width, nativeStatusWidth: statusWidth)
+            } else {
+                usesReadingLayout = false
+            }
+
             let maxTitleLines: Int
             switch item.index {
             case .forum:
                 maxTitleLines = 2
             case .chatList:
-                maxTitleLines = 1
+                // Keep the native single-line icon placement for names with badges.
+                maxTitleLines = usesReadingLayout && titleIconsWidth.isZero && titleBadgeText == nil ? 2 : 1
             }
             
             var titleLeftCutout: CGFloat = 0.0
@@ -3871,7 +3887,9 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 titleAttributedString = NSAttributedString(string: " ", font: titleFont, textColor: theme.titleColor)
             }
                         
-            var titleRectWidth = rawContentWidth - dateLayout.size.width - 10.0 - statusWidth - titleIconsWidth
+            var titleRectWidth = usesReadingLayout
+                ? (rawContentWidth - 10.0 - titleIconsWidth)
+                : (rawContentWidth - dateLayout.size.width - 10.0 - statusWidth - titleIconsWidth)
             var titleCutout: TextNodeCutout?
             if !titleLeftCutout.isZero {
                 titleCutout = TextNodeCutout(topLeft: CGSize(width: titleLeftCutout, height: 10.0), topRight: nil, bottomRight: nil)
@@ -4082,7 +4100,23 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 }
             }
                         
-            let rawContentRect = CGRect(origin: CGPoint(x: 2.0, y: layoutOffset + floor(item.presentationData.fontSize.itemListBaseFontSize * 8.0 / 17.0)), size: CGSize(width: rawContentWidth, height: itemHeight - 12.0 - 9.0))
+            let nativeBodyHeight = itemHeight
+            let bodyY = layoutOffset + floor(item.presentationData.fontSize.itemListBaseFontSize * 8.0 / 17.0)
+            let rawContentRect = CGRect(origin: CGPoint(x: 2.0, y: bodyY), size: CGSize(width: rawContentWidth, height: nativeBodyHeight - 12.0 - 9.0))
+            let readingFooter: AstroChatListReadingFooter?
+            if usesReadingLayout {
+                let bodyAuthorY = bodyY + titleLayout.size.height - 2.0
+                let previewY = bodyAuthorY + (authorLayout.height.isZero ? 0.0 : authorLayout.height - 3.0)
+                let previewBottom = max(previewY + textLayout.size.height, bodyAuthorY + authorLayout.height)
+                let typingBottom = bodyAuthorY + (inputActivitiesSize?.height ?? 0.0) + UIScreenPixel
+                let accessoryHeight = max(dateIconImage?.size.height ?? 0.0, statusWidth > 0.0 ? 24.0 : 0.0)
+                readingFooter = AstroChatListReadingFooter.layout(nativeBodyHeight: nativeBodyHeight, visibleContentBottom: max(previewBottom, typingBottom), timeHeight: dateLayout.size.height, nativeAccessoryHeight: accessoryHeight, fontSize: item.presentationData.fontSize.itemListBaseFontSize)
+                if let readingFooter {
+                    itemHeight = readingFooter.rowHeight
+                }
+            } else {
+                readingFooter = nil
+            }
             
             let insets = ChatListItemNode.insets(first: first, last: last, firstWithHeader: firstWithHeader)
             var heightOffset: CGFloat = 0.0
@@ -4236,7 +4270,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     
                     let contentRect = rawContentRect.offsetBy(dx: editingOffset + leftInset + revealOffset, dy: 0.0)
                     
-                    let avatarFrame = CGRect(origin: CGPoint(x: leftInset - avatarLeftInset + editingOffset + avatarLeftEdgeInset + revealOffset, y: floor((itemHeight - avatarDiameter) / 2.0)), size: CGSize(width: avatarDiameter, height: avatarDiameter))
+                    let avatarFrame = CGRect(origin: CGPoint(x: leftInset - avatarLeftInset + editingOffset + avatarLeftEdgeInset + revealOffset, y: floor((nativeBodyHeight - avatarDiameter) / 2.0)), size: CGSize(width: avatarDiameter, height: avatarDiameter))
                     var avatarScaleOffset: CGFloat = 0.0
                     var avatarScale: CGFloat = 1.0
                     if let inlineNavigationLocation = item.interaction.inlineNavigationLocation {
@@ -4584,7 +4618,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     let _ = mentionBadgeApply(animateBadges, true)
                     let _ = onlineApply(animateContent && animateOnline)
                     
-                    var dateFrame = CGRect(origin: CGPoint(x: contentRect.maxX - dateLayout.size.width, y: contentRect.origin.y + 2.0), size: dateLayout.size)
+                    let dateY = readingFooter.map { floorToScreenPixels($0.midY - dateLayout.size.height * 0.5) } ?? (contentRect.origin.y + 2.0)
+                    var dateFrame = CGRect(origin: CGPoint(x: contentRect.maxX - dateLayout.size.width, y: dateY), size: dateLayout.size)
                     
                     if case let .peer(peerData) = item.content, let customMessageListData = peerData.customMessageListData, customMessageListData.messageCount != nil, customMessageListData.commandPrefix == nil {
                         dateFrame.origin.x -= 10.0
@@ -4629,8 +4664,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         dateStatusX += contentRect.size.width
                         dateStatusX += -dateLayout.size.width - 4.0 - dateIconImage.size.width
                         
-                        var dateStatusY: CGFloat = contentRect.origin.y + 2.0 + UIScreenPixel
-                        dateStatusY += -UIScreenPixel + floor((dateLayout.size.height - dateIconImage.size.height) / 2.0)
+                        let dateStatusY = readingFooter.map { floorToScreenPixels($0.midY - dateIconImage.size.height * 0.5) } ?? (contentRect.origin.y + 2.0 + floor((dateLayout.size.height - dateIconImage.size.height) / 2.0))
                         
                         transition.updateFrame(node: dateStatusIconNode, frame: CGRect(origin: CGPoint(x: dateStatusX, y: dateStatusY), size: dateIconImage.size))
                     } else if let dateStatusIconNode = strongSelf.dateStatusIconNode {
@@ -4644,7 +4678,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     statusX += contentRect.size.width
                     statusX += -dateLayout.size.width - statusSize.width - statusOffset
                     
-                    strongSelf.statusNode.frame = CGRect(origin: CGPoint(x: statusX, y: contentRect.origin.y + 2.0 - UIScreenPixel + floor((dateLayout.size.height - statusSize.height) / 2.0)), size: statusSize)
+                    let statusY = readingFooter.map { floorToScreenPixels($0.midY - statusSize.height * 0.5) } ?? (contentRect.origin.y + 2.0 - UIScreenPixel + floor((dateLayout.size.height - statusSize.height) / 2.0))
+                    strongSelf.statusNode.frame = CGRect(origin: CGPoint(x: statusX, y: statusY), size: statusSize)
                     strongSelf.statusNode.fontSize = item.presentationData.fontSize.itemListBaseFontSize
                     let _ = strongSelf.statusNode.transitionToState(statusState, animated: animateContent)
                     

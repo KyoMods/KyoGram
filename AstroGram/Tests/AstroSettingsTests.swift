@@ -567,6 +567,30 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertNil(AstroProfilePreferences.registrationMonth("12.-2147483648"))
     }
 
+    func testAstroReadingChatRowsRequireRoomAndRespectNativeTextMeasurements() throws {
+        let suite = "AstroChatListReadingRows.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = AstroChatListPreferences(defaults: defaults)
+        XCTAssertFalse(preferences.appearance.readingRows)
+        preferences[.readingRows] = true
+        XCTAssertTrue(AstroChatListPreferences(defaults: defaults).appearance.readingRows)
+        XCTAssertFalse(preferences.appearance.compactRows)
+        XCTAssertFalse(preferences.appearance.compactPreview)
+
+        XCTAssertFalse(AstroChatListReadingFooter.canUse(contentWidth: 119.0, timeWidth: 33.0, nativeStatusWidth: 24.0))
+        XCTAssertFalse(AstroChatListReadingFooter.canUse(contentWidth: 130.0, timeWidth: 100.0, nativeStatusWidth: 24.0))
+        XCTAssertFalse(AstroChatListReadingFooter.canUse(contentWidth: 240.0, timeWidth: 0.0, nativeStatusWidth: 0.0))
+        XCTAssertTrue(AstroChatListReadingFooter.canUse(contentWidth: 240.0, timeWidth: 100.0, nativeStatusWidth: 40.0))
+        let ordinary = try XCTUnwrap(AstroChatListReadingFooter.layout(nativeBodyHeight: 75.0, visibleContentBottom: 59.0, timeHeight: 14.0, nativeAccessoryHeight: 24.0, fontSize: 17.0))
+        let large = try XCTUnwrap(AstroChatListReadingFooter.layout(nativeBodyHeight: 116.0, visibleContentBottom: 130.0, timeHeight: 28.0, nativeAccessoryHeight: 24.0, fontSize: 26.0))
+        XCTAssertGreaterThanOrEqual(ordinary.top, 75.0)
+        XCTAssertGreaterThan(large.top, 130.0)
+        XCTAssertGreaterThanOrEqual(large.height, 28.0)
+        XCTAssertGreaterThan(large.rowHeight, large.top + large.height)
+        XCTAssertNil(AstroChatListReadingFooter.layout(nativeBodyHeight: .infinity, visibleContentBottom: 50.0, timeHeight: 14.0, nativeAccessoryHeight: 24.0, fontSize: 17.0))
+    }
+
     func testAstroChatListPreferencesPersistAndScopeRememberedFolderByAccount() throws {
         let suite = "AstroChatListTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

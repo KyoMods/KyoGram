@@ -3,7 +3,7 @@ import Foundation
 public enum AstroChatListOption: String, CaseIterable {
     case hideAllChatsTab, compactFolderTitles, rememberFolder, compactRows, compactPreview
     case disableSwipes, hideDeleteSwipe, hideStoryStrip, confirmOpeningStory
-    case searchClockAndWeek
+    case searchClockAndWeek, readingRows
 }
 
 public struct AstroChatListAppearance: Equatable {
@@ -11,6 +11,34 @@ public struct AstroChatListAppearance: Equatable {
     public let compactPreview: Bool
     public let disableSwipes: Bool
     public let hideDeleteSwipe: Bool
+    public let readingRows: Bool
+}
+
+/// The native body keeps its existing content, badges, avatar and intrinsic font.
+/// This plan only reserves nonoverlapping room for the original time and status.
+public struct AstroChatListReadingFooter: Equatable {
+    public let top: CGFloat
+    public let height: CGFloat
+    public let rowHeight: CGFloat
+
+    public var midY: CGFloat { return self.top + self.height * 0.5 }
+
+    public static func canUse(contentWidth: CGFloat, timeWidth: CGFloat, nativeStatusWidth: CGFloat) -> Bool {
+        guard contentWidth.isFinite, timeWidth.isFinite, nativeStatusWidth.isFinite,
+              contentWidth >= 120.0, timeWidth > 0.0, nativeStatusWidth >= 0.0 else { return false }
+        return timeWidth + nativeStatusWidth + 8.0 <= contentWidth
+    }
+
+    public static func layout(nativeBodyHeight: CGFloat, visibleContentBottom: CGFloat, timeHeight: CGFloat, nativeAccessoryHeight: CGFloat, fontSize: CGFloat) -> Self? {
+        let dimensions = [nativeBodyHeight, visibleContentBottom, timeHeight, nativeAccessoryHeight, fontSize]
+        guard dimensions.allSatisfy({ $0.isFinite && $0 >= 0.0 }), timeHeight > 0.0 else { return nil }
+        let gap = max(4.0, ceil(fontSize * 0.25))
+        let top = ceil(max(nativeBodyHeight - gap, visibleContentBottom) + gap)
+        let height = ceil(max(timeHeight, nativeAccessoryHeight))
+        let rowHeight = ceil(top + height + gap)
+        guard rowHeight.isFinite else { return nil }
+        return Self(top: top, height: height, rowHeight: rowHeight)
+    }
 }
 
 public struct AstroChatListPreferences {
@@ -48,7 +76,7 @@ public struct AstroChatListPreferences {
     }
 
     public var appearance: AstroChatListAppearance {
-        return AstroChatListAppearance(compactRows: self[.compactRows], compactPreview: self[.compactPreview], disableSwipes: self[.disableSwipes], hideDeleteSwipe: self[.hideDeleteSwipe])
+        return AstroChatListAppearance(compactRows: self[.compactRows], compactPreview: self[.compactPreview], disableSwipes: self[.disableSwipes], hideDeleteSwipe: self[.hideDeleteSwipe], readingRows: self[.readingRows])
     }
 
     public func rememberedSelection(accountId: Int64) -> Int32? {

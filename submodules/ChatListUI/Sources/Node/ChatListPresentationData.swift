@@ -13,8 +13,9 @@ public final class ChatListPresentationData {
     public let nameDisplayOrder: PresentationPersonNameOrder
     public let disableAnimations: Bool
     let astroAppearance: AstroChatListAppearance
+    let astroReadingLayoutAvailable: Bool
     
-    public init(theme: PresentationTheme, fontSize: PresentationFontSize, strings: PresentationStrings, dateTimeFormat: PresentationDateTimeFormat, nameSortOrder: PresentationPersonNameOrder, nameDisplayOrder: PresentationPersonNameOrder, disableAnimations: Bool) {
+    public init(theme: PresentationTheme, fontSize: PresentationFontSize, strings: PresentationStrings, dateTimeFormat: PresentationDateTimeFormat, nameSortOrder: PresentationPersonNameOrder, nameDisplayOrder: PresentationPersonNameOrder, disableAnimations: Bool, astroReadingLayoutAvailable: Bool = false) {
         self.theme = theme
         self.fontSize = fontSize
         self.strings = strings
@@ -23,5 +24,6 @@ public final class ChatListPresentationData {
         self.nameDisplayOrder = nameDisplayOrder
         self.disableAnimations = disableAnimations
         self.astroAppearance = AstroChatListPreferences().appearance
+        self.astroReadingLayoutAvailable = astroReadingLayoutAvailable
     }
 }
