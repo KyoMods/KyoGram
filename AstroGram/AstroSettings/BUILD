@@ -10,6 +10,7 @@ swift_library(
         "AstroPowerPreferences.swift",
         "AstroBotNoticePreferences.swift",
         "AstroLocalRoute.swift",
+        "AstroLocalFolders.swift",
         "AstroPasscodeMigration.swift",
         "AstroStorageCopy.swift",
         "AstroStartupStorage.swift",

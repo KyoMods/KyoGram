@@ -4,6 +4,31 @@ import Darwin
 import XCTest
 
 final class AstroSettingsTests: XCTestCase {
+    func testAstroLocalFoldersNormalizeAndSeparateAccounts() throws {
+        let suite = "AstroFolders.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = AstroLocalFolders(defaults: defaults)
+        var folder = AstroLocalFolder(title: " Work\nToday ", peerIds: [9, 8, 9], requiresOwnerAuthentication: true)
+        XCTAssertEqual(store.write(folder, accountId: 1).first?.title, "Work Today")
+        XCTAssertEqual(store.folders(accountId: 1).first?.peerIds, [9, 8])
+        XCTAssertTrue(store.folders(accountId: 1).first?.requiresOwnerAuthentication == true)
+        XCTAssertTrue(store.folders(accountId: 2).isEmpty)
+        folder.title = "Renamed"
+        XCTAssertEqual(store.write(folder, accountId: 1).map(\.title), ["Renamed"])
+        XCTAssertTrue(store.remove(folder.id, accountId: 2).isEmpty)
+        XCTAssertEqual(store.folders(accountId: 1).count, 1)
+        XCTAssertTrue(store.remove(folder.id, accountId: 1).isEmpty)
+    }
+
+    func testAstroSmartFolderFiltersUseOnlyExplicitSignals() {
+        XCTAssertTrue(AstroSmartFolder.unreadPrivate.matches(isPrivate: true, unread: true, mentioned: false, lastWasIncoming: false))
+        XCTAssertFalse(AstroSmartFolder.unreadPrivate.matches(isPrivate: false, unread: true, mentioned: true, lastWasIncoming: true))
+        XCTAssertTrue(AstroSmartFolder.mentions.matches(isPrivate: false, unread: false, mentioned: true, lastWasIncoming: false))
+        XCTAssertTrue(AstroSmartFolder.awaitingReply.matches(isPrivate: true, unread: false, mentioned: false, lastWasIncoming: true))
+        XCTAssertFalse(AstroSmartFolder.awaitingReply.matches(isPrivate: true, unread: true, mentioned: false, lastWasIncoming: false))
+    }
+
     func testAstroPresentationPreferencesPreserveStockDefaults() throws {
         let suite = "AstroPresentation.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

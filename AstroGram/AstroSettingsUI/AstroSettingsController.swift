@@ -39,17 +39,20 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
     case classicAppearance(Bool)
     case disableNativeGlass(Bool)
     case showStoryRepost(Bool)
+    case localFolders
 
     var section: ItemListSectionId {
         return 0
     }
     var stableId: Int {
-        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .observedActivityDescription: return 15; case .readDates: return 16; case .readDatesDescription: return 17; case .chatListPreferences: return 510; case .profilePreferences: return 511; case .powerPreferences: return 512; case .botNotice: return 513; case .classicAppearance: return 514; case .disableNativeGlass: return 515; case .showStoryRepost: return 516 }
+        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .observedActivityDescription: return 15; case .readDates: return 16; case .readDatesDescription: return 17; case .chatListPreferences: return 510; case .profilePreferences: return 511; case .powerPreferences: return 512; case .botNotice: return 513; case .classicAppearance: return 514; case .disableNativeGlass: return 515; case .showStoryRepost: return 516; case .localFolders: return 517 }
     }
     static func <(lhs: Self, rhs: Self) -> Bool { lhs.stableId < rhs.stableId }
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
         let update = arguments as! (Int, Bool) -> Void
         switch self {
+        case .localFolders:
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Local and Smart Folders", label: "", sectionId: self.section, style: .blocks, action: { update(517, true) })
         case let .classicAppearance(enabled):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Classic Astro Settings Appearance", text: "Reopen settings to apply its classic controls.", value: enabled, sectionId: self.section, style: .blocks, updated: { update(514, $0) })
         case let .disableNativeGlass(enabled):
@@ -126,12 +129,15 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     var openChatListPreferences: (() -> Void)?
     var openProfilePreferences: (() -> Void)?
     var openPowerPreferences: (() -> Void)?
+    var openLocalFolders: (() -> Void)?
     let botNoticeAccountId = context.account.peerId.toInt64()
     let botNotice = ValuePromise(AstroBotNoticePreferences.shared.isEnabled(accountId: botNoticeAccountId), ignoreRepeated: true)
     let classicAppearance = ValuePromise(settings.classicSettingsAppearance, ignoreRepeated: true)
     let showStoryRepost = ValuePromise(settings.showStoryRepostAction, ignoreRepeated: true)
     let update: (Int, Bool) -> Void = { item, value in
-        if item == 516 {
+        if item == 517 {
+            openLocalFolders?()
+        } else if item == 516 {
             settings.showStoryRepostAction = value
             showStoryRepost.set(value)
         } else if item == 515 {
@@ -239,6 +245,7 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
             entries.append(.disableNativeGlass(experimentalSettings.fakeGlass))
         }
         entries.append(.showStoryRepost(showStoryRepost))
+        entries.append(.localFolders)
         let listState = ItemListNodeState(
             presentationData: listPresentationData,
             entries: entries,
@@ -250,6 +257,9 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     let controller = ItemListController(context: context, state: state)
     openPowerPreferences = { [weak controller] in
         controller?.push(astroPowerPreferencesController(context: context))
+    }
+    openLocalFolders = { [weak controller] in
+        controller?.push(astroLocalFoldersController(context: context))
     }
     openProfilePreferences = { [weak controller] in
         controller?.push(astroProfilePreferencesController(context: context))
