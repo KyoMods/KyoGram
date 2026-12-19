@@ -28,6 +28,7 @@ swift_library(
         "AstroSettingsScreen.swift",
     ],
     deps = [
+        "//submodules/LegacyComponents:LegacyComponents",
         "//AstroGram/AstroChatArchive",
         "//submodules/LegacyMediaPickerUI",
         "//AstroGram/AstroLiveActivity",

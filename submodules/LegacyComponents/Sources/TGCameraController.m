@@ -11,6 +11,7 @@
 
 #import <LegacyComponents/PGCamera.h>
 #import <LegacyComponents/PGCameraCaptureSession.h>
+#import <LegacyComponents/PGCameraCaptureSession.h>
 #import <LegacyComponents/PGCameraDeviceAngleSampler.h>
 #import <LegacyComponents/PGCameraVolumeButtonHandler.h>
 
@@ -101,6 +102,7 @@ static CGPoint TGCameraControllerClampPointToScreenSize(__unused id self, __unus
     
     TGCameraControllerIntent _intent;
     PGCamera *_camera;
+    NSUUID *_astroChatVideoProfileOwner;
     PGCameraVolumeButtonHandler *_buttonHandler;
     
     UIView *_autorotationCorrectionView;
@@ -191,8 +193,29 @@ static CGPoint TGCameraControllerClampPointToScreenSize(__unused id self, __unus
     return self;
 }
 
+- (void)astroSetChatVideoProfilesForFront:(PGAstroChatVideoProfile *)front rear:(PGAstroChatVideoProfile *)rear
+{
+    if ((_intent != TGCameraControllerGenericIntent && _intent != TGCameraControllerGenericVideoOnlyIntent)
+        || (front == nil && rear == nil))
+        return;
+
+    _astroChatVideoProfileOwner = [NSUUID UUID];
+    NSUUID *owner = _astroChatVideoProfileOwner;
+    PGCameraCaptureSession *session = _camera.captureSession;
+    [[PGCameraCaptureSession cameraQueue] dispatch:^{
+        [session astroSetChatVideoProfilesForOwner:owner front:front rear:rear];
+    }];
+}
+
 - (void)dealloc
 {
+    if (_astroChatVideoProfileOwner != nil) {
+        NSUUID *owner = _astroChatVideoProfileOwner;
+        PGCameraCaptureSession *session = _camera.captureSession;
+        [[PGCameraCaptureSession cameraQueue] dispatch:^{
+            [session astroClearChatVideoProfilesForOwner:owner];
+        }];
+    }
     _camera.beganModeChange = nil;
     _camera.finishedModeChange = nil;
     _camera.beganPositionChange = nil;
@@ -362,6 +385,9 @@ static CGPoint TGCameraControllerClampPointToScreenSize(__unused id self, __unus
     {
         __strong TGCameraController *strongSelf = weakSelf;
         if (strongSelf == nil)
+            return;
+        // AVAssetWriter negotiates one video format for a clip.
+        if (strongSelf->_astroChatVideoProfileOwner != nil && strongSelf->_camera.isRecordingVideo)
             return;
         
         [strongSelf->_camera togglePosition];

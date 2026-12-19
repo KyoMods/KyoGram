@@ -1,0 +1,19 @@
+/* Run from the repository root with:
+ * cc -std=c11 -Wall -Wextra -Werror AstroGram/Tests/AstroChatCameraFormatTest.c -o /tmp/AstroChatCameraFormatTest
+ */
+#include <assert.h>
+#include "../../submodules/LegacyComponents/Sources/AstroChatCameraFormat.h"
+
+int main(void) {
+    assert(AstroChatCameraMatchesFormat(1280, 720, 30, 1280, 720, true, 24.0, 60.0));
+    assert(AstroChatCameraMatchesFormat(1920, 1080, 60, 1920, 1080, true, 30.0, 60.0));
+    assert(!AstroChatCameraMatchesFormat(1920, 1080, 60, 1920, 1080, true, 30.0, 59.94));
+    assert(!AstroChatCameraMatchesFormat(1920, 1080, 30, 1920, 1080, true, 60.0, 120.0));
+    assert(!AstroChatCameraMatchesFormat(1280, 720, 30, 1920, 1080, true, 24.0, 60.0));
+    assert(!AstroChatCameraMatchesFormat(1920, 1080, 30, 1920, 1080, false, 24.0, 60.0));
+    assert(!AstroChatCameraMatchesFormat(3840, 2160, 30, 3840, 2160, true, 24.0, 60.0));
+    assert(!AstroChatCameraMatchesFormat(1920, 1080, 25, 1920, 1080, true, 24.0, 60.0));
+    assert(!AstroChatCameraMatchesFormat(1920, 1080, 30, 1920, 1080, true, NAN, 60.0));
+    assert(!AstroChatCameraMatchesFormat(1920, 1080, 30, 1920, 1080, true, 24.0, INFINITY));
+    return 0;
+}

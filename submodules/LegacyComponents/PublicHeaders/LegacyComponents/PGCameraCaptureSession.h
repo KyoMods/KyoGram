@@ -6,6 +6,14 @@
 @class PGRectangleDetector;
 @class SQueue;
 
+// ASTROGRAM: a requested, session-local ordinary chat video format.
+@interface PGAstroChatVideoProfile : NSObject
+@property (nonatomic, readonly) int32_t width;
+@property (nonatomic, readonly) int32_t height;
+@property (nonatomic, readonly) int32_t fps;
+- (instancetype)initWithWidth:(int32_t)width height:(int32_t)height fps:(int32_t)fps NS_SWIFT_NAME(init(width:height:fps:));
+@end
+
 @interface PGCameraCaptureSession : AVCaptureSession
 
 @property (nonatomic, readonly) AVCaptureDevice *videoDevice;
@@ -62,6 +70,10 @@
 - (void)stopVideoRecording;
 
 - (void)captureNextFrameCompletion:(void (^)(UIImage * image))completion;
+
++ (bool)astroSupportsChatVideoProfile:(PGAstroChatVideoProfile * _Nonnull)profile position:(PGCameraPosition)position NS_SWIFT_NAME(astroSupportsChatVideoProfile(_:position:));
+- (void)astroSetChatVideoProfilesForOwner:(NSUUID * _Nonnull)owner front:(PGAstroChatVideoProfile * _Nullable)front rear:(PGAstroChatVideoProfile * _Nullable)rear;
+- (void)astroClearChatVideoProfilesForOwner:(NSUUID * _Nonnull)owner;
 
 + (AVCaptureDevice *)_deviceWithCameraPosition:(PGCameraPosition)position;
 
