@@ -1211,7 +1211,9 @@ static CGPoint TGCameraControllerClampPointToScreenSize(__unused id self, __unus
                 });
             } // the opted clip remains busy until writer or staged cancellation completes
             
-            [_buttonHandler ignoreEventsFor:1.0f andDisable:[self willPresentResultController]];
+            // An opted clip may terminate without a result while the legacy
+            // timer is pending. Throttle the shutter without disabling it.
+            [_buttonHandler ignoreEventsFor:1.0f andDisable:!astroOwnsClip && [self willPresentResultController]];
         }
     }
 }
