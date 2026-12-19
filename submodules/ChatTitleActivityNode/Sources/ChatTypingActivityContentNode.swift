@@ -37,22 +37,22 @@ private final class ChatTypingActivityIndicatorNodeParameters: NSObject {
 }
 
 private class ChatTypingActivityIndicatorNode: ChatTitleActivityIndicatorNode {
-    private let style: ChatTypingIndicatorStyle
+    private let indicatorStyle: ChatTypingIndicatorStyle
 
     init(color: UIColor, style: ChatTypingIndicatorStyle) {
-        self.style = style
+        self.indicatorStyle = style
         super.init(color: color)
     }
 
-    override var animates: Bool { return self.style != .stationary }
+    override var animates: Bool { return self.indicatorStyle != .stationary }
 
     override var duration: CFTimeInterval {
-        return self.style == .wave ? 0.94 : 0.7
+        return self.indicatorStyle == .wave ? 0.94 : 0.7
     }
     
     override func drawParameters(forAsyncLayer layer: _ASDisplayLayer) -> NSObjectProtocol? {
         if let color = self.color {
-            return ChatTypingActivityIndicatorNodeParameters(color: color, progress: self.progress, style: self.style)
+            return ChatTypingActivityIndicatorNodeParameters(color: color, progress: self.progress, style: self.indicatorStyle)
         } else {
             return nil
         }
