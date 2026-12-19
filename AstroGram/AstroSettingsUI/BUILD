@@ -9,6 +9,7 @@ swift_library(
         "//AstroGram/AstroSettings",
         "//submodules/AsyncDisplayKit:AsyncDisplayKit",
         "//submodules/AccountContext",
+        "//submodules/AccountUtils",
         "//submodules/Display",
         "//submodules/ItemListUI",
         "//submodules/PresentationDataUtils",

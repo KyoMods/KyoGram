@@ -2,6 +2,7 @@ import Foundation
 import UIKit
 import LocalAuthentication
 import AccountContext
+import AccountUtils
 import AstroSettings
 import Display
 import ItemListUI
@@ -126,6 +127,7 @@ func astroLocalFoldersController(context: AccountContext) -> ViewController {
         func add(_ title: String, _ kind: AstroFolderRow.Kind) {
             rows.append(AstroFolderRow(order: rows.count, title: title, kind: kind))
         }
+        add("Chats Across Accounts", .action("all-accounts", false))
         for kind in AstroSmartFolder.allCases { add(kind.title, .action(kind.rawValue, false)) }
         for folder in folders { add(folder.title + (folder.requiresOwnerAuthentication ? "  🔒" : ""), .action(folder.id.uuidString, false)) }
         add("New local folder name", .name(name))
@@ -135,6 +137,10 @@ func astroLocalFoldersController(context: AccountContext) -> ViewController {
     }
     let actions = AstroFolderActions(pick: { key in
         guard let controller = owner else { return }
+        if key == "all-accounts" {
+            controller.push(astroAllAccountsChatController(context: context))
+            return
+        }
         if let kind = AstroSmartFolder(rawValue: key) {
             controller.push(astroSmartFolderController(context: context, kind: kind))
             return
@@ -309,6 +315,72 @@ private func astroSmartFolderController(context: AccountContext, kind: AstroSmar
         controller.push(context.sharedContext.makeChatController(context: context, chatLocation: .peer(id: peer.id), subject: nil, botStart: nil, mode: .standard(.default), params: nil))
     }, editName: { _ in })
     let controller = astroFolderPage(context: context, title: kind.title, rows: rows, actions: actions)
+    owner = controller
+    return controller
+}
+
+private struct AstroAccountChatRow {
+    let account: AccountContext
+    let accountName: String
+    let peer: EnginePeer
+}
+
+private func astroAllAccountsChatController(context: AccountContext) -> ViewController {
+    weak var owner: ItemListController?
+    var targets: [String: AstroAccountChatRow] = [:]
+    let accountItems = activeAccountsAndPeers(context: context, includePrimary: true)
+    |> mapToSignal { _, accounts -> Signal<[[AstroAccountChatRow]], NoError> in
+        let rows: [Signal<[AstroAccountChatRow], NoError>] = accounts.map { account, accountPeer, _ in
+            let name = accountPeer.compactDisplayTitle
+            return combineLatest(
+                account.sharedContext.subscribeChatListData(context: account, location: .chatList(groupId: .root)),
+                account.sharedContext.subscribeChatListData(context: account, location: .chatList(groupId: .archive))
+            )
+            |> map { root, archive in
+                var seen = Set<EnginePeer.Id>()
+                return (root.items + archive.items).compactMap { item in
+                    guard let peer = item.renderedPeer.peer else { return nil }
+                    if case .secretChat = peer { return nil }
+                    guard seen.insert(peer.id).inserted else { return nil }
+                    return AstroAccountChatRow(account: account, accountName: name, peer: peer)
+                }
+            }
+        }
+        return rows.isEmpty ? .single([]) : combineLatest(rows)
+    }
+    let rows = accountItems
+    |> deliverOnMainQueue
+    |> map { accounts -> [AstroFolderRow] in
+        targets.removeAll()
+        var rows: [AstroFolderRow] = []
+        for items in accounts {
+            guard let first = items.first else { continue }
+            let accountTag = String(String(first.account.account.peerId.id._internalGetInt64Value()).suffix(4))
+            rows.append(AstroFolderRow(order: rows.count, title: "\(first.accountName) · \(accountTag)", kind: .info))
+            for item in items {
+                let key = AstroLocalFolders.accountChatKey(accountPeerId: item.account.account.peerId.toInt64(), peerId: item.peer.id.toInt64())
+                targets[key] = item
+                rows.append(AstroFolderRow(order: rows.count, title: item.peer.compactDisplayTitle, kind: .action(key, false)))
+            }
+        }
+        if rows.isEmpty { rows.append(AstroFolderRow(order: 0, title: "No recent chats across your accounts.", kind: .info)) }
+        return rows
+    }
+    let actions = AstroFolderActions(pick: { key in
+        guard let controller = owner, let target = targets[key] else { return }
+        let accountId = target.account.account.id
+        if accountId == context.account.id {
+            context.sharedContext.astroOpenChatInAccount(accountId: accountId, peerId: target.peer.id)
+        } else {
+            controller.present(textAlertController(context: context, title: "Switch Account?", text: "Open \(target.peer.compactDisplayTitle) as \(target.accountName)?", actions: [
+                TextAlertAction(type: .genericAction, title: "Cancel", action: {}),
+                TextAlertAction(type: .defaultAction, title: "Switch and Open", action: {
+                    context.sharedContext.astroOpenChatInAccount(accountId: accountId, peerId: target.peer.id)
+                })
+            ]), in: .window(.root))
+        }
+    }, editName: { _ in })
+    let controller = astroFolderPage(context: context, title: "Chats Across Accounts", rows: rows, actions: actions)
     owner = controller
     return controller
 }

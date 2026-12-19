@@ -1717,6 +1717,7 @@ public protocol SharedAccountContext: AnyObject {
     var hasGroupCallOnScreen: Signal<Bool, NoError> { get }
     var currentGroupCallController: ViewController? { get }
         
+    func astroOpenChatInAccount(accountId: AccountRecordId, peerId: EnginePeer.Id)
     func switchToAccount(id: AccountRecordId, fromSettingsController settingsController: ViewController?, withChatListController chatListController: ViewController?)
     func beginNewAuth(testingEnvironment: Bool)
 }

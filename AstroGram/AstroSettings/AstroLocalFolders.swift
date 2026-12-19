@@ -71,6 +71,10 @@ public struct AstroLocalFolders {
         }
     }
 
+    public static func accountChatKey(accountPeerId: Int64, peerId: Int64) -> String {
+        return "\(accountPeerId):\(peerId)"
+    }
+
     public static func title(_ text: String) -> String {
         let oneLine = text.components(separatedBy: .newlines).joined(separator: " ")
         return String(oneLine.trimmingCharacters(in: .whitespacesAndNewlines).prefix(40))

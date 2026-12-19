@@ -21,6 +21,13 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertTrue(store.remove(folder.id, accountId: 1).isEmpty)
     }
 
+    func testAstroAllAccountsKeepsIdenticalPeersInDistinctAccounts() {
+        let a = AstroLocalFolders.accountChatKey(accountPeerId: 7, peerId: 90)
+        let b = AstroLocalFolders.accountChatKey(accountPeerId: 8, peerId: 90)
+        XCTAssertNotEqual(a, b)
+        XCTAssertEqual(a, AstroLocalFolders.accountChatKey(accountPeerId: 7, peerId: 90))
+    }
+
     func testAstroSmartFolderFiltersUseOnlyExplicitSignals() {
         XCTAssertTrue(AstroSmartFolder.unreadPrivate.matches(isPrivate: true, unread: true, mentioned: false, lastWasIncoming: false))
         XCTAssertFalse(AstroSmartFolder.unreadPrivate.matches(isPrivate: false, unread: true, mentioned: true, lastWasIncoming: true))
