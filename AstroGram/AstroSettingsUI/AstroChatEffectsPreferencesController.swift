@@ -28,10 +28,11 @@ private enum AstroChatEffectEntry: ItemListNodeEntry {
         case .effect(.risingMessageText, _): return 3
         case .effect(.typingWave, _): return 4
         case .effect(.authorMiniAvatar, _): return 5
-        case .glassHeader: return 6
-        case .glass(.stock, _): return 7
-        case .glass(.system, _): return 8
-        case .glass(.tinted, _): return 9
+        case .effect(.wallpaperGlow, _): return 6
+        case .glassHeader: return 7
+        case .glass(.stock, _): return 8
+        case .glass(.system, _): return 9
+        case .glass(.tinted, _): return 10
         }
     }
 
@@ -77,6 +78,9 @@ private enum AstroChatEffectEntry: ItemListNodeEntry {
         case .authorMiniAvatar:
             title = "Mini Avatars by Group Sender Names"
             description = "Shows a small avatar alongside an existing sender name on incoming group messages. It doesn't show an avatar for anonymous or forwarded senders."
+        case .wallpaperGlow:
+            title = "Animate Wallpaper Glow"
+            description = "Adds a slow glow behind messages on solid or gradient wallpapers. Pauses when the chat isn't active or accessibility or power settings ask for fewer effects."
         }
         return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, text: description, value: enabled, sectionId: self.section, style: .blocks, updated: { update(effect, $0) })
     }

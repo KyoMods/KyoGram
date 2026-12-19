@@ -2888,7 +2888,23 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     attributedString = mutableString
                     viaSuffix = botString
                 } else if let authorNameString = authorNameString, let authorNameColor = authorNameColor {
-                    attributedString = NSAttributedString(string: authorNameString, font: nameFont, textColor: authorNameColor)
+                    var color = authorNameColor
+                    // Only restyle ordinary sender text, not the badge, profile attributes, forwarded
+                    // attribution, guest/bot identity or inline link color.
+                    if !item.presentationData.isPreview, !overrideEffectiveAuthor, !isEphemeralMessage,
+                       firstMessage.forwardInfo == nil, firstMessage.adAttribute == nil,
+                       !firstMessage.attributes.contains(where: { $0 is InlineBotMessageAttribute || $0 is GuestChatMessageAttribute }) {
+                        let appearance = AstroAppearancePreferences().options.resolved(increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled)
+                        switch appearance.senderColors {
+                        case .theme:
+                            break
+                        case .soft:
+                            color = color.mixedWith(messageTheme.primaryTextColor, alpha: 0.48)
+                        case .neutral:
+                            color = messageTheme.primaryTextColor
+                        }
+                    }
+                    attributedString = NSAttributedString(string: authorNameString, font: nameFont, textColor: color)
                 } else if let inlineBotNameString = inlineBotNameString {
                     let bodyAttributes = MarkdownAttributeSet(font: inlineBotPrefixFont, textColor: inlineBotNameColor)
                     let boldAttributes = MarkdownAttributeSet(font: nameFont, textColor: inlineBotNameColor)

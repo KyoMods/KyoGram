@@ -70,6 +70,8 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Camera & Calls", label: "", sectionId: self.section, style: .blocks, action: { update(12, true) })
         case .activityPrivacy:
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Activity Privacy", label: "", sectionId: self.section, style: .blocks, action: { update(180, true) })
+        case .appearancePresets:
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "AstroGram Appearance", label: "", sectionId: self.section, style: .blocks, action: { update(541, true) })
         case .chatEffects:
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Chat Effects", label: "", sectionId: self.section, style: .blocks, action: { update(540, true) })
         case .appearancePresets:
@@ -242,6 +244,7 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     var openPreviewCache: (() -> Void)?
     var openChatEffects: (() -> Void)?
     var openAppearancePresets: (() -> Void)?
+    var openAppearance: (() -> Void)?
     let botNoticeAccountId = context.account.peerId.toInt64()
     let botNotice = ValuePromise(AstroBotNoticePreferences.shared.isEnabled(accountId: botNoticeAccountId), ignoreRepeated: true)
     let classicAppearance = ValuePromise(settings.classicSettingsAppearance, ignoreRepeated: true)
@@ -257,6 +260,8 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
             openLocalArchivePreview?()
         } else if item == 182 {
             openLocalSendActivity?()
+        } else if item == 541 {
+            openAppearance?()
         } else if item == 540 {
             openChatEffects?()
         } else if item == 541 {
@@ -428,6 +433,9 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     }
     openPowerPreferences = { [weak controller] in
         controller?.push(astroPowerPreferencesController(context: context))
+    }
+    openAppearance = { [weak controller] in
+        controller?.push(astroAppearancePreferencesController(context: context))
     }
     openChatEffects = { [weak controller] in
         controller?.push(astroChatEffectsPreferencesController(context: context))
