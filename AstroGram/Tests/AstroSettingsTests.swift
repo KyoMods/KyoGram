@@ -479,6 +479,32 @@ final class AstroSettingsTests: XCTestCase {
         }
     }
 
+    func testAstroProfileBubblesRequireVisibleOwnActiveAndUnlockedProfile() throws {
+        let suite = "AstroOwnProfileBubbles.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let profile = AstroProfilePreferences(defaults: defaults)
+        func plays(_ id: Int64 = 10, ownVisible: Bool = true, unlockedActivePrimary: Bool = true, accessibility: Bool = false, power: Bool = false) -> Bool {
+            return profile.playsOwnProfileBubbles(accountRecordId: id, ownVisibleProfile: ownVisible, primaryActiveAndUnlocked: unlockedActivePrimary, accessibilityPrefersStill: accessibility, powerPrefersStill: power)
+        }
+        XCTAssertFalse(plays())
+        profile.setDecoration(.floatingBubbles, enabled: true, accountRecordId: 10)
+        XCTAssertTrue(plays())
+        XCTAssertFalse(plays(11))
+        XCTAssertFalse(plays(ownVisible: false))
+        XCTAssertFalse(plays(unlockedActivePrimary: false))
+        XCTAssertFalse(plays(accessibility: true))
+        XCTAssertFalse(plays(power: true))
+        XCTAssertTrue(AstroProfilePreferences.floatingBubbleLayout(size: .zero).isEmpty)
+        XCTAssertTrue(AstroProfilePreferences.floatingBubbleLayout(size: CGSize(width: CGFloat.infinity, height: 100.0)).isEmpty)
+        let bounds = CGRect(x: 0.0, y: 0.0, width: 150.0, height: 62.0)
+        let bubbles = AstroProfilePreferences.floatingBubbleLayout(size: bounds.size)
+        XCTAssertEqual(bubbles.count, 4)
+        for bubble in bubbles {
+            XCTAssertTrue(bounds.contains(bubble.insetBy(dx: 0.0, dy: -7.0)))
+        }
+    }
+
     func testAstroAvatarRingOnlyDecoratesOwnPhotoWithoutStoryOrExpansion() throws {
         let suite = "AstroProfileRing.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

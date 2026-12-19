@@ -32,6 +32,7 @@ private enum AstroProfilePreferenceEntry: ItemListNodeEntry {
         case .decoration(.statusGlass, _): return 12
         case .decoration(.giftGlass, _): return 13
         case .decoration(.avatarRing, _): return 14
+        case .decoration(.floatingBubbles, _): return 15
         }
     }
 
@@ -64,6 +65,9 @@ private enum AstroProfilePreferenceEntry: ItemListNodeEntry {
             case .avatarRing:
                 title = "Accent Ring on Your Profile Photo"
                 description = "Draws a thin ring inside your photo using the theme accent. The ring is hidden while there is a story indicator."
+            case .floatingBubbles:
+                title = "Floating Bubbles on My Profile"
+                description = "Adds a few subtle bubbles behind your photo on the My Profile screen. Only you can see them. They pause when the profile isn't visible or when accessibility or power settings ask for fewer effects."
             }
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, text: description, value: value, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { args.setDecoration(option, $0) })
         case let .alias(value):

@@ -6917,6 +6917,7 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
     
     override public func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
+        self.controllerNode.headerNode.setAstroProfileBubblesVisible(false)
 
         self.controllerNode.logoutConfirmationDisposable.set(nil)
         
@@ -7080,6 +7081,7 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
     
     override public func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        self.controllerNode.headerNode.setAstroProfileBubblesVisible(true)
         if self.isSettings {
             self.controllerNode.astroRefreshLocalSettings()
         }
