@@ -71,6 +71,25 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertEqual(reopened.roundCamera, .front)
     }
 
+    func testAstroBotNoticesAreOptInAndIsolateAccountAndBot() throws {
+        let suite = "AstroBotNotice.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = AstroBotNoticePreferences(defaults: defaults)
+        XCTAssertFalse(preferences.markShownIfNeeded(accountId: 1, botId: 2))
+        preferences.setEnabled(true, accountId: 1)
+        XCTAssertTrue(preferences.markShownIfNeeded(accountId: 1, botId: 2))
+        XCTAssertFalse(preferences.markShownIfNeeded(accountId: 1, botId: 2))
+        XCTAssertTrue(preferences.markShownIfNeeded(accountId: 1, botId: 3))
+        XCTAssertFalse(preferences.markShownIfNeeded(accountId: 4, botId: 2))
+        preferences.setEnabled(true, accountId: 4)
+        XCTAssertTrue(preferences.markShownIfNeeded(accountId: 4, botId: 2))
+        preferences.setEnabled(false, accountId: 1)
+        preferences.setEnabled(true, accountId: 1)
+        XCTAssertTrue(preferences.markShownIfNeeded(accountId: 1, botId: 2))
+        XCTAssertFalse(preferences.markShownIfNeeded(accountId: 4, botId: 2))
+    }
+
     func testAstroRenderBudgetPreservesElapsedTimeAndLowerClientRequests() {
         XCTAssertEqual(AstroPowerPreferences.boundedDisplayFPS(screen: 120, requested: 24, cap: 60), 24)
         XCTAssertEqual(AstroPowerPreferences.boundedDisplayFPS(screen: 120, requested: 60, cap: 30), 30)

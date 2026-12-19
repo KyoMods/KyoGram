@@ -11,6 +11,7 @@ swift_library(
         "AstroChatOptions.swift",
         "AstroLocalMessageHistory.swift",
         "AstroPowerPreferences.swift",
+        "AstroBotNoticePreferences.swift",
         "AstroPasscodeMigration.swift",
         "AstroPrivacySettings.swift",
         "AstroStorageCopy.swift",
