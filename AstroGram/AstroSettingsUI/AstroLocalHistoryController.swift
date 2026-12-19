@@ -87,15 +87,20 @@ func astroLocalHistoryController(context: AccountContext) -> ViewController {
         let dateFormat = DateFormatter()
         dateFormat.dateStyle = .medium
         dateFormat.timeStyle = .short
-        for kind in [AstroHistoryEntry.Kind.previousEdit, .deleted] {
+        for kind in [AstroHistoryEntry.Kind.previousEdit, .deletedByYou, .deleted] {
             let items = records.filter { $0.kind == kind }
             guard !items.isEmpty else { continue }
-            let section: ItemListSectionId = kind == .deleted ? 1 : 0
-            let label = kind == .deleted ? "Deleted messages" : "Earlier edits"
+            let section: ItemListSectionId
+            let label: String
+            switch kind {
+            case .previousEdit: (section, label) = (0, "Earlier edits")
+            case .deletedByYou: (section, label) = (1, "Deleted by you on this device")
+            case .deleted: (section, label) = (2, "Other deletions")
+            }
             rows.append(AstroHistoryViewerEntry(stableId: rows.count, section: section, text: label, isFaded: false))
             for item in items {
                 let text = "\(item.chatTitle) · \(dateFormat.string(from: item.capturedAt))\n\(item.text)"
-                rows.append(AstroHistoryViewerEntry(stableId: rows.count, section: section, text: text, isFaded: kind == .deleted && fadeDeleted))
+                rows.append(AstroHistoryViewerEntry(stableId: rows.count, section: section, text: text, isFaded: kind != .previousEdit && fadeDeleted))
             }
         }
         if rows.isEmpty {

@@ -17,3 +17,12 @@ plain text. PNG dimensions are bounded; the export fails instead of cropping.
 The files do not include account/chat identities, original message identifiers,
 authorship metadata, rich formatting, attachments, or content from other users.
 JSON is a text excerpt, not a full Telegram Desktop chat export or import.
+
+### Deletions initiated on this device
+
+With Local Message History already enabled, the viewer separates previously
+visible ordinary text that you authored and deleted from this device. The
+existing delete and Undo behavior is unchanged. The archive only records an
+exact previously visible snapshot after the existing removal took effect in the
+local chat database, not that remote deletion was acknowledged. It does not
+query server history or cover older, other-device, protected, or secret messages.

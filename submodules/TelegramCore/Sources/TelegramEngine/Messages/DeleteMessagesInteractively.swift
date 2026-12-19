@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings
 import Postbox
 import SwiftSignalKit
 import TelegramApi
@@ -9,7 +10,10 @@ private enum EphemeralDeleteMessageRequest {
     case welcomeMessage(peer: Api.InputPeer, id: Int32)
 }
 
-func _internal_deleteMessagesInteractively(account: Account, messageIds: [MessageId], type: InteractiveMessagesDeletionType, deleteAllInGroup: Bool = false) -> Signal<Void, NoError> {
+func _internal_deleteMessagesInteractively(account: Account, messageIds: [MessageId], type: InteractiveMessagesDeletionType, deleteAllInGroup: Bool = false, astroOwnHistoryGeneration: UUID? = nil) -> Signal<Void, NoError> {
+    let localHistory = AstroLocalMessageHistory.shared
+    let historyAccountId = account.id.int64
+    let historyGeneration = deleteAllInGroup ? nil : astroOwnHistoryGeneration
     return account.postbox.transaction { transaction -> [EphemeralDeleteMessageRequest] in
         var ephemeralRequests: [EphemeralDeleteMessageRequest] = []
         for messageId in messageIds where messageId.namespace == Namespaces.Message.EphemeralLocal || messageId.namespace == Namespaces.Message.WelcomeMessageCloud {
@@ -37,7 +41,43 @@ func _internal_deleteMessagesInteractively(account: Account, messageIds: [Messag
             }
         }
 
+        var ownText: [AstroHistoryObservation] = []
+        if let historyGeneration {
+            // Resolve the current peer and exact requested text before considering a
+            // previously visible snapshot. Never consult the archive for an ineligible row.
+            var eligibleText: [AstroHistoryMessageKey: (text: String, revision: Int32)] = [:]
+            for id in messageIds {
+                let peerId = id.peerId
+                let isGlobal = peerId.namespace == Namespaces.Peer.CloudUser || peerId.namespace == Namespaces.Peer.CloudGroup
+                guard id.namespace == Namespaces.Message.Cloud,
+                      isGlobal || peerId.namespace == Namespaces.Peer.CloudChannel,
+                      astroHistoryAllowsPeer(transaction: transaction, peerId: peerId),
+                      let message = transaction.getMessage(id), astroHistoryAllowsText(message),
+                      message.author?.id == account.peerId,
+                      !message.flags.contains(.Incoming), !message.flags.isSending,
+                      message.flags.intersection([.Failed, .Unsent]).isEmpty,
+                      message.forwardInfo == nil, message.activeEphemeralReplacementMessage == nil else { continue }
+                let key = AstroHistoryMessageKey(peerId: peerId.toInt64(), messageId: id.id, usesGlobalId: isGlobal)
+                eligibleText[key] = (text: message.text, revision: message.editedTime ?? message.timestamp)
+            }
+            if !eligibleText.isEmpty {
+                ownText = localHistory.deletionObservations(keys: Set(eligibleText.keys), accountId: historyAccountId, generation: historyGeneration).filter { observed in
+                    guard let current = eligibleText[observed.key] else { return false }
+                    return current.text == observed.text && current.revision == observed.revision
+                }
+            }
+        }
+
         deleteMessagesInteractively(transaction: transaction, stateManager: account.stateManager, postbox: account.postbox, messageIds: messageIds, type: type, removeIfPossiblyDelivered: true)
+        if let historyGeneration, !ownText.isEmpty {
+            let removed = ownText.filter { observed in
+                let id = MessageId(peerId: PeerId(observed.key.peerId), namespace: Namespaces.Message.Cloud, id: observed.key.messageId)
+                return transaction.getMessage(id) == nil
+            }
+            if !removed.isEmpty {
+                localHistory.markDeletedByYou(validated: removed, accountId: historyAccountId, generation: historyGeneration)
+            }
+        }
         return ephemeralRequests
     }
     |> mapToSignal { ephemeralRequests -> Signal<Void, NoError> in

@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings
 import UIKit
 import TelegramPresentationData
 import AccountContext
@@ -420,6 +421,15 @@ extension ChatControllerImpl {
     }
         
     func beginDeleteMessagesWithUndo(messageIds: Set<EngineMessage.Id>, type: InteractiveMessagesDeletionType) {
+        let astroOwnHistoryGeneration: UUID?
+        if case .standard(.default) = self.presentationInterfaceState.mode,
+           self.presentationInterfaceState.subject == nil,
+           self.controllerInteraction?.canReadHistory == true, let peerId = self.chatLocation.peerId,
+           !messageIds.isEmpty, messageIds.allSatisfy({ $0.peerId == peerId && $0.namespace == Namespaces.Message.Cloud }) {
+            astroOwnHistoryGeneration = AstroLocalMessageHistory.shared.activeGeneration(accountId: self.context.account.id.int64)
+        } else {
+            astroOwnHistoryGeneration = nil
+        }
         var deleteImmediately = false
         if case .forEveryone = type {
             deleteImmediately = true
@@ -430,7 +440,7 @@ extension ChatControllerImpl {
         }
         
         if deleteImmediately {
-            let _ = self.context.engine.messages.deleteMessagesInteractively(messageIds: Array(messageIds), type: type).startStandalone()
+            let _ = self.context.engine.messages.deleteMessagesInteractively(messageIds: Array(messageIds), type: type, astroOwnHistoryGeneration: astroOwnHistoryGeneration).startStandalone()
             return
         }
         
@@ -442,7 +452,7 @@ extension ChatControllerImpl {
                 return false
             }
             if value == .commit {
-                let _ = self.context.engine.messages.deleteMessagesInteractively(messageIds: Array(messageIds), type: type).startStandalone()
+                let _ = self.context.engine.messages.deleteMessagesInteractively(messageIds: Array(messageIds), type: type, astroOwnHistoryGeneration: astroOwnHistoryGeneration).startStandalone()
                 return true
             } else if value == .undo {
                 self.chatDisplayNode.historyNode.ignoreMessageIds = Set()
