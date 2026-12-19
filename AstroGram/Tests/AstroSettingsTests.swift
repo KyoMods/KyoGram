@@ -47,6 +47,9 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertFalse(settings.confirmOutgoingCall)
         XCTAssertEqual(settings.capturedPhotoJPEG.quality, 0.93)
         XCTAssertFalse(settings.capturedPhotoHD)
+        XCTAssertFalse(settings.higherVideoQuality)
+        settings.higherVideoQuality = true
+        XCTAssertTrue(AstroMediaSettings(defaults: defaults).higherVideoQuality)
         XCTAssertFalse(settings.galleryPhotoHD)
         settings.capturedPhotoJPEG = .compact
         settings.galleryPhotoHD = true

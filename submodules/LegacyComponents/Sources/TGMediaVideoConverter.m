@@ -883,6 +883,21 @@
     return hash;
 }
 
++ (TGMediaVideoConversionPreset)preferredCompressedVideoPreset
+{
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    NSNumber *presetValue = [defaults objectForKey:@"TG_preferredVideoPreset_v0"];
+    TGMediaVideoConversionPreset preset = presetValue != nil ? (TGMediaVideoConversionPreset)presetValue.integerValue : TGMediaVideoConversionPresetCompressedMedium;
+    // ASTROGRAM: only the ordinary-video default changes. Explicit per-item adjustments
+    // and special conversion presets (GIF, round video, profile, passthrough) still win.
+    if ([defaults boolForKey:@"AstroGram.higherVideoQuality"] &&
+        preset >= TGMediaVideoConversionPresetCompressedVeryLow &&
+        preset < TGMediaVideoConversionPresetCompressedHigh) {
+        return TGMediaVideoConversionPresetCompressedHigh;
+    }
+    return preset;
+}
+
 + (TGMediaVideoConversionPreset)presetFromAdjustments:(TGMediaVideoEditAdjustments *)adjustments
 {
     TGMediaVideoConversionPreset preset = TGMediaVideoConversionPresetCompressedDefault;
@@ -891,8 +906,7 @@
     }
     if (preset == TGMediaVideoConversionPresetCompressedDefault)
     {
-        NSNumber *presetValue = [[NSUserDefaults standardUserDefaults] objectForKey:@"TG_preferredVideoPreset_v0"];
-        preset = presetValue != nil ? (TGMediaVideoConversionPreset)presetValue.integerValue : TGMediaVideoConversionPresetCompressedMedium;
+        preset = [self preferredCompressedVideoPreset];
     }
     return preset;
 }

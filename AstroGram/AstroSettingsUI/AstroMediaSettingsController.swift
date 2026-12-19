@@ -26,6 +26,8 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
     case attachmentPhotoHD(Bool)
     case attachmentPhotoJPEG(AstroCapturedPhotoJPEG, Bool)
     case attachmentPhotoDescription
+    case videoHeader
+    case higherVideoQuality(Bool)
     case callHeader
     case confirmCall(Bool)
 
@@ -37,6 +39,7 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
         case .callHeader, .confirmCall: return 3
         case .galleryHeader, .galleryCamera, .galleryLiveCamera, .galleryPhotoHD: return 4
         case .attachmentPhotoHeader, .attachmentPhotoHD, .attachmentPhotoJPEG, .attachmentPhotoDescription: return 5
+        case .videoHeader, .higherVideoQuality: return 6
         }
     }
 
@@ -62,6 +65,8 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
         case .attachmentPhotoHD: return 51
         case let .attachmentPhotoJPEG(value, _): return 52 + (AstroCapturedPhotoJPEG.allCases.firstIndex(of: value) ?? 0)
         case .attachmentPhotoDescription: return 56
+        case .videoHeader: return 60
+        case .higherVideoQuality: return 61
         }
     }
 
@@ -129,6 +134,10 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
             return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(.attachmentPhotoJPEG(value, true)) })
         case .attachmentPhotoDescription:
             return ItemListTextItem(presentationData: presentationData, text: .plain("JPEG quality controls the original captured photo. Telegram can still resize or recompress it when sending."), sectionId: self.section)
+        case .videoHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: "Ordinary Videos", sectionId: self.section)
+        case let .higherVideoQuality(value):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Higher Quality by Default", value: value, sectionId: self.section, style: .blocks, updated: { update(.higherVideoQuality($0)) })
         case let .confirmCall(value):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Confirm Before Calling", value: value, sectionId: self.section, style: .blocks, updated: { update(.confirmCall($0)) })
         }
@@ -154,7 +163,8 @@ func astroMediaSettingsController(context: AccountContext) -> ViewController {
         case let .galleryPhotoHD(value): settings.galleryPhotoHD = value
         case let .attachmentPhotoHD(value): settings.capturedPhotoHD = value
         case let .attachmentPhotoJPEG(value, _): settings.capturedPhotoJPEG = value
-        case .roundHeader, .storyHeader, .voiceHeader, .callHeader, .galleryHeader, .attachmentPhotoHeader, .attachmentPhotoDescription: return
+        case let .higherVideoQuality(value): settings.higherVideoQuality = value
+        case .roundHeader, .storyHeader, .voiceHeader, .callHeader, .galleryHeader, .attachmentPhotoHeader, .attachmentPhotoDescription, .videoHeader: return
         }
         version += 1
         changes.set(version)
@@ -177,6 +187,7 @@ func astroMediaSettingsController(context: AccountContext) -> ViewController {
         entries += [.attachmentPhotoHeader, .attachmentPhotoHD(settings.capturedPhotoHD)]
         entries += AstroCapturedPhotoJPEG.allCases.map { .attachmentPhotoJPEG($0, $0 == settings.capturedPhotoJPEG) }
         entries.append(.attachmentPhotoDescription)
+        entries += [.videoHeader, .higherVideoQuality(settings.higherVideoQuality)]
         return (controller, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), update))
     }
     return ItemListController(context: context, state: state)

@@ -90,11 +90,7 @@ const NSTimeInterval TGPhotoQualityPreviewDuration = 15.0f;
         }
         else
         {
-            NSNumber *presetValue = [[NSUserDefaults standardUserDefaults] objectForKey:@"TG_preferredVideoPreset_v0"];
-            if (presetValue != nil)
-                value = [presetValue integerValue];
-            else
-                value = TGMediaVideoConversionPresetCompressedMedium;
+            value = [TGMediaVideoConverter preferredCompressedVideoPreset];
         }
         
         _disposable = [[SMetaDisposable alloc] init];
