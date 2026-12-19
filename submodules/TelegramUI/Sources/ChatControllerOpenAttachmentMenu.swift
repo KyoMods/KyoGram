@@ -1563,7 +1563,7 @@ extension ChatControllerImpl {
                 self.openCamera(cameraView: cameraView, isEditingMessage: isEditingMessage)
             } else {
                 // A static tile only requests permission when tapped.
-                DeviceAccess.authorizeAccess(to: .camera(.photo), presentationData: self.presentationData, present: { [weak self] c, a in
+                DeviceAccess.authorizeAccess(to: .camera(.video), presentationData: self.presentationData, present: { [weak self] c, a in
                     self?.present(c, in: .window(.root), with: a)
                 }, openSettings: { [weak self] in
                     self?.context.sharedContext.applicationBindings.openSettings()
