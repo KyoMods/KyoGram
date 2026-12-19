@@ -5,6 +5,7 @@ swift_library(
     module_name = "AstroSettings",
     srcs = [
         "AstroSettings.swift",
+        "AstroChatOptions.swift",
         "AstroPasscodeMigration.swift",
         "AstroStorageCopy.swift",
         "AstroStartupStorage.swift",
@@ -15,6 +16,7 @@ swift_library(
         "//submodules/ChatListUI:__pkg__",
         "//submodules/TelegramCore:__pkg__",
         "//submodules/TelegramUI/Components/ChatTitleView:__pkg__",
+        "//submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode:__pkg__",
         "//submodules/TranslateUI:__pkg__",
         "//submodules/TelegramUI/Components/TextProcessingScreen:__pkg__",
         "//submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen:__pkg__",

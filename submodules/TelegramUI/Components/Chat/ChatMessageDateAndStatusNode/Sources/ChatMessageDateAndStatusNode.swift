@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings
 import UIKit
 import AsyncDisplayKit
 import TelegramCore
@@ -611,7 +612,9 @@ public class ChatMessageDateAndStatusNode: ASDisplayNode {
                 }
             }
             if let impressionCount = arguments.impressionCount {
-                updatedDateText = compactNumericCountString(impressionCount, decimalSeparator: arguments.presentationData.dateTimeFormat.decimalSeparator) + " " + updatedDateText
+                let showExactViews = AstroChatOptions().contains(.exactViewCounts, accountId: arguments.context.account.peerId.toInt64())
+                let viewCountText = showExactViews ? String(impressionCount) : compactNumericCountString(impressionCount, decimalSeparator: arguments.presentationData.dateTimeFormat.decimalSeparator)
+                updatedDateText = viewCountText + " " + updatedDateText
             }
             
             let dateFont = Font.regular(floor(arguments.presentationData.fontSize.baseDisplaySize * 11.0 / 17.0))

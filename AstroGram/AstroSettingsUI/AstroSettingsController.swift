@@ -26,6 +26,7 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
     case observedActivityDescription
     case readDates(Bool)
     case readDatesDescription
+    case chatOption(AstroChatOption, Bool)
     case translation(AstroTranslationProvider, Bool)
     case translationDescription
 
@@ -33,12 +34,21 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
         return 0
     }
     var stableId: Int {
-        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .observedActivityDescription: return 15; case .readDates: return 16; case .readDatesDescription: return 17 }
+        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .observedActivityDescription: return 15; case .readDates: return 16; case .readDatesDescription: return 17; case let .chatOption(option, _): return option.rawValue }
     }
     static func <(lhs: Self, rhs: Self) -> Bool { lhs.stableId < rhs.stableId }
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
         let update = arguments as! (Int, Bool) -> Void
         switch self {
+        case let .chatOption(option, enabled):
+            let title: String
+            switch option {
+            case .disableNextChannel: title = "Don't Swipe to the Next Channel"
+            case .disableNextTopic: title = "Don't Swipe to the Next Topic"
+            case .timestampSeconds: title = "Show Seconds in Message Times"
+            case .exactViewCounts: title = "Show Exact Post View Counts"
+            }
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: title, value: enabled, sectionId: self.section, style: .blocks, updated: { update(option.rawValue, $0) })
         case let .observedActivity(enabled):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Save Observed Activity", value: enabled, sectionId: self.section, style: .blocks, updated: { update(10, $0) })
         case .observedActivityDescription:
@@ -82,6 +92,9 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
 
 public func astroSettingsController(context: AccountContext) -> ViewController {
     let settings = AstroSettings()
+    let chatOptions = AstroChatOptions()
+    let chatAccountId = context.account.peerId.toInt64()
+    let enabledChatOptions = ValuePromise(chatOptions.enabledOptions(accountId: chatAccountId), ignoreRepeated: true)
     let background = ValuePromise(settings.backgroundNotifications, ignoreRepeated: true)
     let extended = ValuePromise(settings.extendedBackgroundNotifications, ignoreRepeated: true)
     let hideTabBar = ValuePromise(settings.hideTabBar, ignoreRepeated: true)
@@ -90,7 +103,10 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     let readDates = ValuePromise(settings.saveReadDates(accountId: context.account.peerId.toInt64()), ignoreRepeated: true)
     let translationProvider = ValuePromise(settings.translationProvider, ignoreRepeated: true)
     let update: (Int, Bool) -> Void = { item, value in
-        if item == 1 {
+        if let option = AstroChatOption(rawValue: item) {
+            chatOptions.set(option, enabled: value, accountId: chatAccountId)
+            enabledChatOptions.set(chatOptions.enabledOptions(accountId: chatAccountId))
+        } else if item == 1 {
             settings.backgroundNotifications = value
             background.set(value)
         } else if item == 11 {
@@ -149,8 +165,8 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     |> map { data in
         data.entries[ApplicationSpecificSharedDataKeys.experimentalUISettings]?.get(ExperimentalUISettings.self) ?? .defaultSettings
     }
-    let state = combineLatest(context.sharedContext.presentationData, background.get(), extended.get(), experimentalSettings, hideTabBar.get(), translationProvider.get(), disableStorySwipe.get(), observedActivity.get(), readDates.get())
-    |> map { presentationData, background, extended, experimentalSettings, hideTabBar, translationProvider, disableStorySwipe, observedActivity, readDates -> (ItemListControllerState, (ItemListNodeState, (Int, Bool) -> Void)) in
+    let state = combineLatest(context.sharedContext.presentationData, background.get(), extended.get(), experimentalSettings, hideTabBar.get(), translationProvider.get(), disableStorySwipe.get(), observedActivity.get(), readDates.get(), enabledChatOptions.get())
+    |> map { presentationData, background, extended, experimentalSettings, hideTabBar, translationProvider, disableStorySwipe, observedActivity, readDates, enabledChatOptions -> (ItemListControllerState, (ItemListNodeState, (Int, Bool) -> Void)) in
         let listPresentationData = ItemListPresentationData(presentationData)
         let controllerState = ItemListControllerState(
             presentationData: listPresentationData,
@@ -168,6 +184,7 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
         entries.append(.observedActivityDescription)
         entries.append(.readDates(readDates))
         entries.append(.readDatesDescription)
+        entries.append(contentsOf: AstroChatOption.allCases.map { .chatOption($0, enabledChatOptions.contains($0)) })
         let listState = ItemListNodeState(
             presentationData: listPresentationData,
             entries: entries,

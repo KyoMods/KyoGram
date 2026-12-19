@@ -11140,7 +11140,8 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         guard let contentData = self.contentData else {
             return
         }
-        self.chatDisplayNode.historyNode.offerNextChannelToRead = contentData.state.offerNextChannelToRead && self.presentationInterfaceState.interfaceState.selectionState == nil
+        let allowNavigation = AstroChatOptions().permitsNextUnreadNavigation(isTopic: self.chatLocation.threadId != nil, accountId: self.context.account.peerId.toInt64())
+        self.chatDisplayNode.historyNode.offerNextChannelToRead = allowNavigation && contentData.state.offerNextChannelToRead && self.presentationInterfaceState.interfaceState.selectionState == nil
     }
     
     func displayGiveawayStatusInfo(messageId: EngineMessage.Id, giveawayInfo: PremiumGiveawayInfo) {
