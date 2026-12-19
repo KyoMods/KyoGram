@@ -1,4 +1,5 @@
 import UIKit
+import AstroSettings
 import AsyncDisplayKit
 import SwiftSignalKit
 import UIKitRuntimeUtils
@@ -457,7 +458,7 @@ open class ListViewImpl: ASDisplayNode, ListView, ASScrollViewDelegate, ASGestur
                         let displayLink = CADisplayLink(target: DisplayLinkTarget({
                         }), selector: #selector(DisplayLinkTarget.event))
                         if #available(iOS 15.0, *) {
-                            displayLink.preferredFrameRateRange = CAFrameRateRange(minimum: Float(UIScreen.main.maximumFramesPerSecond), maximum: Float(UIScreen.main.maximumFramesPerSecond), preferred: Float(UIScreen.main.maximumFramesPerSecond))
+                            displayLink.preferredFrameRateRange = self.astroMaximumListAnimationRateRange()
                         }
                         displayLink.add(to: RunLoop.main, forMode: .common)
                         self.auxiliaryDisplayLink = displayLink
@@ -570,9 +571,7 @@ open class ListViewImpl: ASDisplayNode, ListView, ASScrollViewDelegate, ASGestur
         self.displayLink = CADisplayLink(target: DisplayLinkProxy(target: self), selector: #selector(DisplayLinkProxy.displayLinkEvent))
         self.displayLink.add(to: RunLoop.main, forMode: RunLoop.Mode.common)
         
-        if #available(iOS 15.0, iOSApplicationExtension 15.0, *) {
-            self.displayLink?.preferredFrameRateRange = CAFrameRateRange(minimum: 60.0, maximum: 120.0, preferred: 120.0)
-        }
+        self.astroApplyDisplayLinkBudget()
         
         self.displayLink.isPaused = true
     }
@@ -606,8 +605,31 @@ open class ListViewImpl: ASDisplayNode, ListView, ASScrollViewDelegate, ASGestur
         self.updateAnimations()
     }
     
+    @available(iOS 15.0, iOSApplicationExtension 15.0, *)
+    private func astroMaximumListAnimationRateRange() -> CAFrameRateRange {
+        let maximum = UIScreen.main.maximumFramesPerSecond
+        let requested = AstroPowerPreferences().requestedFPS(thermal: .current) ?? maximum
+        let fps = Float(min(maximum, requested))
+        return CAFrameRateRange(minimum: fps, maximum: fps, preferred: fps)
+    }
+
+    private func astroApplyDisplayLinkBudget() {
+        let capped = AstroPowerPreferences().requestedFPS(thermal: .current)
+        if #available(iOS 15.0, iOSApplicationExtension 15.0, *) {
+            if let capped {
+                let fps = Float(min(capped, UIScreen.main.maximumFramesPerSecond))
+                self.displayLink?.preferredFrameRateRange = CAFrameRateRange(minimum: min(30.0, fps), maximum: fps, preferred: fps)
+            } else {
+                self.displayLink?.preferredFrameRateRange = CAFrameRateRange(minimum: 60.0, maximum: 120.0, preferred: 120.0)
+            }
+        } else {
+            self.displayLink?.preferredFramesPerSecond = capped ?? 0
+        }
+    }
+
     private func setNeedsAnimations() {
         if !self.needsAnimations {
+            self.astroApplyDisplayLinkBudget()
             self.needsAnimations = true
             self.displayLink.isPaused = false
         }
@@ -3665,7 +3687,7 @@ open class ListViewImpl: ASDisplayNode, ListView, ASScrollViewDelegate, ASGestur
                             springAnimation.isAdditive = true
                             springAnimation.fillMode = CAMediaTimingFillMode.forwards
                             if #available(iOS 15.0, *) {
-                                springAnimation.preferredFrameRateRange = CAFrameRateRange(minimum: Float(UIScreen.main.maximumFramesPerSecond), maximum: Float(UIScreen.main.maximumFramesPerSecond), preferred: Float(UIScreen.main.maximumFramesPerSecond))
+                                springAnimation.preferredFrameRateRange = self.astroMaximumListAnimationRateRange()
                             }
                             
                             let k = Float(UIView.animationDurationFactor())
@@ -3699,7 +3721,7 @@ open class ListViewImpl: ASDisplayNode, ListView, ASScrollViewDelegate, ASGestur
                             basicAnimation.isRemovedOnCompletion = true
                             basicAnimation.isAdditive = true
                             if #available(iOS 15.0, *) {
-                                basicAnimation.preferredFrameRateRange = CAFrameRateRange(minimum: Float(UIScreen.main.maximumFramesPerSecond), maximum: Float(UIScreen.main.maximumFramesPerSecond), preferred: Float(UIScreen.main.maximumFramesPerSecond))
+                                basicAnimation.preferredFrameRateRange = self.astroMaximumListAnimationRateRange()
                             }
 
                             let reverseBasicAnimation = CABasicAnimation(keyPath: "sublayerTransform")
@@ -3710,7 +3732,7 @@ open class ListViewImpl: ASDisplayNode, ListView, ASScrollViewDelegate, ASGestur
                             reverseBasicAnimation.isRemovedOnCompletion = true
                             reverseBasicAnimation.isAdditive = true
                             if #available(iOS 15.0, *) {
-                                reverseBasicAnimation.preferredFrameRateRange = CAFrameRateRange(minimum: Float(UIScreen.main.maximumFramesPerSecond), maximum: Float(UIScreen.main.maximumFramesPerSecond), preferred: Float(UIScreen.main.maximumFramesPerSecond))
+                                reverseBasicAnimation.preferredFrameRateRange = self.astroMaximumListAnimationRateRange()
                             }
 
                             animation = basicAnimation
@@ -3727,7 +3749,7 @@ open class ListViewImpl: ASDisplayNode, ListView, ASScrollViewDelegate, ASGestur
                                 basicAnimation.isRemovedOnCompletion = true
                                 basicAnimation.isAdditive = true
                                 if #available(iOS 15.0, *) {
-                                    basicAnimation.preferredFrameRateRange = CAFrameRateRange(minimum: Float(UIScreen.main.maximumFramesPerSecond), maximum: Float(UIScreen.main.maximumFramesPerSecond), preferred: Float(UIScreen.main.maximumFramesPerSecond))
+                                    basicAnimation.preferredFrameRateRange = self.astroMaximumListAnimationRateRange()
                                 }
                                 
                                 let reverseBasicAnimation = CABasicAnimation(keyPath: "sublayerTransform")
@@ -3738,7 +3760,7 @@ open class ListViewImpl: ASDisplayNode, ListView, ASScrollViewDelegate, ASGestur
                                 reverseBasicAnimation.isRemovedOnCompletion = true
                                 reverseBasicAnimation.isAdditive = true
                                 if #available(iOS 15.0, *) {
-                                    reverseBasicAnimation.preferredFrameRateRange = CAFrameRateRange(minimum: Float(UIScreen.main.maximumFramesPerSecond), maximum: Float(UIScreen.main.maximumFramesPerSecond), preferred: Float(UIScreen.main.maximumFramesPerSecond))
+                                    reverseBasicAnimation.preferredFrameRateRange = self.astroMaximumListAnimationRateRange()
                                 }
                                 
                                 animation = basicAnimation
@@ -3755,7 +3777,7 @@ open class ListViewImpl: ASDisplayNode, ListView, ASScrollViewDelegate, ASGestur
                                 basicAnimation.isRemovedOnCompletion = true
                                 basicAnimation.isAdditive = true
                                 if #available(iOS 15.0, *) {
-                                    basicAnimation.preferredFrameRateRange = CAFrameRateRange(minimum: Float(UIScreen.main.maximumFramesPerSecond), maximum: Float(UIScreen.main.maximumFramesPerSecond), preferred: Float(UIScreen.main.maximumFramesPerSecond))
+                                    basicAnimation.preferredFrameRateRange = self.astroMaximumListAnimationRateRange()
                                 }
                                 
                                 let reverseBasicAnimation = CABasicAnimation(keyPath: "sublayerTransform")
@@ -3766,7 +3788,7 @@ open class ListViewImpl: ASDisplayNode, ListView, ASScrollViewDelegate, ASGestur
                                 reverseBasicAnimation.isRemovedOnCompletion = true
                                 reverseBasicAnimation.isAdditive = true
                                 if #available(iOS 15.0, *) {
-                                    reverseBasicAnimation.preferredFrameRateRange = CAFrameRateRange(minimum: Float(UIScreen.main.maximumFramesPerSecond), maximum: Float(UIScreen.main.maximumFramesPerSecond), preferred: Float(UIScreen.main.maximumFramesPerSecond))
+                                    reverseBasicAnimation.preferredFrameRateRange = self.astroMaximumListAnimationRateRange()
                                 }
                                 
                                 animation = basicAnimation

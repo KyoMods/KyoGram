@@ -4,6 +4,26 @@ import Darwin
 import XCTest
 
 final class AstroSettingsTests: XCTestCase {
+    func testAstroPowerBudgetsOnlyReduceOptionalWork() throws {
+        let suite = "AstroPowerTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = AstroPowerPreferences(defaults: defaults)
+        XCTAssertNil(preferences.requestedFPS(thermal: .critical))
+        XCTAssertTrue(preferences.allowsSpeculativeStoryLoading(inForeground: false, thermal: .critical))
+        preferences[.cap60] = true
+        XCTAssertEqual(preferences.requestedFPS(thermal: .nominal), 60)
+        preferences[.thermalAdaptation] = true
+        XCTAssertEqual(preferences.requestedFPS(thermal: .serious), 45)
+        XCTAssertEqual(preferences.requestedFPS(thermal: .critical), 30)
+        preferences[.pauseBackgroundPreviewLoading] = true
+        XCTAssertFalse(preferences.allowsSpeculativeStoryLoading(inForeground: false, thermal: .nominal))
+        XCTAssertTrue(preferences.allowsSpeculativeStoryLoading(inForeground: true, thermal: .nominal))
+        preferences[.protectAtCriticalHeat] = true
+        XCTAssertFalse(preferences.allowsSpeculativeStoryLoading(inForeground: true, thermal: .critical))
+        XCTAssertTrue(preferences.allowsSpeculativeStoryLoading(inForeground: true, thermal: .serious))
+    }
+
     func testAstroProfileAliasIsLocalAndAccountScoped() throws {
         let suite = "AstroProfileTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings
 import UIKit
 import Darwin
 
@@ -109,6 +110,12 @@ public final class SharedDisplayLinkDriver {
             self.update()
         })
         
+        for name in [AstroPowerPreferences.didChange, ProcessInfo.thermalStateDidChangeNotification] {
+            let _ = NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main, using: { [weak self] _ in
+                self?.requestUpdate()
+            })
+        }
+
         if Bundle.main.bundlePath.hasSuffix(".appex") {
             self.isInForeground = true
         } else {
@@ -161,7 +168,13 @@ public final class SharedDisplayLinkDriver {
             }
             if #available(iOS 15.0, *) {
                 let maxFps = Float(UIScreen.main.maximumFramesPerSecond)
-                if maxFps > 61.0 {
+                if let capped = AstroPowerPreferences().requestedFPS(thermal: .current) {
+                    let fps = Float(min(Int(maxFps), capped))
+                    let range = CAFrameRateRange(minimum: min(30.0, fps), maximum: fps, preferred: fps)
+                    if displayLink.preferredFrameRateRange != range {
+                        displayLink.preferredFrameRateRange = range
+                    }
+                } else if maxFps > 61.0 {
                     var frameRateRange: CAFrameRateRange
                     switch maxFramesPerSecond {
                     case let .fps(fps):
@@ -182,7 +195,11 @@ public final class SharedDisplayLinkDriver {
                         displayLink.preferredFrameRateRange = frameRateRange
                         print("SharedDisplayLinkDriver: switch to \(frameRateRange)")
                     }
+                } else if displayLink.preferredFrameRateRange != .default {
+                    displayLink.preferredFrameRateRange = .default
                 }
+            } else {
+                displayLink.preferredFramesPerSecond = AstroPowerPreferences().requestedFPS(thermal: .current) ?? 0
             }
             displayLink.isPaused = false
         } else {

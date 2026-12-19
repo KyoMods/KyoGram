@@ -30,17 +30,20 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
     case translationDescription
     case chatListPreferences
     case profilePreferences
+    case powerPreferences
 
     var section: ItemListSectionId {
         return 0
     }
     var stableId: Int {
-        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .observedActivityDescription: return 15; case .readDates: return 16; case .readDatesDescription: return 17; case .chatListPreferences: return 510; case .profilePreferences: return 511 }
+        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .observedActivityDescription: return 15; case .readDates: return 16; case .readDatesDescription: return 17; case .chatListPreferences: return 510; case .profilePreferences: return 511; case .powerPreferences: return 512 }
     }
     static func <(lhs: Self, rhs: Self) -> Bool { lhs.stableId < rhs.stableId }
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
         let update = arguments as! (Int, Bool) -> Void
         switch self {
+        case .powerPreferences:
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Power and Animation", label: "", sectionId: self.section, style: .blocks, action: { update(512, true) })
         case .profilePreferences:
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: "Profile Information", label: "", sectionId: self.section, style: .blocks, action: { update(511, true) })
         case .chatListPreferences:
@@ -97,8 +100,11 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     let translationProvider = ValuePromise(settings.translationProvider, ignoreRepeated: true)
     var openChatListPreferences: (() -> Void)?
     var openProfilePreferences: (() -> Void)?
+    var openPowerPreferences: (() -> Void)?
     let update: (Int, Bool) -> Void = { item, value in
-        if item == 511 {
+        if item == 512 {
+            openPowerPreferences?()
+        } else if item == 511 {
             openProfilePreferences?()
         } else if item == 510 {
             openChatListPreferences?()
@@ -182,6 +188,7 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
         entries.append(.readDatesDescription)
         entries.append(.chatListPreferences)
         entries.append(.profilePreferences)
+        entries.append(.powerPreferences)
         let listState = ItemListNodeState(
             presentationData: listPresentationData,
             entries: entries,
@@ -191,6 +198,9 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
         return (controllerState, (listState, update))
     }
     let controller = ItemListController(context: context, state: state)
+    openPowerPreferences = { [weak controller] in
+        controller?.push(astroPowerPreferencesController(context: context))
+    }
     openProfilePreferences = { [weak controller] in
         controller?.push(astroProfilePreferencesController(context: context))
     }
