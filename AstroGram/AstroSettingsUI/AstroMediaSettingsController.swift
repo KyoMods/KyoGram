@@ -15,6 +15,9 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
     case story(AstroStoryCamera, Bool)
     case voiceHeader
     case voiceBuiltInMicrophone(Bool)
+    case galleryHeader
+    case galleryCamera(Bool)
+    case galleryLiveCamera(Bool, Bool)
     case callHeader
     case confirmCall(Bool)
 
@@ -24,6 +27,7 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
         case .storyHeader, .story: return 1
         case .voiceHeader, .voiceBuiltInMicrophone: return 2
         case .callHeader, .confirmCall: return 3
+        case .galleryHeader, .galleryCamera, .galleryLiveCamera: return 4
         }
     }
 
@@ -39,6 +43,9 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
         case .voiceBuiltInMicrophone: return 21
         case .callHeader: return 30
         case .confirmCall: return 31
+        case .galleryHeader: return 40
+        case .galleryCamera: return 41
+        case .galleryLiveCamera: return 42
         }
     }
 
@@ -55,6 +62,8 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
             return ItemListSectionHeaderItem(presentationData: presentationData, text: "Story Camera", sectionId: self.section)
         case .voiceHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: "Voice Messages", sectionId: self.section)
+        case .galleryHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: "Attachment Gallery", sectionId: self.section)
         case .callHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: "Calls", sectionId: self.section)
         case let .round(value, selected):
@@ -80,6 +89,10 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Prefer Built-in Microphone", value: value, sectionId: self.section, style: .blocks, updated: { update(.roundBuiltInMicrophone($0)) })
         case let .voiceBuiltInMicrophone(value):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Prefer Built-in Microphone", value: value, sectionId: self.section, style: .blocks, updated: { update(.voiceBuiltInMicrophone($0)) })
+        case let .galleryCamera(value):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Show Gallery Camera", value: value, sectionId: self.section, style: .blocks, updated: { update(.galleryCamera($0)) })
+        case let .galleryLiveCamera(value, isEnabled):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Live Camera Preview", value: value, enabled: isEnabled, sectionId: self.section, style: .blocks, updated: { update(.galleryLiveCamera($0, isEnabled)) })
         case let .confirmCall(value):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Confirm Before Calling", value: value, sectionId: self.section, style: .blocks, updated: { update(.confirmCall($0)) })
         }
@@ -98,7 +111,9 @@ func astroMediaSettingsController(context: AccountContext) -> ViewController {
         case let .roundBuiltInMicrophone(value): settings.roundBuiltInMicrophone = value
         case let .voiceBuiltInMicrophone(value): settings.voiceBuiltInMicrophone = value
         case let .confirmCall(value): settings.confirmOutgoingCall = value
-        case .roundHeader, .storyHeader, .voiceHeader, .callHeader: return
+        case let .galleryCamera(value): settings.galleryCamera = value
+        case let .galleryLiveCamera(value, _): settings.galleryLiveCameraPreview = value
+        case .roundHeader, .storyHeader, .voiceHeader, .callHeader, .galleryHeader: return
         }
         version += 1
         changes.set(version)
@@ -114,6 +129,7 @@ func astroMediaSettingsController(context: AccountContext) -> ViewController {
         entries.append(.storyHeader)
         entries += AstroStoryCamera.allCases.map { .story($0, $0 == settings.storyCamera) }
         entries += [.voiceHeader, .voiceBuiltInMicrophone(settings.voiceBuiltInMicrophone), .callHeader, .confirmCall(settings.confirmOutgoingCall)]
+        entries += [.galleryHeader, .galleryCamera(settings.galleryCamera), .galleryLiveCamera(settings.galleryLiveCameraPreview, settings.galleryCamera)]
         return (controller, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), update))
     }
     return ItemListController(context: context, state: state)

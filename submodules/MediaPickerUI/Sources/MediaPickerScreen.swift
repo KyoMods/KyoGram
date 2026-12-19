@@ -262,6 +262,15 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
     private let canBoostToUnrestrict: Bool
     fileprivate let paidMediaAllowed: Bool
     fileprivate let subject: Subject
+    fileprivate let astroShowAttachmentCamera: Bool
+    fileprivate let astroLiveAttachmentCameraPreview: Bool
+
+    fileprivate var astroCanRequestCameraForPicker: Bool {
+        if case .assets(nil, .default) = self.subject {
+            return self.astroShowAttachmentCamera && self.astroLiveAttachmentCameraPreview && (self.bannedSendPhotos == nil || self.bannedSendVideos == nil)
+        }
+        return true
+    }
     fileprivate let forCollage: Bool
     private let saveEditedPhotos: Bool
     
@@ -357,6 +366,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
         
         fileprivate let cameraWrapperView: UIView
         fileprivate var cameraView: TGAttachmentCameraView?
+        private var astroStaticCameraButton: UIButton?
         
         fileprivate var modernCamera: CameraProtocol?
         fileprivate var modernCameraView: CameraSimplePreviewView?
@@ -743,8 +753,20 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             
             var useLegacyCamera = false
             var useModernCamera = false
-            if case .assets(nil, .default) = controller.subject {
-                useLegacyCamera = true
+            if case .assets(nil, .default) = controller.subject, controller.astroShowAttachmentCamera, controller.bannedSendPhotos == nil || controller.bannedSendVideos == nil {
+                useLegacyCamera = controller.astroLiveAttachmentCameraPreview
+                if !useLegacyCamera {
+                    // ASTROGRAM: a normal button must not create or start an AVCaptureSession.
+                    let button = UIButton(type: .system)
+                    button.setImage(UIImage(bundleImageName: "Chat/Attach Menu/OpenCamera"), for: .normal)
+                    button.tintColor = self.presentationData.theme.list.itemAccentColor
+                    button.backgroundColor = self.presentationData.theme.list.plainBackgroundColor
+                    button.accessibilityLabel = self.presentationData.strings.Attachment_OpenCamera
+                    button.addTarget(self, action: #selector(self.astroOpenCameraFromTile), for: .touchUpInside)
+                    button.isHidden = true
+                    self.astroStaticCameraButton = button
+                    self.gridNode.scrollView.addSubview(button)
+                }
             } else if case .assets(nil, let mode) = controller.subject {
                 switch mode {
                 case .createSticker, .createAvatar:
@@ -839,6 +861,12 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             }
         }
         
+        @objc private func astroOpenCameraFromTile() {
+            guard !self.openingMedia else { return }
+            self.dismissInput()
+            self.controller?.openCamera?(nil)
+        }
+
         func updateTopEdgeEffect() {
             guard let offset = self.currentContentOffset else {
                 return
@@ -1038,7 +1066,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                 } else if case let .noAccess(previousCameraAccess) = previousState, previousCameraAccess != cameraAccess {
                     updateLayout = true
                 }
-                if case .notDetermined = cameraAccess, !self.requestedCameraAccess {
+                if controller.astroCanRequestCameraForPicker, case .notDetermined = cameraAccess, !self.requestedCameraAccess {
                     self.requestedCameraAccess = true
                     self.mediaAssetsContext.requestCameraAccess()
                 }
@@ -1077,7 +1105,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                     }
                     #endif
                     
-                    if !stories, case .notDetermined = cameraAccess, !self.requestedCameraAccess {
+                    if controller.astroCanRequestCameraForPicker, !stories, case .notDetermined = cameraAccess, !self.requestedCameraAccess {
                         self.requestedCameraAccess = true
                         self.mediaAssetsContext.requestCameraAccess()
                     }
@@ -1760,7 +1788,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             
             var cutoutRects: [CGRect] = []
             var cameraRect: CGRect? = CGRect(origin: CGPoint(x: layout.safeInsets.left, y: 0.0), size: CGSize(width: itemWidth, height: itemWidth * 2.0 + 1.0))
-            if self.cameraView == nil && self.modernCameraView == nil {
+            if self.cameraView == nil && self.modernCameraView == nil && self.astroStaticCameraButton == nil {
                 cameraRect = nil
             }
                         
@@ -1875,6 +1903,12 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             if let cameraRect {
                 cutoutRects.append(cameraRect)
             }
+            if let button = self.astroStaticCameraButton {
+                button.isHidden = cameraRect == nil
+                if let cameraRect {
+                    transition.updateFrame(view: button, frame: cameraRect)
+                }
+            }
             if let _ = self.avatarEditorPreviewView {
                 cutoutRects.append(CGRect(x: cameraRect != nil ? cameraRect!.maxX + itemSpacing : layout.safeInsets.left, y: 0.0, width: itemWidth, height: itemWidth))
             }
@@ -1975,7 +2009,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             if case let .noAccess(cameraAccess) = self.state {
                 self.controller?.titleView.isEnabled = false
                 
-                var hasCamera = cameraAccess == .authorized
+                var hasCamera = controller.astroShowAttachmentCamera && (cameraAccess == .authorized || (self.astroStaticCameraButton != nil && cameraAccess == .notDetermined))
                 var story = false
                 if let subject = self.controller?.subject {
                     if case .assets(_, .story) = subject {
@@ -2088,6 +2122,8 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
         editingContext: TGMediaEditingContext? = nil,
         selectionContext: TGMediaSelectionContext? = nil,
         saveEditedPhotos: Bool = false,
+        astroShowAttachmentCamera: Bool = true,
+        astroLiveAttachmentCameraPreview: Bool = true,
         mainButtonState: AttachmentMainButtonState? = nil,
         mainButtonHidesOnSelection: Bool = false,
         mainButtonAction: (() -> Void)? = nil,
@@ -2114,6 +2150,8 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
         self.subject = subject
         self.forCollage = forCollage
         self.saveEditedPhotos = saveEditedPhotos
+        self.astroShowAttachmentCamera = astroShowAttachmentCamera
+        self.astroLiveAttachmentCameraPreview = astroLiveAttachmentCameraPreview
         self.initialMainButtonState = mainButtonState
         self.mainButtonHidesOnSelection = mainButtonHidesOnSelection
         self.mainButtonStatePromise.set(.single(mainButtonState))
