@@ -425,16 +425,18 @@ final class AstroSettingsTests: XCTestCase {
     }
 
     func testAstroLocalRoutesAreAnAllowlistWithoutNavigationParameters() {
-        XCTAssertEqual(AstroLocalRoute(url: "astrogram://settings"), .settings)
-        XCTAssertEqual(AstroLocalRoute(url: "astrogram://history"), .history)
-        XCTAssertNil(AstroLocalRoute(url: "astrogram://history?account=2"))
-        XCTAssertEqual(AstroLocalRoute(url: "ASTROGRAM://PROFILE/"), .profile)
-        XCTAssertEqual(AstroLocalRoute(url: "astrogram://chat-list"), .chatList)
-        XCTAssertEqual(AstroLocalRoute(url: "astrogram://power"), .power)
-        for invalid in ["astrogram://unknown", "https://settings", "astrogram://settings?account=2",
-                        "astrogram://settings#profile", "astrogram://user@settings", "astrogram://settings:443",
-                        "astrogram://%73ettings", "astrogram://settings/child", "astrogram:///settings"] {
-            XCTAssertNil(AstroLocalRoute(url: invalid), invalid)
+        XCTAssertNil(AstroLocalRoute(url: "https://settings"))
+        XCTAssertEqual(AstroLocalRoute.scheme, "kyogram")
+        for scheme in [AstroLocalRoute.scheme, "astrogram"] {
+            XCTAssertEqual(AstroLocalRoute(url: "\(scheme)://settings"), .settings)
+            XCTAssertEqual(AstroLocalRoute(url: "\(scheme)://history"), .history)
+            XCTAssertEqual(AstroLocalRoute(url: "\(scheme.uppercased())://PROFILE/"), .profile)
+            XCTAssertEqual(AstroLocalRoute(url: "\(scheme)://chat-list"), .chatList)
+            XCTAssertEqual(AstroLocalRoute(url: "\(scheme)://power"), .power)
+            for path in ["unknown", "history?account=2", "settings?account=2", "settings#profile",
+                         "user@settings", "settings:443", "%73ettings", "settings/child", "/settings"] {
+                XCTAssertNil(AstroLocalRoute(url: "\(scheme)://\(path)"), path)
+            }
         }
     }
 
@@ -792,7 +794,7 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: source.path))
     }
     func testExtendedBackgroundDefaultsOffAndPersists() throws {
-        let suite = "AstroGram.Tests.\(UUID().uuidString)"
+        let suite = "KyoGram.Tests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let settings = AstroSettings(defaults: defaults)
@@ -801,7 +803,7 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertTrue(AstroSettings(defaults: try XCTUnwrap(UserDefaults(suiteName: suite))).extendedBackgroundNotifications)
     }
     func testBackgroundNotificationsDefaultOffAndPersist() throws {
-        let suite = "AstroGram.Tests.\(UUID().uuidString)"
+        let suite = "KyoGram.Tests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let settings = AstroSettings(defaults: defaults)
@@ -813,7 +815,7 @@ final class AstroSettingsTests: XCTestCase {
     }
 
     func testHiddenNavigationDefaultsOffAndPersists() throws {
-        let suite = "AstroGram.Tests.\(UUID().uuidString)"
+        let suite = "KyoGram.Tests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let settings = AstroSettings(defaults: defaults)
@@ -867,7 +869,7 @@ final class AstroSettingsTests: XCTestCase {
     }
 
     func testStoryCameraSwipeDefaultsEnabledAndPersists() throws {
-        let suite = "AstroGram.Tests.\(UUID().uuidString)"
+        let suite = "KyoGram.Tests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let settings = AstroSettings(defaults: defaults)
@@ -879,7 +881,7 @@ final class AstroSettingsTests: XCTestCase {
     }
 
     func testTranslationProviderDefaultsToTelegramAndPersists() throws {
-        let suite = "AstroGram.Tests.\(UUID().uuidString)"
+        let suite = "KyoGram.Tests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let settings = AstroSettings(defaults: defaults)

@@ -44,14 +44,14 @@ public struct AstroHistoryEntry: Codable, Equatable {
 /// Account record IDs are randomized per login. Never use a phone number or a UI name as a scope.
 public final class AstroLocalMessageHistory {
     public static let shared = AstroLocalMessageHistory()
-    public static let settingsDidChange = Notification.Name("AstroGram.localHistorySettingsChanged")
+    public static let settingsDidChange = Notification.Name("KyoGram.localHistorySettingsChanged")
 
     private static let limit = 128
     private static let observationLimit = 200
     private static let retention: TimeInterval = 7 * 24 * 60 * 60
     private let defaults: UserDefaults
     private let directory: URL?
-    private let queue = DispatchQueue(label: "AstroGram.localMessageHistory")
+    private let queue = DispatchQueue(label: "KyoGram.localMessageHistory")
     private struct Observed {
         let message: AstroHistoryObservation
         let date: Date

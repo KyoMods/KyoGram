@@ -893,7 +893,7 @@
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
     NSNumber *presetValue = [defaults objectForKey:@"TG_preferredVideoPreset_v0"];
     TGMediaVideoConversionPreset preset = presetValue != nil ? (TGMediaVideoConversionPreset)presetValue.integerValue : fallback;
-    // ASTROGRAM: only the ordinary-video default changes. Explicit per-item adjustments
+    // KYOGRAM: only the ordinary-video default changes. Explicit per-item adjustments
     // and special conversion presets (GIF, round video, profile, passthrough) still win.
     if ([defaults boolForKey:@"AstroGram.higherVideoQuality"] &&
         preset >= TGMediaVideoConversionPresetCompressedDefault &&

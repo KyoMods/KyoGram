@@ -117,7 +117,7 @@ final class AuthorizedApplicationContext {
     private let loggedOutDisposable = MetaDisposable()
     private let inAppNotificationSettingsDisposable = MetaDisposable()
     private let notificationMessagesDisposable = MetaDisposable()
-    // ASTROGRAM: Receive local alerts when iOS runs the app in the background.
+    // KYOGRAM: Receive local alerts when iOS runs the app in the background.
     private var astroBackgroundNotifications: [AccountRecordId: AstroBackgroundNotifications] = [:]
     private let astroBackgroundAccountsDisposable = MetaDisposable()
     private let termsOfServiceUpdatesDisposable = MetaDisposable()
@@ -326,7 +326,7 @@ final class AuthorizedApplicationContext {
             }
         }))
 
-        // ASTROGRAM: Subscribe to each active account using its existing Telegram context.
+        // KYOGRAM: Subscribe to each active account using its existing Telegram context.
         self.astroBackgroundAccountsDisposable.set((context.sharedContext.activeAccountContexts
         |> deliverOnMainQueue).start(next: { [weak self] active in
             guard let self else { return }

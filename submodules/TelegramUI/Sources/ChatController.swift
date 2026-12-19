@@ -1,5 +1,5 @@
 import Foundation
-// ASTROGRAM: Translation provider preference.
+// KYOGRAM: Translation provider preference.
 import AstroSettings
 import UIKit
 import Postbox
@@ -391,8 +391,8 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     var audioRecorderStatusDisposable: Disposable?
     
     var videoRecorderValue: VideoMessageCameraScreen?
-    var astroRecentPhotoRequest: NSObject? // ASTROGRAM: retain the system-selected photo request while presented.
-    var astroRoundVideoPickerDelegate: NSObject? // ASTROGRAM: retain the native picker delegate until selection ends.
+    var astroRecentPhotoRequest: NSObject? // KYOGRAM: retain the system-selected photo request while presented.
+    var astroRoundVideoPickerDelegate: NSObject? // KYOGRAM: retain the native picker delegate until selection ends.
     var videoRecorder = Promise<VideoMessageCameraScreen?>()
     var videoRecorderDisposable: Disposable?
     
@@ -528,7 +528,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     
     var beginMediaRecordingRequestId: Int = 0
     var lockMediaRecordingRequestId: Int?
-    var astroRoundCameraPickerActive = false // ASTROGRAM: avoid stacked camera prompts
+    var astroRoundCameraPickerActive = false // KYOGRAM: avoid stacked camera prompts
     var astroRoundCameraSelection = AstroRoundCameraSelection()
     
     var updateSlowmodeStatusDisposable = MetaDisposable()
@@ -4518,12 +4518,12 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                         default:
                             break
                         }
-                        // ASTROGRAM: Respect the explicitly selected manual translation provider.
+                        // KYOGRAM: Respect the explicitly selected manual translation provider.
                         if #available(iOS 18.0, *) {
                             switch AstroSettings().translationProvider {
                             case .telegram: useSystemTranslation = false
                             case .google: useSystemTranslation = false
-                            // ASTROGRAM: Show Apple's result in Telegram's translation screen.
+                            // KYOGRAM: Show Apple's result in Telegram's translation screen.
                             case .system: useSystemTranslation = false
                             }
                         }
@@ -8324,7 +8324,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     }
     
     override public func viewWillDisappear(_ animated: Bool) {
-        self.astroRoundCameraSelection.clear() // ASTROGRAM: do not carry a pending choice away from this screen.
+        self.astroRoundCameraSelection.clear() // KYOGRAM: do not carry a pending choice away from this screen.
         super.viewWillDisappear(animated)
         
         if #available(iOS 18.0, *) {
@@ -9313,7 +9313,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             }
         }
         
-        // ASTROGRAM: only the ordinary chat camera and media picker opt in.
+        // KYOGRAM: only the ordinary chat camera and media picker opt in.
         let state = self.presentationInterfaceState
         let photoSettings: (AstroOutgoingPhotoSize, AstroOutgoingPhotoQuality)?
         if astroEncodeOwnPhotos, originalMediaReference == nil, let peerId = self.chatLocation.peerId,

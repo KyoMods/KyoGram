@@ -15,6 +15,6 @@ public func ensureAstroLiveActivity() {
     do {
         _ = try Activity.request(attributes: AstroLiveActivity(), content: ActivityContent(state: AstroLiveActivity.ContentState(), staleDate: nil), pushType: nil)
     } catch {
-        print("AstroGram Live Activity failed: \(error)")
+        print("KyoGram Live Activity failed: \(error)")
     }
 }

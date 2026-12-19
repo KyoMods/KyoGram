@@ -2,7 +2,7 @@ import PasscodeCore
 import PasscodeUI
 import LocalAuthentication
 import Foundation
-import AstroSettings // ASTROGRAM
+import AstroSettings // KYOGRAM
 import SwiftSignalKit
 import UIKit
 import Postbox
@@ -1010,7 +1010,7 @@ public final class AccountContextImpl: AccountContext {
     }
     
     public func requestCall(peerId: PeerId, isVideo: Bool, completion: @escaping () -> Void) {
-        // ASTROGRAM: ask only on the interactive outgoing-call path, not system callbacks.
+        // KYOGRAM: ask only on the interactive outgoing-call path, not system callbacks.
         guard AstroMediaSettings().confirmOutgoingCall else {
             self.astroPerformOutgoingCall(peerId: peerId, isVideo: isVideo, completion: completion)
             return

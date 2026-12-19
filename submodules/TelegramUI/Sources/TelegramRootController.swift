@@ -30,7 +30,7 @@ import PeerInfoScreen
 import PeerInfoStoryGridScreen
 import ShareWithPeersScreen
 import ChatEmptyNode
-import AstroSettings // ASTROGRAM: Apply the saved navigation mode before presentation.
+import AstroSettings // KYOGRAM: Apply the saved navigation mode before presentation.
 
 private class DetailsChatPlaceholderNode: ASDisplayNode, NavigationDetailsPlaceholderNode {
     private var presentationData: PresentationData
@@ -237,7 +237,7 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
         controllers.append(accountSettingsController)
                 
         tabBarController.setControllers(controllers, selectedIndex: restoreSettignsController != nil ? (controllers.count - 1) : (controllers.count - 2))
-        // ASTROGRAM: Set the initial state before the tab controller is shown.
+        // KYOGRAM: Set the initial state before the tab controller is shown.
         tabBarController.updateIsTabBarHidden(AstroSettings().hideTabBar, transition: .immediate)
         
         self.contactsController = contactsController

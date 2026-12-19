@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings // ASTROGRAM
+import AstroSettings // KYOGRAM
 import UIKit
 import AsyncDisplayKit
 import SwiftSignalKit
@@ -361,7 +361,7 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
         let premiumConfiguration = PremiumConfiguration.with(appConfiguration: arguments.context.currentAppConfiguration.with { $0 })
         
         let transcriptionText = self.forcedAudioTranscriptionText ?? transcribedText(message: EngineMessage(message))
-        // ASTROGRAM: Apple's recognizer does not use Telegram's server trial.
+        // KYOGRAM: Apple's recognizer does not use Telegram's server trial.
         if transcriptionText == nil && !context.sharedContext.immediateExperimentalUISettings.localTranscription && !arguments.associatedData.alwaysDisplayTranscribeButton.providedByGroupBoost {
             if premiumConfiguration.audioTransciptionTrialCount > 0 {
                 if !arguments.associatedData.isPremium {
@@ -467,7 +467,7 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                         } else {
                             strongSelf.audioTranscriptionState = .collapsed
                             strongSelf.requestUpdateLayout(true)
-                            // ASTROGRAM: Explain unavailable or failed Apple recognition.
+                            // KYOGRAM: Explain unavailable or failed Apple recognition.
                             let presentationData = arguments.context.sharedContext.currentPresentationData.with { $0 }
                             arguments.controllerInteraction.presentControllerInCurrent(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: "Apple speech recognition is unavailable for this message or language. Check speech recognition permission and the device language.", timeout: nil, customUndoText: nil), action: { _ in return false }), nil)
                         }
@@ -776,7 +776,7 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                     displayTranscribe = false
                 } else if arguments.message.id.peerId.namespace != Namespaces.Peer.SecretChat && !isViewOnceMessage && !arguments.presentationData.isPreview {
                     let premiumConfiguration = PremiumConfiguration.with(appConfiguration: arguments.context.currentAppConfiguration.with { $0 })
-                    // ASTROGRAM: Show the existing button when Apple transcription is selected.
+                    // KYOGRAM: Show the existing button when Apple transcription is selected.
                     if arguments.context.sharedContext.immediateExperimentalUISettings.localTranscription || arguments.associatedData.isPremium || arguments.associatedData.alwaysDisplayTranscribeButton.providedByGroupBoost {
                         displayTranscribe = true
                     } else if premiumConfiguration.audioTransciptionTrialCount > 0 {
@@ -806,7 +806,7 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                 }
                 
                 let currentTime = Int32(Date().timeIntervalSince1970)
-                // ASTROGRAM: A server cooldown does not apply to Apple transcription.
+                // KYOGRAM: A server cooldown does not apply to Apple transcription.
                 if !arguments.context.sharedContext.immediateExperimentalUISettings.localTranscription, transcribedText == nil, let cooldownUntilTime = arguments.associatedData.audioTranscriptionTrial.cooldownUntilTime, cooldownUntilTime > currentTime {
                     updatedAudioTranscriptionState = .locked
                 }

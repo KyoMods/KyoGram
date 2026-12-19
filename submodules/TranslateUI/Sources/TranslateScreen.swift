@@ -1,5 +1,5 @@
 import Foundation
-// ASTROGRAM: Translation provider preference.
+// KYOGRAM: Translation provider preference.
 import AstroSettings
 import UIKit
 import Display
@@ -36,7 +36,7 @@ public func presentTranslateScreen(
     default:
         break
     }
-    // ASTROGRAM: Respect the explicitly selected manual translation provider.
+    // KYOGRAM: Respect the explicitly selected manual translation provider.
     if #available(iOS 18.0, *) {
         switch AstroSettings().translationProvider {
         case .telegram: useSystemTranslation = false

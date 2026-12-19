@@ -278,7 +278,7 @@ public func accountWithId(accountManager: AccountManager<TelegramAccountManagerT
         isReadOnly: false,
         useCopy: false,
         useCaches: !supplementary,
-        // ASTROGRAM: Keep standalone sideload databases intact when a signing or storage change makes them unreadable.
+        // KYOGRAM: Keep standalone sideload databases intact when a signing or storage change makes them unreadable.
         removeDatabaseOnError: !supplementary && removeDatabaseOnError
     )
     

@@ -34,8 +34,8 @@ private enum AstroPreviewCleanupEntry: ItemListNodeEntry {
             let title: String
             switch interval {
             case .off: title = "Off"
-            case .weekly: title = "Weekly When Opening AstroGram"
-            case .monthly: title = "Every 30 Days When Opening AstroGram"
+            case .weekly: title = "Weekly When Opening KyoGram"
+            case .monthly: title = "Every 30 Days When Opening KyoGram"
             }
             return ItemListCheckboxItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { args.select(interval) })
         case let .category(category, selected):

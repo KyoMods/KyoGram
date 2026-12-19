@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings // ASTROGRAM
+import AstroSettings // KYOGRAM
 import LottieSettings
 import UIKit
 import AsyncDisplayKit
@@ -1135,11 +1135,11 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
         animation.isAdditive = true
         animation.timingFunction = CAMediaTimingFunction(name: .easeOut)
         // Move the entire visual text container, keeping highlights and spoiler coverings aligned.
-        self.containerNode.layer.add(animation, forKey: "AstroGram.textArrival")
+        self.containerNode.layer.add(animation, forKey: "KyoGram.textArrival")
     }
 
     public func cancelAstroTextArrival() {
-        self.containerNode.layer.removeAnimation(forKey: "AstroGram.textArrival")
+        self.containerNode.layer.removeAnimation(forKey: "KyoGram.textArrival")
     }
 
     override public func animateInsertion(_ currentTimestamp: Double, duration: Double) {
@@ -1163,7 +1163,7 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
         }
     }
     
-    // ASTROGRAM: don't disclose spoilers or private/restricted text to a translation provider.
+    // KYOGRAM: don't disclose spoilers or private/restricted text to a translation provider.
     private static func astroEligibleQuickTranslation(_ item: ChatMessageBubbleContentItem) -> (String, [MessageTextEntity])? {
         let message = item.message
         guard AstroMediaSettings().showQuickTranslation, AstroSettings().translationProvider != .google,

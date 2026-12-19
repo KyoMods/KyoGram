@@ -11,7 +11,7 @@ import SwiftSignalKit
 import TelegramPresentationData
 import TelegramUIPreferences
 
-public let astroSettingsTitle = "AstroGram Settings"
+public let astroSettingsTitle = "KyoGram Settings"
 
 func astroSettingsSystemStyle() -> ItemListSystemStyle {
     return AstroSettings().classicSettingsAppearance ? .legacy : .glass
@@ -301,7 +301,7 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
         let listPresentationData = ItemListPresentationData(presentationData)
         let controllerState = ItemListControllerState(
             presentationData: listPresentationData,
-            title: .text(presentationData.strings.baseLanguageCode.hasPrefix("ru") ? "Настройки AstroGram" : astroSettingsTitle),
+            title: .text(presentationData.strings.baseLanguageCode.hasPrefix("ru") ? "Настройки KyoGram" : astroSettingsTitle),
             leftNavigationButton: nil,
             rightNavigationButton: nil,
             backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back)
@@ -427,7 +427,7 @@ private enum AstroDevEntry: ItemListNodeEntry {
         case let .shared(selected):
             return ItemListCheckboxItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Standalone", style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { select(.shared) })
         case .description:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("Each mode keeps a separate copy. Restart AstroGram to switch."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain("Each mode keeps a separate copy. Restart KyoGram to switch."), sectionId: self.section)
         }
     }
 }
@@ -441,7 +441,7 @@ private func astroDevSettingsController(context: AccountContext) -> ViewControll
             present?(textAlertController(context: context, title: "Dev Settings", text: "The storage request could not be saved.", actions: [TextAlertAction(type: .defaultAction, title: "OK", action: {})]))
             return
         }
-        present?(textAlertController(context: context, title: "Dev Settings", text: "Restart AstroGram to apply.", actions: [TextAlertAction(type: .defaultAction, title: "OK", action: {})]))
+        present?(textAlertController(context: context, title: "Dev Settings", text: "Restart KyoGram to apply.", actions: [TextAlertAction(type: .defaultAction, title: "OK", action: {})]))
     }
     let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
     let currentMode = support.flatMap { try? AstroStartupStorage.currentMode(applicationSupportURL: $0) }

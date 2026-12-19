@@ -42,7 +42,7 @@ public enum Camera {
         public let preferLowerFramerate: Bool
         public let reportAudioLevel: Bool
         public let isRoundVideo: Bool
-        public let astroPreferUltraWide: Bool // ASTROGRAM
+        public let astroPreferUltraWide: Bool // KYOGRAM
         public let astroRoundBitrate: Int?
 
         public init(

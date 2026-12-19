@@ -59,7 +59,7 @@ public final class ChatListNavigationBar: Component {
     public let statusBarHeight: CGFloat
     public let leftInset: CGFloat
     public let rightInset: CGFloat
-    // ASTROGRAM: Reserve space only for an additional header button.
+    // KYOGRAM: Reserve space only for an additional header button.
     public let extraRightButtonInset: CGFloat
     public let search: Search?
     public let activeSearch: ActiveSearch?

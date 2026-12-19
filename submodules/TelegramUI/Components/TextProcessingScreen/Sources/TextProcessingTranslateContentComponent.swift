@@ -9,7 +9,7 @@ import AccountContext
 import MultilineTextComponent
 import BundleIconComponent
 import TelegramCore
-// ASTROGRAM: Translation provider preference.
+// KYOGRAM: Translation provider preference.
 import AstroSettings
 import TranslateUI
 import TooltipComponent
@@ -279,7 +279,7 @@ final class TextProcessingTranslateContentComponent: Component {
                     mappedMode = .proofread
                 }
                 
-                // ASTROGRAM: Reuse Telegram's existing Google-backed translator for plain text.
+                // KYOGRAM: Reuse Telegram's existing Google-backed translator for plain text.
                 if case .translate = component.mode, AstroSettings().translationProvider == .google {
                     guard case let .plain(text, _) = component.inputText else {
                         component.externalState.isProcessing = false
@@ -306,7 +306,7 @@ final class TextProcessingTranslateContentComponent: Component {
                             self.state?.updated(transition: .spring(duration: 0.4))
                         }
                     })
-                // ASTROGRAM: Reuse Telegram's Apple translation service inside its own screen.
+                // KYOGRAM: Reuse Telegram's Apple translation service inside its own screen.
                 } else if case .translate = component.mode, AstroSettings().translationProvider == .system {
                     guard case let .plain(text, _) = component.inputText,
                           let sourceLanguage = component.externalState.sourceLanguage,

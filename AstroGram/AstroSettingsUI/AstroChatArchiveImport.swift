@@ -80,7 +80,7 @@ func astroPickLocalArchive(context: AccountContext, parent: ViewController) {
                 case let .success(text):
                     parent.push(astroLocalArchivePreview(context: context, text: text))
                 case .failure:
-                    parent.present(textAlertController(context: context, title: "Cannot Open This Archive", text: "Choose an AstroGram message ZIP or a UTF-8 .txt file up to 64 KB. Other archive formats are not supported.", actions: [
+                    parent.present(textAlertController(context: context, title: "Cannot Open This Archive", text: "Choose a KyoGram message ZIP or a UTF-8 .txt file up to 64 KB. Other archive formats are not supported.", actions: [
                         TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})
                     ]), in: .window(.root))
                 }

@@ -128,7 +128,7 @@ public final class ChatListHeaderComponent: Component {
     
     public let leftInset: CGFloat
     public let rightInset: CGFloat
-    // ASTROGRAM: This offset applies to buttons, not to stories or search.
+    // KYOGRAM: This offset applies to buttons, not to stories or search.
     public let extraRightButtonInset: CGFloat
     public let primaryContent: Content?
     public let secondaryContent: Content?
@@ -913,7 +913,7 @@ public final class ChatListHeaderComponent: Component {
                     )
                 }
                 
-                // ASTROGRAM: Reserve title space without narrowing the stories area.
+                // KYOGRAM: Reserve title space without narrowing the stories area.
                 primaryContentView.update(context: component.context, theme: component.theme, strings: component.strings, content: primaryContent, displayBackButton: primaryContent.backPressed != nil, leftInset: symmetricInset, rightInset: symmetricInset + component.extraRightButtonInset, sideContentWidth: sideContentWidth, sideContentFraction: (1.0 - component.storiesFraction), size: centeredContentFrame.size, transition: primaryContentTransition)
                 primaryContentTransition.setFrame(view: primaryContentView, frame: centeredContentFrame)
                 

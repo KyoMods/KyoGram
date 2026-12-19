@@ -123,7 +123,7 @@ private extension AudioSessionOutput {
 
 public enum AudioSessionOutputMode: Equatable {
     case system
-    case systemWithBuiltInMicrophone // ASTROGRAM: retain system output policy, prefer the built-in input.
+    case systemWithBuiltInMicrophone // KYOGRAM: retain system output policy, prefer the built-in input.
     case speakerIfNoHeadphones
     case custom(AudioSessionOutput)
 }
@@ -1190,7 +1190,7 @@ public final class ManagedAudioSessionImpl: NSObject, ManagedAudioSession {
             }
         }
 
-        // ASTROGRAM: some routes, devices or audio accessories do not expose a built-in input.
+        // KYOGRAM: some routes, devices or audio accessories do not expose a built-in input.
         // Leave the system-selected input untouched when it is unavailable or refused.
         if prefersBuiltIn, let input = session.availableInputs?.first(where: { $0.portType == .builtInMic }) {
             do {

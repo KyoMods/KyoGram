@@ -64,7 +64,7 @@ extension AstroSettingsEntry {
         case .activityPrivacy: return .init("Activity Privacy", "Приватность активности")
         case .touchSounds: return .init("Touch Sounds", "Звуки нажатий")
         case .chatEffects: return .init("Chat Effects", "Эффекты в чатах")
-        case .localAppearanceThemes: return .init("AstroGram Appearance", "Темы оформления AstroGram")
+        case .localAppearanceThemes: return .init("KyoGram Appearance", "Темы оформления KyoGram")
         case .appearancePresets: return .init("Appearance Presets", "Наборы оформления")
         case .previewCache: return .init("Automatic Preview Cache Cleanup", "Автоочистка кеша предпросмотра")
         case .localFolders: return .init("Local and Smart Folders", "Локальные и умные папки")

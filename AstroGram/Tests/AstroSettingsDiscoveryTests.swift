@@ -41,7 +41,7 @@ final class AstroSettingsDiscoveryTests: XCTestCase {
         XCTAssertEqual(Set(reached).count, reached.count)
         XCTAssertTrue(rowIDs(screen("", .appearance)).contains(541))
         XCTAssertTrue(rowIDs(screen("", .appearance)).contains(546))
-        XCTAssertEqual(rowIDs(screen("Темы AstroGram")), [546])
+        XCTAssertEqual(rowIDs(screen("Темы KyoGram")), [546])
     }
 
     func testSearchUsesDisplayedTitlesBothLanguagesAndAllTerms() {

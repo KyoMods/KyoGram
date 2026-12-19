@@ -792,7 +792,7 @@ private final class NotificationServiceHandler {
         guard let keychainAccessGroup = BuildConfig.keychainAccessGroup(baseAppBundleId: baseAppBundleId) else {
             return nil
         }
-        // ASTROGRAM: Do not open shared account state when the profile cannot access it.
+        // KYOGRAM: Do not open shared account state when the profile cannot access it.
         guard BuildConfig.hasAppGroupAccess(appGroupIdentifier: appGroupName, keychainAccessGroup: keychainAccessGroup) else {
             return nil
         }

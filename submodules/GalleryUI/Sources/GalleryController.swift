@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings // ASTROGRAM
+import AstroSettings // KYOGRAM
 import UIKit
 import Display
 import QuickLook
@@ -621,14 +621,14 @@ private enum GalleryMessageHistoryView {
     }
 }
 
-// ASTROGRAM: keep protected and expiring items in the stock, explicitly opened viewer.
+// KYOGRAM: keep protected and expiring items in the stock, explicitly opened viewer.
 private func astroCanIncludeInCombinedGallery(_ message: Message) -> Bool {
     return message.id.peerId.namespace != Namespaces.Peer.SecretChat &&
         !message.containsSecretMedia && message.minAutoremoveOrClearTimeout == nil &&
         !message.isCopyProtected() && message.paidContent == nil && message.adAttribute == nil
 }
 
-// ASTROGRAM: tags are indexed individually by Postbox; do not query an unindexed OR mask.
+// KYOGRAM: tags are indexed individually by Postbox; do not query an unindexed OR mask.
 private func astroGalleryHistoryView(context: AccountContext, location: ChatLocationInput, anchor: MessageIndex, tag: HistoryViewInputTag, namespaces: MessageIdNamespaces, peerIsCopyProtected: Bool, combineMedia: Bool) -> Signal<GalleryMessageHistoryView?, NoError> {
     func load(_ inputTag: HistoryViewInputTag) -> Signal<MessageHistoryView, NoError> {
         return context.account.postbox.aroundMessageHistoryViewForLocation(location, anchor: .index(anchor), ignoreMessagesInTimestampRange: nil, ignoreMessageIds: Set(), count: 50, clipHoles: false, fixedCombinedReadStates: nil, topTaggedMessageIdNamespaces: [], tag: inputTag, appendMessagesFromTheSameGroup: false, namespaces: namespaces, orderStatistics: [.combinedLocation])

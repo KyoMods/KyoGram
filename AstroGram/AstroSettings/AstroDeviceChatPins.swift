@@ -3,10 +3,10 @@ import Foundation
 /// Account-record scoped chat IDs only. Never uses the server-pinned chat list.
 public final class AstroDeviceChatPins {
     public static let shared = AstroDeviceChatPins()
-    public static let changed = Notification.Name("AstroGram.deviceChatPinsChanged")
+    public static let changed = Notification.Name("KyoGram.deviceChatPinsChanged")
     public static let limit = 32
     private let directory: URL?
-    private let queue = DispatchQueue(label: "AstroGram.deviceChatPins")
+    private let queue = DispatchQueue(label: "KyoGram.deviceChatPins")
     private var signedOut = Set<Int64>()
 
     public enum Result: Equatable {

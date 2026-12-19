@@ -1601,7 +1601,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                     }
                 }
                 
-                // ASTROGRAM: Manual translation is available for any nonempty message.
+                // KYOGRAM: Manual translation is available for any nonempty message.
                 var canTranslate = !messageText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 if let peerId = chatPresentationInterfaceState.chatLocation.peerId, peerId.namespace == Namespaces.Peer.SecretChat {
                     canTranslate = false

@@ -1,7 +1,15 @@
 import Foundation
 
 public enum AstroLocalRoute: String {
-    public static let scheme = "astrogram"
+    public static let scheme = "kyogram"
+
+    public static func acceptsScheme(_ candidate: String?) -> Bool {
+        guard let candidate else { return false }
+        switch candidate.lowercased() {
+        case Self.scheme, "astrogram": return true
+        default: return false
+        }
+    }
 
     case settings
     case chatList = "chat-list"
@@ -10,7 +18,7 @@ public enum AstroLocalRoute: String {
     case history
 
     public init?(components: URLComponents) {
-        guard components.scheme?.lowercased() == Self.scheme,
+        guard Self.acceptsScheme(components.scheme),
               components.user == nil,
               components.password == nil,
               components.port == nil,

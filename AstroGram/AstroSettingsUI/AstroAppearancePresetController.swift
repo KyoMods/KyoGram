@@ -132,7 +132,7 @@ private func appearancePresetPreview(context: AccountContext, preset: AstroAppea
 
 func astroAppearancePresetController(context: AccountContext) -> ViewController {
     let entries: [AppearancePresetEntry] = [
-        .init(stableId: 0, text: "Save or open an AstroGram appearance preset using Files. It contains only chat-list styling for this device and chat effects for the current account, not chat contents, account information or privacy settings."),
+        .init(stableId: 0, text: "Save or open a KyoGram appearance preset using Files. It contains only chat-list styling for this device and chat effects for the current account, not chat contents, account information or privacy settings."),
         .init(stableId: 1, text: "Export Appearance Preset…", isAction: true),
         .init(stableId: 2, text: "Import Appearance Preset…", isAction: true)
     ]
@@ -171,7 +171,7 @@ func astroAppearancePresetController(context: AccountContext) -> ViewController 
                                 case let .success(preset):
                                     controller.push(appearancePresetPreview(context: context, preset: preset))
                                 case .failure:
-                                    showAppearancePresetAlert(context: context, parent: controller, title: "Cannot Open Preset", text: "Choose an AstroGram Appearance Preset version 1 (.txt, up to 2 KiB). No settings were changed.")
+                                    showAppearancePresetAlert(context: context, parent: controller, title: "Cannot Open Preset", text: "Choose a KyoGram Appearance Preset version 1 (.txt, up to 2 KiB). No settings were changed.")
                                 }
                             }
                         })

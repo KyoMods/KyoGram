@@ -132,7 +132,7 @@ private func astroStartupKeychainAccess(_ group: String?, scope: String?, allowC
     return astroStartupKeychainStatus(status)
 }
 
-// ASTROGRAM: Copy only this installation's passcode records; never enumerate a shared group.
+// KYOGRAM: Copy only this installation's passcode records; never enumerate a shared group.
 private func astroMigratePasscodeKeychain(scope: String, group: String, bundleId: String, sharedScope: String) throws -> (() -> Void) {
     let sourceService = "org.astrogram.private.\(scope)/org.telegram.passcode.v1"
     let destinationService = group.hasPrefix("group.") ? "org.astrogram.shared.\(bundleId)/org.telegram.passcode.v1" : "org.telegram.passcode.v1"
@@ -423,7 +423,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
     
     private var urlSessions: [URLSession] = []
     private var astroStartupStorage: AstroStartupStorage?
-    // ASTROGRAM: Never submit a background task that was not registered.
+    // KYOGRAM: Never submit a background task that was not registered.
     private var astroBackgroundRefreshRegistered = false
 
     private func astroShowStartupStorageFailure(_ details: String) {
@@ -438,9 +438,9 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         }
         let isRussian = Locale.preferredLanguages.first?.hasPrefix("ru") == true
         let message = isRussian
-            ? "Общая App Group недоступна. AstroGram запущен в режиме Limited и хранит данные в отдельном контейнере приложения. Ранее сохранённые данные App Group не изменяются и не копируются. Поделиться, виджеты, Siri, уведомления и фоновые загрузки, требующие App Group, в этом режиме недоступны."
-            : "The shared App Group is unavailable. AstroGram is running in Limited mode and stores its data in its private app container. Existing App Group data is left untouched and is not copied. Sharing, widgets, Siri, notifications, and background transfers that require the App Group are unavailable in this mode."
-        let alert = UIAlertController(title: "AstroGram", message: message, preferredStyle: .alert)
+            ? "Общая App Group недоступна. KyoGram запущен в режиме Limited и хранит данные в отдельном контейнере приложения. Ранее сохранённые данные App Group не изменяются и не копируются. Поделиться, виджеты, Siri, уведомления и фоновые загрузки, требующие App Group, в этом режиме недоступны."
+            : "The shared App Group is unavailable. KyoGram is running in Limited mode and stores its data in its private app container. Existing App Group data is left untouched and is not copied. Sharing, widgets, Siri, notifications, and background transfers that require the App Group are unavailable in this mode."
+        let alert = UIAlertController(title: "KyoGram", message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: isRussian ? "Продолжить" : "Continue", style: .default, handler: { _ in
             try? storage.acknowledgeStandaloneNotice()
         }))
@@ -455,7 +455,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         let appGroupName = BuildConfig.appGroupIdentifier
 
         let configuration = URLSessionConfiguration.background(withIdentifier: identifier)
-        // ASTROGRAM: Background URL sessions cannot share files without App Group access.
+        // KYOGRAM: Background URL sessions cannot share files without App Group access.
         if self.astroStartupStorage?.mode == .shared {
             configuration.sharedContainerIdentifier = appGroupName
         }
@@ -709,7 +709,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         let sharedKeychainAccessGroup = BuildConfig.keychainAccessGroup(baseAppBundleId: baseAppBundleId)
         let startupStorage: AstroStartupStorage
         do {
-            // ASTROGRAM: Complete a requested storage switch before opening account databases.
+            // KYOGRAM: Complete a requested storage switch before opening account databases.
             let astroSettings = AstroSettings()
             if astroSettings.storageMigrationInProgress {
                 astroSettings.storageModeRequest = nil
@@ -722,7 +722,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                     astroSettings.storageModeRequest = nil
                     astroSettings.storageMigrationInProgress = false
                     if !astroSettings.synchronize() {
-                        NSLog("AstroGram could not persist the completed storage request")
+                        NSLog("KyoGram could not persist the completed storage request")
                     }
                 }
                 let mode: AstroStartupStorage.Mode = requested == .shared ? .shared : .standalone
@@ -766,7 +766,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         }
         self.astroStartupStorage = startupStorage
         let storageBaseURL = startupStorage.baseURL
-        // ASTROGRAM: Only let extensions open a store that the main app selected.
+        // KYOGRAM: Only let extensions open a store that the main app selected.
         if let sharedURL = BuildConfig.appGroupDataURL(baseAppBundleId: baseAppBundleId) {
             let markerURL = sharedURL.appendingPathComponent(".astrogram-shared-active-v1")
             do {
@@ -1088,8 +1088,8 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             |> distinctUntilChanged
         )
         
-        // ASTROGRAM: This path is the selected shared or private app storage root.
-        let applicationBindings = TelegramApplicationBindings(isMainApp: true, preserveDatabaseOnError: startupStorage.mode == .standalone || sharedKeychainAccessGroup?.hasPrefix("group.") == true, appBundleId: baseAppBundleId, appBuildType: buildConfig.isAppStoreBuild ? .public : .internal, containerPath: storageBaseURL.path, appSpecificScheme: buildConfig.appSpecificUrlScheme, openUrl: { url in // ASTROGRAM: Preserve borrowed-group databases on errors.
+        // KYOGRAM: This path is the selected shared or private app storage root.
+        let applicationBindings = TelegramApplicationBindings(isMainApp: true, preserveDatabaseOnError: startupStorage.mode == .standalone || sharedKeychainAccessGroup?.hasPrefix("group.") == true, appBundleId: baseAppBundleId, appBuildType: buildConfig.isAppStoreBuild ? .public : .internal, containerPath: storageBaseURL.path, appSpecificScheme: buildConfig.appSpecificUrlScheme, openUrl: { url in // KYOGRAM: Preserve borrowed-group databases on errors.
             var parsedUrl = URL(string: url)
             if let parsed = parsedUrl {
                 if parsed.scheme == nil || parsed.scheme!.isEmpty {
@@ -1304,9 +1304,9 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             }
         })
         
-        // ASTROGRAM: Do not let an isolated sideloaded profile delete its database after an open failure.
-        let accountManager: AccountManager<TelegramAccountManagerTypes> = setupAccountManager(basePath: rootPath + "/accounts-metadata", isTemporary: false, isReadOnly: false, useCaches: true, removeDatabaseOnError: startupStorage.mode == .shared && sharedKeychainAccessGroup?.hasPrefix("group.") != true, resetLocalSecrets: { // ASTROGRAM: Never reset borrowed-group data on an open error.
-            // ASTROGRAM: Never reset shared wallet records from isolated storage.
+        // KYOGRAM: Do not let an isolated sideloaded profile delete its database after an open failure.
+        let accountManager: AccountManager<TelegramAccountManagerTypes> = setupAccountManager(basePath: rootPath + "/accounts-metadata", isTemporary: false, isReadOnly: false, useCaches: true, removeDatabaseOnError: startupStorage.mode == .shared && sharedKeychainAccessGroup?.hasPrefix("group.") != true, resetLocalSecrets: { // KYOGRAM: Never reset borrowed-group data on an open error.
+            // KYOGRAM: Never reset shared wallet records from isolated storage.
             if startupStorage.mode == .shared && sharedKeychainAccessGroup?.hasPrefix("group.") != true {
                 try resetWalletLocalSecrets()
             }
@@ -1825,10 +1825,9 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             Logger.shared.log("App \(self.episodeId)", "isActive = \(value)")
         })
         
-        if let url = launchOptions?[.url] {
-            if let url = url as? URL, url.scheme == "tg" || url.scheme == "ton" || url.scheme == buildConfig.appSpecificUrlScheme || WalletContext.isTonConnectUrl(url.absoluteString) {
-                self.openUrlWhenReady(url: url, external: true)
-            } else if let urlString = url as? String, urlString.lowercased().hasPrefix("tg:") || urlString.lowercased().hasPrefix("ton:") || urlString.lowercased().hasPrefix("\(buildConfig.appSpecificUrlScheme):") || WalletContext.isTonConnectUrl(urlString), let url = URL(string: urlString) {
+        if let value = launchOptions?[.url] {
+            let url = (value as? URL) ?? (value as? String).flatMap { URL(string: $0) }
+            if let url, self.acceptsLaunchURL(url, buildConfig: buildConfig) {
                 self.openUrlWhenReady(url: url, external: true)
             }
         }
@@ -1862,7 +1861,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         #endif
         
         if #available(iOS 13.0, *) {
-            // ASTROGRAM: iOS chooses when background refresh may run.
+            // KYOGRAM: iOS chooses when background refresh may run.
             let refreshTaskId = "\(baseAppBundleId).refresh"
             let permitted = (Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String])?.contains(refreshTaskId) == true
             let astroRefreshRegistered: Bool
@@ -2076,7 +2075,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
 
         for context in connectionOptions.urlContexts {
             let url = context.url
-            if let buildConfig = self.buildConfig, url.scheme == "tg" || url.scheme == "ton" || url.scheme == buildConfig.appSpecificUrlScheme || WalletContext.isTonConnectUrl(url.absoluteString) {
+            if let buildConfig = self.buildConfig, self.acceptsLaunchURL(url, buildConfig: buildConfig) {
                 self.openUrlWhenReady(url: url, external: true)
             } else {
                 self.handleOpenURL(url)
@@ -2336,11 +2335,11 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             try BGTaskScheduler.shared.submit(request)
             Logger.shared.log("AstroNotifications", "Background refresh requested")
         }
-        catch { Logger.shared.log("AstroGram", "Background refresh scheduling failed: \(error)") }
+        catch { Logger.shared.log("KyoGram", "Background refresh scheduling failed: \(error)") }
     }
 
     func handleDidEnterBackground() {
-        // ASTROGRAM: Schedule only when the local preference is enabled.
+        // KYOGRAM: Schedule only when the local preference is enabled.
         self.astroScheduleBackgroundRefresh()
         let _ = (self.sharedContextPromise.get()
         |> take(1)
@@ -3271,6 +3270,12 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         }))
     }
 
+    private func acceptsLaunchURL(_ url: URL, buildConfig: BuildConfig) -> Bool {
+        let scheme = url.scheme?.lowercased()
+        return scheme == "tg" || scheme == "ton" || scheme == buildConfig.appSpecificUrlScheme.lowercased()
+            || AstroLocalRoute.acceptsScheme(scheme) || WalletContext.isTonConnectUrl(url.absoluteString)
+    }
+
     private var openUrlInProgress: URL?
     private func openUrlWhenReady(accountId: AccountRecordId? = nil, url: URL, external: Bool = false) {
         self.openUrlInProgress = url
@@ -3364,7 +3369,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                         if let threadId {
                             replyToMessageId = MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: Int32(clamping: threadId))
                         }
-                        // ASTROGRAM: Keep a notification reply in its original topic.
+                        // KYOGRAM: Keep a notification reply in its original topic.
                         return enqueueMessages(account: account, peerId: peerId, messages: [EnqueueMessage.message(text: text, attributes: [], inlineStickers: [:], mediaReference: nil, threadId: threadId, replyToMessageId: replyToMessageId.flatMap { EngineMessageReplySubject(messageId: $0, quote: nil, innerSubject: nil) }, replyToStoryId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: [])])
                         |> map { messageIds -> MessageId? in
                             if messageIds.isEmpty {

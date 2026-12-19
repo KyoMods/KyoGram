@@ -4113,7 +4113,7 @@ public class CameraScreenImpl: ViewController, CameraScreen {
 
     private let context: AccountContext
     fileprivate let mode: Mode
-    fileprivate let astroInitialFrontCamera: Bool? // ASTROGRAM
+    fileprivate let astroInitialFrontCamera: Bool? // KYOGRAM
     fileprivate let cameraMode: CameraMode
     fileprivate let customTarget: EnginePeer.Id?
     fileprivate let resumeLiveStream: Bool

@@ -149,7 +149,7 @@ open class TabBarControllerImpl: ViewController, TabBarController {
     public func updateIsTabBarHidden(_ value: Bool, transition: ContainedViewLayoutTransition) {
         self.tabBarControllerNode.tabBarHidden = value
         if let layout = self.validLayout {
-            // ASTROGRAM: Honor immediate updates as well as the caller's animation.
+            // KYOGRAM: Honor immediate updates as well as the caller's animation.
             self.containerLayoutUpdated(layout, transition: transition)
         }
     }

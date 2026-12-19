@@ -29,7 +29,7 @@ class NotificationViewController: UIViewController, UNNotificationContentExtensi
             guard let keychainAccessGroup = BuildConfig.keychainAccessGroup(baseAppBundleId: baseAppBundleId) else {
                 return
             }
-            // ASTROGRAM: Notifications need shared account data; fail closed without its capability.
+            // KYOGRAM: Notifications need shared account data; fail closed without its capability.
             guard BuildConfig.hasAppGroupAccess(appGroupIdentifier: appGroupName, keychainAccessGroup: keychainAccessGroup) else {
                 return
             }

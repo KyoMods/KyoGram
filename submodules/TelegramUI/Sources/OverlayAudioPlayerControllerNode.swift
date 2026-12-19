@@ -18,7 +18,7 @@ import MultilineTextComponent
 import GlassControls
 import PhotoResources
 import InstantPageUI
-import AstroSettings // ASTROGRAM
+import AstroSettings // KYOGRAM
 
 final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestureRecognizerDelegate {
     let ready = Promise<Bool>()

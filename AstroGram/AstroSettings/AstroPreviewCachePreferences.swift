@@ -12,7 +12,7 @@ public enum AstroPreviewCleanupCategory: String, CaseIterable {
 }
 
 public struct AstroPreviewCachePreferences {
-    public static let didChange = Notification.Name("AstroGram.previewCachePreferencesChanged")
+    public static let didChange = Notification.Name("KyoGram.previewCachePreferencesChanged")
     private static let lock = NSLock()
     private let defaults: UserDefaults
 

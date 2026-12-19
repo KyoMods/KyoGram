@@ -42,7 +42,7 @@ public struct AstroProfileBubbleHostActivity {
 }
 
 public struct AstroProfilePreferences {
-    public static let decorationDidChange = Notification.Name("AstroGram.profileDecoration.changed")
+    public static let decorationDidChange = Notification.Name("KyoGram.profileDecoration.changed")
     private let defaults: UserDefaults
 
     public init(defaults: UserDefaults = .standard) {

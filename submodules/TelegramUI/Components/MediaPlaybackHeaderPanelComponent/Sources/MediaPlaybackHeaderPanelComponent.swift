@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings // ASTROGRAM
+import AstroSettings // KYOGRAM
 import ContextUI
 import UIKit
 import Display

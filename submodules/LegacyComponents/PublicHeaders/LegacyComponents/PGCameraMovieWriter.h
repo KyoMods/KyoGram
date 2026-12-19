@@ -2,7 +2,7 @@
 
 @interface PGCameraMovieWriter : NSObject
 
-// ASTROGRAM: only the opt-in chat-video lease observes startup failures.
+// KYOGRAM: only the opt-in chat-video lease observes startup failures.
 @property (nonatomic, copy) void(^astroStartupFailed)(void);
 - (void)astroCancelOwnedClip;
 

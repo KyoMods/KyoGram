@@ -1,7 +1,7 @@
 import Postbox
 import SwiftSignalKit
 import TelegramApi
-import AstroSettings // ASTROGRAM: Preserve actual server read dates.
+import AstroSettings // KYOGRAM: Preserve actual server read dates.
 
 public final class MessageReadStats {
     public let reactionCount: Int
@@ -33,7 +33,7 @@ func _internal_messageReadStats(account: Account, id: MessageId) -> Signal<Messa
             |> `catch` { _ -> Signal<Api.OutboxReadDate?, NoError> in
                 return .single(nil)
             }
-            // ASTROGRAM: Cache only the exact date returned for this message.
+            // KYOGRAM: Cache only the exact date returned for this message.
             |> mapToSignal { result -> Signal<MessageReadStats?, NoError> in
                 return account.postbox.transaction { transaction -> MessageReadStats? in
                     let enabled = AstroSettings().saveReadDates(accountId: account.peerId.toInt64())

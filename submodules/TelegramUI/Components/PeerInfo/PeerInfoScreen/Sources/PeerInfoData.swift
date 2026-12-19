@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings // ASTROGRAM: Respect per-account observed presence settings.
+import AstroSettings // KYOGRAM: Respect per-account observed presence settings.
 import UIKit
 import Postbox
 import TelegramCore
@@ -1248,7 +1248,7 @@ func peerInfoScreenData(
                         if let presence = manager.currentValue {
                             let timestamp = CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970
                             var (text, isActivity) = stringAndActivityForUserPresence(strings: strings, dateTimeFormat: dateTimeFormat, presence: EnginePeer.Presence(presence), relativeTo: Int32(timestamp), expanded: true)
-                            // ASTROGRAM: Show a local observation only when exact presence is unavailable.
+                            // KYOGRAM: Show a local observation only when exact presence is unavailable.
                             if !isActivity, AstroSettings().saveObservedActivity(accountId: context.account.peerId.toInt64()), let observed = manager.observedTimestamp, observed <= Int32(timestamp) {
                                 switch presence.status {
                                 case .none, .recently, .lastWeek, .lastMonth:
@@ -1297,7 +1297,7 @@ func peerInfoScreenData(
                     return .presence(presence)
                 }
                 |> distinctUntilChanged)
-                // ASTROGRAM: Observe the same account-scoped value used by the chat title.
+                // KYOGRAM: Observe the same account-scoped value used by the chat title.
                 let disposable = combineLatest(presenceSignal, astroObservedActivity(postbox: context.account.postbox, peerId: userPeerId)).start(next: { inputData, observedTimestamp in
                     let _ = manager.with { $0.observedTimestamp = observedTimestamp }
                     switch inputData {
@@ -1329,7 +1329,7 @@ func peerInfoScreenData(
                                     manager.updateManager = updateManager
                                 }
                                 updateManager.with { updateManager in
-                                    // ASTROGRAM: Refresh the approximate relative time while the profile stays open.
+                                    // KYOGRAM: Refresh the approximate relative time while the profile stays open.
                                     let now = Int32(CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970)
                                     let (_, online) = stringAndActivityForUserPresence(strings: strings, dateTimeFormat: dateTimeFormat, presence: EnginePeer.Presence(presence), relativeTo: now, expanded: true)
                                     if !online, AstroSettings().saveObservedActivity(accountId: context.account.peerId.toInt64()), let observed = observedTimestamp, observed <= now {

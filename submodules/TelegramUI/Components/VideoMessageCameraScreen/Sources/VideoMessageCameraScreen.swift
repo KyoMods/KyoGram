@@ -2,7 +2,7 @@ import Foundation
 import AVFoundation
 import LottieSettings
 import UIKit
-import AstroSettings // ASTROGRAM
+import AstroSettings // KYOGRAM
 import Display
 import AsyncDisplayKit
 import ComponentFlow
@@ -313,7 +313,7 @@ private final class VideoMessageCameraScreenComponent: CombinedComponent {
             
             let isFrontCamera = controller.cameraState.position == .back
             camera.togglePosition()
-            controller.node.astroApplyZoomAfterSwitch() // ASTROGRAM: switch and zoom are queued in this order.
+            controller.node.astroApplyZoomAfterSwitch() // KYOGRAM: switch and zoom are queued in this order.
                                     
             self.hapticFeedback.impact(.veryLight)
             
@@ -869,7 +869,7 @@ public class VideoMessageCameraScreen: ViewController {
         private let context: AccountContext
         private let cameraImpl: CameraImpl
         fileprivate var camera: CameraProtocol?
-        // ASTROGRAM: shared state for pinch and the hands-free zoom slider.
+        // KYOGRAM: shared state for pinch and the hands-free zoom slider.
         private let astroZoomSlider = UISlider()
         private let astroPreserveZoom = AstroMediaSettings().preserveRoundZoom
         private let astroPreferUltraWide: Bool
@@ -981,7 +981,7 @@ public class VideoMessageCameraScreen: ViewController {
             }
             self.astroPreferUltraWide = astroPreferUltraWide
             let isDualCameraEnabled = !astroPreferUltraWide && cameraImpl.isDualCameraSupported(forRoundVideo: true)
-            let isFrontPosition = controller.astroInitialFrontCamera // ASTROGRAM: configured per recording
+            let isFrontPosition = controller.astroInitialFrontCamera // KYOGRAM: configured per recording
             
             self.mainPreviewView = cameraImpl.makeCameraSimplePreviewView(frame: .zero, main: true, roundVideo: true)
             self.additionalPreviewView = cameraImpl.makeCameraSimplePreviewView(frame: .zero, main: false, roundVideo: true)
@@ -1133,7 +1133,7 @@ public class VideoMessageCameraScreen: ViewController {
                 guard let self else {
                     return
                 }
-                // ASTROGRAM: record the actual selected camera, not an unsuccessful switch.
+                // KYOGRAM: record the actual selected camera, not an unsuccessful switch.
                 self.controller?.astroCameraDidChange(position == .front)
                 self.cameraState = self.cameraState.updatedPosition(position).updatedFlashMode(flashMode)
                 

@@ -121,7 +121,7 @@ actor WalletEngineStorage {
         #if os(macOS)
         return PasscodeKeychainScope.service(service)
         #else
-        // ASTROGRAM: Avoid collisions with other apps in a borrowed Keychain group.
+        // KYOGRAM: Avoid collisions with other apps in a borrowed Keychain group.
         return PasscodeEnvironment.shared.scopedSharedService(service)
         #endif
     }

@@ -9,7 +9,7 @@ private struct AstroDeviceChatTextScaleEntry: Codable {
 
 func astroDeviceChatTextScaleKey(accountRecordId: AccountRecordId, peerId: PeerId) -> ValueBoxKey {
     let key = ValueBoxKey(length: 20)
-    key.setInt32(0, value: 0x41534354) // "ASCT", a prefixed AstroGram-only local key.
+    key.setInt32(0, value: 0x41534354) // "ASCT", a prefixed KyoGram-only local key.
     key.setInt64(4, value: accountRecordId.int64)
     key.setInt64(12, value: peerId.toInt64())
     return key

@@ -48,7 +48,7 @@ typedef enum {
 
 @property (nonatomic, assign) int64_t sendPaidMessageStars;
 
-// ASTROGRAM: opt-in camera defaults supplied by the chat camera entry point.
+// KYOGRAM: opt-in camera defaults supplied by the chat camera entry point.
 @property (nonatomic, assign) bool astroHighQualityPhoto;
 @property (nonatomic, assign) CGFloat astroPhotoJPEGQuality;
 - (void)astroSetChatVideoProfilesForFront:(PGAstroChatVideoProfile *)front rear:(PGAstroChatVideoProfile *)rear NS_SWIFT_NAME(astroSetChatVideoProfiles(front:rear:));

@@ -149,7 +149,7 @@ class DefaultIntentHandler: INExtension, INSendMessageIntentHandling, INSearchFo
         guard let keychainAccessGroup = BuildConfig.keychainAccessGroup(baseAppBundleId: baseAppBundleId) else {
             return
         }
-        // ASTROGRAM: Siri intents require the shared account database.
+        // KYOGRAM: Siri intents require the shared account database.
         guard BuildConfig.hasAppGroupAccess(appGroupIdentifier: appGroupName, keychainAccessGroup: keychainAccessGroup) else {
             return
         }
@@ -997,15 +997,15 @@ private final class WidgetIntentHandler {
         guard let keychainAccessGroup = BuildConfig.keychainAccessGroup(baseAppBundleId: baseAppBundleId) else {
             return
         }
-        // ASTROGRAM: Siri intents require the shared account database.
+        // KYOGRAM: Siri intents require the shared account database.
         guard BuildConfig.hasAppGroupAccess(appGroupIdentifier: appGroupName, keychainAccessGroup: keychainAccessGroup) else {
             return
         }
-        // ASTROGRAM: Widget configuration can launch without the default Siri handler.
+        // KYOGRAM: Widget configuration can launch without the default Siri handler.
         do {
             try PasscodeEnvironment.shared.configure(PasscodeConfiguration(appGroupIdentifier: appGroupName, processRole: .appExtension, keychainScope: keychainAccessGroup.hasPrefix("group.") ? baseAppBundleId : nil, keychainAccessGroup: keychainAccessGroup))
         } catch {
-            NSLog("AstroGram widget intent initialization failed: %@", String(describing: error))
+            NSLog("KyoGram widget intent initialization failed: %@", String(describing: error))
             return
         }
         let maybeAppGroupUrl = BuildConfig.appGroupDataURL(baseAppBundleId: baseAppBundleId)

@@ -114,7 +114,7 @@ private final class AstroSettingsHeroNode: ListViewItemNode {
         }
         let markWidth = min(132, width)
         let markFrame = CGRect(x: x + (width - markWidth) / 2, y: 4, width: markWidth, height: markWidth * 100 / 132)
-        let nameFrame = CGRect(x: x, y: markFrame.maxY, width: width, height: height("AstroGram", font: nameFont))
+        let nameFrame = CGRect(x: x, y: markFrame.maxY, width: width, height: height("KyoGram", font: nameFont))
         let versionFrame = CGRect(x: x, y: nameFrame.maxY + 3, width: width, height: item.version.map { height($0, font: versionFont) } ?? 0)
         let size = CGSize(width: params.width, height: (item.version == nil ? nameFrame.maxY : versionFrame.maxY) + 18)
         return (ListViewItemNodeLayout(contentSize: size, insets: .zero), { [weak self] in
@@ -130,14 +130,14 @@ private final class AstroSettingsHeroNode: ListViewItemNode {
             }
             self.title.font = nameFont
             self.title.textColor = item.data.theme.list.itemPrimaryTextColor
-            self.title.text = "AstroGram"
+            self.title.text = "KyoGram"
             self.title.frame = nameFrame
             self.version.font = versionFont
             self.version.textColor = item.data.theme.list.itemSecondaryTextColor
             self.version.text = item.version
             self.version.frame = versionFrame
             self.accessible.frame = CGRect(origin: .zero, size: size)
-            self.accessible.accessibilityLabel = "AstroGram"
+            self.accessible.accessibilityLabel = "KyoGram"
             let prefix = item.data.strings.baseLanguageCode.hasPrefix("ru") ? "Версия" : "Version"
             self.accessible.accessibilityValue = item.version.map { "\(prefix) \($0)" }
             self.accessible.accessibilityTraits = [.button, .header]

@@ -614,7 +614,7 @@ final class CameraNeo: NSObject, CameraProtocol {
     }
 
     private func configureSingleCameraVideo(position: Camera.Position, addOutput: Bool) -> Bool {
-        // ASTROGRAM: try the requested rear lens, then fall back to the original device if it
+        // KYOGRAM: try the requested rear lens, then fall back to the original device if it
         // does not expose a compatible video format or cannot be attached to this session.
         func usableInput(for device: AVCaptureDevice?) -> AVCaptureDeviceInput? {
             guard let device, self.configureCaptureFormat(device: device),

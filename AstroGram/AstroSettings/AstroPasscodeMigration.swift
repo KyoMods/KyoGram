@@ -55,7 +55,7 @@ public func astroCopyPasscodeItems(
     return {
         for account in created.reversed() {
             do { try deleteDestination(account) }
-            catch { NSLog("AstroGram passcode migration rollback failed: %@", String(describing: error)) }
+            catch { NSLog("KyoGram passcode migration rollback failed: %@", String(describing: error)) }
         }
     }
 }

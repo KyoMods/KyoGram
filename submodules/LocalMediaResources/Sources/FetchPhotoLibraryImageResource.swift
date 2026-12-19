@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings // ASTROGRAM
+import AstroSettings // KYOGRAM
 import UIKit
 import Photos
 import SwiftSignalKit
@@ -189,7 +189,7 @@ public func fetchPhotoLibraryResource(localIdentifier: String, width: Int32?, he
                                     defer {
                                         EngineTempBox.shared.dispose(tempFile)
                                     }
-                                    // ASTROGRAM: ordinary photo sends can carry an explicit JPEG quality.
+                                    // KYOGRAM: ordinary photo sends can carry an explicit JPEG quality.
                                     // Explicit format experiments retain their own existing behavior.
                                     let requestedQuality = format == nil ? quality : nil
                                     if let scaledImage = scaledImage, let data = compressImageToJPEG(scaledImage, quality: 0.6, tempFilePath: tempFile.path, explicitQuality: requestedQuality) {

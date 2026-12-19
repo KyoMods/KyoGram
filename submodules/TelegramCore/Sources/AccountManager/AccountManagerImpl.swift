@@ -169,14 +169,14 @@ final class AccountManagerImpl<Types: AccountManagerTypes> {
                 postboxLog("decode atomic state error: \(e)")
                 postboxLogSync()
                 
-                // ASTROGRAM: Never delete a malformed atomic state automatically.
+                // KYOGRAM: Never delete a malformed atomic state automatically.
                 preconditionFailure()
             }
         } catch let e {
             postboxLog("load atomic state error: \(e)")
             postboxLogSync()
             
-            // ASTROGRAM: Restore Telegram's legacy-state initialization when the file is absent.
+            // KYOGRAM: Restore Telegram's legacy-state initialization when the file is absent.
             if astroCanInitializeAtomicState(readError: e) {
                 var legacyRecordDict: [AccountRecordId: AccountRecord<Types.Attribute>] = [:]
                 for record in self.legacyRecordTable.getRecords() {

@@ -17,7 +17,7 @@ final class AstroStartupFailureController: UIViewController {
         self.view.backgroundColor = .systemBackground
 
         let title = UILabel()
-        title.text = "AstroGram"
+        title.text = "KyoGram"
         title.font = .preferredFont(forTextStyle: .largeTitle)
         title.adjustsFontForContentSizeCategory = true
 
@@ -26,8 +26,8 @@ final class AstroStartupFailureController: UIViewController {
         message.font = .preferredFont(forTextStyle: .body)
         message.adjustsFontForContentSizeCategory = true
         message.text = Locale.preferredLanguages.first?.hasPrefix("ru") == true
-            ? "Не удалось безопасно открыть хранилище AstroGram. Данные и ключ шифрования не сброшены. Разблокируйте iPhone и перезапустите приложение."
-            : "AstroGram could not safely open its data store. No data or encryption key was reset. Unlock the iPhone and relaunch the app."
+            ? "Не удалось безопасно открыть хранилище KyoGram. Данные и ключ шифрования не сброшены. Разблокируйте iPhone и перезапустите приложение."
+            : "KyoGram could not safely open its data store. No data or encryption key was reset. Unlock the iPhone and relaunch the app."
 
         let diagnostics = UITextView()
         diagnostics.isEditable = false

@@ -1,9 +1,9 @@
 import Foundation
 import Postbox
 import TelegramApi
-import AstroSettings // ASTROGRAM: Record only observed online statuses.
+import AstroSettings // KYOGRAM: Record only observed online statuses.
 
-// ASTROGRAM: Store the time an online status was observed, not its expiry time.
+// KYOGRAM: Store the time an online status was observed, not its expiry time.
 private func astroRecordOnlineStatuses(transaction: Transaction, accountPeerId: PeerId, presences: [PeerId: PeerPresence]) {
     guard AstroSettings().saveObservedActivity(accountId: accountPeerId.toInt64()) else { return }
     let now = Int32(CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970)
@@ -463,7 +463,7 @@ func updatePeerPresences(transaction: Transaction, accountPeerId: PeerId, peerPr
     }
         
     parsedPresences.removeValue(forKey: accountPeerId)
-    astroRecordOnlineStatuses(transaction: transaction, accountPeerId: accountPeerId, presences: parsedPresences) // ASTROGRAM: Online observation.
+    astroRecordOnlineStatuses(transaction: transaction, accountPeerId: accountPeerId, presences: parsedPresences) // KYOGRAM: Online observation.
         
     transaction.updatePeerPresencesInternal(presences: parsedPresences, merge: { previous, updated in
         if let previous = previous as? TelegramUserPresence, let updated = updated as? TelegramUserPresence, previous.lastActivity != updated.lastActivity {
@@ -491,7 +491,7 @@ func updatePeerPresencesClean(transaction: Transaction, accountPeerId: PeerId, p
     if parsedPresences[accountPeerId] != nil {
         parsedPresences.removeValue(forKey: accountPeerId)
     }
-    astroRecordOnlineStatuses(transaction: transaction, accountPeerId: accountPeerId, presences: parsedPresences) // ASTROGRAM: Online observation.
+    astroRecordOnlineStatuses(transaction: transaction, accountPeerId: accountPeerId, presences: parsedPresences) // KYOGRAM: Online observation.
     
     transaction.updatePeerPresencesInternal(presences: parsedPresences, merge: { previous, updated in
         if let previous = previous as? TelegramUserPresence, let updated = updated as? TelegramUserPresence, previous.lastActivity != updated.lastActivity {
@@ -506,7 +506,7 @@ func updatePeerPresenceLastActivities(transaction: Transaction, accountPeerId: P
     if activities[accountPeerId] != nil {
         activities.removeValue(forKey: accountPeerId)
     }
-    // ASTROGRAM: Telegram also shows recent activity as online without a userStatusOnline update.
+    // KYOGRAM: Telegram also shows recent activity as online without a userStatusOnline update.
     let astroNow = Int32(CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970)
     let astroObserve = AstroSettings().saveObservedActivity(accountId: accountPeerId.toInt64())
     for (peerId, timestamp) in activities {

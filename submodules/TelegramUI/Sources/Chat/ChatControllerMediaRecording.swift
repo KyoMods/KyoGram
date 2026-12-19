@@ -119,7 +119,7 @@ import AudioWaveform
 import PeerNameColorScreen
 import ChatEmptyNode
 import ChatMediaInputStickerGridItem
-import AstroSettings // ASTROGRAM
+import AstroSettings // KYOGRAM
 
 extension ChatControllerImpl {
     func requestAudioRecorder(beginWithTone: Bool, existingDraft: ChatInterfaceMediaDraftState.Audio? = nil) {
@@ -147,7 +147,7 @@ extension ChatControllerImpl {
         }
     }
     
-    // ASTROGRAM: prompt before constructing the recorder, so Cancel never starts capture.
+    // KYOGRAM: prompt before constructing the recorder, so Cancel never starts capture.
     func requestVideoRecorder() {
         let settings = AstroMediaSettings()
         guard self.videoRecorderValue == nil, self.audioRecorderValue == nil else {

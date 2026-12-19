@@ -6,7 +6,7 @@
 @class PGRectangleDetector;
 @class SQueue;
 
-// ASTROGRAM: a requested, session-local ordinary chat video format.
+// KYOGRAM: a requested, session-local ordinary chat video format.
 @interface PGAstroChatVideoProfile : NSObject
 @property (nonatomic, readonly) int32_t width;
 @property (nonatomic, readonly) int32_t height;

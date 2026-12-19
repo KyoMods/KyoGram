@@ -67,7 +67,7 @@ enum WalletVault {
     static func service(namespace: String) -> String { self.envelopeServicePrefix + namespace }
 
     static func keychainAccessGroup() throws -> String? {
-        // ASTROGRAM: The standalone app must not access or reset the shared wallet vault.
+        // KYOGRAM: The standalone app must not access or reset the shared wallet vault.
         guard PasscodeEnvironment.shared.privateKeychainScope == nil else { throw PasscodeError.unavailable }
         #if os(macOS)
         return nil
@@ -101,7 +101,7 @@ enum WalletVault {
         #if os(macOS)
         return PasscodeKeychainScope.service(self.unscopedServicePrefix, environment: environment)
         #else
-        // ASTROGRAM: Restrict wallet records to this app's service namespace.
+        // KYOGRAM: Restrict wallet records to this app's service namespace.
         return environment.scopedSharedService(self.unscopedServicePrefix)
         #endif
     }
@@ -116,7 +116,7 @@ enum WalletVault {
 
     static func removeAll(environment: PasscodeEnvironment, readAttributes: ([String: Any]) -> (OSStatus, CFTypeRef?), delete: ([String: Any]) -> OSStatus) throws {
         let group = try self.keychainAccessGroup()
-        // ASTROGRAM: Do not enumerate unrelated apps' records in a borrowed group.
+        // KYOGRAM: Do not enumerate unrelated apps' records in a borrowed group.
         if group?.hasPrefix("group.") == true { throw PasscodeError.unavailable }
         var query: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
             kSecReturnAttributes as String: true, kSecMatchLimit as String: kSecMatchLimitAll,

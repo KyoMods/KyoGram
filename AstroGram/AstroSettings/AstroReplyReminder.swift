@@ -95,7 +95,7 @@ public final class AstroReplyReminderScheduler {
         let add: () -> Void = {
             guard self.intents.accepts(reminder, token: token) else { return }
             let content = UNMutableNotificationContent()
-            content.title = "AstroGram reminder"
+            content.title = "KyoGram reminder"
             content.body = "You wanted to reply to a chat."
             content.sound = .default
             content.userInfo = ["accountId": String(reminder.accountId), "peerId": String(reminder.peerId)]

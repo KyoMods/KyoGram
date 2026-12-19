@@ -21,7 +21,7 @@ import AlertComponent
 import AlertCheckComponent
 import WalletContext
 import CpuProfiler
-import BuildConfig // ASTROGRAM: Read the configured App Group instead of deriving it from the bundle ID.
+import BuildConfig // KYOGRAM: Read the configured App Group instead of deriving it from the bundle ID.
 
 @objc private final class DebugControllerMailComposeDelegate: NSObject, MFMailComposeViewControllerDelegate {
     public func mailComposeController(_ controller: MFMailComposeViewController, didFinishWith result: MFMailComposeResult, error: Error?) {
@@ -1957,7 +1957,7 @@ public func debugController(sharedContext: SharedAccountContext, context: Accoun
         return getNavigationControllerImpl?()
     })
     
-    // ASTROGRAM: Never inspect another app's legacy files in a borrowed group.
+    // KYOGRAM: Never inspect another app's legacy files in a borrowed group.
     let maybeAppGroupUrl = Bundle.main.bundleIdentifier.flatMap { BuildConfig.appGroupDataURL(baseAppBundleId: $0) }
     
     var hasLegacyAppData = false

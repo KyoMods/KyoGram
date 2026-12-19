@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings // ASTROGRAM
+import AstroSettings // KYOGRAM
 import UIKit
 import AsyncDisplayKit
 import SwiftSignalKit
@@ -3544,7 +3544,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
     }
 
 
-    // ASTROGRAM: external playback is offered only for a complete, ordinary local chat file.
+    // KYOGRAM: external playback is offered only for a complete, ordinary local chat file.
     private func astroLocalAirPlayURL() -> URL? {
         guard let item = self.item, !item.isSecret, !item.peerIsCopyProtected,
               item.content is NativeVideoContent,

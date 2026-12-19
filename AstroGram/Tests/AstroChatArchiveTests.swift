@@ -9,7 +9,7 @@ final class AstroChatArchiveTests: XCTestCase {
 
     func testOwnZIPRoundTripAndGenericTXT() throws {
         let zip = try self.archive()
-        XCTAssertEqual(try AstroChatArchive.importOwnZIP(zip), "AstroGram message export\nSent: 1970-01-01T00:00:00Z\n\nНадёжный текст 👨‍👩‍👧‍👦\n")
+        XCTAssertEqual(try AstroChatArchive.importOwnZIP(zip), "KyoGram message export\nSent: 1970-01-01T00:00:00Z\n\nНадёжный текст 👨‍👩‍👧‍👦\n")
         XCTAssertEqual(try AstroChatArchive.importTXT(Data("Other text\r\nПривет".utf8)), "Other text\r\nПривет")
     }
 
@@ -21,7 +21,7 @@ final class AstroChatArchiveTests: XCTestCase {
         let zip = try AstroChatArchive.exportMessages(selection)
         XCTAssertEqual(
             try AstroChatArchive.importOwnZIP(zip),
-            "AstroGram selected messages export\nSent: 1970-01-01T00:00:00Z\n\nFirst selected message\n\nSent: 1970-01-01T00:01:01Z\n\nSecond selected message\n"
+            "KyoGram selected messages export\nSent: 1970-01-01T00:00:00Z\n\nFirst selected message\n\nSent: 1970-01-01T00:01:01Z\n\nSecond selected message\n"
         )
     }
 

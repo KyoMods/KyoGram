@@ -17,7 +17,7 @@ public func astroPresentReplyReminder(context: AccountContext, peerId: Int64, pr
                 let message: String
                 switch result {
                 case .scheduled: message = "Reminder scheduled on this device."
-                case .denied: message = "Allow notifications for AstroGram in iOS Settings to schedule a reminder."
+                case .denied: message = "Allow notifications for KyoGram in iOS Settings to schedule a reminder."
                 case .unavailable: message = "The reminder could not be scheduled."
                 }
                 present(textAlertController(context: context, title: nil, text: message, actions: [

@@ -1,6 +1,6 @@
 import Foundation
 import UIKit
-// ASTROGRAM: Provide the native settings controller.
+// KYOGRAM: Provide the native settings controller.
 import AstroSettingsUI
 import Display
 import AccountContext
@@ -197,8 +197,8 @@ extension PeerInfoScreenNode {
                         }
                     }))
                 })]), in: .window(.root))
-        // ASTROGRAM: Open the AstroGram settings screen.
-        case .astroGram:
+        // KYOGRAM: Open the KyoGram settings screen.
+        case .kyoGram:
             push(astroSettingsController(context: self.context))
         case .faq:
             self.openFaq()

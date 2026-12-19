@@ -197,7 +197,7 @@ API_AVAILABLE(ios(10))
 }
 
 + (NSString * _Nonnull)appGroupIdentifier {
-    // ASTROGRAM: Resolve the same provisioned group in the app and its extensions.
+    // KYOGRAM: Resolve the same provisioned group in the app and its extensions.
     static NSString *resolved;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -285,13 +285,13 @@ API_AVAILABLE(ios(10))
     if (status != errSecMissingEntitlement) {
         return candidate;
     }
-    // ASTROGRAM: iOS also permits an entitled App Group as a Keychain access group.
+    // KYOGRAM: iOS also permits an entitled App Group as a Keychain access group.
     NSString *group = self.appGroupIdentifier;
     OSStatus groupStatus = (OSStatus)[self keychainAccessGroupStatus:group];
     return (groupStatus == errSecSuccess || groupStatus == errSecItemNotFound) ? group : nil;
 }
 
-// ASTROGRAM: App Group IDs and Keychain access groups are separate entitlements.
+// KYOGRAM: App Group IDs and Keychain access groups are separate entitlements.
 + (int32_t)keychainAccessGroupStatus:(NSString * _Nonnull)keychainAccessGroup {
     NSDictionary *query = @{
         (__bridge NSString *)kSecClass: (__bridge NSString *)kSecClassGenericPassword,
@@ -309,12 +309,12 @@ API_AVAILABLE(ios(10))
     return (int32_t)status;
 }
 
-// ASTROGRAM: Require both the shared file container and its separate Keychain access group.
+// KYOGRAM: Require both the shared file container and its separate Keychain access group.
 + (BOOL)hasAppGroupAccess:(NSString * _Nonnull)appGroupIdentifier keychainAccessGroup:(NSString * _Nonnull)keychainAccessGroup {
     if (appGroupIdentifier.length == 0 || keychainAccessGroup.length == 0 || [[NSFileManager defaultManager] containerURLForSecurityApplicationGroupIdentifier:appGroupIdentifier] == nil) {
         return NO;
     }
-    // ASTROGRAM: Extensions must not initialize a second store while the app uses standalone storage.
+    // KYOGRAM: Extensions must not initialize a second store while the app uses standalone storage.
     if ([NSBundle.mainBundle.bundleURL.pathExtension isEqualToString:@"appex"]) {
         NSString *identifier = NSBundle.mainBundle.bundleIdentifier;
         NSRange separator = [identifier rangeOfString:@"." options:NSBackwardsSearch];
@@ -339,7 +339,7 @@ API_AVAILABLE(ios(10))
     if (containerURL == nil || baseAppBundleId.length == 0) {
         return nil;
     }
-    // ASTROGRAM: Keep Telegram data separate from other apps authorized for this group.
+    // KYOGRAM: Keep Telegram data separate from other apps authorized for this group.
     return [[containerURL URLByAppendingPathComponent:@"AstroGram" isDirectory:YES] URLByAppendingPathComponent:baseAppBundleId isDirectory:YES];
 }
 

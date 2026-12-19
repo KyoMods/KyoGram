@@ -21,7 +21,7 @@ public enum AstroThermalLevel {
 }
 
 public struct AstroPowerPreferences {
-    public static let didChange = Notification.Name("AstroGram.powerPreferencesDidChange")
+    public static let didChange = Notification.Name("KyoGram.powerPreferencesDidChange")
     private let defaults: UserDefaults
 
     public init(defaults: UserDefaults = .standard) {

@@ -83,7 +83,7 @@ final class AstroBackgroundNotifications {
                     }
                     if privacy.showName, let peer = message.peers[peerId] {
                         content.title = astroNotificationTitle(EnginePeer(peer).displayTitle(strings: presentation.strings, displayOrder: presentation.nameDisplayOrder), recipientAccountName: recipientName)
-                    } else { content.title = "AstroGram" }
+                    } else { content.title = "KyoGram" }
                     let showsText = privacy.showText
                     if privacy.showName, let author = message.author, author.id != peerId {
                         content.subtitle = EnginePeer(author).displayTitle(strings: presentation.strings, displayOrder: presentation.nameDisplayOrder)

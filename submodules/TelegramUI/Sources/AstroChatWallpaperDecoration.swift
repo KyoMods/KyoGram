@@ -154,7 +154,7 @@ final class AstroChatWallpaperDecoration {
         }
         glow.frame = CGRect(origin: .zero, size: self.size)
         glow.colors = [tint.cgColor, tint.withAlphaComponent(0.0).cgColor]
-        if glow.animation(forKey: "AstroGram.wallpaperGlow") == nil {
+        if glow.animation(forKey: "KyoGram.wallpaperGlow") == nil {
             let pulse = CABasicAnimation(keyPath: "opacity")
             pulse.fromValue = 0.48
             pulse.toValue = 1.0
@@ -162,7 +162,7 @@ final class AstroChatWallpaperDecoration {
             pulse.autoreverses = true
             pulse.repeatCount = .infinity
             pulse.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-            glow.add(pulse, forKey: "AstroGram.wallpaperGlow")
+            glow.add(pulse, forKey: "KyoGram.wallpaperGlow")
         }
         CATransaction.commit()
     }

@@ -13,8 +13,8 @@ import PhoneNumberFormat
 import TelegramStringFormatting
 import EmojiStatusComponent
 import GlassBackgroundComponent
-import AstroSettings // ASTROGRAM: Local activity preference.
-import SwiftSignalKit // ASTROGRAM: Observe activity in the account Postbox.
+import AstroSettings // KYOGRAM: Local activity preference.
+import SwiftSignalKit // KYOGRAM: Observe activity in the account Postbox.
 
 public final class ChatNavigationBarTitleView: UIView, NavigationBarTitleView {
     private final class ContentData: Equatable {
@@ -377,7 +377,7 @@ public final class ChatTitleComponent: Component {
             self.component = component
             self.state = state
 
-            // ASTROGRAM: Observe only the peer displayed by this account's chat.
+            // KYOGRAM: Observe only the peer displayed by this account's chat.
             var observedPeer: EnginePeer.Id?
             if case let .peer(peerView, _, _, _, _, _, _, _, _) = component.content, peerView.peer is TelegramUser {
                 observedPeer = peerView.peerId
@@ -783,7 +783,7 @@ public final class ChatTitleComponent: Component {
                                         userPresence = TelegramUserPresence(status: .none, lastActivity: 0)
                                     }
                                     var (string, activity) = stringAndActivityForUserPresence(strings: component.strings, dateTimeFormat: component.dateTimeFormat, presence: EnginePeer.Presence(userPresence), relativeTo: Int32(timestamp))
-                                    // ASTROGRAM: Mark local observations and preserve exact server presence.
+                                    // KYOGRAM: Mark local observations and preserve exact server presence.
                                     if !activity, AstroSettings().saveObservedActivity(accountId: component.context.account.peerId.toInt64()), let observed = self.astroObservedTimestamp, observed <= Int32(timestamp) {
                                         switch userPresence.status {
                                         case .none, .recently, .lastWeek, .lastMonth:

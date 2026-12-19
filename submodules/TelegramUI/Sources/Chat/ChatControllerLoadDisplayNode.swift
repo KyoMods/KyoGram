@@ -1,5 +1,5 @@
 import Foundation
-// ASTROGRAM: Translation provider preference.
+// KYOGRAM: Translation provider preference.
 import AstroSettings
 import UIKit
 import Postbox
@@ -4730,12 +4730,12 @@ extension ChatControllerImpl {
             default:
                 break
             }
-            // ASTROGRAM: Respect the explicitly selected manual translation provider.
+            // KYOGRAM: Respect the explicitly selected manual translation provider.
             if #available(iOS 18.0, *) {
                 switch AstroSettings().translationProvider {
                 case .telegram: useSystemTranslation = false
                 case .google: useSystemTranslation = false
-                // ASTROGRAM: Show Apple's result in Telegram's translation screen.
+                // KYOGRAM: Show Apple's result in Telegram's translation screen.
                 case .system: useSystemTranslation = false
                 }
             }

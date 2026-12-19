@@ -39,7 +39,7 @@ class ShareRootController: UIViewController {
             guard let keychainAccessGroup = BuildConfig.keychainAccessGroup(baseAppBundleId: baseAppBundleId) else {
                 return
             }
-            // ASTROGRAM: A sharing extension cannot use the main app's private fallback.
+            // KYOGRAM: A sharing extension cannot use the main app's private fallback.
             guard BuildConfig.hasAppGroupAccess(appGroupIdentifier: appGroupName, keychainAccessGroup: keychainAccessGroup) else {
                 return
             }

@@ -327,7 +327,7 @@ private final class EmbeddedBroadcastUploadImpl: BroadcastUploadImpl {
             self.finishWithError()
             return
         }
-        // ASTROGRAM: Broadcast upload requires the shared Telegram account container.
+        // KYOGRAM: Broadcast upload requires the shared Telegram account container.
         guard BuildConfig.hasAppGroupAccess(appGroupIdentifier: appGroupName, keychainAccessGroup: keychainAccessGroup) else {
             self.finishWithError()
             return

@@ -6,7 +6,8 @@ public enum AstroChatArchive {
     public static let maxTextBytes = 64 * 1024
     public static let maxSelectedMessages = 20
     public static let maxFileBytes = maxTextBytes + 256
-    public static let zipFilename = "AstroGram-message.zip"
+    public static let zipFilename = "KyoGram-message.zip"
+    // This v1 entry name is part of the interchange format, not a display label.
     private static let member = Data("astrogram-message.txt".utf8)
     private static let date: UInt16 = 0x21 // 1980-01-01 per the DOS ZIP header.
 
@@ -33,7 +34,7 @@ public enum AstroChatArchive {
             throw Failure.size
         }
         let formatter = ISO8601DateFormatter()
-        var data = Data((messages.count == 1 ? "AstroGram message export\n" : "AstroGram selected messages export\n").utf8)
+        var data = Data((messages.count == 1 ? "KyoGram message export\n" : "KyoGram selected messages export\n").utf8)
         for (index, message) in messages.enumerated() {
             guard message.text.utf8.count <= self.maxTextBytes,
                   !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {

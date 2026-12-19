@@ -1,5 +1,5 @@
 import Foundation
-// ASTROGRAM: Navigation visibility preference.
+// KYOGRAM: Navigation visibility preference.
 import AstroSettings
 import UIKit
 import Postbox
@@ -2417,7 +2417,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     
     public static var sharedPreviousPowerSavingEnabled: Bool?
 
-    // ASTROGRAM: Open Telegram settings directly from the chat header.
+    // KYOGRAM: Open Telegram settings directly from the chat header.
     func astroOpenSettings() {
         guard let root = self.context.sharedContext.mainWindow?.viewController as? TelegramRootControllerInterface,
               let settings = root.getSettingsController() else {
@@ -2434,7 +2434,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
 
     override public func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        // ASTROGRAM: Restore the selected navigation mode after returning from settings.
+        // KYOGRAM: Restore the selected navigation mode after returning from settings.
         if case .chatList(.root) = self.location {
             let hidden = AstroSettings().hideTabBar
             (self.parent as? TabBarController)?.updateIsTabBarHidden(hidden, transition: .immediate)
@@ -3648,7 +3648,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     }
     
     @objc func editPressed() {
-        // ASTROGRAM: Editing actions use Telegram's bottom toolbar.
+        // KYOGRAM: Editing actions use Telegram's bottom toolbar.
         if AstroSettings().hideTabBar {
             (self.parent as? TabBarController)?.updateIsTabBarHidden(false, transition: .immediate)
         }
@@ -3706,7 +3706,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             return state
         }
         self.chatListDisplayNode.isEditing = false
-        // ASTROGRAM: Return to the chosen navigation mode after editing.
+        // KYOGRAM: Return to the chosen navigation mode after editing.
         if AstroSettings().hideTabBar {
             (self.parent as? TabBarController)?.updateIsTabBarHidden(true, transition: .immediate)
         }
@@ -4090,7 +4090,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
     private var initializedFilters = false
     private func reloadFilters(firstUpdate: (() -> Void)? = nil) {
         let filterItems = chatListFilterItems(context: self.context)
-        // ASTROGRAM: Keep folder placement in Telegram's shared UI preferences.
+        // KYOGRAM: Keep folder placement in Telegram's shared UI preferences.
         let folderPlacement = self.context.sharedContext.accountManager.sharedData(keys: [ApplicationSpecificSharedDataKeys.experimentalUISettings])
         |> map { data in
             (data.entries[ApplicationSpecificSharedDataKeys.experimentalUISettings]?.get(ExperimentalUISettings.self) ?? .defaultSettings).foldersTabAtBottom
@@ -4175,7 +4175,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
                     selectedEntryId = firstItemEntryId
                 }
             }
-            // ASTROGRAM: The existing flag selects the folder strip's position.
+            // KYOGRAM: The existing flag selects the folder strip's position.
             strongSelf.tabContainerData = (resolvedItems, foldersAtBottom, filtersLimit)
             var availableFilters: [ChatListContainerNodeFilter] = []
             var hasAllChats = false
@@ -4906,7 +4906,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
         
         completion?()
         
-        // ASTROGRAM: Search must restore the user's navigation preference.
+        // KYOGRAM: Search must restore the user's navigation preference.
         (self.parent as? TabBarController)?.updateIsTabBarHidden(AstroSettings().hideTabBar, transition: transition)
         
         self.isSearchActive = false
@@ -7388,7 +7388,7 @@ private final class ChatListLocationContext {
                             }
                         )))
                     } else {
-                        // ASTROGRAM: Keep editing available alongside the separate settings button.
+                        // KYOGRAM: Keep editing available alongside the separate settings button.
                         self.leftButton = self.parentController?.astroHeaderButton()
                     }
                 }

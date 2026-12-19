@@ -20,7 +20,7 @@ public enum AstroInlineButtonGlass: String, CaseIterable {
 
 public struct AstroChatEffectsPreferences {
     public static let shared = AstroChatEffectsPreferences()
-    public static let didChange = Notification.Name("AstroGram.chatEffects.changed")
+    public static let didChange = Notification.Name("KyoGram.chatEffects.changed")
 
     private let defaults: UserDefaults
 

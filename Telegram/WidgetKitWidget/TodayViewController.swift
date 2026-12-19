@@ -88,7 +88,7 @@ private func getCommonTimeline(friends: [Friend]?, in context: TimelineProviderC
         return
     }
     try! PasscodeEnvironment.shared.configure(PasscodeConfiguration(appGroupIdentifier: appGroupName, processRole: .appExtension, keychainScope: keychainAccessGroup.hasPrefix("group.") ? baseAppBundleId : nil, keychainAccessGroup: keychainAccessGroup))
-    // ASTROGRAM: Keep widgets on the shared store or return their existing empty timeline.
+    // KYOGRAM: Keep widgets on the shared store or return their existing empty timeline.
     let maybeAppGroupUrl = BuildConfig.hasAppGroupAccess(appGroupIdentifier: appGroupName, keychainAccessGroup: keychainAccessGroup)
         ? BuildConfig.appGroupDataURL(baseAppBundleId: baseAppBundleId)
         : nil
@@ -287,7 +287,7 @@ struct AvatarItemView: View {
     var body: some View {
         return ZStack {
             if let peer = peer {
-                // ASTROGRAM: Preserve avatar detail in tinted Home Screen widgets.
+                // KYOGRAM: Preserve avatar detail in tinted Home Screen widgets.
                 if #available(iOSApplicationExtension 18.0, iOS 18.0, *) {
                     Image(uiImage: avatarImage(accountPeerId: peer.accountPeerId, peer: peer.peer, size: CGSize(width: itemSize, height: itemSize), style: peer.peer.isForum ? .roundedRect : .round))
                         .widgetAccentedRenderingMode(.fullColor)
@@ -631,7 +631,7 @@ struct WidgetView: View {
     
     func chatUpdateView(size: CGSize) -> some View {
         return ZStack(alignment: Alignment(horizontal: .center, vertical: .center), content: {
-            // ASTROGRAM: A solid footer becomes an opaque white bar in accented mode.
+            // KYOGRAM: A solid footer becomes an opaque white bar in accented mode.
             if #available(iOSApplicationExtension 16.0, iOS 16.0, *) {
                 WidgetUpdateBackground(color: getUpdatedBackgroundColor())
             } else {
@@ -756,7 +756,7 @@ struct WidgetView: View {
     }
 }
 
-// ASTROGRAM: Keep the update label readable against the system widget background.
+// KYOGRAM: Keep the update label readable against the system widget background.
 @available(iOSApplicationExtension 16.0, iOS 16.0, *)
 private struct WidgetUpdateBackground: View {
     @Environment(\.widgetRenderingMode) private var renderingMode
@@ -972,7 +972,7 @@ struct AllWidgets: WidgetBundle {
    var body: some Widget {
         Static_Widget()
         Static_AvatarsWidget()
-        // ASTROGRAM: The Live Activity is available on iOS 16.1 and later.
+        // KYOGRAM: The Live Activity is available on iOS 16.1 and later.
         if #available(iOS 16.1, *) {
             AstroBananaActivity()
         }

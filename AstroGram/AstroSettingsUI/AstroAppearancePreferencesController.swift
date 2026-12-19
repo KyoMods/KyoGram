@@ -85,7 +85,7 @@ private func astroAppearanceEntries(selection: AstroAppearanceSelection, increas
         entries.append(.choice(0, index, .preset(option), title, options.preset == option))
     }
     if increaseContrast {
-        entries.append(.info(0, "iOS Increase Contrast is on. AstroGram is using your native appearance while it's enabled. Your choices below are saved."))
+        entries.append(.info(0, "iOS Increase Contrast is on. KyoGram is using your native appearance while it's enabled. Your choices below are saved."))
     } else {
         entries.append(.info(0, "Presets combine a light and dark palette, a solid chat wallpaper, and bubble shapes. Your day/night schedule and saved Telegram appearance stay intact. Installed themes with an unknown light/dark mode and individual chat themes can take priority."))
     }
@@ -102,7 +102,7 @@ private func astroAppearanceEntries(selection: AstroAppearanceSelection, increas
         }
         entries.append(.choice(1, index, .accent(option), title, options.accent == option))
     }
-    entries.append(.info(1, "Accent overrides apply to AstroGram presets and built-in Telegram themes, not installed custom themes."))
+    entries.append(.info(1, "Accent overrides apply to KyoGram presets and built-in Telegram themes, not installed custom themes."))
 
     entries.append(.header(2, "CHAT BUBBLES"))
     entries.append(.choice(2, 0, .bubbles(.preset), "From the Preset or Telegram", options.bubbleShape == .preset))
@@ -116,7 +116,7 @@ private func astroAppearanceEntries(selection: AstroAppearanceSelection, increas
     entries.append(.choice(3, 2, .senders(.neutral), "Neutral Text", options.senderColors == .neutral))
     entries.append(.info(3, "Applies to sender names inside message bubbles. Does not change profile colors others see. Reopen a chat if an existing message has not refreshed."))
     if options != AstroAppearanceOptions() {
-        let title = russian ? "Убрать оформление AstroGram в этом профиле" : "Remove AstroGram Styling from This Profile"
+        let title = russian ? "Убрать оформление KyoGram в этом профиле" : "Remove KyoGram Styling from This Profile"
         entries.append(.reset(title))
     }
     return entries
@@ -156,7 +156,7 @@ func astroAppearancePreferencesController(context: AccountContext) -> ViewContro
     let state = combineLatest(context.sharedContext.presentationData, selections)
     |> map { presentation, selection -> (ItemListControllerState, (ItemListNodeState, (AstroAppearanceChoice) -> Void)) in
         let data = ItemListPresentationData(presentation)
-        return (ItemListControllerState(presentationData: data, title: .text("AstroGram Appearance"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentation.strings.Common_Back)),
+        return (ItemListControllerState(presentationData: data, title: .text("KyoGram Appearance"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentation.strings.Common_Back)),
                 (ItemListNodeState(presentationData: data, entries: astroAppearanceEntries(selection: selection.0, increaseContrast: selection.1, russian: presentation.strings.baseLanguageCode.hasPrefix("ru")), style: .blocks), select))
     }
     return ItemListController(context: context, state: state)

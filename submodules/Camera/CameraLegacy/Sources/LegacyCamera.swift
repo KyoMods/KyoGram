@@ -80,7 +80,7 @@ final class CameraDeviceContext {
             self.input.configure(for: session, device: self.device, audio: audio && switchAudio)
         }
         if choseUltraWide, !configuredFormat || self.input.videoInput == nil {
-            // ASTROGRAM: a present lens is not necessarily usable in the active session.
+            // KYOGRAM: a present lens is not necessarily usable in the active session.
             self.input.invalidate(for: session, switchAudio: switchAudio)
             self.device.configure(for: session, position: position, dual: !self.exclusive || self.additional, switchAudio: switchAudio)
             let _ = self.device.configureDeviceFormat(maxDimensions: maxDimensions, maxFramerate: framerate)
@@ -528,7 +528,7 @@ private final class CameraContext {
         self._flashMode = mode
     }
     
-    // ASTROGRAM: only the dual-camera path owns an additional front device.
+    // KYOGRAM: only the dual-camera path owns an additional front device.
     private var astroActiveZoomDevice: CameraDevice? {
         if self.initialConfiguration.isRoundVideo, self.positionValue == .front, let additional = self.additionalDeviceContext {
             return additional.device

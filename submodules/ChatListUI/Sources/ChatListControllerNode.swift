@@ -1,5 +1,5 @@
 import Foundation
-// ASTROGRAM: Chat navigation preferences.
+// KYOGRAM: Chat navigation preferences.
 import AstroSettings
 import UIKit
 import AsyncDisplayKit
@@ -546,7 +546,7 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
         self.applyItemNodeAsCurrent(id: .all, itemNode: itemNode)
         
         let panRecognizer = InteractiveTransitionGestureRecognizer(target: self, action: #selector(self.panGesture(_:)), allowedDirections: { [weak self] _ in
-            // ASTROGRAM: Disable only the story-camera gesture, not folder swipes.
+            // KYOGRAM: Disable only the story-camera gesture, not folder swipes.
             guard let self, self.availableFilters.count > 1 || (!AstroSettings().disableStorySwipe && self.controller?.isStoryPostingAvailable == true && !(self.context.sharedContext.callManager?.hasActiveCall ?? false)) else {
                 return []
             }
@@ -610,7 +610,7 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
         let maxFilterIndex = min(selectableCount, self.availableFilters.count) - 1
 
         let canOpenStoryCamera = self.validLayout?.0.metrics.widthClass == .compact
-            && !AstroSettings().disableStorySwipe // ASTROGRAM: Keep the story button available.
+            && !AstroSettings().disableStorySwipe // KYOGRAM: Keep the story button available.
             && self.availableFilters.first?.id == self.selectedId
             && !recognizer.currentAllowedDirections.intersection(.right).isEmpty
             && self.controller?.isStoryPostingAvailable == true
@@ -1189,9 +1189,9 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
     private var tapRecognizer: UITapGestureRecognizer?
     var navigationBar: NavigationBar?
     let navigationBarView = ComponentView<Empty>()
-    // ASTROGRAM: Reuse Telegram's folder component below the chat list.
+    // KYOGRAM: Reuse Telegram's folder component below the chat list.
     private let bottomFoldersView = ComponentView<Empty>()
-    // ASTROGRAM: A separate glass button opens Settings when the dock is hidden.
+    // KYOGRAM: A separate glass button opens Settings when the dock is hidden.
     private let astroSettingsButton = ComponentView<Empty>()
     weak var controller: ChatListControllerImpl?
     
@@ -1561,7 +1561,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
             )
         }
         
-        // ASTROGRAM: The same folder component can be hosted at either edge.
+        // KYOGRAM: The same folder component can be hosted at either edge.
         var folderTabs: AnyComponent<Empty>?
         var navigationHeaderPanels: AnyComponent<Empty>?
         if self.controller?.tabContainerData != nil || !panels.isEmpty {
@@ -1721,7 +1721,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
             }
         }
         
-        // ASTROGRAM: Reserve a separate right-hand button without grouping it with compose.
+        // KYOGRAM: Reserve a separate right-hand button without grouping it with compose.
         let showAstroSettings: Bool
         if let controller = self.controller, case .chatList(.root) = controller.location {
             showAstroSettings = AstroSettings().hideTabBar && !self.isEditing && self.isSearchDisplayControllerActive == nil
@@ -1786,7 +1786,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
             environment: {},
             containerSize: layout.size
         )
-        // ASTROGRAM: Keep the settings button in its own native glass control.
+        // KYOGRAM: Keep the settings button in its own native glass control.
         if showAstroSettings {
             let size = self.astroSettingsButton.update(
                 transition: transition,
@@ -1934,7 +1934,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         insets.left += layout.safeInsets.left
         insets.right += layout.safeInsets.right
 
-        // ASTROGRAM: Leave room for the folder strip above the bottom navigation.
+        // KYOGRAM: Leave room for the folder strip above the bottom navigation.
         let showBottomFolders = self.controller?.tabContainerData?.1 == true && self.searchDisplayController == nil && navigationBarLayout.folders != nil
         if showBottomFolders {
             let componentTransition = ComponentTransition(transition)

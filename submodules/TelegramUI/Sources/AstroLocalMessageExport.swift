@@ -68,7 +68,7 @@ func astroConfirmExportOwnText(
     guard context.account.peerId == selection.accountPeerId, controllerInteraction.canReadHistory, isStillSelected() else { return }
     let reportFailure = {
         guard controllerInteraction.canReadHistory else { return }
-        controllerInteraction.presentControllerInCurrent(textAlertController(context: context, title: "Cannot Export This Selection", text: "AstroGram exports only ordinary text you sent in one accessible, unprotected private chat. Export is cancelled if the selection is too large for this format, or if any selected message or permission state changes or is unavailable.", actions: [
+        controllerInteraction.presentControllerInCurrent(textAlertController(context: context, title: "Cannot Export This Selection", text: "KyoGram exports only ordinary text you sent in one accessible, unprotected private chat. Export is cancelled if the selection is too large for this format, or if any selected message or permission state changes or is unavailable.", actions: [
             TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})
         ]), nil)
     }

@@ -3,7 +3,7 @@ import Foundation
 /// Local publication preferences for the current Telegram account. These do not
 /// affect what can be viewed, the content sent, or settings on other devices.
 public struct AstroPrivacySettings {
-    public static let publicationDidChange = Notification.Name("AstroGram.privacy.publicationDidChange")
+    public static let publicationDidChange = Notification.Name("KyoGram.privacy.publicationDidChange")
 
     private let defaults: UserDefaults
     public let accountId: Int64

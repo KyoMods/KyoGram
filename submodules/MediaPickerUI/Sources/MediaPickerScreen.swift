@@ -293,7 +293,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
     private let selectedButtonNode: SelectedButtonNode
     
     public var openCamera: ((Any?) -> Void)?
-    public var astroOpenRoundVideoPicker: (title: String, action: () -> Void)? // ASTROGRAM
+    public var astroOpenRoundVideoPicker: (title: String, action: () -> Void)? // KYOGRAM
     public var astroOpenRecentPhotoPicker: (label: String, action: () -> Void)?
     private var astroMediaSubjectTitle: String?
 
@@ -771,7 +771,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             if case .assets(nil, .default) = controller.subject, controller.astroShowCameraForPicker {
                 useLegacyCamera = controller.astroLiveAttachmentCameraPreview
                 if !useLegacyCamera {
-                    // ASTROGRAM: a normal button must not create or start an AVCaptureSession.
+                    // KYOGRAM: a normal button must not create or start an AVCaptureSession.
                     let button = UIButton(type: .system)
                     button.setImage(UIImage(bundleImageName: "Chat/Attach Menu/OpenCamera"), for: .normal)
                     button.tintColor = self.presentationData.theme.list.itemAccentColor

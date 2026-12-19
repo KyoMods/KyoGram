@@ -1,7 +1,7 @@
 import AstroSettings
 import Foundation
 import UIKit
-// ASTROGRAM: Read the fork's settings title and persisted shortcut preference.
+// KYOGRAM: Read the fork's settings title and persisted shortcut preference.
 import AstroSettingsUI
 import Display
 import AccountContext
@@ -29,8 +29,8 @@ enum SettingsSection: Int, CaseIterable {
     case advanced
     case payment
     case extra
-    // ASTROGRAM: Group the fork's entry and its optional shortcuts.
-    case astroGram
+    // KYOGRAM: Group the fork's entry and its optional shortcuts.
+    case kyoGram
     case support
 }
 
@@ -348,9 +348,9 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
         }
     }
     
-    // ASTROGRAM: Add the AstroGram settings entry.
-    items[.astroGram]!.append(PeerInfoScreenDisclosureItem(id: 0, text: astroSettingsTitle, action: {
-        interaction.openSettings(.astroGram)
+    // KYOGRAM: Add the KyoGram settings entry.
+    items[.kyoGram]!.append(PeerInfoScreenDisclosureItem(id: 0, text: astroSettingsTitle, action: {
+        interaction.openSettings(.kyoGram)
     }))
 
     items[.support]!.append(PeerInfoScreenDisclosureItem(id: 0, text: presentationData.strings.Settings_Support, icon: PresentationResourcesSettings.support, action: {

@@ -42,7 +42,7 @@ public struct AstroChatListReadingFooter: Equatable {
 }
 
 public struct AstroChatListPreferences {
-    public static let didChange = Notification.Name("AstroGram.chatListPreferencesDidChange")
+    public static let didChange = Notification.Name("KyoGram.chatListPreferencesDidChange")
     public static let allChatsId = Int32.min
     private let defaults: UserDefaults
 

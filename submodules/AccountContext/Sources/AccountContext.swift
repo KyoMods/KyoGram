@@ -41,7 +41,7 @@ public enum TelegramAppBuildType {
 
 public final class TelegramApplicationBindings {
     public let isMainApp: Bool
-    // ASTROGRAM: Standalone storage must never be cleared after a Postbox open failure.
+    // KYOGRAM: Standalone storage must never be cleared after a Postbox open failure.
     public let preserveDatabaseOnError: Bool
     public let appBundleId: String
     public let appBuildType: TelegramAppBuildType

@@ -167,7 +167,7 @@ final class AstroOwnProfileBubbles {
                 drift.autoreverses = true
                 drift.repeatCount = .infinity
                 drift.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-                bubble.add(drift, forKey: "AstroGram.profileBubbleDrift")
+                bubble.add(drift, forKey: "KyoGram.profileBubbleDrift")
             }
             bubble.frame = frame
             bubble.cornerRadius = frame.width * 0.5

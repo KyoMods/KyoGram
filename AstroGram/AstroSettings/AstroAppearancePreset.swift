@@ -38,9 +38,10 @@ public struct AstroAppearancePreset: Equatable {
         case size, format, file
     }
 
-    public static let filename = "AstroGram-Appearance.txt"
+    public static let filename = "KyoGram-Appearance.txt"
     public static let maximumFileBytes = 2048
-    private static let header = "AstroGram Appearance Preset 1"
+    private static let header = "KyoGram Appearance Preset 1"
+    private static let legacyHeader = "AstroGram Appearance Preset 1"
     private static let glassKey = "inlineButtonGlass"
 
     private let enabled: Set<Toggle>
@@ -106,7 +107,7 @@ public struct AstroAppearancePreset: Equatable {
         if lines.last == "" {
             lines.removeLast()
         }
-        guard lines.count == Toggle.allCases.count + 2, lines.first == Self.header else { throw Failure.format }
+        guard lines.count == Toggle.allCases.count + 2, (lines.first == Self.header || lines.first == Self.legacyHeader) else { throw Failure.format }
         var seen = Set<Toggle>()
         var enabled = Set<Toggle>()
         var glass: AstroInlineButtonGlass?

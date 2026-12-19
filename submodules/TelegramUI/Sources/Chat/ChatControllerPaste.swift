@@ -10,7 +10,7 @@ import MediaPasteboardUI
 import LegacyMediaPickerUI
 import MediaEditor
 
-// ASTROGRAM: only the system-selected photo uses this asynchronous send guard.
+// KYOGRAM: only the system-selected photo uses this asynchronous send guard.
 struct AstroEnqueueAuthorization {
     let isAllowed: () -> Bool
     let willEnqueue: () -> Void

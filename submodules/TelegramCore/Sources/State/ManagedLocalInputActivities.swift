@@ -108,7 +108,7 @@ func managedLocalTypingActivities(activities: Signal<[PeerActivitySpace: [(PeerI
     // Filter only the account's own optional outgoing activity indications.
     // Pending media uploads are produced directly by PendingMessageManager and
     // must reach this same publication boundary. Their upload itself is untouched.
-    let publicationQueue = Queue(name: "AstroGram.localActivityPublication")
+    let publicationQueue = Queue(name: "KyoGram.localActivityPublication")
     let activities = combineLatest(queue: publicationQueue, activities, preferenceChanges)
     |> map { activities, _ in
         return Dictionary(uniqueKeysWithValues: activities.map { space, records in
