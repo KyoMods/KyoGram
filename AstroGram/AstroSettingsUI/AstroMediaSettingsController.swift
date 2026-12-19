@@ -1,3 +1,4 @@
+import AVFoundation
 import AccountContext
 import AstroSettings
 import Display
@@ -11,19 +12,24 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
     case round(AstroRoundCamera, Bool)
     case preserveRoundZoom(Bool)
     case roundBuiltInMicrophone(Bool)
+    case ultraWideRoundCamera(Bool)
     case storyHeader
     case story(AstroStoryCamera, Bool)
     case voiceHeader
     case voiceBuiltInMicrophone(Bool)
+    case galleryHeader
+    case galleryCamera(Bool)
+    case galleryLiveCamera(Bool, Bool)
     case callHeader
     case confirmCall(Bool)
 
     var section: ItemListSectionId {
         switch self {
-        case .roundHeader, .round, .preserveRoundZoom, .roundBuiltInMicrophone: return 0
+        case .roundHeader, .round, .preserveRoundZoom, .roundBuiltInMicrophone, .ultraWideRoundCamera: return 0
         case .storyHeader, .story: return 1
         case .voiceHeader, .voiceBuiltInMicrophone: return 2
         case .callHeader, .confirmCall: return 3
+        case .galleryHeader, .galleryCamera, .galleryLiveCamera: return 4
         }
     }
 
@@ -33,12 +39,16 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
         case let .round(value, _): return 1 + (AstroRoundCamera.allCases.firstIndex(of: value) ?? 0)
         case .preserveRoundZoom: return 8
         case .roundBuiltInMicrophone: return 9
+        case .ultraWideRoundCamera: return 7
         case .storyHeader: return 10
         case let .story(value, _): return 11 + (AstroStoryCamera.allCases.firstIndex(of: value) ?? 0)
         case .voiceHeader: return 20
         case .voiceBuiltInMicrophone: return 21
         case .callHeader: return 30
         case .confirmCall: return 31
+        case .galleryHeader: return 40
+        case .galleryCamera: return 41
+        case .galleryLiveCamera: return 42
         }
     }
 
@@ -55,6 +65,8 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
             return ItemListSectionHeaderItem(presentationData: presentationData, text: "Story Camera", sectionId: self.section)
         case .voiceHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: "Voice Messages", sectionId: self.section)
+        case .galleryHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: "Attachment Gallery", sectionId: self.section)
         case .callHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: "Calls", sectionId: self.section)
         case let .round(value, selected):
@@ -76,10 +88,16 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
             return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(.story(value, true)) })
         case let .preserveRoundZoom(value):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Keep Zoom When Switching Cameras", value: value, sectionId: self.section, style: .blocks, updated: { update(.preserveRoundZoom($0)) })
+        case let .ultraWideRoundCamera(value):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Use 0.5× Rear Camera When Available", value: value, sectionId: self.section, style: .blocks, updated: { update(.ultraWideRoundCamera($0)) })
         case let .roundBuiltInMicrophone(value):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Prefer Built-in Microphone", value: value, sectionId: self.section, style: .blocks, updated: { update(.roundBuiltInMicrophone($0)) })
         case let .voiceBuiltInMicrophone(value):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Prefer Built-in Microphone", value: value, sectionId: self.section, style: .blocks, updated: { update(.voiceBuiltInMicrophone($0)) })
+        case let .galleryCamera(value):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Show Gallery Camera", value: value, sectionId: self.section, style: .blocks, updated: { update(.galleryCamera($0)) })
+        case let .galleryLiveCamera(value, isEnabled):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Live Camera Preview", value: value, enabled: isEnabled, sectionId: self.section, style: .blocks, updated: { update(.galleryLiveCamera($0, isEnabled)) })
         case let .confirmCall(value):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Confirm Before Calling", value: value, sectionId: self.section, style: .blocks, updated: { update(.confirmCall($0)) })
         }
@@ -96,9 +114,12 @@ func astroMediaSettingsController(context: AccountContext) -> ViewController {
         case let .story(value, _): settings.storyCamera = value
         case let .preserveRoundZoom(value): settings.preserveRoundZoom = value
         case let .roundBuiltInMicrophone(value): settings.roundBuiltInMicrophone = value
+        case let .ultraWideRoundCamera(value): settings.ultraWideRoundCamera = value
         case let .voiceBuiltInMicrophone(value): settings.voiceBuiltInMicrophone = value
         case let .confirmCall(value): settings.confirmOutgoingCall = value
-        case .roundHeader, .storyHeader, .voiceHeader, .callHeader: return
+        case let .galleryCamera(value): settings.galleryCamera = value
+        case let .galleryLiveCamera(value, _): settings.galleryLiveCameraPreview = value
+        case .roundHeader, .storyHeader, .voiceHeader, .callHeader, .galleryHeader: return
         }
         version += 1
         changes.set(version)
@@ -109,11 +130,15 @@ func astroMediaSettingsController(context: AccountContext) -> ViewController {
         let controller = ItemListControllerState(presentationData: data, title: .text("Camera & Calls"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
         var entries: [AstroMediaSettingsEntry] = [.roundHeader]
         entries += AstroRoundCamera.allCases.map { .round($0, $0 == settings.roundCamera) }
+        if #available(iOS 13.0, *), AVCaptureDevice.default(.builtInUltraWideCamera, for: .video, position: .back) != nil {
+            entries.append(.ultraWideRoundCamera(settings.ultraWideRoundCamera))
+        }
         entries.append(.preserveRoundZoom(settings.preserveRoundZoom))
         entries.append(.roundBuiltInMicrophone(settings.roundBuiltInMicrophone))
         entries.append(.storyHeader)
         entries += AstroStoryCamera.allCases.map { .story($0, $0 == settings.storyCamera) }
         entries += [.voiceHeader, .voiceBuiltInMicrophone(settings.voiceBuiltInMicrophone), .callHeader, .confirmCall(settings.confirmOutgoingCall)]
+        entries += [.galleryHeader, .galleryCamera(settings.galleryCamera), .galleryLiveCamera(settings.galleryLiveCameraPreview, settings.galleryCamera)]
         return (controller, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), update))
     }
     return ItemListController(context: context, state: state)

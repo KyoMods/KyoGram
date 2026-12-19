@@ -20,20 +20,20 @@ public func presentedLegacyCamera(context: AccountContext, peer: EnginePeer?, ch
 
     let isSecretChat = peer?.id.namespace == Namespaces.Peer.SecretChat
 
+    let intent: TGCameraControllerIntent
+    if !enableVideo {
+        intent = TGCameraControllerGenericPhotoOnlyIntent
+    } else if !enablePhoto {
+        intent = TGCameraControllerGenericVideoOnlyIntent
+    } else {
+        intent = TGCameraControllerGenericIntent
+    }
+
     let controller: TGCameraController
     if let cameraView = cameraView, let previewView = cameraView.previewView() {
-        let intent: TGCameraControllerIntent
-        if !enableVideo {
-            intent = TGCameraControllerGenericPhotoOnlyIntent
-        } else if !enablePhoto {
-            intent = TGCameraControllerGenericVideoOnlyIntent
-        } else {
-            intent = TGCameraControllerGenericIntent
-        }
-        
         controller = TGCameraController(context: legacyController.context, saveEditedPhotos: saveCapturedPhotos && !isSecretChat, saveCapturedMedia: saveCapturedPhotos && !isSecretChat, camera: previewView.camera, previewView: previewView, intent: intent)
     } else {
-        controller = TGCameraController(context: legacyController.context, saveEditedPhotos: saveCapturedPhotos && !isSecretChat, saveCapturedMedia: saveCapturedPhotos && !isSecretChat)
+        controller = TGCameraController(context: legacyController.context, saveEditedPhotos: saveCapturedPhotos && !isSecretChat, saveCapturedMedia: saveCapturedPhotos && !isSecretChat, intent: intent)
     }
     controller.sendPaidMessageStars = sendPaidMessageStars
     controller.modalPresentationStyle = .fullScreen

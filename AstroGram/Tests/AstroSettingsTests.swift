@@ -34,6 +34,11 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertTrue(settings.roundLastUsedFront)
         XCTAssertNil(settings.storyCamera.frontOverride)
         XCTAssertFalse(settings.confirmOutgoingCall)
+        XCTAssertTrue(settings.galleryCamera)
+        XCTAssertTrue(settings.galleryLiveCameraPreview)
+        settings.galleryLiveCameraPreview = false
+        XCTAssertTrue(AstroMediaSettings(defaults: defaults).galleryCamera)
+        XCTAssertFalse(AstroMediaSettings(defaults: defaults).galleryLiveCameraPreview)
         XCTAssertFalse(settings.roundBuiltInMicrophone)
         XCTAssertFalse(settings.voiceBuiltInMicrophone)
         settings.roundBuiltInMicrophone = true

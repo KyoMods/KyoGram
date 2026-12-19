@@ -1,4 +1,6 @@
 import Foundation
+import AstroSettings // ASTROGRAM
+import DeviceAccess
 import UIKit
 import Display
 import SwiftSignalKit
@@ -1542,6 +1544,8 @@ extension ChatControllerImpl {
             subject: subject,
             sendPaidMessageStars: self.presentationInterfaceState.sendPaidMessageStars?.value,
             saveEditedPhotos: saveEditedPhotos,
+            astroShowAttachmentCamera: AstroMediaSettings().galleryCamera,
+            astroLiveAttachmentCameraPreview: AstroMediaSettings().galleryLiveCameraPreview,
             mainButtonState: mainButton?.state,
             mainButtonHidesOnSelection: mainButton != nil,
             mainButtonAction: mainButton?.action
@@ -1554,7 +1558,21 @@ extension ChatControllerImpl {
         }
         let mediaPickerContext = controller.mediaPickerContext
         controller.openCamera = { [weak self] cameraView in
-            self?.openCamera(cameraView: cameraView as? TGAttachmentCameraView, isEditingMessage: isEditingMessage)
+            guard let self else { return }
+            if let cameraView = cameraView as? TGAttachmentCameraView {
+                self.openCamera(cameraView: cameraView, isEditingMessage: isEditingMessage)
+            } else {
+                // A static tile only requests permission when tapped.
+                DeviceAccess.authorizeAccess(to: .camera(.video), presentationData: self.presentationData, present: { [weak self] c, a in
+                    self?.present(c, in: .window(.root), with: a)
+                }, openSettings: { [weak self] in
+                    self?.context.sharedContext.applicationBindings.openSettings()
+                }, { [weak self] granted in
+                    if granted {
+                        self?.openCamera(isEditingMessage: isEditingMessage)
+                    }
+                })
+            }
         }
         controller.presentSchedulePicker = { [weak self] media, done in
             if let strongSelf = self {
@@ -1998,6 +2016,7 @@ extension ChatControllerImpl {
                 enableVideo = false
             }
 
+            guard enablePhoto || enableVideo else { return }
             var storeCapturedMedia = false
             var hasSchedule = false
             if let peer = strongSelf.presentationInterfaceState.renderedPeer?.peer {
