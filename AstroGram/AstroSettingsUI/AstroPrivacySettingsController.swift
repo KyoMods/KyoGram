@@ -31,12 +31,12 @@ private struct AstroPrivacyEntry: ItemListNodeEntry {
         }
         let actions = arguments as! AstroPrivacyActions
         if let editableText {
-            return ItemListSingleLineInputItem(presentationData: presentationData, systemStyle: .glass, title: NSAttributedString(string: ""), text: editableText, placeholder: "Words or phrases, separated by commas", type: .regular(capitalization: false, autocorrection: false), returnKeyType: .done, clearType: .always, maxLength: 1024, sectionId: self.section, textUpdated: actions.editStopWords, action: { actions.update(18, true) })
+            return ItemListSingleLineInputItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: NSAttributedString(string: ""), text: editableText, placeholder: "Words or phrases, separated by commas", type: .regular(capitalization: false, autocorrection: false), returnKeyType: .done, clearType: .always, maxLength: 1024, sectionId: self.section, textUpdated: actions.editStopWords, action: { actions.update(18, true) })
         }
         if self.stableId == 18 {
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: self.title, enabled: self.enabled, label: "", sectionId: self.section, style: .blocks, action: { actions.update(18, true) })
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: self.title, enabled: self.enabled, label: "", sectionId: self.section, style: .blocks, action: { actions.update(18, true) })
         }
-        return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: self.title, value: self.value, enabled: self.enabled, sectionId: self.section, style: .blocks, updated: { actions.update(self.stableId, $0) })
+        return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: self.title, value: self.value, enabled: self.enabled, sectionId: self.section, style: .blocks, updated: { actions.update(self.stableId, $0) })
     }
 }
 

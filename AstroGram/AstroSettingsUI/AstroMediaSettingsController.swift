@@ -102,7 +102,7 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
             case .lastUsed: title = "Last Used Camera"
             case .ask: title = "Ask Each Time"
             }
-            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(.round(value, true)) })
+            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(.round(value, true)) })
         case let .story(value, selected):
             let title: String
             switch value {
@@ -110,27 +110,27 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
             case .front: title = "Front Camera"
             case .back: title = "Rear Camera"
             }
-            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(.story(value, true)) })
+            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(.story(value, true)) })
         case let .preserveRoundZoom(value):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Keep Zoom When Switching Cameras", value: value, sectionId: self.section, style: .blocks, updated: { update(.preserveRoundZoom($0)) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Keep Zoom When Switching Cameras", value: value, sectionId: self.section, style: .blocks, updated: { update(.preserveRoundZoom($0)) })
         case let .ultraWideRoundCamera(value):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Use 0.5× Rear Camera When Available", value: value, sectionId: self.section, style: .blocks, updated: { update(.ultraWideRoundCamera($0)) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Use 0.5× Rear Camera When Available", value: value, sectionId: self.section, style: .blocks, updated: { update(.ultraWideRoundCamera($0)) })
         case let .roundBuiltInMicrophone(value):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Prefer Built-in Microphone", value: value, sectionId: self.section, style: .blocks, updated: { update(.roundBuiltInMicrophone($0)) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Prefer Built-in Microphone", value: value, sectionId: self.section, style: .blocks, updated: { update(.roundBuiltInMicrophone($0)) })
         case let .voiceBuiltInMicrophone(value):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Prefer Built-in Microphone", value: value, sectionId: self.section, style: .blocks, updated: { update(.voiceBuiltInMicrophone($0)) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Prefer Built-in Microphone", value: value, sectionId: self.section, style: .blocks, updated: { update(.voiceBuiltInMicrophone($0)) })
         case let .splitTranscription(value):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Split Transcripts by Sentence", value: value, sectionId: self.section, style: .blocks, updated: { update(.splitTranscription($0)) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Split Transcripts by Sentence", value: value, sectionId: self.section, style: .blocks, updated: { update(.splitTranscription($0)) })
         case let .galleryCamera(value):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Show Gallery Camera", value: value, sectionId: self.section, style: .blocks, updated: { update(.galleryCamera($0)) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Show Gallery Camera", value: value, sectionId: self.section, style: .blocks, updated: { update(.galleryCamera($0)) })
         case let .galleryLiveCamera(value, isEnabled):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Live Camera Preview", value: value, enabled: isEnabled, sectionId: self.section, style: .blocks, updated: { update(.galleryLiveCamera($0, isEnabled)) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Live Camera Preview", value: value, enabled: isEnabled, sectionId: self.section, style: .blocks, updated: { update(.galleryLiveCamera($0, isEnabled)) })
         case let .galleryPhotoHD(value):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Default to HD for Photos", value: value, sectionId: self.section, style: .blocks, updated: { update(.galleryPhotoHD($0)) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Default to HD for Photos", value: value, sectionId: self.section, style: .blocks, updated: { update(.galleryPhotoHD($0)) })
         case .attachmentPhotoHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: "Chat Camera Photos", sectionId: self.section)
         case let .attachmentPhotoHD(value):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Default to HD for Captured Photos", value: value, sectionId: self.section, style: .blocks, updated: { update(.attachmentPhotoHD($0)) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Default to HD for Captured Photos", value: value, sectionId: self.section, style: .blocks, updated: { update(.attachmentPhotoHD($0)) })
         case let .attachmentPhotoJPEG(value, selected):
             let title: String
             switch value {
@@ -138,7 +138,7 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
             case .standard: title = "Standard JPEG"
             case .maximum: title = "Maximum-quality JPEG"
             }
-            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(.attachmentPhotoJPEG(value, true)) })
+            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(.attachmentPhotoJPEG(value, true)) })
         case .attachmentPhotoDescription:
             return ItemListTextItem(presentationData: presentationData, text: .plain("JPEG quality controls the original captured photo. Telegram can still resize or recompress it when sending."), sectionId: self.section)
         case .roundVideoQualityHeader:
@@ -150,15 +150,15 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
             case .standard: title = "Automatic Bitrate"
             case .high: title = "High (1.8 Mbps)"
             }
-            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(.roundBitrate(value, true)) })
+            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(.roundBitrate(value, true)) })
         case .roundBitrateDescription:
             return ItemListTextItem(presentationData: presentationData, text: .plain("Changes the recorded video. Trimming a clip may re-encode it at a different bitrate."), sectionId: self.section)
         case .videoHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: "Ordinary Videos", sectionId: self.section)
         case let .higherVideoQuality(value):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Higher Quality by Default", value: value, sectionId: self.section, style: .blocks, updated: { update(.higherVideoQuality($0)) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Higher Quality by Default", value: value, sectionId: self.section, style: .blocks, updated: { update(.higherVideoQuality($0)) })
         case let .confirmCall(value):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Confirm Before Calling", value: value, sectionId: self.section, style: .blocks, updated: { update(.confirmCall($0)) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Confirm Before Calling", value: value, sectionId: self.section, style: .blocks, updated: { update(.confirmCall($0)) })
         }
     }
 }

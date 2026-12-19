@@ -29,7 +29,7 @@ private struct AstroChatListPreferenceEntry: ItemListNodeEntry {
         case .hideStoryStrip: title = "Hide Stories Above Chats"
         case .confirmOpeningStory: title = "Confirm Opening Stories from Chats"
         }
-        return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: title, value: self.value, enabled: self.enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { set(self.option, $0) })
+        return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, value: self.value, enabled: self.enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { set(self.option, $0) })
     }
 }
 

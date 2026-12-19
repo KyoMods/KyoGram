@@ -23,7 +23,7 @@ private struct AstroPowerOptionEntry: ItemListNodeEntry {
         case .pauseBackgroundPreviewLoading: title = "Pause Story Preloading in the Background"
         case .protectAtCriticalHeat: title = "Limit Animations and Preloads at Critical Heat"
         }
-        return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: title, value: self.value, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { set(self.option, $0) })
+        return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, value: self.value, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { set(self.option, $0) })
     }
 }
 

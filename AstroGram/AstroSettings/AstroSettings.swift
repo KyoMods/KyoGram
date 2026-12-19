@@ -94,6 +94,16 @@ public struct AstroSettings {
         nonmutating set { self.defaults.set(newValue, forKey: Self.storageMigrationInProgressKey) }
     }
 
+    public var classicSettingsAppearance: Bool {
+        get { return self.defaults.bool(forKey: "AstroGram.classicSettingsAppearance") }
+        nonmutating set { self.defaults.set(newValue, forKey: "AstroGram.classicSettingsAppearance") }
+    }
+
+    public var showStoryRepostAction: Bool {
+        get { return self.defaults.object(forKey: "AstroGram.showStoryRepostAction") as? Bool ?? true }
+        nonmutating set { self.defaults.set(newValue, forKey: "AstroGram.showStoryRepostAction") }
+    }
+
     public func synchronize() -> Bool {
         return self.defaults.synchronize()
     }
