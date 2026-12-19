@@ -1786,6 +1786,16 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         }).start()
     }
     
+    public func astroOpenChatInAccount(accountId: AccountRecordId, peerId: EnginePeer.Id) {
+        let _ = (combineLatest(self.appLockContext.isPasscodeLocked, self.activeAccountContexts)
+        |> take(1)
+        |> deliverOnMainQueue).startStandalone(next: { isLocked, accounts in
+            guard !isLocked, accounts.accounts.contains(where: { $0.0 == accountId }),
+                  let appDelegate = UIApplication.shared.delegate as? AppDelegate else { return }
+            appDelegate.openChatWhenReady(accountId: accountId, peerId: peerId, threadId: nil, storyId: nil)
+        })
+    }
+
     public func switchToAccount(id: AccountRecordId, fromSettingsController settingsController: ViewController? = nil, withChatListController chatListController: ViewController? = nil) {
         if self.activeAccountsValue?.primary?.account.id == id {
             return
