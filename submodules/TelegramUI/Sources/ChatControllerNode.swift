@@ -2106,7 +2106,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             displayMode = .aspectFit
         }
         self.backgroundNode.updateLayout(size: wallpaperBounds.size, displayMode: displayMode, transition: transition)
-        self.astroWallpaperDecoration?.update(size: wallpaperBounds.size, wallpaper: self.chatPresentationInterfaceState.chatWallpaper, theme: self.chatPresentationInterfaceState.theme)
+        self.astroWallpaperDecoration?.update(size: wallpaperBounds.size, wallpaper: self.chatPresentationInterfaceState.chatWallpaper, theme: self.chatPresentationInterfaceState.theme, visibleTop: insets.top)
 
         transition.updateBounds(node: self.historyNodeContainer, bounds: contentBounds)
         transition.updatePosition(node: self.historyNodeContainer, position: contentBounds.center)
