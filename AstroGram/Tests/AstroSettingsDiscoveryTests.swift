@@ -11,7 +11,7 @@ final class AstroSettingsDiscoveryTests: XCTestCase {
         .translation(.telegram, true), .translation(.google, false), .translation(.system, false), .translationDescription,
         .mediaSettings, .chatListPreferences, .profilePreferences, .powerPreferences, .botNotice(true),
         .classicAppearance(true), .disableNativeGlass(false), .showStoryRepost(false), .localFolders,
-        .previewCache, .chatEffects, .appearancePresets
+        .previewCache, .chatEffects, .appearancePresets, .localAppearanceThemes
     ] + AstroChatOption.allCases.map { .chatOption($0, false) }
       + AstroMessageSwipeChoice.allCases.map { .messageSwipeChoice($0, false) }
       + AstroMessageMenuOption.allCases.map { .messageMenuOption($0, false) }
@@ -39,6 +39,8 @@ final class AstroSettingsDiscoveryTests: XCTestCase {
         XCTAssertEqual(reached.sorted(), fixture.map(\.stableId).sorted())
         XCTAssertEqual(Set(reached).count, reached.count)
         XCTAssertTrue(rowIDs(screen("", .appearance)).contains(541))
+        XCTAssertTrue(rowIDs(screen("", .appearance)).contains(546))
+        XCTAssertEqual(rowIDs(screen("Темы AstroGram")), [546])
     }
 
     func testSearchUsesDisplayedTitlesBothLanguagesAndAllTerms() {

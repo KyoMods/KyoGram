@@ -7,6 +7,7 @@ swift_library(
         "AstroChatArchiveImport.swift",
         "AstroChatEffectsPreferencesController.swift",
         "AstroAppearancePresetController.swift",
+        "AstroAppearancePreferencesController.swift",
         "AstroPreviewCachePreferencesController.swift",
         "AstroContactNoteController.swift",
         "AstroChatListPreferencesController.swift",

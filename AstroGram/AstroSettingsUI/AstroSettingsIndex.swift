@@ -39,6 +39,7 @@ enum AstroSettingsEntry: Comparable {
     case previewCache
     case chatEffects
     case appearancePresets
+    case localAppearanceThemes
 
     var section: Int32 {
         return Int32(self.group.rawValue + 10)
@@ -85,6 +86,7 @@ enum AstroSettingsEntry: Comparable {
         case .previewCache: return 518
         case .chatEffects: return 540
         case .appearancePresets: return 541
+        case .localAppearanceThemes: return 546
         }
     }
     static func <(lhs: Self, rhs: Self) -> Bool { lhs.stableId < rhs.stableId }

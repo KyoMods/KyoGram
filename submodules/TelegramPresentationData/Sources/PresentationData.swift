@@ -234,7 +234,7 @@ public final class InitialPresentationDataAndSettings {
     }
 }
 
-public func currentPresentationDataAndSettings(accountManager: AccountManager<TelegramAccountManagerTypes>, systemUserInterfaceStyle: WindowUserInterfaceStyle) -> Signal<InitialPresentationDataAndSettings, NoError> {
+public func currentPresentationDataAndSettings(accountManager: AccountManager<TelegramAccountManagerTypes>, systemUserInterfaceStyle: WindowUserInterfaceStyle, transformThemeSettings: @escaping (PresentationThemeSettings) -> PresentationThemeSettings = { $0 }) -> Signal<InitialPresentationDataAndSettings, NoError> {
     struct InternalData {
         var localizationSettings: PreferencesEntry?
         var presentationThemeSettings: PreferencesEntry?
@@ -316,12 +316,7 @@ public func currentPresentationDataAndSettings(accountManager: AccountManager<Te
             localizationSettings = nil
         }
         
-        let themeSettings: PresentationThemeSettings
-        if let current = internalData.presentationThemeSettings?.get(PresentationThemeSettings.self) {
-            themeSettings = current
-        } else {
-            themeSettings = PresentationThemeSettings.defaultSettings
-        }
+        let themeSettings = transformThemeSettings(internalData.presentationThemeSettings?.get(PresentationThemeSettings.self) ?? .defaultSettings)
         
         let automaticMediaDownloadSettings: MediaAutoDownloadSettings
         if let value = internalData.automaticMediaDownloadSettings?.get(MediaAutoDownloadSettings.self) {
@@ -722,15 +717,10 @@ public func chatServiceBackgroundColor(wallpaper: TelegramWallpaper, mediaBox: M
     }
 }
 
-public func updatedPresentationData(accountManager: AccountManager<TelegramAccountManagerTypes>, applicationInForeground: Signal<Bool, NoError>, systemUserInterfaceStyle: Signal<WindowUserInterfaceStyle, NoError>) -> Signal<PresentationData, NoError> {
-    return combineLatest(accountManager.sharedData(keys: [SharedDataKeys.localizationSettings, ApplicationSpecificSharedDataKeys.presentationThemeSettings, ApplicationSpecificSharedDataKeys.contactSynchronizationSettings]), systemUserInterfaceStyle)
-    |> mapToSignal { sharedData, systemUserInterfaceStyle -> Signal<PresentationData, NoError> in
-        let themeSettings: PresentationThemeSettings
-        if let current = sharedData.entries[ApplicationSpecificSharedDataKeys.presentationThemeSettings]?.get(PresentationThemeSettings.self) {
-            themeSettings = current
-        } else {
-            themeSettings = PresentationThemeSettings.defaultSettings
-        }
+public func updatedPresentationData(accountManager: AccountManager<TelegramAccountManagerTypes>, applicationInForeground: Signal<Bool, NoError>, systemUserInterfaceStyle: Signal<WindowUserInterfaceStyle, NoError>, themeSettingsTransforms: Signal<(PresentationThemeSettings) -> PresentationThemeSettings, NoError> = .single({ $0 })) -> Signal<PresentationData, NoError> {
+    return combineLatest(accountManager.sharedData(keys: [SharedDataKeys.localizationSettings, ApplicationSpecificSharedDataKeys.presentationThemeSettings, ApplicationSpecificSharedDataKeys.contactSynchronizationSettings]), systemUserInterfaceStyle, themeSettingsTransforms)
+    |> mapToSignal { sharedData, systemUserInterfaceStyle, transformThemeSettings -> Signal<PresentationData, NoError> in
+        let themeSettings = transformThemeSettings(sharedData.entries[ApplicationSpecificSharedDataKeys.presentationThemeSettings]?.get(PresentationThemeSettings.self) ?? .defaultSettings)
         
         let contactSettings: ContactSynchronizationSettings = sharedData.entries[ApplicationSpecificSharedDataKeys.contactSynchronizationSettings]?.get(ContactSynchronizationSettings.self) ?? ContactSynchronizationSettings.defaultSettings
         

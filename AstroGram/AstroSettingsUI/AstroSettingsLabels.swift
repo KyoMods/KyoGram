@@ -3,7 +3,7 @@ import AstroSettings
 extension AstroSettingsEntry {
     var group: AstroSettingsGroup {
         switch self {
-        case .classicAppearance, .disableNativeGlass, .chatEffects, .appearancePresets: return .appearance
+        case .classicAppearance, .disableNativeGlass, .chatEffects, .appearancePresets, .localAppearanceThemes: return .appearance
         case .observedActivity, .observedActivityDescription, .readDates, .readDatesDescription, .activityPrivacy, .profilePreferences, .localHistory, .localHistoryDescription, .localHistoryLink, .chatOption(.fadeDeletedHistory, _), .localSendActivity, .botNotice: return .privacy
         case .chatOption, .messageMenuOption, .messageSwipeChoice, .quickRepliesLink: return .chats
         case .foldersAtBottom, .hideTabBar, .disableStorySwipe, .chatListPreferences, .localFolders: return .folders
@@ -46,6 +46,7 @@ extension AstroSettingsEntry {
         case .mediaSettings: return .init("Camera & Calls", "Камера и звонки")
         case .activityPrivacy: return .init("Activity Privacy", "Приватность активности")
         case .chatEffects: return .init("Chat Effects", "Эффекты в чатах")
+        case .localAppearanceThemes: return .init("AstroGram Appearance", "Темы оформления AstroGram")
         case .appearancePresets: return .init("Appearance Presets", "Наборы оформления")
         case .previewCache: return .init("Automatic Preview Cache Cleanup", "Автоочистка кеша предпросмотра")
         case .localFolders: return .init("Local and Smart Folders", "Локальные и умные папки")

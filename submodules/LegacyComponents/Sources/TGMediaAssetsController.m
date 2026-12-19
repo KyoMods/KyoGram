@@ -1701,6 +1701,8 @@ static TGVideoEditAdjustments *TGMediaAssetsPatchedLivePhotoAdjustments(PGPhotoE
                     NSMutableDictionary *dict = [[NSMutableDictionary alloc] init];
                     dict[@"type"] = @"editedPhoto";
                     dict[@"image"] = image;
+                    if (editingContext.astroPreserveSelectedImportedPhotoHD && editingContext.isHighQualityPhoto)
+                        dict[@"hd"] = @true;
                     
                     if (timer != nil)
                         dict[@"timer"] = timer;
@@ -1749,6 +1751,8 @@ static TGVideoEditAdjustments *TGMediaAssetsPatchedLivePhotoAdjustments(PGPhotoE
                     NSMutableDictionary *dict = [[NSMutableDictionary alloc] init];
                     dict[@"type"] = @"editedPhoto";
                     dict[@"image"] = image;
+                    if (editingContext.astroPreserveSelectedImportedPhotoHD && editingContext.isHighQualityPhoto)
+                        dict[@"hd"] = @true;
                     
                     if (adjustments.paintingData.stickers.count > 0)
                         dict[@"stickers"] = adjustments.paintingData.stickers;

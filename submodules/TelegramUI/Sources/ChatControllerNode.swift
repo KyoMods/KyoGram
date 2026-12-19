@@ -204,6 +204,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
     let contentContainerNode: ChatNodeContainer
     let contentDimNode: ASDisplayNode
     let backgroundNode: WallpaperBackgroundNode
+    private var astroWallpaperDecoration: AstroChatWallpaperDecoration?
     var historyNode: ChatHistoryListNodeImpl
     var blurredHistoryNode: ASImageNode?
     let historyNodeContainer: HistoryNodeContainer
@@ -796,7 +797,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         }
 
         var getMessageTransitionNode: (() -> ChatMessageTransitionNodeImpl?)?
-        self.historyNode = ChatHistoryListNodeImpl(context: context, updatedPresentationData: controller?.updatedPresentationData ?? (context.sharedContext.currentPresentationData.with({ $0 }), context.sharedContext.presentationData), chatLocation: chatLocation, chatLocationContextHolder: chatLocationContextHolder, adMessagesContext: self.adMessagesContext, tag: tag.flatMap { .tag($0) }, source: source, subject: subject, controllerInteraction: controllerInteraction, selectedMessages: self.selectedMessagesPromise.get(), rotated: historyNodeRotated, isChatPreview: isChatPreview, messageTransitionNode: {
+        self.historyNode = ChatHistoryListNodeImpl(context: context, updatedPresentationData: controller?.updatedPresentationData ?? (context.sharedContext.currentPresentationData.with({ $0 }), context.sharedContext.presentationData), chatLocation: chatLocation, chatLocationContextHolder: chatLocationContextHolder, adMessagesContext: self.adMessagesContext, tag: tag.flatMap { .tag($0) }, source: source, subject: subject, controllerInteraction: controllerInteraction, selectedMessages: self.selectedMessagesPromise.get(), rotated: historyNodeRotated, isChatPreview: isChatPreview, astroUsesDeviceTextScale: chatPresentationInterfaceState.mode == .standard(.default), messageTransitionNode: {
             return getMessageTransitionNode?()
         })
 
@@ -1072,6 +1073,10 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
     
     override func didLoad() {
         super.didLoad()
+        if self.context.sharedContext.applicationBindings.isMainApp {
+            self.astroWallpaperDecoration = AstroChatWallpaperDecoration(context: self.context, wallpaperLayer: self.backgroundNode.layer)
+            self.astroWallpaperDecoration?.setFocused(self.isInFocus)
+        }
         
         let recognizer = WindowPanRecognizer(target: nil, action: nil)
         recognizer.cancelsTouchesInView = false
@@ -1168,6 +1173,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
     private var isInFocus: Bool = false
     func inFocusUpdated(isInFocus: Bool) {
         self.isInFocus = isInFocus
+        self.astroWallpaperDecoration?.setFocused(isInFocus)
         
         if let inputNode = self.inputNode as? ChatEntityKeyboardInputNode {
             inputNode.simulateUpdateLayout(isVisible: isInFocus)
@@ -2100,6 +2106,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             displayMode = .aspectFit
         }
         self.backgroundNode.updateLayout(size: wallpaperBounds.size, displayMode: displayMode, transition: transition)
+        self.astroWallpaperDecoration?.update(size: wallpaperBounds.size, wallpaper: self.chatPresentationInterfaceState.chatWallpaper, theme: self.chatPresentationInterfaceState.theme)
 
         transition.updateBounds(node: self.historyNodeContainer, bounds: contentBounds)
         transition.updatePosition(node: self.historyNodeContainer, position: contentBounds.center)
@@ -3724,6 +3731,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             let themeUpdated = presentationReadyUpdated || (self.chatPresentationInterfaceState.theme !== chatPresentationInterfaceState.theme)
             
             self.backgroundNode.update(wallpaper: chatPresentationInterfaceState.chatWallpaper, starGift: chatPresentationInterfaceState.theme.starGift, animated: true)
+            self.astroWallpaperDecoration?.update(size: self.backgroundNode.bounds.size, wallpaper: chatPresentationInterfaceState.chatWallpaper, theme: chatPresentationInterfaceState.theme)
             
             self.historyNode.verticalScrollIndicatorColor = UIColor(white: 0.5, alpha: 0.8)
             if self.pendingSwitchToChatLocation == nil {
@@ -5891,6 +5899,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             selectedMessages: self.selectedMessagesPromise.get(),
             rotated: self.controllerInteraction.chatIsRotated,
             isChatPreview: false,
+            astroUsesDeviceTextScale: self.chatPresentationInterfaceState.mode == .standard(.default),
             messageTransitionNode: {
                 return nil
             }

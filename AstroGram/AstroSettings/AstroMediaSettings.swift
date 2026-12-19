@@ -133,6 +133,15 @@ public enum AstroOfflineQueueSelection {
     }
 }
 
+public enum AstroRecentPhotoPolicy {
+    public static let maximumFileBytes = 100_000_000
+    public static let maximumPixelSide = 4096
+
+    public static func accepts(byteCount: Int, imageCount: Int) -> Bool {
+        return byteCount > 0 && byteCount <= self.maximumFileBytes && imageCount == 1
+    }
+}
+
 public enum AstroOutgoingPhotoSize: String, CaseIterable {
     case standard
     case compact

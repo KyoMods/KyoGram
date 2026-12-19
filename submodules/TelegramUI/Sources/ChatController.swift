@@ -391,6 +391,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     var audioRecorderStatusDisposable: Disposable?
     
     var videoRecorderValue: VideoMessageCameraScreen?
+    var astroRecentPhotoRequest: NSObject? // ASTROGRAM: retain the system-selected photo request while presented.
     var astroRoundVideoPickerDelegate: NSObject? // ASTROGRAM: retain the native picker delegate until selection ends.
     var videoRecorder = Promise<VideoMessageCameraScreen?>()
     var videoRecorderDisposable: Disposable?
@@ -6801,6 +6802,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 let previousTheme = strongSelf.presentationData.theme
                 let previousStrings = strongSelf.presentationData.strings
                 let previousChatWallpaper = strongSelf.presentationData.chatWallpaper
+                let previousChatFontSize = strongSelf.presentationData.chatFontSize
                 
                 var chatTheme = chatTheme
                 if let chatThemePreview {
@@ -6967,6 +6969,9 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     if !isFirstTime && (previousChatTheme?.0 != chatTheme || previousChatTheme?.1 != useDarkAppearance) {
                         strongSelf.presentCrossfadeSnapshot()
                     }
+                } else if previousChatFontSize != presentationData.chatFontSize {
+                    // A font-only change still needs to reach history, including relative per-chat adjustments.
+                    strongSelf.presentationDataPromise.set(.single(strongSelf.presentationData))
                 }
                 strongSelf.presentationReady.set(.single(true))
             }
@@ -9175,7 +9180,11 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         return .single(false)
     }
     
-    func sendMessages(_ messages: [EnqueueMessage], media: Bool = false, postpone: Bool = false, commit: Bool = false) {
+    func sendMessages(_ messages: [EnqueueMessage], media: Bool = false, postpone: Bool = false, commit: Bool = false, astroAuthorization: AstroEnqueueAuthorization? = nil) {
+        if let astroAuthorization, !astroAuthorization.isAllowed() {
+            astroAuthorization.rejected()
+            return
+        }
         if case let .customChatContents(customChatContents) = self.subject {
             customChatContents.enqueueMessages(messages: messages)
             return
@@ -9188,9 +9197,14 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         let _ = (self.shouldDivertMessagesToScheduled(messages: messages)
         |> deliverOnMainQueue).startStandalone(next: { [weak self] shouldDivert in
             guard let self else {
+                astroAuthorization?.rejected()
                 return
             }
-            
+            if let astroAuthorization, !astroAuthorization.isAllowed() {
+                astroAuthorization.rejected()
+                return
+            }
+
             var messages = messages
             var shouldOpenScheduledMessages = false
             
@@ -9213,7 +9227,12 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             
             if commit || !isScheduledMessages {
                 self.commitPurposefulAction()
-                
+
+                if let astroAuthorization, !astroAuthorization.isAllowed() {
+                    astroAuthorization.rejected()
+                    return
+                }
+                astroAuthorization?.willEnqueue()
                 let _ = (enqueueMessages(account: self.context.account, peerId: peerId, messages: self.transformEnqueueMessages(messages, postpone: postpone))
                 |> deliverOnMainQueue).startStandalone(next: { [weak self] _ in
                     if let strongSelf = self, strongSelf.presentationInterfaceState.subject != .scheduledMessages {
@@ -9237,7 +9256,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             } else {
                 self.presentScheduleTimePicker(style: media ? .media : .default, dismissByTapOutside: false, completion: { [weak self] result in
                     if let strongSelf = self {
-                        strongSelf.sendMessages(strongSelf.transformEnqueueMessages(messages, silentPosting: result.silentPosting, scheduleTime: result.time, repeatPeriod: result.repeatPeriod, postpone: postpone), commit: true)
+                        strongSelf.sendMessages(strongSelf.transformEnqueueMessages(messages, silentPosting: result.silentPosting, scheduleTime: result.time, repeatPeriod: result.repeatPeriod, postpone: postpone), commit: true, astroAuthorization: astroAuthorization)
                     }
                 })
             }
@@ -9249,6 +9268,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         signals: [Any]?,
         originalMediaReference: AnyMediaReference? = nil,
         astroEncodeOwnPhotos: Bool = false,
+        astroAuthorization: AstroEnqueueAuthorization? = nil,
         silentPosting: Bool,
         scheduleTime: Int32? = nil,
         replyToSubject: ChatInterfaceState.ReplyMessageSubject? = nil,
@@ -9256,12 +9276,16 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         getAnimatedTransitionSource: ((String) -> UIView?)? = nil,
         completion: @escaping () -> Void = {}
     ) {
+        if let astroAuthorization, !astroAuthorization.isAllowed() {
+            astroAuthorization.rejected()
+            return
+        }
         if let _ = self.presentationInterfaceState.sendPaidMessageStars {
             self.presentPaidMessageAlertIfNeeded(count: Int32(signals?.count ?? 1), forceDark: fromGallery, completion: { [weak self] postpone in
-                self?.commitEnqueueMediaMessages(signals: signals, silentPosting: silentPosting, scheduleTime: scheduleTime, postpone: postpone, parameters: parameters, getAnimatedTransitionSource: getAnimatedTransitionSource, completion: completion)
+                self?.commitEnqueueMediaMessages(signals: signals, astroAuthorization: astroAuthorization, silentPosting: silentPosting, scheduleTime: scheduleTime, postpone: postpone, parameters: parameters, getAnimatedTransitionSource: getAnimatedTransitionSource, completion: completion)
             })
         } else {
-            self.commitEnqueueMediaMessages(signals: signals, originalMediaReference: originalMediaReference, astroEncodeOwnPhotos: astroEncodeOwnPhotos, silentPosting: silentPosting, scheduleTime: scheduleTime, replyToSubject: replyToSubject, parameters: parameters, getAnimatedTransitionSource: getAnimatedTransitionSource, completion: completion)
+            self.commitEnqueueMediaMessages(signals: signals, originalMediaReference: originalMediaReference, astroEncodeOwnPhotos: astroEncodeOwnPhotos, astroAuthorization: astroAuthorization, silentPosting: silentPosting, scheduleTime: scheduleTime, replyToSubject: replyToSubject, parameters: parameters, getAnimatedTransitionSource: getAnimatedTransitionSource, completion: completion)
         }
     }
     
@@ -9269,6 +9293,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         signals: [Any]?,
         originalMediaReference: AnyMediaReference? = nil,
         astroEncodeOwnPhotos: Bool = false,
+        astroAuthorization: AstroEnqueueAuthorization? = nil,
         silentPosting: Bool,
         scheduleTime: Int32? = nil,
         postpone: Bool = false,
@@ -9277,6 +9302,10 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         getAnimatedTransitionSource: ((String) -> UIView?)? = nil,
         completion: @escaping () -> Void = {}
     ) {
+        if let astroAuthorization, !astroAuthorization.isAllowed() {
+            astroAuthorization.rejected()
+            return
+        }
         var animateTransition = true
         if let validLayout = self.chatDisplayNode.validLayout?.0 {
             if validLayout.metrics.widthClass != .compact {
@@ -9298,15 +9327,25 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         self.enqueueMediaMessageDisposable.set((legacyAssetPickerEnqueueMessages(context: self.context, account: self.context.account, signals: signals!, originalMediaReference: originalMediaReference, astroPhotoSettings: photoSettings)
         |> deliverOnMainQueue).startStrict(next: { [weak self] items in
             guard let strongSelf = self else {
+                astroAuthorization?.rejected()
                 return
             }
-            
+            if let astroAuthorization, !astroAuthorization.isAllowed() {
+                astroAuthorization.rejected()
+                return
+            }
+
             let _ = (strongSelf.shouldDivertMessagesToScheduled(messages: items.map(\.message))
             |> deliverOnMainQueue).startStandalone(next: { shouldDivert in
                 guard let strongSelf = self else {
+                    astroAuthorization?.rejected()
                     return
                 }
-            
+                if let astroAuthorization, !astroAuthorization.isAllowed() {
+                    astroAuthorization.rejected()
+                    return
+                }
+
                 var completionImpl: (() -> Void)? = completion
 
                 var usedCorrelationId: Int64?
@@ -9471,9 +9510,14 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 
                 let doSend: (Int64?) -> Void = { [weak strongSelf] overrideThreadId in
                     guard let strongSelf else {
+                        astroAuthorization?.rejected()
                         return
                     }
-                    
+                    if let astroAuthorization, !astroAuthorization.isAllowed() {
+                        astroAuthorization.rejected()
+                        return
+                    }
+
                     var messages = messages
                     if let overrideThreadId {
                         messages = messages.map { message in
@@ -9482,7 +9526,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     }
                     
                     strongSelf.chatDisplayNode.setupSendActionOnViewUpdate({
-                        if let strongSelf = self {
+                        if let strongSelf = self, astroAuthorization?.isAllowed() ?? true {
                             strongSelf.chatDisplayNode.collapseInput()
 
                             strongSelf.updateChatPresentationInterfaceState(animated: true, interactive: false, {
@@ -9493,7 +9537,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     }, usedCorrelationId)
 
                     addTransitionNodes()
-                    strongSelf.sendMessages(messages.map { $0.withUpdatedReplyToMessageId(replyMessageSubject?.subjectModel) }, media: true)
+                    strongSelf.sendMessages(messages.map { $0.withUpdatedReplyToMessageId(replyMessageSubject?.subjectModel) }, media: true, astroAuthorization: astroAuthorization)
                 }
                 
                 if let targetThreadId {

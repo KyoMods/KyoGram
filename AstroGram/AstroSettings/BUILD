@@ -5,6 +5,7 @@ swift_library(
     module_name = "AstroSettings",
     srcs = [
         "AstroSettings.swift",
+        "AstroAppearancePreferences.swift",
         "AstroChatListPreferences.swift",
         "AstroMediaSettings.swift",
         "AstroProfilePreferences.swift",
@@ -23,6 +24,8 @@ swift_library(
         "AstroChatExcerpt.swift",
         "AstroDeviceChatPins.swift",
         "AstroSearchWeek.swift",
+        "AstroChatTextScale.swift",
+        "AstroChatFavoriteReactions.swift",
         "AstroPasscodeMigration.swift",
         "AstroPrivacySettings.swift",
         "AstroLocalSendDays.swift",

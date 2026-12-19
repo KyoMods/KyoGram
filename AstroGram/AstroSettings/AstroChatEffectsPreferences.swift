@@ -7,6 +7,7 @@ public enum AstroChatEffect: String, CaseIterable {
     case risingMessageText
     case typingWave
     case authorMiniAvatar
+    case wallpaperGlow
 }
 
 public enum AstroInlineButtonGlass: String, CaseIterable {
@@ -17,6 +18,7 @@ public enum AstroInlineButtonGlass: String, CaseIterable {
 
 public struct AstroChatEffectsPreferences {
     public static let shared = AstroChatEffectsPreferences()
+    public static let didChange = Notification.Name("AstroGram.chatEffects.changed")
 
     private let defaults: UserDefaults
 
@@ -33,7 +35,15 @@ public struct AstroChatEffectsPreferences {
     }
 
     public func setEnabled(_ effect: AstroChatEffect, enabled: Bool, accountId: Int64) {
+        guard enabled != self.isEnabled(effect, accountId: accountId) else { return }
         self.defaults.set(enabled, forKey: self.key(effect, accountId: accountId))
+        if self.defaults === UserDefaults.standard {
+            NotificationCenter.default.post(name: Self.didChange, object: nil)
+        }
+    }
+
+    public func playsWallpaperGlow(accountId: Int64, compatibleWallpaper: Bool, visibleAndActive: Bool, accessibilityPrefersStill: Bool, powerPrefersStill: Bool) -> Bool {
+        return compatibleWallpaper && visibleAndActive && !accessibilityPrefersStill && !powerPrefersStill && self.isEnabled(.wallpaperGlow, accountId: accountId)
     }
 
     public func usesDeleteParticles(accountId: Int64, supported: Bool, reduceMotion: Bool) -> Bool {

@@ -294,6 +294,13 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
     
     public var openCamera: ((Any?) -> Void)?
     public var astroOpenRoundVideoPicker: (title: String, action: () -> Void)? // ASTROGRAM
+    public var astroOpenRecentPhotoPicker: (label: String, action: () -> Void)?
+    private var astroMediaSubjectTitle: String?
+
+    public func astroConfigureRecentPhotoPreview(title: String) {
+        self.astroMediaSubjectTitle = title
+        self.interaction?.editingState.astroPreserveSelectedImportedPhotoHD = true
+    }
     public var presentSchedulePicker: (Bool, @escaping (Int32, Bool) -> Void) -> Void = { _, _ in }
     public var presentTimerPicker: (@escaping (Int32) -> Void) -> Void = { _ in }
     public var getCaptionPanelView: () -> TGCaptionPanelView? = { return nil }
@@ -2714,7 +2721,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                 moreIsVisible = true
             }
         } else if case let .media(media) = self.subject {
-            self.titleView.title = media.count == 1 ? self.presentationData.strings.Attachment_Pasteboard : self.presentationData.strings.Attachment_SelectedMedia(count)
+            self.titleView.title = self.astroMediaSubjectTitle ?? (media.count == 1 ? self.presentationData.strings.Attachment_Pasteboard : self.presentationData.strings.Attachment_SelectedMedia(count))
             self.titleView.segmentsHidden = true
             moreIsVisible = true
         } else {
@@ -2793,6 +2800,17 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             )
         ]
         var rightControlItems: [GlassControlGroupComponent.Item] = []
+        if count == 0, self.controllerNode.currentDisplayMode == .all,
+           case .glass = self.style, let recent = self.astroOpenRecentPhotoPicker {
+            rightControlItems.append(GlassControlGroupComponent.Item(
+                id: AnyHashable("astro_recent_photo"),
+                content: .icon("Chat/Attach Menu/Image"),
+                action: { [weak self] in
+                    guard let self, self.selectionCount == 0, self.controllerNode.currentDisplayMode == .all else { return }
+                    recent.action()
+                }
+            ))
+        }
         if moreIsVisible, case .glass = self.style {
             if self.hasSelectButton {
                 rightControlItems.append(GlassControlGroupComponent.Item(
@@ -2894,6 +2912,12 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                 environment: {},
                 containerSize: CGSize(width: layout.size.width - barButtonSideInset * 2.0 - layout.safeInsets.left - layout.safeInsets.right, height: 44.0)
             )
+            if let recent = self.astroOpenRecentPhotoPicker, let panel = buttons.view as? GlassControlPanelComponent.View,
+               let recentView = panel.rightItemView?.itemView(id: AnyHashable("astro_recent_photo")) {
+                recentView.isAccessibilityElement = true
+                recentView.accessibilityLabel = recent.label
+                recentView.accessibilityTraits.insert(.button)
+            }
             let buttonsFrame = CGRect(origin: CGPoint(x: barButtonSideInset + layout.safeInsets.left, y: barButtonSideInset), size: buttonsSize)
             if let view = buttons.view {
                 if view.superview == nil {
