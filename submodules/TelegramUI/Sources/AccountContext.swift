@@ -2,6 +2,7 @@ import PasscodeCore
 import PasscodeUI
 import LocalAuthentication
 import Foundation
+import AstroSettings // ASTROGRAM
 import SwiftSignalKit
 import UIKit
 import Postbox
@@ -1009,6 +1010,26 @@ public final class AccountContextImpl: AccountContext {
     }
     
     public func requestCall(peerId: PeerId, isVideo: Bool, completion: @escaping () -> Void) {
+        // ASTROGRAM: ask only on the interactive outgoing-call path, not system callbacks.
+        guard AstroMediaSettings().confirmOutgoingCall else {
+            self.astroPerformOutgoingCall(peerId: peerId, isVideo: isVideo, completion: completion)
+            return
+        }
+        let _ = (self.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
+        |> deliverOnMainQueue).startStandalone(next: { [weak self] peer in
+            guard let self, let peer, let window = self.sharedContext.mainWindow else { return }
+            let presentationData = self.sharedContext.currentPresentationData.with { $0 }
+            let actionName = isVideo ? "Video Call" : "Voice Call"
+            window.present(textAlertController(context: self, title: actionName, text: "Call \(peer.compactDisplayTitle)?", actions: [
+                TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}),
+                TextAlertAction(type: .defaultAction, title: actionName, action: { [weak self] in
+                    self?.astroPerformOutgoingCall(peerId: peerId, isVideo: isVideo, completion: completion)
+                }),
+            ]), on: .root)
+        })
+    }
+
+    private func astroPerformOutgoingCall(peerId: PeerId, isVideo: Bool, completion: @escaping () -> Void) {
         guard let callResult = self.sharedContext.callManager?.requestCall(context: self, peerId: peerId, isVideo: isVideo, endCurrentIfAny: false) else {
             return
         }

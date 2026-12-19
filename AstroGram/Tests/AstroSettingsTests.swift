@@ -4,6 +4,31 @@ import Darwin
 import XCTest
 
 final class AstroSettingsTests: XCTestCase {
+    func testMediaCameraDefaultsAndSelectionsPersist() throws {
+        let suite = "AstroMediaSettingsTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = AstroMediaSettings(defaults: defaults)
+        XCTAssertEqual(settings.roundCamera, .front)
+        XCTAssertTrue(settings.roundLastUsedFront)
+        XCTAssertNil(settings.storyCamera.frontOverride)
+        XCTAssertFalse(settings.confirmOutgoingCall)
+
+        settings.roundCamera = .lastUsed
+        settings.roundLastUsedFront = false
+        settings.storyCamera = .front
+        settings.confirmOutgoingCall = true
+        let reopened = AstroMediaSettings(defaults: defaults)
+        XCTAssertEqual(reopened.roundCamera.initialFrontCamera(lastUsedFront: reopened.roundLastUsedFront), false)
+        XCTAssertEqual(reopened.storyCamera.frontOverride, true)
+        XCTAssertTrue(reopened.confirmOutgoingCall)
+
+        settings.roundCamera = .ask
+        XCTAssertNil(reopened.roundCamera.initialFrontCamera(lastUsedFront: true))
+        defaults.set("unknown", forKey: "AstroGram.roundCamera")
+        XCTAssertEqual(reopened.roundCamera, .front)
+    }
+
     func testStorageModeRequestPersistsAndCanBeCleared() throws {
         let suite = "AstroStorageModeTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

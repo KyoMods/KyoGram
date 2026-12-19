@@ -1,0 +1,98 @@
+import AccountContext
+import AstroSettings
+import Display
+import ItemListUI
+import PresentationDataUtils
+import SwiftSignalKit
+import TelegramPresentationData
+
+private enum AstroMediaSettingsEntry: ItemListNodeEntry {
+    case roundHeader
+    case round(AstroRoundCamera, Bool)
+    case storyHeader
+    case story(AstroStoryCamera, Bool)
+    case callHeader
+    case confirmCall(Bool)
+
+    var section: ItemListSectionId {
+        switch self {
+        case .roundHeader, .round: return 0
+        case .storyHeader, .story: return 1
+        case .callHeader, .confirmCall: return 2
+        }
+    }
+
+    var stableId: Int {
+        switch self {
+        case .roundHeader: return 0
+        case let .round(value, _): return 1 + (AstroRoundCamera.allCases.firstIndex(of: value) ?? 0)
+        case .storyHeader: return 10
+        case let .story(value, _): return 11 + (AstroStoryCamera.allCases.firstIndex(of: value) ?? 0)
+        case .callHeader: return 20
+        case .confirmCall: return 21
+        }
+    }
+
+    static func < (lhs: Self, rhs: Self) -> Bool {
+        return lhs.stableId < rhs.stableId
+    }
+
+    func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
+        let update = arguments as! (AstroMediaSettingsEntry) -> Void
+        switch self {
+        case .roundHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: "Video Message Camera", sectionId: self.section)
+        case .storyHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: "Story Camera", sectionId: self.section)
+        case .callHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: "Calls", sectionId: self.section)
+        case let .round(value, selected):
+            let title: String
+            switch value {
+            case .front: title = "Front Camera"
+            case .back: title = "Rear Camera"
+            case .lastUsed: title = "Last Used Camera"
+            case .ask: title = "Ask Each Time"
+            }
+            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(.round(value, true)) })
+        case let .story(value, selected):
+            let title: String
+            switch value {
+            case .lastUsed: title = "Last Used Camera"
+            case .front: title = "Front Camera"
+            case .back: title = "Rear Camera"
+            }
+            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(.story(value, true)) })
+        case let .confirmCall(value):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Confirm Before Calling", value: value, sectionId: self.section, style: .blocks, updated: { update(.confirmCall($0)) })
+        }
+    }
+}
+
+func astroMediaSettingsController(context: AccountContext) -> ViewController {
+    let settings = AstroMediaSettings()
+    let changes = ValuePromise<Int>(0)
+    var version = 0
+    let update: (AstroMediaSettingsEntry) -> Void = { entry in
+        switch entry {
+        case let .round(value, _): settings.roundCamera = value
+        case let .story(value, _): settings.storyCamera = value
+        case let .confirmCall(value): settings.confirmOutgoingCall = value
+        case .roundHeader, .storyHeader, .callHeader: return
+        }
+        version += 1
+        changes.set(version)
+    }
+    let state = combineLatest(context.sharedContext.presentationData, changes.get())
+    |> map { presentationData, _ -> (ItemListControllerState, (ItemListNodeState, (AstroMediaSettingsEntry) -> Void)) in
+        let data = ItemListPresentationData(presentationData)
+        let controller = ItemListControllerState(presentationData: data, title: .text("Camera & Calls"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
+        var entries: [AstroMediaSettingsEntry] = [.roundHeader]
+        entries += AstroRoundCamera.allCases.map { .round($0, $0 == settings.roundCamera) }
+        entries.append(.storyHeader)
+        entries += AstroStoryCamera.allCases.map { .story($0, $0 == settings.storyCamera) }
+        entries += [.callHeader, .confirmCall(settings.confirmOutgoingCall)]
+        return (controller, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), update))
+    }
+    return ItemListController(context: context, state: state)
+}

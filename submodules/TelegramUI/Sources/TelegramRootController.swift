@@ -358,6 +358,7 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
             cameraMode: cameraMode,
             customTarget: mediaEditorCustomTarget,
             resumeLiveStream: resumeLiveStream,
+            astroInitialFrontCamera: AstroMediaSettings().storyCamera.frontOverride,
             transitionIn: transitionIn.flatMap {
                 if let sourceView = $0.sourceView {
                     return CameraScreenImpl.TransitionIn(

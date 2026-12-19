@@ -2565,6 +2565,10 @@ public class CameraScreenImpl: ViewController, CameraScreen {
                 cameraFrontPosition = true
             }
             
+            if let astroInitialFrontCamera = controller.astroInitialFrontCamera {
+                cameraFrontPosition = astroInitialFrontCamera
+            }
+
             self.codeFrameView = CameraCodeFrameView(frame: .zero)
             
             self.collageContainerView = UIView()
@@ -4109,6 +4113,7 @@ public class CameraScreenImpl: ViewController, CameraScreen {
 
     private let context: AccountContext
     fileprivate let mode: Mode
+    fileprivate let astroInitialFrontCamera: Bool? // ASTROGRAM
     fileprivate let cameraMode: CameraMode
     fileprivate let customTarget: EnginePeer.Id?
     fileprivate let resumeLiveStream: Bool
@@ -4182,6 +4187,7 @@ public class CameraScreenImpl: ViewController, CameraScreen {
         cameraMode: CameraMode = .photo,
         customTarget: EnginePeer.Id? = nil,
         resumeLiveStream: Bool = false,
+        astroInitialFrontCamera: Bool? = nil,
         holder: CameraHolder? = nil,
         transitionIn: TransitionIn?,
         transitionOut: @escaping (Bool) -> TransitionOut?,
@@ -4192,6 +4198,7 @@ public class CameraScreenImpl: ViewController, CameraScreen {
         self.cameraMode = cameraMode
         self.customTarget = customTarget
         self.resumeLiveStream = resumeLiveStream
+        self.astroInitialFrontCamera = astroInitialFrontCamera
         self.holder = holder
         self.transitionIn = transitionIn
         self.transitionOut = transitionOut

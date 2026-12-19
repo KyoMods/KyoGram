@@ -963,7 +963,7 @@ public class VideoMessageCameraScreen: ViewController {
             self.previewContainerView.addSubview(self.previewContainerContentView)
                         
             let isDualCameraEnabled = cameraImpl.isDualCameraSupported(forRoundVideo: true)
-            let isFrontPosition = "".isEmpty
+            let isFrontPosition = controller.astroInitialFrontCamera // ASTROGRAM: configured per recording
             
             self.mainPreviewView = cameraImpl.makeCameraSimplePreviewView(frame: .zero, main: true, roundVideo: true)
             self.additionalPreviewView = cameraImpl.makeCameraSimplePreviewView(frame: .zero, main: false, roundVideo: true)
@@ -1104,6 +1104,8 @@ public class VideoMessageCameraScreen: ViewController {
                 guard let self else {
                     return
                 }
+                // ASTROGRAM: record the actual selected camera, not an unsuccessful switch.
+                self.controller?.astroCameraDidChange(position == .front)
                 self.cameraState = self.cameraState.updatedPosition(position).updatedFlashMode(flashMode)
                 
                 if !self.cameraState.isDualCameraEnabled {
@@ -1833,6 +1835,8 @@ public class VideoMessageCameraScreen: ViewController {
     }
     
     fileprivate weak var chatNode: ASDisplayNode?
+    fileprivate let astroInitialFrontCamera: Bool
+    fileprivate let astroCameraDidChange: (Bool) -> Void
     
     public init(
         context: AccountContext,
@@ -1841,6 +1845,8 @@ public class VideoMessageCameraScreen: ViewController {
         viewOnceAvailable: Bool,
         inputPanelFrame: (CGRect, Bool),
         chatNode: ASDisplayNode?,
+        astroInitialFrontCamera: Bool = true,
+        astroCameraDidChange: @escaping (Bool) -> Void = { _ in },
         completion: @escaping (EnqueueMessage?, Bool?, Int32?, Int32?) -> Void
     ) {
         self.context = context
@@ -1849,6 +1855,8 @@ public class VideoMessageCameraScreen: ViewController {
         self.viewOnceAvailable = viewOnceAvailable
         self.inputPanelFrame = inputPanelFrame
         self.chatNode = chatNode
+        self.astroInitialFrontCamera = astroInitialFrontCamera
+        self.astroCameraDidChange = astroCameraDidChange
         self.completion = completion
         
         self.recordingStatus = RecordingStatus(micLevel: self.micLevelValue.get(), duration: self.durationValue.get())

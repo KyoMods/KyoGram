@@ -119,6 +119,7 @@ import AudioWaveform
 import PeerNameColorScreen
 import ChatEmptyNode
 import ChatMediaInputStickerGridItem
+import AstroSettings // ASTROGRAM
 
 extension ChatControllerImpl {
     func requestAudioRecorder(beginWithTone: Bool, existingDraft: ChatInterfaceMediaDraftState.Audio? = nil) {
@@ -146,8 +147,13 @@ extension ChatControllerImpl {
         }
     }
     
-    func requestVideoRecorder() {
-        if self.videoRecorderValue == nil {
+    // ASTROGRAM: prompt before constructing the recorder, so Cancel never starts capture.
+    func requestVideoRecorder(astroFrontCamera: Bool? = nil) {
+        let settings = AstroMediaSettings()
+        guard self.videoRecorderValue == nil, self.audioRecorderValue == nil else {
+            return
+        }
+        if let astroFrontCamera = astroFrontCamera ?? settings.roundCamera.initialFrontCamera(lastUsedFront: settings.roundLastUsedFront) {
             if let currentInputPanelFrame = self.chatDisplayNode.currentInputPanelFrame() {
                 if self.recorderFeedback == nil {
                     self.recorderFeedback = HapticFeedback()
@@ -181,6 +187,8 @@ extension ChatControllerImpl {
                     viewOnceAvailable: viewOnceAvailable,
                     inputPanelFrame: (currentInputPanelFrame, self.chatDisplayNode.inputNode != nil),
                     chatNode: self.chatDisplayNode.historyNode,
+                    astroInitialFrontCamera: astroFrontCamera,
+                    astroCameraDidChange: { settings.roundLastUsedFront = $0 },
                     completion: { [weak self] message, silentPosting, scheduleTime, repeatPeriod in
                         guard let self, let videoController = self.videoRecorderValue else {
                             return
@@ -243,6 +251,25 @@ extension ChatControllerImpl {
                 }
                 self.videoRecorder.set(.single(controller))
             }
+        } else {
+            guard !self.astroRoundCameraPickerActive else {
+                return
+            }
+            self.astroRoundCameraPickerActive = true
+            let pick: (Bool) -> Void = { [weak self] front in
+                guard let self else { return }
+                self.astroRoundCameraPickerActive = false
+                guard self.isViewLoaded, self.view.window != nil, self.audioRecorderValue == nil, self.videoRecorderValue == nil else { return }
+                // The long press already ended while the menu was open. Start hands-free.
+                self.lockMediaRecordingRequestId = self.beginMediaRecordingRequestId
+                self.requestVideoRecorder(astroFrontCamera: front)
+            }
+            let cancel = self.presentationData.strings.Common_Cancel
+            self.present(textAlertController(context: self.context, updatedPresentationData: self.updatedPresentationData, title: "Video Message Camera", text: "Which camera should record this video message?", actions: [
+                TextAlertAction(type: .defaultAction, title: "Front Camera", action: { pick(true) }),
+                TextAlertAction(type: .genericAction, title: "Rear Camera", action: { pick(false) }),
+                TextAlertAction(type: .genericAction, title: cancel, action: { [weak self] in self?.astroRoundCameraPickerActive = false }),
+            ], actionLayout: .vertical, dismissOnOutsideTap: false), in: .window(.root))
         }
     }
     
