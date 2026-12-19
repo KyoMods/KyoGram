@@ -8,3 +8,12 @@
 An export contains just the selected text and original send times, in message order. It reads no additional history and does not download anything. The feature is limited to plaintext messages authored by the current account in one accessible private cloud chat. Bots, groups, channels, secret chats, forwards, media, protected or restricted content, and disappearing messages are excluded. Export stops without a file if any selected message or revision is missing or changed, the cached chat state cannot confirm eligibility, or the combined text exceeds the limit. The regular sharing flow retains its own rules.
 
 The ZIP has a single fixed member. The local preview does not extract files to disk and will not open arbitrary ZIP files, compressed entries, multi-file archives, or restore exports from other messenger formats. It does not interpret plain text as sender/recipient identity or timestamps from another service.
+
+### Text excerpts (PNG, HTML, JSON)
+
+The same verified selection and native save flow also offers PNG, passive
+HTML, and Telegram Desktop-style JSON for up to 10 messages and 12 KiB of
+plain text. PNG dimensions are bounded; the export fails instead of cropping.
+The files do not include account/chat identities, original message identifiers,
+authorship metadata, rich formatting, attachments, or content from other users.
+JSON is a text excerpt, not a full Telegram Desktop chat export or import.
