@@ -909,6 +909,7 @@ public class GalleryController: ViewController, StandalonePresentableController,
                     return messages.first(where: { $0.id == messageId }).flatMap { ($0, false) }
                 }
         }
+        let astroCombineGalleryMedia = self.astroCombineGalleryMedia
         let messageView = message
         |> filter({ $0 != nil })
         |> mapToSignal { messageAndPeerIsCopyProtected -> Signal<GalleryMessageHistoryView?, NoError> in
