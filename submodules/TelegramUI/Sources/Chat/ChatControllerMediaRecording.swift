@@ -148,12 +148,13 @@ extension ChatControllerImpl {
     }
     
     // ASTROGRAM: prompt before constructing the recorder, so Cancel never starts capture.
-    func requestVideoRecorder(astroFrontCamera: Bool? = nil) {
+    func requestVideoRecorder() {
         let settings = AstroMediaSettings()
         guard self.videoRecorderValue == nil, self.audioRecorderValue == nil else {
             return
         }
-        if let astroFrontCamera = astroFrontCamera ?? settings.roundCamera.initialFrontCamera(lastUsedFront: settings.roundLastUsedFront) {
+        let configuredFront = settings.roundCamera.initialFrontCamera(lastUsedFront: settings.roundLastUsedFront)
+        if let astroFrontCamera = self.astroRoundCameraSelection.consume(configuredFront: configuredFront) {
             if let currentInputPanelFrame = self.chatDisplayNode.currentInputPanelFrame() {
                 if self.recorderFeedback == nil {
                     self.recorderFeedback = HapticFeedback()
@@ -259,16 +260,17 @@ extension ChatControllerImpl {
             let pick: (Bool) -> Void = { [weak self] front in
                 guard let self else { return }
                 self.astroRoundCameraPickerActive = false
-                guard self.isViewLoaded, self.view.window != nil, self.audioRecorderValue == nil, self.videoRecorderValue == nil else { return }
-                // The long press already ended while the menu was open. Start hands-free.
-                self.lockMediaRecordingRequestId = self.beginMediaRecordingRequestId
-                self.requestVideoRecorder(astroFrontCamera: front)
+                guard self.isViewLoaded, self.view.window != nil else { return }
+                self.astroRoundCameraSelection.select(front: front)
             }
             let cancel = self.presentationData.strings.Common_Cancel
-            self.present(textAlertController(context: self.context, updatedPresentationData: self.updatedPresentationData, title: "Video Message Camera", text: "Which camera should record this video message?", actions: [
+            self.present(textAlertController(context: self.context, updatedPresentationData: self.updatedPresentationData, title: "Video Message Camera", text: "Choose a camera, then hold the record button again.", actions: [
                 TextAlertAction(type: .defaultAction, title: "Front Camera", action: { pick(true) }),
                 TextAlertAction(type: .genericAction, title: "Rear Camera", action: { pick(false) }),
-                TextAlertAction(type: .genericAction, title: cancel, action: { [weak self] in self?.astroRoundCameraPickerActive = false }),
+                TextAlertAction(type: .genericAction, title: cancel, action: { [weak self] in
+                    self?.astroRoundCameraPickerActive = false
+                    self?.astroRoundCameraSelection.clear()
+                }),
             ], actionLayout: .vertical, dismissOnOutsideTap: false), in: .window(.root))
         }
     }

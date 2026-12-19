@@ -4,6 +4,20 @@ import Darwin
 import XCTest
 
 final class AstroSettingsTests: XCTestCase {
+    func testRoundCameraChoiceIsSingleUseAndCanBeCancelled() {
+        var selection = AstroRoundCameraSelection()
+        XCTAssertNil(selection.consume(configuredFront: nil))
+        selection.select(front: false)
+        XCTAssertEqual(selection.consume(configuredFront: nil), false)
+        XCTAssertNil(selection.consume(configuredFront: nil))
+        selection.select(front: true)
+        selection.clear()
+        XCTAssertNil(selection.consume(configuredFront: nil))
+        selection.select(front: false)
+        XCTAssertEqual(selection.consume(configuredFront: true), true)
+        XCTAssertNil(selection.consume(configuredFront: nil))
+    }
+
     func testMediaCameraDefaultsAndSelectionsPersist() throws {
         let suite = "AstroMediaSettingsTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

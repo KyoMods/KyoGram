@@ -527,6 +527,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     var beginMediaRecordingRequestId: Int = 0
     var lockMediaRecordingRequestId: Int?
     var astroRoundCameraPickerActive = false // ASTROGRAM: avoid stacked camera prompts
+    var astroRoundCameraSelection = AstroRoundCameraSelection()
     
     var updateSlowmodeStatusDisposable = MetaDisposable()
     var updateSlowmodeStatusTimerValue: Int32?
@@ -8284,6 +8285,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
     }
     
     override public func viewWillDisappear(_ animated: Bool) {
+        self.astroRoundCameraSelection.clear() // ASTROGRAM: do not carry a pending choice away from this screen.
         super.viewWillDisappear(animated)
         
         if #available(iOS 18.0, *) {

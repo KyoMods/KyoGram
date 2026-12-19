@@ -20,6 +20,27 @@ public enum AstroRoundCamera: String, CaseIterable {
     }
 }
 
+// A choice only authorizes the next recording gesture, never starts capture by itself.
+public struct AstroRoundCameraSelection {
+    private var nextFrontCamera: Bool?
+
+    public init() {}
+
+    public mutating func select(front: Bool) {
+        self.nextFrontCamera = front
+    }
+
+    public mutating func clear() {
+        self.nextFrontCamera = nil
+    }
+
+    public mutating func consume(configuredFront: Bool?) -> Bool? {
+        let front = configuredFront ?? self.nextFrontCamera
+        self.clear()
+        return front
+    }
+}
+
 public enum AstroStoryCamera: String, CaseIterable {
     case lastUsed
     case front
