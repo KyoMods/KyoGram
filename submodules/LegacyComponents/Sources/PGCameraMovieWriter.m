@@ -30,6 +30,9 @@
     SQueue *_queue;
     
     bool _stopIminent;
+    bool _astroTerminalSent;
+    bool _astroFinalizationStarted;
+    bool _astroHasWrittenVideo;
     void (^_finishCompletion)(void);
 }
 @end
@@ -55,8 +58,10 @@
 - (void)_astroNotifyStartupFailure
 {
     void (^failed)(void) = self.astroStartupFailed;
-    if (failed != nil)
+    if (failed != nil && !_astroTerminalSent) {
+        _astroTerminalSent = true;
         TGDispatchOnMainThread(failed);
+    }
 }
 
 - (void)startRecording
@@ -129,15 +134,23 @@
     }];
 }
 
+- (void)_astroReleaseDelayedAudio
+{
+    for (id sample in _delayedAudioSamples)
+        CFRelease((__bridge CMSampleBufferRef)sample);
+    _delayedAudioSamples = nil;
+}
+
 - (void)astroCancelOwnedClip
 {
     [_queue dispatch:^{
-        if (self.astroStartupFailed == nil)
-            return;
+        if (self.astroStartupFailed == nil || _astroFinalizationStarted)
+            return; // the capture session rejects the result once in-progress finalization returns
         _isRecording = false;
         _stopIminent = true;
         if (_assetWriter.status == AVAssetWriterStatusWriting)
             [_assetWriter cancelWriting];
+        [self _astroReleaseDelayedAudio];
         [self _astroNotifyStartupFailure];
     }];
 }
@@ -161,7 +174,24 @@
         
         _stopIminent = true;
         _finishCompletion = completion;
-        
+
+        if (self.astroStartupFailed != nil) {
+            if (_assetWriter.status != AVAssetWriterStatusWriting || !_astroHasWrittenVideo) {
+                [self astroCancelOwnedClip];
+            } else if (_audioOutputSettings == nil || !CMTIME_IS_VALID(_lastAudioTimeStamp)
+                       || CMTimeCompare(_lastVideoTimeStamp, _lastAudioTimeStamp) >= 0) {
+                [self _finishWithCompletion];
+            } else {
+                // Give video a short chance to catch up with audio, but never
+                // wait indefinitely for a new frame to end this capture.
+                TGDispatchAfter(0.25, _queue._dispatch_queue, ^{
+                    if (_isRecording && _stopIminent)
+                        [self _finishWithCompletion];
+                });
+            }
+            return;
+        }
+
         if (_assetWriter.status == AVAssetWriterStatusUnknown || _assetWriter.status > AVAssetWriterStatusCompleted)
         {
             TGDispatchOnMainThread(^
@@ -183,6 +213,12 @@
 
 - (void)_finishWithCompletion
 {
+    if (self.astroStartupFailed != nil) {
+        if (_astroFinalizationStarted)
+            return;
+        _astroFinalizationStarted = true;
+        [self _astroReleaseDelayedAudio];
+    }
     _isRecording = false;
     
     __weak PGCameraMovieWriter *weakSelf = self;
@@ -227,6 +263,11 @@
     CFRetain(sampleBuffer);
     [_queue dispatch:^
     {
+        const bool astroOwned = self.astroStartupFailed != nil;
+        if (astroOwned && !_isRecording) {
+            CFRelease(sampleBuffer);
+            return;
+        }
         CMFormatDescriptionRef formatDescription = CMSampleBufferGetFormatDescription(sampleBuffer);
         CMMediaType mediaType = CMFormatDescriptionGetMediaType(formatDescription);
         CMTime timestamp = CMSampleBufferGetPresentationTimeStamp(sampleBuffer);
@@ -242,6 +283,10 @@
                 if (self.finishedWithMovieAtURL != nil)
                     self.finishedWithMovieAtURL(_assetWriter.outputURL, CGAffineTransformIdentity, CGSizeZero, 0.0, false);
             }
+            if (astroOwned) {
+                [self _astroReleaseDelayedAudio];
+                CFRelease(sampleBuffer);
+            }
             return;
         }
 
@@ -256,16 +301,21 @@
                 _startedWriting = true;
             }
             
-            while (!_videoInput.readyForMoreMediaData)
+            if (astroOwned && !_videoInput.readyForMoreMediaData) {
+                CFRelease(sampleBuffer);
+                return;
+            }
+            while (!astroOwned && !_videoInput.readyForMoreMediaData)
             {
                 NSDate *maxDate = [NSDate dateWithTimeIntervalSinceNow:0.1];
                 [[NSRunLoop currentRunLoop] runUntilDate:maxDate];
             }
 
             bool success = [_videoInput appendSampleBuffer:sampleBuffer];
-            if (success)
+            if (success) {
                 _lastVideoTimeStamp = timestamp;
-            else
+                _astroHasWrittenVideo = astroOwned;
+            } else
                 TGLegacyLog(@"ERROR: camera movie writer failed to append pixel buffer");
             
             if (_audioOutputSettings != nil && _stopIminent && CMTimeCompare(_lastVideoTimeStamp, _lastAudioTimeStamp) != -1) {
@@ -276,8 +326,10 @@
         {
             if (!_startedWriting)
             {
-                [_delayedAudioSamples addObject:(__bridge id _Nonnull)(sampleBuffer)];
-                keepSample = true;
+                if (!astroOwned || _delayedAudioSamples.count < 60) {
+                    [_delayedAudioSamples addObject:(__bridge id _Nonnull)(sampleBuffer)];
+                    keepSample = true;
+                }
             }
             else
             {
@@ -286,14 +338,19 @@
                     for (id sample in _delayedAudioSamples)
                     {
                         CMSampleBufferRef buffer = (__bridge CMSampleBufferRef)(sample);
-                        [_audioInput appendSampleBuffer:buffer];
+                        if (!astroOwned || _audioInput.readyForMoreMediaData)
+                            [_audioInput appendSampleBuffer:buffer];
                         CFRelease(buffer);
                     }
                     
                     _delayedAudioSamples = nil;
                 }
                 
-                while (!_audioInput.isReadyForMoreMediaData)
+                if (astroOwned && !_audioInput.readyForMoreMediaData) {
+                    CFRelease(sampleBuffer);
+                    return;
+                }
+                while (!astroOwned && !_audioInput.isReadyForMoreMediaData)
                 {
                     NSDate *maxDate = [NSDate dateWithTimeIntervalSinceNow:0.1];
                     [[NSRunLoop currentRunLoop] runUntilDate:maxDate];

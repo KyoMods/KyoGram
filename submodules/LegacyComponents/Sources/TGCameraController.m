@@ -1201,12 +1201,15 @@ static CGPoint TGCameraControllerClampPointToScreenSize(__unused id self, __unus
         {
             _stopRecordingOnRelease = false;
             
+            const bool astroOwnsClip = _camera.captureSession.astroChatVideoClipState != PGAstroChatVideoClipIdle;
             [_camera stopVideoRecording];
-            TGDispatchAfter(0.3, dispatch_get_main_queue(), ^{
-                [_camera setZoomLevel:1.0];
-                [_interfaceView setZoomLevel:1.0 displayNeeded:false];
-                _camera.disabled = true;
-            });
+            if (!astroOwnsClip) {
+                TGDispatchAfter(0.3, dispatch_get_main_queue(), ^{
+                    [_camera setZoomLevel:1.0];
+                    [_interfaceView setZoomLevel:1.0 displayNeeded:false];
+                    _camera.disabled = true;
+                });
+            } // the opted clip remains busy until writer or staged cancellation completes
             
             [_buttonHandler ignoreEventsFor:1.0f andDisable:[self willPresentResultController]];
         }
