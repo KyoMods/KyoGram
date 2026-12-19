@@ -112,6 +112,33 @@ public enum AstroCapturedPhotoJPEG: String, CaseIterable {
     }
 }
 
+public enum AstroRoundImportGeometry {
+    // At most sixty seconds, while keeping a non-empty selection at either edge.
+    public static func trim(start: Double, end: Double, duration: Double, changingStart: Bool) -> Range<Double>? {
+        guard start.isFinite, end.isFinite, duration.isFinite, duration >= 0.25 else { return nil }
+        if changingStart {
+            let start = min(max(0.0, start), duration - 0.25)
+            return start ..< min(duration, min(start + 60.0, max(start + 0.25, end)))
+        } else {
+            let end = max(0.25, min(duration, end))
+            return max(0.0, max(end - 60.0, min(end - 0.25, start))) ..< end
+        }
+    }
+
+    public static func filledFrame(source: CGSize, side: CGFloat, x: CGFloat, y: CGFloat) -> CGRect? {
+        guard source.width.isFinite, source.height.isFinite, side.isFinite, x.isFinite, y.isFinite,
+              source.width > 0, source.height > 0, side > 0 else { return nil }
+        let scale = side / min(source.width, source.height)
+        let size = CGSize(width: source.width * scale, height: source.height * scale)
+        guard size.width.isFinite, size.height.isFinite else { return nil }
+        return CGRect(
+            x: (side - size.width) * (min(1.0, max(-1.0, x)) + 1.0) * 0.5,
+            y: (side - size.height) * (min(1.0, max(-1.0, y)) + 1.0) * 0.5,
+            width: size.width, height: size.height
+        )
+    }
+}
+
 public enum AstroVideoControlsPlacement {
     public static func verticalOffset(container: Double, controls: Double, top: Double, reservedBottom: Double, preferBottom: Bool) -> Double {
         let centered = max(0.0, floor((container - controls) / 2.0))

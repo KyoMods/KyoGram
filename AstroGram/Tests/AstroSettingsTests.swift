@@ -36,6 +36,15 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertEqual(AstroTranscriptFormatting.displayText("はい。次です。", enabled: true, isPending: false), "はい。\n次です。")
     }
 
+    func testRoundImportTrimAndCrop() {
+        XCTAssertNil(AstroRoundImportGeometry.trim(start: 0, end: 100, duration: .infinity, changingStart: true))
+        XCTAssertEqual(AstroRoundImportGeometry.trim(start: 12, end: 100, duration: 130, changingStart: true), 12.0 ..< 72.0)
+        XCTAssertEqual(AstroRoundImportGeometry.trim(start: 119, end: 100, duration: 120, changingStart: false), 99.75 ..< 100.0)
+        XCTAssertEqual(AstroRoundImportGeometry.trim(start: 0, end: 128, duration: 120, changingStart: false), 60.0 ..< 120.0)
+        XCTAssertEqual(AstroRoundImportGeometry.filledFrame(source: CGSize(width: 1920, height: 1080), side: 540, x: 1, y: 0), CGRect(x: -420, y: 0, width: 960, height: 540))
+        XCTAssertEqual(AstroRoundImportGeometry.filledFrame(source: CGSize(width: 1080, height: 1920), side: 540, x: 0, y: -1), CGRect(x: 0, y: 0, width: 540, height: 960))
+    }
+
     func testBottomVideoControlsReserveFooterAndFallBackOnShortScreens() {
         XCTAssertEqual(AstroVideoControlsPlacement.verticalOffset(container: 800, controls: 60, top: 50, reservedBottom: 170, preferBottom: true), 570)
         XCTAssertEqual(AstroVideoControlsPlacement.verticalOffset(container: 200, controls: 60, top: 50, reservedBottom: 170, preferBottom: true), 70)

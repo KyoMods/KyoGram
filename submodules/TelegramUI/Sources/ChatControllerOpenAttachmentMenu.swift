@@ -525,6 +525,16 @@ extension ChatControllerImpl {
                         }
                         strongSelf.presentMediaPicker(saveEditedPhotos: dataSettings.storeEditedPhotos, bannedSendPhotos: bannedSendPhotos, bannedSendVideos: bannedSendVideos, enableMultiselection: enableMultiselection, isEditingMessage: isEditingMessage, mainButton: editCurrentMediaButton, present: { controller, mediaPickerContext in
                             let _ = currentMediaController.swap(controller)
+                            if #available(iOS 15.0, *), !isEditingMessage, bannedSendVideos == nil, strongSelf.astroCanImportRoundVideo {
+                                controller.astroOpenRoundVideoPicker = (
+                                    title: strongSelf.presentationData.strings.baseLanguageCode.hasPrefix("ru") ? "Кружок из галереи" : "Video Message from Photos",
+                                    action: { [weak strongSelf, weak attachmentController] in
+                                        attachmentController?.dismiss(animated: true, completion: { [weak strongSelf] in
+                                            strongSelf?.astroPresentRoundVideoPicker()
+                                        })
+                                    }
+                                )
+                            }
                             if !inputText.string.isEmpty {
                                 mediaPickerContext?.setCaption(inputText)
                             }
