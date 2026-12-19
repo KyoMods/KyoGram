@@ -17,6 +17,20 @@ final class AstroChatOptionsTests: XCTestCase {
         XCTAssertTrue(options.enabledOptions(accountId: 10).isEmpty)
     }
 
+    func testMenuVisibilityPreferencesKeepUpstreamDefaultsAndAccountIsolation() throws {
+        let suite = "AstroChatOptionsTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let options = AstroChatOptions(defaults: defaults)
+        XCTAssertTrue(options.enabledMenuOptions(accountId: 1).isEmpty)
+        options.setMenuPreference(.hideReply, enabled: true, accountId: 1)
+        options.setMenuPreference(.showLimitedJSON, enabled: true, accountId: 2)
+        XCTAssertEqual(options.enabledMenuOptions(accountId: 1), [.hideReply])
+        XCTAssertEqual(options.enabledMenuOptions(accountId: 2), [.showLimitedJSON])
+        options.setMenuPreference(.hideReply, enabled: false, accountId: 1)
+        XCTAssertTrue(options.enabledMenuOptions(accountId: 1).isEmpty)
+    }
+
     func testStickerSizesAreAccountLocalAndDefaultToRegular() throws {
         let suite = "AstroChatOptionsTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

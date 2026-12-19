@@ -1184,12 +1184,15 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             }
         }
         
+        let astroOptions = AstroChatOptions()
+        let astroAccountId = context.account.peerId.toInt64()
+        let astroMenuOptions = astroOptions.enabledMenuOptions(accountId: astroAccountId)
         var isReplyThreadHead = false
         if case let .replyThread(replyThreadMessage) = chatPresentationInterfaceState.chatLocation {
             isReplyThreadHead = messages[0].id == replyThreadMessage.effectiveTopId
         }
         
-        if !isPinnedMessages, !isReplyThreadHead, data.canReply {
+        if !isPinnedMessages, !isReplyThreadHead, data.canReply, !astroMenuOptions.contains(.hideReply) {
             actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ContextMenuReply, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Reply"), color: theme.actionSheet.primaryTextColor)
             }, action: { c, _ in
@@ -1365,6 +1368,45 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                     return (current.replacingFlatRange(NSRange(location: end, length: 0), with: plain), .text)
                 }
             })))
+        }
+        if messages.count == 1, astroMenuOptions.contains(.showLimitedJSON), !isCopyProtected,
+           message.id.peerId.namespace != Namespaces.Peer.SecretChat, astroHistoryAllowsText(message) {
+            actions.append(.action(ContextMenuActionItem(text: "Copy Text Message JSON", icon: { theme in
+                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Copy"), color: theme.actionSheet.primaryTextColor)
+            }, action: { _, dismiss in
+                let payload: [String: Any] = ["id": message.id.id, "date_unixtime": message.timestamp, "text": message.text]
+                if let json = try? JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted, .sortedKeys]),
+                   let text = String(data: json, encoding: .utf8) {
+                    UIPasteboard.general.setItems([["public.utf8-plain-text": text]], options: [.localOnly: true])
+                }
+                dismiss(.default)
+            })))
+        }
+        if messages.count == 1, astroOptions.contains(.pollResultPreview, accountId: astroAccountId), !isCopyProtected,
+           message.id.namespace == Namespaces.Message.Cloud, message.id.peerId.namespace != Namespaces.Peer.SecretChat,
+           !message.containsSecretMedia, message.restrictedContentAttribute == nil,
+           let poll = message.media.first(where: { $0 is TelegramMediaPoll }) as? TelegramMediaPoll,
+           poll.pollId.namespace == Namespaces.Media.CloudPoll, poll.results.totalVoters != nil,
+           let votes = poll.results.voters, poll.isClosed || (!poll.hideResultsUntilClose && votes.contains(where: { $0.selected })) {
+            let counts = poll.options.compactMap { option -> String? in
+                guard let count = votes.first(where: { $0.opaqueIdentifier == option.opaqueIdentifier })?.count else { return nil }
+                return "\(option.text): \(count)"
+            }
+            if !counts.isEmpty {
+                actions.append(.action(ContextMenuActionItem(text: "Preview Poll Results", icon: { _ in nil }, action: { controller, dismiss in
+                    let show = {
+                        controllerInteraction.presentController(textAlertController(context: context, title: poll.text, text: counts.joined(separator: "\n"), actions: [
+                            TextAlertAction(type: .defaultAction, title: chatPresentationInterfaceState.strings.Common_OK, action: {})
+                        ]), nil)
+                    }
+                    if let controller {
+                        controller.dismiss(completion: show)
+                    } else {
+                        dismiss(.default)
+                        show()
+                    }
+                })))
+            }
         }
         if !messageText.isEmpty || richMessageMarkdown != nil || (resourceAvailable && isImage) || diceEmoji != nil {
             if !isExpired {
@@ -1559,7 +1601,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             }
         }
         
-        if !isCopyProtected {
+        if !isCopyProtected, !astroMenuOptions.contains(.hideSaveToFiles) {
             for media in message.effectiveMedia {
                 if let file = media as? TelegramMediaFile {
                     if file.isMusic {
@@ -1610,7 +1652,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             }
         }
         
-        if let _ = threadId, !isPinnedMessages {
+        if let _ = threadId, !isPinnedMessages, !astroMenuOptions.contains(.hideThread) {
             let text: String
             if threadMessageCount != 0 {
                 text = chatPresentationInterfaceState.strings.Conversation_ContextViewReplies(Int32(threadMessageCount))
@@ -1752,7 +1794,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             canPin = false
         }
         
-        if canPin {
+        if canPin, !astroMenuOptions.contains(.hidePins) {
             var pinnedSelectedMessageId: EngineMessage.Id?
             for message in messages {
                 if message.tags.contains(.pinned) {
@@ -1968,13 +2010,13 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             }
         }
         
-        if data.messageActions.options.contains(.report) {
+        if data.messageActions.options.contains(.report), !astroMenuOptions.contains(.hideReport) {
             actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ContextMenuReport, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Report"), color: theme.actionSheet.primaryTextColor)
             }, action: { controller, f in
                 interfaceInteraction.reportMessages(messages, controller)
             })))
-        } else if message.id.peerId.isReplies {
+        } else if !data.messageActions.options.contains(.report), message.id.peerId.isReplies, !astroMenuOptions.contains(.hideAuthorBlock) {
             actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ContextMenuBlock, textColor: .destructive, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Restrict"), color: theme.actionSheet.destructiveActionTextColor)
             }, action: { controller, f in

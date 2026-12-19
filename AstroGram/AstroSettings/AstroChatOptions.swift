@@ -20,6 +20,17 @@ public enum AstroChatOption: Int, CaseIterable {
     case defaultEmojiTab = 543
     case unicodeEmojiFirst = 544
     case exactViewCounts = 545
+    case pollResultPreview = 634
+}
+
+public enum AstroMessageMenuOption: Int, CaseIterable {
+    case hideReply = 641
+    case hidePins = 642
+    case hideReport = 643
+    case hideAuthorBlock = 644
+    case hideSaveToFiles = 645
+    case hideThread = 646
+    case showLimitedJSON = 647
 }
 
 public enum AstroStickerSize: Int, CaseIterable {
@@ -63,6 +74,18 @@ public struct AstroChatOptions {
 
     public func enabledOptions(accountId: Int64) -> Set<AstroChatOption> {
         return Set(AstroChatOption.allCases.filter { self.contains($0, accountId: accountId) })
+    }
+
+    public func menuPreference(_ option: AstroMessageMenuOption, accountId: Int64) -> Bool {
+        return self.defaults.bool(forKey: "AstroGram.MessageMenu.\(accountId).\(option.rawValue)")
+    }
+
+    public func setMenuPreference(_ option: AstroMessageMenuOption, enabled: Bool, accountId: Int64) {
+        self.defaults.set(enabled, forKey: "AstroGram.MessageMenu.\(accountId).\(option.rawValue)")
+    }
+
+    public func enabledMenuOptions(accountId: Int64) -> Set<AstroMessageMenuOption> {
+        return Set(AstroMessageMenuOption.allCases.filter { self.menuPreference($0, accountId: accountId) })
     }
 
     public func stickerSize(accountId: Int64) -> AstroStickerSize {
