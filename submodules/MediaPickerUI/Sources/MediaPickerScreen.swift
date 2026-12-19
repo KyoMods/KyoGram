@@ -2435,9 +2435,10 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
         }
         self.interaction?.displayLivePhotoIcon = displayLivePhotoIcon
         
-        let highQualityPhoto = astroPreferHDPhoto || UserDefaults.standard.bool(forKey: "TG_photoHighQuality_v0")
-        if highQualityPhoto {
-            self.interaction?.editingState.setHighQualityPhoto(highQualityPhoto)
+        if astroPreferHDPhoto {
+            self.interaction?.editingState.astroApplyDefaultHighQualityPhoto()
+        } else if UserDefaults.standard.bool(forKey: "TG_photoHighQuality_v0") {
+            self.interaction?.editingState.setHighQualityPhoto(true)
         }
         
         self.interaction?.selectionState?.grouping = true
