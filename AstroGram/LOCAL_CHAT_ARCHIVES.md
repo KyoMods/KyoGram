@@ -1,0 +1,10 @@
+# Local message archives
+
+- **One message:** open the menu of an eligible message you wrote and choose **Export My Text as ZIP…**.
+- **Several messages:** in an ordinary private chat, use Telegram’s message selection to choose 2–20 eligible messages you wrote. Tap the selection toolbar’s **Share** button and choose **Export My Selected Text as ZIP…**. **Share Normally** still opens Telegram’s existing sharing flow.
+- **Choose Save Location** opens the iOS file picker. AstroGram itself does not send anything to Telegram. If you choose a cloud Files provider, that provider manages the copy.
+- **Open Local Archive Preview** in AstroGram Settings reads an AstroGram-produced message ZIP or UTF-8 TXT up to 64 KiB of text. It opens a local preview only; it does not restore messages, post a transcript, attach media, or sync an archive to a chat.
+
+An export contains just the selected text and original send times, in message order. It reads no additional history and does not download anything. The feature is limited to plaintext messages authored by the current account in one accessible private cloud chat. Bots, groups, channels, secret chats, forwards, media, protected or restricted content, and disappearing messages are excluded. Export stops without a file if any selected message or revision is missing or changed, the cached chat state cannot confirm eligibility, or the combined text exceeds the limit. The regular sharing flow retains its own rules.
+
+The ZIP has a single fixed member. The local preview does not extract files to disk and will not open arbitrary ZIP files, compressed entries, multi-file archives, or restore exports from other messenger formats. It does not interpret plain text as sender/recipient identity or timestamps from another service.
