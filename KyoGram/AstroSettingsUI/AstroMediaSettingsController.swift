@@ -219,36 +219,36 @@ private enum AstroMediaSettingsEntry: ItemListNodeEntry {
         case .roundBitrateDescription:
             return ItemListTextItem(presentationData: presentationData, text: .plain("Changes the recorded video. Trimming a clip may re-encode it at a different bitrate."), sectionId: self.section)
         case let .combineGalleryMedia(value):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Browse Photos, Videos and GIFs Together", value: value, sectionId: self.section, style: .blocks, updated: { update(.combineGalleryMedia($0)) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Browse Photos, Videos and GIFs Together", value: value, sectionId: self.section, style: .blocks, updated: { update(.combineGalleryMedia($0)) })
         case let .bottomVideoControls(value):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Video Controls Near Bottom", value: value, sectionId: self.section, style: .blocks, updated: { update(.bottomVideoControls($0)) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Video Controls Near Bottom", value: value, sectionId: self.section, style: .blocks, updated: { update(.bottomVideoControls($0)) })
         case .translationHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: "Chat Translation", sectionId: self.section)
         case let .quickTranslation(value):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Quick Translate Button", value: value, sectionId: self.section, style: .blocks, updated: { update(.quickTranslation($0)) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Quick Translate Button", value: value, sectionId: self.section, style: .blocks, updated: { update(.quickTranslation($0)) })
         case let .chatVideoProfileHeader(side):
             return ItemListSectionHeaderItem(presentationData: presentationData, text: side.title, sectionId: self.section)
         case let .chatVideoProfile(side, profile, selected):
             let title = profile.format.map { "\($0.height)p · \($0.fps) FPS" } ?? "Automatic"
-            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(.chatVideoProfile(side, profile, true)) })
+            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(.chatVideoProfile(side, profile, true)) })
         case .chatVideoProfileDescription:
             return ItemListTextItem(presentationData: presentationData, text: .plain("Applies to new videos recorded in the chat camera. Unsupported formats fall back to Automatic. Telegram may resize a video when sending it."), sectionId: self.section)
         case .outgoingPhotoSizeHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: "Sent Photos: Maximum Size", sectionId: self.section)
         case let .outgoingPhotoSize(value, selected):
             let title = value.maximumSide.map { "\($0) px on the longest side" } ?? "Telegram Default"
-            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(.outgoingPhotoSize(value, true)) })
+            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(.outgoingPhotoSize(value, true)) })
         case .outgoingPhotoQualityHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: "Sent Photos: JPEG Quality", sectionId: self.section)
         case let .outgoingPhotoQuality(value, selected):
             let title = value.jpegPercentage.map { "\($0)%" } ?? "Telegram Default"
-            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: .glass, title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(.outgoingPhotoQuality(value, true)) })
+            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(.outgoingPhotoQuality(value, true)) })
         case .outgoingPhotoDescription:
             return ItemListTextItem(presentationData: presentationData, text: .plain("Changes ordinary photos selected from Photos or taken in chat before uploading. HD, files and protected photos keep their usual behavior."), sectionId: self.section)
         case .musicHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: "Music", sectionId: self.section)
         case let .fullScreenMusic(value):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: .glass, title: "Full-Screen Music Player", value: value, sectionId: self.section, style: .blocks, updated: { update(.fullScreenMusic($0)) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Full-Screen Music Player", value: value, sectionId: self.section, style: .blocks, updated: { update(.fullScreenMusic($0)) })
         case .quickTranslationDescription:
             return ItemListTextItem(presentationData: presentationData, text: .plain("Opens Telegram or iOS translation for eligible incoming text when you tap Translate. No text is sent automatically."), sectionId: self.section)
         case .videoHeader:

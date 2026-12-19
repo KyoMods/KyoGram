@@ -26,7 +26,7 @@ private enum AstroContactNoteEntry: ItemListNodeEntry {
         switch self {
         case let .editor(current):
             let changed = arguments as! (String) -> Void
-            return ItemListMultilineInputItem(presentationData: presentationData, systemStyle: .glass, text: current, placeholder: "Private note", maxLength: ItemListMultilineInputItemTextLimit(value: AstroContactNotes.characterLimit, display: true), sectionId: self.section, style: .blocks, textUpdated: changed, shouldUpdateText: { $0.count <= AstroContactNotes.characterLimit })
+            return ItemListMultilineInputItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), text: current, placeholder: "Private note", maxLength: ItemListMultilineInputItemTextLimit(value: AstroContactNotes.characterLimit, display: true), sectionId: self.section, style: .blocks, textUpdated: changed, shouldUpdateText: { $0.count <= AstroContactNotes.characterLimit })
         case let .explanation(text):
             return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
         }
