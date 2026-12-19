@@ -38,6 +38,7 @@ enum AstroSettingsEntry: Comparable {
     case localFolders
     case previewCache
     case chatEffects
+    case touchSounds
     case appearancePresets
     case localAppearanceThemes
 
@@ -85,6 +86,7 @@ enum AstroSettingsEntry: Comparable {
         case let .messageSwipeChoice(choice, _): return choice.rawValue
         case .previewCache: return 518
         case .chatEffects: return 540
+        case .touchSounds: return 548
         case .appearancePresets: return 541
         case .localAppearanceThemes: return 546
         }

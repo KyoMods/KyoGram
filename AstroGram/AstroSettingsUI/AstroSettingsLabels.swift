@@ -5,7 +5,7 @@ extension AstroSettingsEntry {
         switch self {
         case .classicAppearance, .disableNativeGlass, .chatEffects, .appearancePresets, .localAppearanceThemes: return .appearance
         case .observedActivity, .observedActivityDescription, .readDates, .readDatesDescription, .activityPrivacy, .profilePreferences, .localHistory, .localHistoryDescription, .localHistoryLink, .chatOption(.fadeDeletedHistory, _), .localSendActivity, .botNotice: return .privacy
-        case .chatOption, .messageMenuOption, .messageSwipeChoice, .quickRepliesLink: return .chats
+        case .chatOption, .messageMenuOption, .messageSwipeChoice, .quickRepliesLink, .touchSounds: return .chats
         case .foldersAtBottom, .hideTabBar, .disableStorySwipe, .chatListPreferences, .localFolders: return .folders
         case .stickerSize, .mediaSettings, .showStoryRepost, .localTranscription, .localTranscriptionDescription: return .media
         case .background, .backgroundDescription, .extended, .extendedDescription, .translation, .translationDescription, .localArchivePreview, .previewCache, .powerPreferences: return .tools
@@ -60,6 +60,7 @@ extension AstroSettingsEntry {
         switch self {
         case .mediaSettings: return .init("Camera & Calls", "Камера и звонки")
         case .activityPrivacy: return .init("Activity Privacy", "Приватность активности")
+        case .touchSounds: return .init("Touch Sounds", "Звуки нажатий")
         case .chatEffects: return .init("Chat Effects", "Эффекты в чатах")
         case .localAppearanceThemes: return .init("AstroGram Appearance", "Темы оформления AstroGram")
         case .appearancePresets: return .init("Appearance Presets", "Наборы оформления")

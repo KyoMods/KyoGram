@@ -29,6 +29,8 @@ extension AstroSettingsEntry: ItemListNodeEntry {
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(180, true) })
         case .localAppearanceThemes:
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(546, true) })
+        case .touchSounds:
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(self.stableId, true) })
         case .chatEffects:
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(540, true) })
         case .appearancePresets:
@@ -152,6 +154,7 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     var openLocalFolders: (() -> Void)?
     var openPreviewCache: (() -> Void)?
     var openChatEffects: (() -> Void)?
+    var openTouchSounds: (() -> Void)?
     var openAppearancePresets: (() -> Void)?
     var openAppearance: (() -> Void)?
     let botNoticeAccountId = context.account.peerId.toInt64()
@@ -171,6 +174,8 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
             openLocalSendActivity?()
         } else if item == 546 {
             openAppearance?()
+        } else if item == AstroSettingsEntry.touchSounds.stableId {
+            openTouchSounds?()
         } else if item == 540 {
             openChatEffects?()
         } else if item == 541 {
@@ -316,6 +321,7 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
         entries.append(.localFolders)
         entries.append(.previewCache)
         entries.append(.chatEffects)
+        entries.append(.touchSounds)
         entries.append(.appearancePresets)
         entries.append(.localAppearanceThemes)
         entries.append(.localHistory(historyEnabled))
@@ -350,6 +356,9 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     }
     openAppearance = { [weak controller] in
         controller?.push(astroAppearancePreferencesController(context: context))
+    }
+    openTouchSounds = { [weak controller] in
+        controller?.push(astroTouchSoundController(context: context))
     }
     openChatEffects = { [weak controller] in
         controller?.push(astroChatEffectsPreferencesController(context: context))

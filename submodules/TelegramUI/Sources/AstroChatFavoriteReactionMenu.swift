@@ -2,6 +2,7 @@ import UIKit
 import AccountContext
 import AppBundle
 import AstroSettings
+import AstroSettingsUI
 import ChatControllerInteraction
 import ContextUI
 import Display
@@ -31,7 +32,7 @@ func astroDeviceChatFavoriteReactionMenuItem(context: AccountContext, peerId: En
                     guard interaction.canReadHistory else { return }
                     switch result {
                     case .saved:
-                        break
+                        astroPlayConfiguredTouchSound(context: context)
                     case .limitReached:
                         interaction.displayUndo(.info(title: nil, text: "Choose up to three favorites for this chat.", timeout: nil, customUndoText: nil))
                     case .unavailable:
