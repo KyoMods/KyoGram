@@ -55,12 +55,13 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
     case previewCache
     case chatEffects
     case appearancePresets
+    case localAppearanceThemes
 
     var section: ItemListSectionId {
         return 0
     }
     var stableId: Int {
-        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .observedActivityDescription: return 15; case .readDates: return 16; case .readDatesDescription: return 17; case .mediaSettings: return 18; case .activityPrivacy: return 180; case .chatListPreferences: return 510; case .profilePreferences: return 511; case let .chatOption(option, _): return option.rawValue; case .localHistory: return 519; case .localHistoryDescription: return 520; case .localHistoryLink: return 521; case .powerPreferences: return 512; case .botNotice: return 513; case let .stickerSize(value, _): return value.rawValue; case .classicAppearance: return 514; case .disableNativeGlass: return 515; case .showStoryRepost: return 516; case .localArchivePreview: return 181; case .localFolders: return 517; case let .messageMenuOption(option, _): return option.rawValue; case .quickRepliesLink: return 635; case .localSendActivity: return 182; case let .messageSwipeChoice(choice, _): return choice.rawValue; case .previewCache: return 518; case .chatEffects: return 540; case .appearancePresets: return 541 }
+        switch self { case .background: return 1; case .backgroundDescription: return 2; case .extended: return 3; case .extendedDescription: return 4; case .localTranscription: return 5; case .localTranscriptionDescription: return 6; case .foldersAtBottom: return 7; case .hideTabBar: return 8; case .disableStorySwipe: return 9; case .translation(.telegram, _): return 10; case .translation(.google, _): return 11; case .translation(.system, _): return 12; case .translationDescription: return 13; case .observedActivity: return 14; case .observedActivityDescription: return 15; case .readDates: return 16; case .readDatesDescription: return 17; case .mediaSettings: return 18; case .activityPrivacy: return 180; case .chatListPreferences: return 510; case .profilePreferences: return 511; case let .chatOption(option, _): return option.rawValue; case .localHistory: return 519; case .localHistoryDescription: return 520; case .localHistoryLink: return 521; case .powerPreferences: return 512; case .botNotice: return 513; case let .stickerSize(value, _): return value.rawValue; case .classicAppearance: return 514; case .disableNativeGlass: return 515; case .showStoryRepost: return 516; case .localArchivePreview: return 181; case .localFolders: return 517; case let .messageMenuOption(option, _): return option.rawValue; case .quickRepliesLink: return 635; case .localSendActivity: return 182; case let .messageSwipeChoice(choice, _): return choice.rawValue; case .previewCache: return 518; case .chatEffects: return 540; case .appearancePresets: return 541; case .localAppearanceThemes: return 546 }
     }
     static func <(lhs: Self, rhs: Self) -> Bool { lhs.stableId < rhs.stableId }
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
@@ -70,8 +71,8 @@ private enum AstroSettingsEntry: ItemListNodeEntry {
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Camera & Calls", label: "", sectionId: self.section, style: .blocks, action: { update(12, true) })
         case .activityPrivacy:
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Activity Privacy", label: "", sectionId: self.section, style: .blocks, action: { update(180, true) })
-        case .appearancePresets:
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "AstroGram Appearance", label: "", sectionId: self.section, style: .blocks, action: { update(541, true) })
+        case .localAppearanceThemes:
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "AstroGram Appearance", label: "", sectionId: self.section, style: .blocks, action: { update(546, true) })
         case .chatEffects:
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Chat Effects", label: "", sectionId: self.section, style: .blocks, action: { update(540, true) })
         case .appearancePresets:
@@ -260,7 +261,7 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
             openLocalArchivePreview?()
         } else if item == 182 {
             openLocalSendActivity?()
-        } else if item == 541 {
+        } else if item == 546 {
             openAppearance?()
         } else if item == 540 {
             openChatEffects?()
@@ -405,6 +406,7 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
         entries.append(.previewCache)
         entries.append(.chatEffects)
         entries.append(.appearancePresets)
+        entries.append(.localAppearanceThemes)
         entries.append(.localHistory(historyEnabled))
         entries.append(.localHistoryDescription)
         if historyEnabled {
