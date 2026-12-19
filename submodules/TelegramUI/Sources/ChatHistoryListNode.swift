@@ -3107,12 +3107,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
             guard case let .MessageEntry(message, _, _, _, _, _) = historyView.filteredEntries[index],
                   message.id.peerId == peerId, message.id.namespace == Namespaces.Message.Cloud else { continue }
             let key = AstroHistoryMessageKey(peerId: peerId.toInt64(), messageId: message.id.id, usesGlobalId: allowsGlobalId)
-            guard let peer = message.peers[peerId], !message.text.isEmpty, message.media.isEmpty,
-                  !message.isCopyProtected(), !peer.isCopyProtectionEnabled, !peer.hasSensitiveContent(platform: "ios"), !message.containsSecretMedia,
-                  message.restrictedContentAttribute == nil,
-                  !message.attributes.contains(where: {
-                      $0 is AutoremoveTimeoutMessageAttribute || $0 is AutoclearTimeoutMessageAttribute
-                  }) else {
+            guard let peer = message.peers[peerId], astroHistoryAllowsText(message) else {
                 ineligible.insert(key)
                 continue
             }
@@ -3123,7 +3118,24 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
             localHistory.forgetMessages(keys: ineligible, accountId: accountId)
         }
         if !observations.isEmpty {
-            localHistory.observe(observations, accountId: accountId)
+            let visible = observations
+            let _ = self.context.account.postbox.transaction { transaction -> (Bool, [AstroHistoryObservation]) in
+                guard astroHistoryAllowsPeer(transaction: transaction, peerId: peerId) else { return (false, []) }
+                return (true, visible.filter { item in
+                    let id = MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: item.key.messageId)
+                    guard let present = transaction.getMessage(id), astroHistoryAllowsText(present) else { return false }
+                    return present.text == item.text && (present.editedTime ?? present.timestamp) == item.revision
+                })
+            }.startStandalone(next: { peerAllowed, verified in
+                guard peerAllowed else {
+                    localHistory.forgetChat(peerId: peerId.toInt64(), accountId: accountId)
+                    return
+                }
+                let validated = Set(verified.map(\.key))
+                let invalid = Set(visible.map(\.key)).subtracting(validated)
+                if !invalid.isEmpty { localHistory.forgetMessages(keys: invalid, accountId: accountId) }
+                if !verified.isEmpty { localHistory.observe(verified, accountId: accountId) }
+            })
         }
     }
 

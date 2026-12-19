@@ -43,6 +43,7 @@ public struct AstroHistoryEntry: Codable, Equatable {
 /// Account record IDs are randomized per login. Never use a phone number or a UI name as a scope.
 public final class AstroLocalMessageHistory {
     public static let shared = AstroLocalMessageHistory()
+    public static let settingsDidChange = Notification.Name("AstroGram.localHistorySettingsChanged")
 
     private static let limit = 128
     private static let observationLimit = 200
@@ -71,11 +72,9 @@ public final class AstroLocalMessageHistory {
     }
 
     public func setEnabled(_ enabled: Bool, accountId: Int64) {
-        self.queue.sync {
+        let changed = self.queue.sync {
             let previous = self.generation(accountId)
-            if enabled && previous != nil {
-                return
-            }
+            guard enabled != (previous != nil) else { return false }
             self.defaults.removeObject(forKey: self.key(accountId))
             self.observed.removeValue(forKey: accountId)
             if let previous, let url = self.file(accountId, previous) {
@@ -84,6 +83,10 @@ public final class AstroLocalMessageHistory {
             if enabled {
                 self.defaults.set(UUID().uuidString, forKey: self.key(accountId))
             }
+            return true
+        }
+        if changed {
+            NotificationCenter.default.post(name: Self.settingsDidChange, object: nil, userInfo: ["accountId": accountId])
         }
     }
 
@@ -107,6 +110,17 @@ public final class AstroLocalMessageHistory {
             }
             self.observed[accountId] = Array(account.suffix(Self.observationLimit))
             if !added.isEmpty { self.save(self.read(accountId, now: now) + added, accountId: accountId, now: now) }
+        }
+    }
+
+    public func deletionCandidates(keys: Set<AstroHistoryMessageKey>, globalIds: Set<Int32>, accountId: Int64, now: Date = Date()) -> Set<AstroHistoryMessageKey> {
+        return self.queue.sync {
+            guard self.generation(accountId) != nil else { return [] }
+            return Set(self.observed[accountId, default: []].filter { observed in
+                let key = observed.message.key
+                return now.timeIntervalSince(observed.date) <= Self.retention
+                    && (keys.contains(key) || (key.usesGlobalId && globalIds.contains(key.messageId)))
+            }.map { $0.message.key })
         }
     }
 

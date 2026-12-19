@@ -268,7 +268,8 @@ final class AuthorizedApplicationContext {
         }
         
         let accountId = context.account.id
-        self.astroHistoryDeletionDisposable = context.account.stateManager.deletedMessages.start(next: { messages in
+        self.astroHistoryDeletionDisposable = context.account.stateManager.deletedMessages.start(next: { [weak account = context.account] messages in
+            guard let account else { return }
             var exact = Set<AstroHistoryMessageKey>()
             var global = Set<Int32>()
             for message in messages {
@@ -281,7 +282,20 @@ final class AuthorizedApplicationContext {
                     exact.insert(AstroHistoryMessageKey(peerId: id.peerId.toInt64(), messageId: id.id, usesGlobalId: usesGlobalId))
                 }
             }
-            AstroLocalMessageHistory.shared.markDeleted(keys: exact, globalIds: global, accountId: accountId.int64)
+            let localHistory = AstroLocalMessageHistory.shared
+            let candidates = localHistory.deletionCandidates(keys: exact, globalIds: global, accountId: accountId.int64)
+            guard !candidates.isEmpty else { return }
+            let _ = account.postbox.transaction { transaction -> Set<AstroHistoryMessageKey> in
+                return Set(candidates.filter { item in
+                    let peerId = PeerId(item.peerId)
+                    return astroHistoryAllowsPeer(transaction: transaction, peerId: peerId)
+                        && transaction.getMessage(MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: item.messageId)) == nil
+                })
+            }.startStandalone(next: { verified in
+                let unverified = candidates.subtracting(verified)
+                if !unverified.isEmpty { localHistory.forgetMessages(keys: unverified, accountId: accountId.int64) }
+                if !verified.isEmpty { localHistory.markDeleted(keys: verified, globalIds: [], accountId: accountId.int64) }
+            })
         })
         self.loggedOutDisposable.set((context.account.loggedOut
         |> deliverOnMainQueue).start(next: { [weak self] value in

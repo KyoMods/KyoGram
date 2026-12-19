@@ -36,22 +36,45 @@ private struct AstroHistoryViewerEntry: ItemListNodeEntry {
 func astroLocalHistoryController(context: AccountContext) -> ViewController {
     let archive = AstroLocalMessageHistory.shared
     let accountId = context.account.id.int64
-    let pending = archive.entries(accountId: accountId)
-    let verified = context.account.postbox.transaction { transaction -> [AstroHistoryEntry] in
-        return pending.filter { entry in
-            let peerId = PeerId(entry.key.peerId)
-            guard let peer = transaction.getPeer(peerId), !peer.isCopyProtectionEnabled, !peer.hasSensitiveContent(platform: "ios") else { return false }
-            if peerId.namespace == Namespaces.Peer.CloudUser {
-                guard let data = transaction.getPeerCachedData(peerId: peerId) as? CachedUserData,
-                      !data.flags.contains(.copyProtectionEnabled), !data.flags.contains(.myCopyProtectionEnabled) else { return false }
+    let archiveOptInChanges = Signal<Void, NoError> { subscriber in
+        let observation = NotificationCenter.default.addObserver(forName: AstroLocalMessageHistory.settingsDidChange, object: nil, queue: nil) { notification in
+            if (notification.userInfo?["accountId"] as? Int64) == accountId {
+                subscriber.putNext(())
             }
-            if let message = transaction.getMessage(MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: entry.key.messageId)) {
-                if message.isCopyProtected() || message.containsSecretMedia || message.restrictedContentAttribute != nil ||
-                    message.attributes.contains(where: { $0 is AutoremoveTimeoutMessageAttribute || $0 is AutoclearTimeoutMessageAttribute }) {
-                    return false
+        }
+        subscriber.putNext(())
+        return ActionDisposable { NotificationCenter.default.removeObserver(observation) }
+    }
+    let verified = combineLatest(archiveOptInChanges, context.sharedContext.applicationBindings.applicationInForeground)
+    |> mapToSignal { _, foreground -> Signal<[AstroHistoryEntry], NoError> in
+        guard foreground, archive.isEnabled(accountId: accountId) else { return .single([]) }
+        let pending = archive.entries(accountId: accountId)
+        guard !pending.isEmpty else { return .single([]) }
+        let peerIds = Set(pending.map { PeerId($0.key.peerId) })
+        let ids = Set(pending.map { entry in
+            MessageId(peerId: PeerId(entry.key.peerId), namespace: Namespaces.Message.Cloud, id: entry.key.messageId)
+        })
+        let keys: [PostboxViewKey] = peerIds.flatMap { [.basicPeer($0), .cachedPeerData(peerId: $0)] } + [.messages(ids)]
+        return context.account.postbox.combinedView(keys: keys)
+        |> mapToSignal { _ in
+            return context.account.postbox.transaction { transaction -> [AstroHistoryEntry] in
+                let current = archive.entries(accountId: accountId)
+                let eligiblePeers = Set(peerIds.filter { astroHistoryAllowsPeer(transaction: transaction, peerId: $0) })
+                let ineligiblePeers = peerIds.subtracting(eligiblePeers)
+                for peerId in ineligiblePeers {
+                    archive.forgetChat(peerId: peerId.toInt64(), accountId: accountId)
+                }
+                return current.filter { entry in
+                    let peerId = PeerId(entry.key.peerId)
+                    let id = MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: entry.key.messageId)
+                    guard ids.contains(id), eligiblePeers.contains(peerId) else { return false }
+                    if let message = transaction.getMessage(id), !astroHistoryAllowsText(message) {
+                        archive.forgetMessages(keys: [entry.key], accountId: accountId)
+                        return false
+                    }
+                    return true
                 }
             }
-            return true
         }
     }
     let state = combineLatest(context.sharedContext.presentationData, verified)
