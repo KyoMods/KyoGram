@@ -321,7 +321,7 @@ final class CameraOutput: NSObject {
         let outputFileURL = URL(fileURLWithPath: outputFilePath)
         
         let videoRecorder = VideoRecorder(
-            configuration: VideoRecorder.Configuration(videoSettings: videoSettings, audioSettings: audioSettings),
+            configuration: VideoRecorder.Configuration(videoSettings: videoSettings, audioSettings: audioSettings, astroBitrateFallback: mode == .roundVideo && astroRoundBitrate != nil ? 1_000_000 : nil),
             ciContext: self.ciContext,
             orientation: orientation,
             fileUrl: outputFileURL,

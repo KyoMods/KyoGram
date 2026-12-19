@@ -145,21 +145,28 @@ private final class VideoRecorderImpl {
             if self.videoInput == nil {
                 Logger.shared.log("VideoRecorder", "Try adding video input")
                 
-                let videoSettings = self.configuration.videoSettings
-                if self.assetWriter.canApply(outputSettings: videoSettings, forMediaType: .video) {
-                    let videoInput = AVAssetWriterInput(mediaType: .video, outputSettings: videoSettings, sourceFormatHint: formatDescription)
+                var candidates = [self.configuration.videoSettings]
+                if let bitrate = self.configuration.astroBitrateFallback,
+                   var compression = self.configuration.videoSettings[AVVideoCompressionPropertiesKey] as? [String: Any] {
+                    compression[AVVideoAverageBitRateKey] = bitrate
+                    var fallback = self.configuration.videoSettings
+                    fallback[AVVideoCompressionPropertiesKey] = compression
+                    candidates.append(fallback)
+                }
+                for settings in candidates {
+                    guard self.assetWriter.canApply(outputSettings: settings, forMediaType: .video) else { continue }
+                    let videoInput = AVAssetWriterInput(mediaType: .video, outputSettings: settings, sourceFormatHint: formatDescription)
                     videoInput.expectsMediaDataInRealTime = true
                     videoInput.transform = self.videoTransform
-                    if self.assetWriter.canAdd(videoInput) {
-                        self.assetWriter.add(videoInput)
-                        self.videoInput = videoInput
-                        
-                        Logger.shared.log("VideoRecorder", "Successfully added video input")
-                    } else {
-                        failed = true
-                    }
-                } else {
-                    failed = true
+                    guard self.assetWriter.canAdd(videoInput) else { continue }
+                    self.assetWriter.add(videoInput)
+                    self.videoInput = videoInput
+                    Logger.shared.log("VideoRecorder", "Successfully added video input")
+                    break
+                }
+                failed = self.videoInput == nil
+                if failed, self.configuration.astroBitrateFallback != nil {
+                    self.transitionToFailedStatus(error: .generic)
                 }
             }
             
@@ -514,10 +521,12 @@ final class VideoRecorder {
     struct Configuration {
         var videoSettings: [String: Any]
         var audioSettings: [String: Any]
+        let astroBitrateFallback: Int?
 
-        init(videoSettings: [String: Any], audioSettings: [String: Any]) {
+        init(videoSettings: [String: Any], audioSettings: [String: Any], astroBitrateFallback: Int? = nil) {
             self.videoSettings = videoSettings
             self.audioSettings = audioSettings
+            self.astroBitrateFallback = astroBitrateFallback
         }
 
         var hasAudio: Bool {
