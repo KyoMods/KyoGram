@@ -7,7 +7,7 @@ import PresentationDataUtils
 import SwiftSignalKit
 
 private enum AstroAppearanceChoice: Equatable {
-    case preset(AstroAppearancePreset)
+    case preset(AstroAppearancePalettePreset)
     case accent(AstroAppearanceAccent)
     case bubbles(AstroAppearanceBubbleShape)
     case senders(AstroAppearanceSenderColors)
@@ -57,7 +57,7 @@ private enum AstroAppearanceEntry: ItemListNodeEntry {
 
 private func astroAppearanceEntries(options: AstroAppearanceOptions, increaseContrast: Bool) -> [AstroAppearanceEntry] {
     var entries: [AstroAppearanceEntry] = [.header(0, "LOCAL PRESETS")]
-    for (index, option) in AstroAppearancePreset.allCases.enumerated() {
+    for (index, option) in AstroAppearancePalettePreset.allCases.enumerated() {
         let title: String
         switch option {
         case .native: title = "Telegram Base · No Preset"

@@ -1,6 +1,6 @@
 import Foundation
 
-public enum AstroAppearancePreset: String, CaseIterable, Codable {
+public enum AstroAppearancePalettePreset: String, CaseIterable, Codable {
     case native, harbor, meadow, graphite, ember
 }
 
@@ -19,12 +19,12 @@ public enum AstroAppearanceSenderColors: String, CaseIterable, Codable {
 /// App-local choices only. Never contains native account appearance settings,
 /// user wallpapers, profile attributes, or URLs.
 public struct AstroAppearanceOptions: Codable, Equatable {
-    public var preset: AstroAppearancePreset
+    public var preset: AstroAppearancePalettePreset
     public var accent: AstroAppearanceAccent
     public var bubbleShape: AstroAppearanceBubbleShape
     public var senderColors: AstroAppearanceSenderColors
 
-    public init(preset: AstroAppearancePreset = .native, accent: AstroAppearanceAccent = .preset, bubbleShape: AstroAppearanceBubbleShape = .preset, senderColors: AstroAppearanceSenderColors = .theme) {
+    public init(preset: AstroAppearancePalettePreset = .native, accent: AstroAppearanceAccent = .preset, bubbleShape: AstroAppearanceBubbleShape = .preset, senderColors: AstroAppearanceSenderColors = .theme) {
         self.preset = preset
         self.accent = accent
         self.bubbleShape = bubbleShape
@@ -49,7 +49,7 @@ public struct AstroAppearanceBubbleCorners: Equatable {
     public let merge: Bool
 }
 
-public extension AstroAppearancePreset {
+public extension AstroAppearancePalettePreset {
     func palette(dark: Bool) -> AstroAppearancePalette? {
         switch (self, dark) {
         case (.native, _):
@@ -101,7 +101,7 @@ public extension AstroAppearanceAccent {
 }
 
 public extension AstroAppearanceBubbleShape {
-    func corners(preset: AstroAppearancePreset) -> AstroAppearanceBubbleCorners? {
+    func corners(preset: AstroAppearancePalettePreset) -> AstroAppearanceBubbleCorners? {
         switch self {
         case .preset: return preset.defaultBubbleCorners
         case .rounded: return AstroAppearanceBubbleCorners(main: 20, auxiliary: 10, merge: true)

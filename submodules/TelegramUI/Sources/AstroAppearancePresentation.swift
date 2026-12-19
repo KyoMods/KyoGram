@@ -56,7 +56,7 @@ struct AstroAppearancePresentation: Equatable {
         }
     }
 
-    private func theme(for preset: AstroAppearancePreset, dark: Bool) -> PresentationThemeReference {
+    private func theme(for preset: AstroAppearancePalettePreset, dark: Bool) -> PresentationThemeReference {
         switch (preset, dark) {
         case (.meadow, false): return .builtin(.dayClassic)
         case (.harbor, false), (.graphite, false), (.ember, false): return .builtin(.day)
@@ -71,7 +71,7 @@ struct AstroAppearancePresentation: Equatable {
         let primaryVariant = self.darkVariant(native.theme, in: native)
         let automaticVariantKnown = self.darkVariant(native.automaticThemeSwitchSetting.theme, in: native) != nil
         // Explicit bubble shape overrides are independent of any palette selected.
-        let bubblePreset: AstroAppearancePreset = primaryVariant == nil ? .native : self.options.preset
+        let bubblePreset: AstroAppearancePalettePreset = primaryVariant == nil ? .native : self.options.preset
         if let corners = self.options.bubbleShape.corners(preset: bubblePreset) {
             result.chatBubbleSettings = PresentationChatBubbleSettings(mainRadius: corners.main, auxiliaryRadius: corners.auxiliary, mergeBubbleCorners: corners.merge)
         }

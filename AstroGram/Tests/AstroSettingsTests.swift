@@ -30,7 +30,7 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertEqual(preferences.options, AstroAppearanceOptions())
     }
 
-    func testAstroAppearancePresetsHaveDistinctReadableLightAndDarkAccents() throws {
+    func testAstroAppearancePalettePresetsHaveDistinctReadableLightAndDarkAccents() throws {
         func luminance(_ rgb: UInt32) -> Double {
             func component(_ shift: UInt32) -> Double {
                 let x = Double((rgb >> shift) & 255) / 255.0
@@ -45,7 +45,7 @@ final class AstroSettingsTests: XCTestCase {
             return (max(lhs, rhs) + 0.05) / (min(lhs, rhs) + 0.05)
         }
 
-        let presets = AstroAppearancePreset.allCases.filter { $0 != .native }
+        let presets = AstroAppearancePalettePreset.allCases.filter { $0 != .native }
         XCTAssertEqual(presets.count, 4)
         for dark in [false, true] {
             var wallpapers = Set<UInt32>()
