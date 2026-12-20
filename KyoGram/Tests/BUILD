@@ -130,3 +130,11 @@ ios_unit_test(
     runner = ":AstroPhotoCompressionTestRunner",
     deps = [":AstroDetailedThemeTestsLib"],
 )
+
+swift_test(
+    name = "AstroLocalizationTests",
+    srcs = [
+        "AstroLocalizationTests.swift",
+        "//submodules/TelegramPresentationData:Sources/AstroLocalizationResolver.swift",
+    ],
+)

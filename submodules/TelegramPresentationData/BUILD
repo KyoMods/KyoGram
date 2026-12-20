@@ -27,3 +27,8 @@ swift_library(
         "//visibility:public",
     ],
 )
+
+exports_files(
+    ["Sources/AstroLocalizationResolver.swift"],
+    visibility = ["//KyoGram/Tests:__pkg__"],
+)
