@@ -26,19 +26,26 @@ public struct AstroProfileCardLayout {
 
     public static func supportsGeometry(width: CGFloat, height: CGFloat, safeInset: CGFloat) -> Bool {
         guard width.isFinite, height.isFinite, safeInset.isFinite, safeInset >= 0 else { return false }
-        return height >= 510.0 && height >= width && width - 2 * safeInset >= 320.0
+        // PeerInfo passes the section margin (16 on portrait iPhone), not an
+        // extra system safe-area inset. Match the width of the profile rows.
+        return height >= 510.0 && height >= width && width >= 320.0
+            && width - 2 * max(16, safeInset) >= 280
     }
 
     public static func placement(width: CGFloat, safeInset: CGFloat, navigationBottom: CGFloat, contentOffset: CGFloat, avatar: CGRect, detailsBottom: CGFloat, availableBottom: CGFloat) -> Placement? {
         guard [width, safeInset, navigationBottom, contentOffset, avatar.minY, avatar.height, detailsBottom, availableBottom].allSatisfy(\.isFinite),
               width > 0, safeInset >= 0, navigationBottom >= 0, avatar.height >= 44 else { return nil }
 
-        let x = safeInset + 16
+        let x = max(16, safeInset)
         let cardWidth = width - 2 * x
-        let top = max(navigationBottom + 3, avatar.minY - 10)
+        // The native portrait straddles the top edge of its identity card.
+        // On Dynamic Island this creates a distinct layout without moving
+        // the avatar, its tappable view, or the native collapse mask.
+        let top = max(navigationBottom + 3, avatar.midY)
         let bottom = min(availableBottom - 4, max(avatar.maxY, detailsBottom) + 10)
-        let opacity = 1 - min(1, max(0, contentOffset) / 46)
-        guard opacity > 0, cardWidth >= 280, bottom - top >= 80 else { return nil }
+        // Do not dim the card at rest if the host starts a few points scrolled.
+        let opacity = 1 - min(1, max(0, contentOffset - 8) / 54)
+        guard opacity > 0, cardWidth >= 280, bottom - top >= 52 else { return nil }
         return Placement(frame: CGRect(x: x, y: top, width: cardWidth, height: bottom - top), opacity: opacity)
     }
 }

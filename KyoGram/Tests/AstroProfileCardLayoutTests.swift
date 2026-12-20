@@ -16,7 +16,8 @@ final class AstroProfileCardLayoutTests: XCTestCase {
             let frame = try XCTUnwrap(placement(width: width, safeInset: 16)).frame
             XCTAssertGreaterThanOrEqual(frame.minY, 106)
             XCTAssertLessThanOrEqual(frame.maxY, 280)
-            XCTAssertTrue(frame.contains(CGPoint(x: width / 2, y: 164)))
+            XCTAssertEqual(frame.minY, 165, "The portrait overlaps the top edge of the identity card.")
+            XCTAssertTrue(frame.contains(CGPoint(x: width / 2, y: 242)))
             XCTAssertEqual(frame.midX, width / 2)
         }
         let tightlyPacked = try XCTUnwrap(placement(available: 234))
@@ -26,16 +27,17 @@ final class AstroProfileCardLayoutTests: XCTestCase {
     func testInsetsAndScrollingCannotOverlayButtonsOrStickToNavigation() throws {
         let full = try XCTUnwrap(placement(width: 400, safeInset: 20))
         let scrolling = try XCTUnwrap(placement(width: 400, safeInset: 20, scroll: 18))
-        XCTAssertEqual(full.frame.minX, 36)
+        XCTAssertEqual(full.frame.minX, 20)
         XCTAssertLessThan(scrolling.opacity, full.opacity)
         XCTAssertGreaterThan(scrolling.opacity, 0)
         XCTAssertGreaterThanOrEqual(scrolling.frame.minY, 106)
-        XCTAssertNil(placement(scroll: 46))
+        XCTAssertNil(placement(scroll: 62))
     }
 
     func testConstrainedAndNonfiniteDimensionsUseNativeLayout() {
         XCTAssertTrue(AstroProfileCardLayout.supportsGeometry(width: 320, height: 568, safeInset: 0))
-        XCTAssertFalse(AstroProfileCardLayout.supportsGeometry(width: 320, height: 568, safeInset: 1))
+        XCTAssertTrue(AstroProfileCardLayout.supportsGeometry(width: 320, height: 568, safeInset: 16))
+        XCTAssertFalse(AstroProfileCardLayout.supportsGeometry(width: 320, height: 568, safeInset: 30))
         XCTAssertFalse(AstroProfileCardLayout.supportsGeometry(width: 812, height: 375, safeInset: 44))
         XCTAssertFalse(AstroProfileCardLayout.supportsGeometry(width: 390, height: 460, safeInset: 0))
         XCTAssertFalse(AstroProfileCardLayout.supportsGeometry(width: .infinity, height: 800, safeInset: 0))
@@ -57,8 +59,20 @@ final class AstroProfileCardLayoutTests: XCTestCase {
         let initialScroll: CGFloat = 5
         let photo = CGRect(x: 145, y: 59 + 22 + island.avatarTop - initialScroll, width: 100, height: 100)
         let card = try XCTUnwrap(AstroProfileCardLayout.placement(width: 390, safeInset: 16, navigationBottom: 103, contentOffset: initialScroll, avatar: photo, detailsBottom: 221, availableBottom: 245))
-        XCTAssertEqual(card.frame.minY, 106)
-        XCTAssertGreaterThan(card.opacity, 0)
+        XCTAssertEqual(card.frame.minY, photo.midY)
+        XCTAssertEqual(card.opacity, 1)
+        XCTAssertLessThanOrEqual(card.frame.maxY, 241)
+    }
+
+    func testMatchesSectionMarginAndCannotCoverActionsOnSmallPhones() throws {
+        for width: CGFloat in [320, 375, 393, 430] {
+            let frame = try XCTUnwrap(placement(width: width, safeInset: 16)).frame
+            XCTAssertEqual(frame.minX, 16)
+            XCTAssertEqual(width - frame.maxX, 16)
+            XCTAssertLessThanOrEqual(frame.maxY, 280)
+        }
+        XCTAssertEqual(try XCTUnwrap(placement(scroll: 5)).opacity, 1)
+        XCTAssertNil(placement(available: 196), "No room for an identity card above the actions.")
     }
 
     func testOffByDefaultAndSeparateFromExistingAvatarEffects() throws {

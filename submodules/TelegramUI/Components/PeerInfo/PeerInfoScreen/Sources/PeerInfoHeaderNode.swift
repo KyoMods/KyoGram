@@ -122,7 +122,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     let avatarListNode: PeerInfoAvatarListNode
     
     let backgroundBannerView: AstroProfileBubbleBackdropView
-    private var astroProfileCardLayer: CALayer?
+    private var astroProfileCardLayer: CAGradientLayer?
     private var astroProfileBubbles: AstroOwnProfileBubbles?
     private var astroProfileSurfaceIsVisible = false
     private var astroProfileBubbleRegion: CGRect?
@@ -553,7 +553,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         self.astroProfileBubbles?.update(region: region, tint: color)
     }
 
-    private func updateAstroProfileCard(_ placement: AstroProfileCardLayout.Placement?, bannerFrame: CGRect, theme: PresentationTheme) {
+    private func updateAstroProfileCard(_ placement: AstroProfileCardLayout.Placement?, bannerFrame: CGRect, theme: PresentationTheme, hasCoverColor: Bool) {
         guard let placement else {
             self.astroProfileCardLayer?.removeFromSuperlayer()
             self.astroProfileCardLayer = nil
@@ -562,11 +562,13 @@ final class PeerInfoHeaderNode: ASDisplayNode {
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        let card: CALayer
+        let card: CAGradientLayer
         if let layer = self.astroProfileCardLayer {
             card = layer
         } else {
-            card = CALayer()
+            card = CAGradientLayer()
+            card.startPoint = CGPoint(x: 0, y: 0)
+            card.endPoint = CGPoint(x: 1, y: 1)
             card.cornerRadius = 24
             card.cornerCurve = .continuous
             card.borderWidth = UIScreenPixel
@@ -577,8 +579,21 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         }
         card.frame = placement.frame.offsetBy(dx: -bannerFrame.minX, dy: -bannerFrame.minY)
         card.opacity = Float(placement.opacity)
-        card.backgroundColor = theme.list.itemBlocksBackgroundColor.cgColor
-        card.borderColor = theme.list.itemBlocksSeparatorColor.mixedWith(theme.list.itemAccentColor, alpha: 0.18).cgColor
+        // Keep Telegram's native name/status colors. Colored covers use light
+        // lettering, so a white card on a light theme would make it unreadable.
+        let highContrast = UIAccessibility.isDarkerSystemColorsEnabled
+        let solid = highContrast || UIAccessibility.isReduceTransparencyEnabled
+        if hasCoverColor {
+            card.colors = [UIColor.black.withAlphaComponent(solid ? 1 : 0.38).cgColor,
+                           UIColor.black.withAlphaComponent(solid ? 1 : 0.57).cgColor]
+            card.borderColor = UIColor.white.withAlphaComponent(highContrast ? 0.75 : 0.36).cgColor
+        } else {
+            let surface = theme.list.itemBlocksBackgroundColor
+            let tint = theme.list.itemAccentColor
+            card.colors = [surface.mixedWith(tint, alpha: highContrast ? 0 : 0.14).cgColor,
+                           surface.cgColor]
+            card.borderColor = theme.list.itemPrimaryTextColor.withAlphaComponent(highContrast ? 0.75 : 0.28).cgColor
+        }
         CATransaction.commit()
     }
 
@@ -817,8 +832,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         let cardLayout = ordinaryProfile && self.context.sharedContext.applicationBindings.isMainApp
             && !isSettings && !self.isSettings && !isSecretChat && !isMediaOnly && !presentedInFormSheet
             && !metrics.isTablet && threadData == nil && !isSearching && self.customNavigationContentNode == nil
-            && !state.isEditing && !self.isAvatarExpanded && !hasBackground && peer?.profileBackgroundEmojiId == nil
-            && !UIAccessibility.isReduceTransparencyEnabled && !UIAccessibility.isDarkerSystemColorsEnabled
+            && !state.isEditing && !self.isAvatarExpanded && !hasStrip
             && !self.view.traitCollection.preferredContentSizeCategory.isAccessibilityCategory
             && AstroProfileCardLayout.supportsGeometry(width: width, height: containerHeight, safeInset: containerInset)
             && AstroProfilePreferences().decoration(.cardLayout, accountRecordId: self.context.account.id.int64)
@@ -2626,7 +2640,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         }
                         
         let profileCardPlacement: AstroProfileCardLayout.Placement?
-        if cardLayout, self.navigationTransition == nil, backgroundBannerAlpha > 0 {
+        // 13.5 lends the entire banner to the chat/profile transition and
+        // suspends header layout until it returns, including this background.
+        if cardLayout, backgroundBannerAlpha > 0 {
             let actionTop = actionButtonKeys.isEmpty ? apparentBackgroundHeight : actionButtonRightOrigin.y
             let buttonsTop = buttonKeys.isEmpty ? apparentBackgroundHeight : buttonRightOrigin.y
             let detailsBottom = max(titleFrame.maxY, subtitleFrame.maxY, usernameFrame.maxY) + titleOffset
@@ -2642,11 +2658,11 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         } else {
             profileCardPlacement = nil
         }
-        self.updateAstroProfileCard(profileCardPlacement, bannerFrame: bannerFrame, theme: presentationData.theme)
+        self.updateAstroProfileCard(profileCardPlacement, bannerFrame: bannerFrame, theme: presentationData.theme, hasCoverColor: hasCoverColor)
 
         if self.isMyProfile, !self.isSettings, peer?.id == self.context.account.peerId,
            !isSearching, !state.isEditing, !self.isAvatarExpanded, !isMediaOnly,
-           self.navigationTransition == nil, backgroundBannerAlpha > 0.0 {
+           backgroundBannerAlpha > 0.0 {
             // Trace the avatar's visible band, never the editable content, badges, or name area.
             let top = max(apparentAvatarFrame.minY, navigationHeight + 2.0)
             let bottom = min(apparentAvatarFrame.maxY, apparentBackgroundHeight)
