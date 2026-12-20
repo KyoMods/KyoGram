@@ -481,7 +481,10 @@
 "KyoGram.Startup.Storage.KeyUnsaved" = "데이터베이스의 암호화 키를 저장할 수 없습니다. 기존 데이터는 초기화하지 않았습니다.";
 "KyoGram.Startup.Storage.LimitedMessage" = "앱 그룹의 공유 저장소를 사용할 수 없습니다. KyoGram은 제한 모드로 실행되며 앱의 전용 저장소에 데이터를 저장합니다. 앱 그룹에 있던 데이터는 변경하거나 복사하지 않습니다. 이 모드에서는 앱 그룹이 필요한 공유, 위젯, Siri, 알림 및 백그라운드 전송을 사용할 수 없습니다.";
 "KyoGram.Startup.Storage.ProtectedUnavailable" = "보호된 저장소를 초기화할 수 없습니다. 데이터베이스나 암호화 키는 초기화하지 않았습니다.\n{0}";
+"KyoGram.Startup.Storage.Retry" = "다시 시도";
+"KyoGram.Startup.Storage.SharedRetry" = "KyoGram이 기존 공유 저장소에 접근할 수 없습니다. iPhone의 잠금을 해제한 뒤 다시 시도하세요. 오류가 계속되면 이 빌드의 앱 그룹 및 키체인 권한을 확인하세요. 앱을 삭제하지 마세요.";
 "KyoGram.Startup.Storage.SharedStatusUnavailable" = "공유 저장소 상태를 업데이트할 수 없습니다. 기존 데이터는 초기화하지 않았습니다.\n{0}";
+"KyoGram.Startup.Storage.WaitForUnlock" = "KyoGram을 열려면 iPhone의 잠금을 해제하세요. 앱이 자동으로 다시 시도합니다.";
 "KyoGram.Startup.StorageFailure" = "KyoGram에서 데이터 저장소를 안전하게 열 수 없습니다. 데이터나 암호화 키는 초기화하지 않았습니다. iPhone의 잠금을 해제하고 앱을 다시 실행하세요.";
 "KyoGram.Stickers.OnDevice.Title" = "이 기기의 스티커";
 "KyoGram.Web.HTTP.FallbackTarget" = "이 웹사이트";

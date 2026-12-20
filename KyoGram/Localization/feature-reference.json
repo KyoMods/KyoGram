@@ -803,70 +803,93 @@
     "en": "The app identity or private storage directory is unavailable.",
     "ru": "Не удалось получить идентификатор приложения или открыть его личное хранилище.",
     "sources": [
-      "submodules/TelegramUI/Sources/AppDelegate.swift:719"
+      "submodules/TelegramUI/Sources/AppDelegate.swift:732"
     ]
   },
   "Startup.Storage.Continue": {
     "en": "Continue",
     "ru": "Продолжить",
     "sources": [
-      "submodules/TelegramUI/Sources/AppDelegate.swift:449"
+      "submodules/TelegramUI/Sources/AppDelegate.swift:464"
     ]
   },
   "Startup.Storage.DataDirectoryUnavailable": {
     "en": "The Telegram data directory could not be opened. Existing data was not reset.\n{0}",
     "ru": "Не удалось открыть папку данных Telegram. Сохранённые данные не были сброшены.\n{0}",
     "sources": [
-      "submodules/TelegramUI/Sources/AppDelegate.swift:952"
+      "submodules/TelegramUI/Sources/AppDelegate.swift:1090"
     ]
   },
   "Startup.Storage.KeyMissing": {
     "en": "The account database exists but its encryption key is missing. Existing data was not reset.",
     "ru": "База данных аккаунта существует, но её ключ шифрования отсутствует. Сохранённые данные не были сброшены.",
     "sources": [
-      "submodules/TelegramUI/Sources/AppDelegate.swift:977"
+      "submodules/TelegramUI/Sources/AppDelegate.swift:1115"
     ]
   },
   "Startup.Storage.KeyUnreadable": {
     "en": "The existing database encryption key is unreadable or damaged. Existing data was not reset.",
     "ru": "Не удалось прочитать ключ шифрования базы данных, возможно, он повреждён. Сохранённые данные не были сброшены.",
     "sources": [
-      "submodules/TelegramUI/Sources/AppDelegate.swift:962"
+      "submodules/TelegramUI/Sources/AppDelegate.swift:878",
+      "submodules/TelegramUI/Sources/AppDelegate.swift:1100"
     ]
   },
   "Startup.Storage.KeyUnsaved": {
     "en": "The database encryption key could not be persisted. Existing data was not reset.",
     "ru": "Не удалось сохранить ключ шифрования базы данных. Сохранённые данные не были сброшены.",
     "sources": [
-      "submodules/TelegramUI/Sources/AppDelegate.swift:986"
+      "submodules/TelegramUI/Sources/AppDelegate.swift:1124"
     ]
   },
   "Startup.Storage.LimitedMessage": {
     "en": "The shared App Group is unavailable. KyoGram is running in Limited mode and stores its data in its private app container. Existing App Group data is left untouched and is not copied. Sharing, widgets, Siri, notifications, and background transfers that require the App Group are unavailable in this mode.",
     "ru": "Общее хранилище приложений недоступно. KyoGram работает в ограниченном режиме и хранит данные отдельно. Ранее сохранённые общие данные не меняются и не копируются. Отправка файлов из других приложений, виджеты, Siri, уведомления и фоновые передачи, которым нужно общее хранилище, в этом режиме недоступны.",
     "sources": [
-      "submodules/TelegramUI/Sources/AppDelegate.swift:447"
+      "submodules/TelegramUI/Sources/AppDelegate.swift:462"
     ]
   },
   "Startup.Storage.ProtectedUnavailable": {
     "en": "Protected storage could not be initialized. No database or encryption key was reset.\n{0}",
     "ru": "Не удалось подготовить защищённое хранилище. База данных и ключ шифрования не были сброшены.\n{0}",
     "sources": [
-      "submodules/TelegramUI/Sources/AppDelegate.swift:778"
+      "submodules/TelegramUI/Sources/AppDelegate.swift:772",
+      "submodules/TelegramUI/Sources/AppDelegate.swift:908"
+    ]
+  },
+  "Startup.Storage.Retry": {
+    "en": "Try Again",
+    "ru": "Повторить",
+    "sources": [
+      "submodules/TelegramUI/Sources/AstroStartupFailureController.swift:50"
+    ]
+  },
+  "Startup.Storage.SharedRetry": {
+    "en": "KyoGram cannot access its existing shared storage. Unlock your iPhone and try again. If the error persists, check this build’s App Group and Keychain permissions. Do not delete the app.",
+    "ru": "KyoGram не может открыть прежнее общее хранилище. Разблокируйте iPhone и повторите попытку. Если ошибка останется, проверьте права этой сборки на App Group и Связку ключей. Не удаляйте приложение.",
+    "sources": [
+      "submodules/TelegramUI/Sources/AppDelegate.swift:903"
     ]
   },
   "Startup.Storage.SharedStatusUnavailable": {
     "en": "Shared storage status could not be updated. Existing data was not reset.\n{0}",
     "ru": "Не удалось обновить состояние общего хранилища. Сохранённые данные не были сброшены.\n{0}",
     "sources": [
-      "submodules/TelegramUI/Sources/AppDelegate.swift:794"
+      "submodules/TelegramUI/Sources/AppDelegate.swift:930"
+    ]
+  },
+  "Startup.Storage.WaitForUnlock": {
+    "en": "Unlock your iPhone to open KyoGram. It will try again automatically.",
+    "ru": "Разблокируйте iPhone. KyoGram попробует открыть хранилище автоматически.",
+    "sources": [
+      "submodules/TelegramUI/Sources/AppDelegate.swift:761"
     ]
   },
   "Startup.StorageFailure": {
     "en": "KyoGram could not safely open its data store. No data or encryption key was reset. Unlock the iPhone and relaunch the app.",
     "ru": "Не удалось безопасно открыть хранилище KyoGram. Данные и ключ шифрования не сброшены. Разблокируйте iPhone и перезапустите приложение.",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroStartupFailureController.swift:29"
+      "submodules/TelegramUI/Sources/AstroStartupFailureController.swift:33"
     ]
   },
   "Stickers.OnDevice.Title": {

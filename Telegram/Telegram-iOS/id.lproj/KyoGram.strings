@@ -477,7 +477,10 @@
 "KyoGram.Startup.Storage.KeyUnsaved" = "Kunci enkripsi basis data tidak dapat disimpan. Data yang ada tidak direset.";
 "KyoGram.Startup.Storage.LimitedMessage" = "App Group bersama tidak tersedia. KyoGram berjalan dalam mode Terbatas dan menyimpan data di wadah pribadi aplikasi. Data App Group yang ada tidak disentuh dan tidak disalin. Berbagi, widget, Siri, notifikasi, dan transfer latar belakang yang memerlukan App Group tidak tersedia dalam mode ini.";
 "KyoGram.Startup.Storage.ProtectedUnavailable" = "Penyimpanan terlindungi tidak dapat disiapkan. Tidak ada basis data atau kunci enkripsi yang direset.\n{0}";
+"KyoGram.Startup.Storage.Retry" = "Coba Lagi";
+"KyoGram.Startup.Storage.SharedRetry" = "KyoGram tidak dapat mengakses penyimpanan bersama yang sudah ada. Buka kunci iPhone, lalu coba lagi. Jika kesalahan masih terjadi, periksa izin App Group dan Rantai Kunci untuk versi ini. Jangan hapus aplikasi.";
 "KyoGram.Startup.Storage.SharedStatusUnavailable" = "Status penyimpanan bersama tidak dapat diperbarui. Data yang ada tidak direset.\n{0}";
+"KyoGram.Startup.Storage.WaitForUnlock" = "Buka kunci iPhone untuk membuka KyoGram. Aplikasi akan mencoba lagi secara otomatis.";
 "KyoGram.Startup.StorageFailure" = "KyoGram tidak dapat membuka penyimpanan datanya dengan aman. Tidak ada data atau kunci enkripsi yang direset. Buka kunci iPhone lalu jalankan ulang aplikasi.";
 "KyoGram.Stickers.OnDevice.Title" = "Stiker di Perangkat Ini";
 "KyoGram.Web.HTTP.FallbackTarget" = "Situs web ini";

@@ -481,7 +481,10 @@
 "KyoGram.Startup.Storage.KeyUnsaved" = "Kunci penyulitan pangkalan data tidak dapat disimpan. Data sedia ada tidak ditetapkan semula.";
 "KyoGram.Startup.Storage.LimitedMessage" = "App Group dikongsi tidak tersedia. KyoGram berjalan dalam mod Terhad dan menyimpan data dalam bekas peribadi aplikasi. Data App Group sedia ada tidak diubah atau disalin. Perkongsian, widget, Siri, pemberitahuan dan pemindahan latar belakang yang memerlukan App Group tidak tersedia dalam mod ini.";
 "KyoGram.Startup.Storage.ProtectedUnavailable" = "Storan yang dilindungi tidak dapat dimulakan. Tiada pangkalan data atau kunci penyulitan ditetapkan semula.\n{0}";
+"KyoGram.Startup.Storage.Retry" = "Cuba Lagi";
+"KyoGram.Startup.Storage.SharedRetry" = "KyoGram tidak dapat mengakses storan dikongsi yang sedia ada. Buka kunci iPhone dan cuba lagi. Jika ralat berterusan, semak keizinan App Group dan Keychain untuk versi ini. Jangan padam aplikasi.";
 "KyoGram.Startup.Storage.SharedStatusUnavailable" = "Status storan dikongsi tidak dapat dikemas kini. Data sedia ada tidak ditetapkan semula.\n{0}";
+"KyoGram.Startup.Storage.WaitForUnlock" = "Buka kunci iPhone untuk membuka KyoGram. Aplikasi akan mencuba lagi secara automatik.";
 "KyoGram.Startup.StorageFailure" = "KyoGram tidak dapat membuka storan datanya dengan selamat. Tiada data atau kunci penyulitan ditetapkan semula. Buka kunci iPhone dan lancarkan semula aplikasi.";
 "KyoGram.Stickers.OnDevice.Title" = "Pelekat pada Peranti Ini";
 "KyoGram.Web.HTTP.FallbackTarget" = "Laman web ini";

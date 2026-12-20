@@ -481,7 +481,10 @@
 "KyoGram.Startup.Storage.KeyUnsaved" = "Non è stato possibile salvare la chiave di crittografia del database. I dati esistenti sono rimasti intatti.";
 "KyoGram.Startup.Storage.LimitedMessage" = "L’archivio condiviso tra le app (App Group) non è disponibile. KyoGram funziona in modalità limitata e conserva i dati nell’archivio privato dell’app. I dati esistenti nell’archivio condiviso non vengono modificati né copiati. In questa modalità non sono disponibili le funzioni che richiedono l’archivio condiviso: condivisione, widget, Siri, notifiche e trasferimenti in background.";
 "KyoGram.Startup.Storage.ProtectedUnavailable" = "Non è stato possibile inizializzare l’archivio protetto. Il database e la chiave di crittografia sono rimasti intatti.\n{0}";
+"KyoGram.Startup.Storage.Retry" = "Riprova";
+"KyoGram.Startup.Storage.SharedRetry" = "KyoGram non può accedere allo spazio di archiviazione condiviso esistente. Sblocca l’iPhone e riprova. Se l’errore persiste, controlla le autorizzazioni per il gruppo di app e il portachiavi di questa versione. Non eliminare l’app.";
 "KyoGram.Startup.Storage.SharedStatusUnavailable" = "Non è stato possibile aggiornare lo stato dell’archivio condiviso. I dati esistenti sono rimasti intatti.\n{0}";
+"KyoGram.Startup.Storage.WaitForUnlock" = "Sblocca l’iPhone per aprire KyoGram. L’app riproverà automaticamente.";
 "KyoGram.Startup.StorageFailure" = "KyoGram non ha potuto aprire in sicurezza l’archivio dei dati. I dati e la chiave di crittografia sono rimasti intatti. Sblocca l’iPhone e riapri l’app.";
 "KyoGram.Stickers.OnDevice.Title" = "Sticker su questo dispositivo";
 "KyoGram.Web.HTTP.FallbackTarget" = "Questo sito";

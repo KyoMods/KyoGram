@@ -161,6 +161,7 @@ public struct AstroStartupStorage {
         groupIdentifier: String,
         sharedKeychainAccessGroup: String?,
         keychainAccess: (String?, String?, Bool) -> AstroKeychainAccess,
+        requiredExistingMode: Mode? = nil,
         fileManager: FileManager = .default,
         makeScope: () -> String = { UUID().uuidString }
     ) throws -> AstroStartupStorage {
@@ -181,6 +182,11 @@ public struct AstroStartupStorage {
 
         if let storedIdentityURL {
             let identity = try Self.readIdentity(at: storedIdentityURL, fileManager: fileManager)
+            // A retry or locked background launch may only reopen its established mode.
+            // In particular, do not enter first-install setup if it is no longer visible.
+            if let requiredExistingMode, identity.mode != requiredExistingMode {
+                throw requiredExistingMode == .shared ? AstroStartupStorageError.sharedStorageUnavailable : .invalidIdentity
+            }
             switch identity.mode {
             case .standalone:
                 guard let scope = identity.scope else {
@@ -212,6 +218,9 @@ public struct AstroStartupStorage {
                     throw AstroStartupStorageError.keychain(status)
                 }
             }
+        }
+        if let requiredExistingMode {
+            throw requiredExistingMode == .shared ? AstroStartupStorageError.sharedStorageUnavailable : .invalidIdentity
         }
         guard !fileManager.fileExists(atPath: databaseURL.path) else {
             throw AstroStartupStorageError.invalidIdentity

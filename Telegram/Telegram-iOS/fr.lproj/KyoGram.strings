@@ -477,7 +477,10 @@
 "KyoGram.Startup.Storage.KeyUnsaved" = "Impossible d’enregistrer la clé de chiffrement de la base de données. Les données existantes n’ont pas été réinitialisées.";
 "KyoGram.Startup.Storage.LimitedMessage" = "Le stockage partagé des applications est indisponible. KyoGram fonctionne en mode limité et conserve ses données dans son espace privé. Les données partagées existantes ne sont ni modifiées, ni copiées. Le partage, les widgets, Siri, les notifications et les transferts en arrière-plan qui dépendent du stockage partagé ne sont pas disponibles dans ce mode.";
 "KyoGram.Startup.Storage.ProtectedUnavailable" = "Impossible de préparer le stockage protégé. Aucune base de données ni clé de chiffrement n’a été réinitialisée.\n{0}";
+"KyoGram.Startup.Storage.Retry" = "Réessayer";
+"KyoGram.Startup.Storage.SharedRetry" = "KyoGram ne peut pas accéder à son espace de stockage partagé existant. Déverrouillez votre iPhone et réessayez. Si l’erreur persiste, vérifiez les autorisations du groupe d’apps et du trousseau pour cette version. Ne supprimez pas l’app.";
 "KyoGram.Startup.Storage.SharedStatusUnavailable" = "Impossible d’actualiser l’état du stockage partagé. Les données existantes n’ont pas été réinitialisées.\n{0}";
+"KyoGram.Startup.Storage.WaitForUnlock" = "Déverrouillez votre iPhone pour ouvrir KyoGram. L’app réessaiera automatiquement.";
 "KyoGram.Startup.StorageFailure" = "KyoGram n’a pas pu ouvrir son stockage de données de façon sûre. Aucune donnée ni clé de chiffrement n’a été réinitialisée. Déverrouillez l’iPhone et relancez l’application.";
 "KyoGram.Stickers.OnDevice.Title" = "Stickers sur cet appareil";
 "KyoGram.Web.HTTP.FallbackTarget" = "Ce site";

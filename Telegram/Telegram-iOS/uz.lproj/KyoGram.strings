@@ -481,7 +481,10 @@
 "KyoGram.Startup.Storage.KeyUnsaved" = "Ma’lumotlar bazasining shifrlash kalitini doimiy saqlab bo‘lmadi. Mavjud ma’lumotlar nollanmadi.";
 "KyoGram.Startup.Storage.LimitedMessage" = "Umumiy App Group ishlamayapti. KyoGram Cheklangan rejimda ishlayapti va ma’lumotlarni ilovaning shaxsiy xotirasida saqlaydi. Mavjud App Group ma’lumotlari o‘zgartirilmaydi va nusxalanmaydi. App Group talab qiladigan ulashish, vidjetlar, Siri, bildirishnomalar va fondagi uzatishlar bu rejimda ishlamaydi.";
 "KyoGram.Startup.Storage.ProtectedUnavailable" = "Himoyalangan xotirani ishga tushirib bo‘lmadi. Ma’lumotlar bazasi yoki shifrlash kaliti nollanmadi.\n{0}";
+"KyoGram.Startup.Storage.Retry" = "Qayta urinish";
+"KyoGram.Startup.Storage.SharedRetry" = "KyoGram mavjud umumiy xotiraga kira olmayapti. iPhone qulfini oching va qayta urinib ko‘ring. Xato takrorlansa, ushbu versiyadagi App Group va Keychain ruxsatlarini tekshiring. Ilovani o‘chirmang.";
 "KyoGram.Startup.Storage.SharedStatusUnavailable" = "Umumiy xotira holatini yangilab bo‘lmadi. Mavjud ma’lumotlar nollanmadi.\n{0}";
+"KyoGram.Startup.Storage.WaitForUnlock" = "KyoGram’ni ochish uchun iPhone qulfini oching. Ilova avtomatik ravishda qayta urinadi.";
 "KyoGram.Startup.StorageFailure" = "KyoGram ma’lumotlar xotirasini xavfsiz ocholmadi. Ma’lumotlar ham, shifrlash kaliti ham nollanmadi. iPhone qulfini ochib, ilovani qayta ishga tushiring.";
 "KyoGram.Stickers.OnDevice.Title" = "Shu Qurilmadagi Stikerlar";
 "KyoGram.Web.HTTP.FallbackTarget" = "Bu veb-sayt";

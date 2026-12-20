@@ -481,7 +481,10 @@
 "KyoGram.Startup.Storage.KeyUnsaved" = "De versleutelingssleutel van de database kon niet worden opgeslagen. Bestaande gegevens zijn niet gereset.";
 "KyoGram.Startup.Storage.LimitedMessage" = "De gedeelde opslag is niet beschikbaar. KyoGram werkt in beperkte modus en bewaart de gegevens in de eigen appopslag. Bestaande gedeelde gegevens blijven ongewijzigd en worden niet gekopieerd. Delen, widgets, Siri, meldingen en achtergrondoverdrachten die gedeelde opslag nodig hebben, zijn in deze modus niet beschikbaar.";
 "KyoGram.Startup.Storage.ProtectedUnavailable" = "De beveiligde opslag kon niet worden voorbereid. Er is geen database of versleutelingssleutel gereset.\n{0}";
+"KyoGram.Startup.Storage.Retry" = "Probeer opnieuw";
+"KyoGram.Startup.Storage.SharedRetry" = "KyoGram heeft geen toegang tot de bestaande gedeelde opslag. Ontgrendel je iPhone en probeer het opnieuw. Blijft de fout optreden? Controleer dan de machtigingen voor de appgroep en Sleutelhanger in deze build. Verwijder de app niet.";
 "KyoGram.Startup.Storage.SharedStatusUnavailable" = "De status van de gedeelde opslag kon niet worden bijgewerkt. Bestaande gegevens zijn niet gereset.\n{0}";
+"KyoGram.Startup.Storage.WaitForUnlock" = "Ontgrendel je iPhone om KyoGram te openen. De app probeert het automatisch opnieuw.";
 "KyoGram.Startup.StorageFailure" = "KyoGram kon de gegevensopslag niet veilig openen. Er zijn geen gegevens of versleutelingssleutels gereset. Ontgrendel de iPhone en open de app opnieuw.";
 "KyoGram.Stickers.OnDevice.Title" = "Stickers op dit apparaat";
 "KyoGram.Web.HTTP.FallbackTarget" = "Deze website";

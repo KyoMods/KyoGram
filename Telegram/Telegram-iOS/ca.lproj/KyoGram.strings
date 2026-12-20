@@ -477,7 +477,10 @@
 "KyoGram.Startup.Storage.KeyUnsaved" = "No s’ha pogut desar la clau de xifratge de la base de dades. No s’han reinicialitzat les dades existents.";
 "KyoGram.Startup.Storage.LimitedMessage" = "L’emmagatzematge compartit entre apps (App Group) no està disponible. KyoGram funciona en mode limitat i desa les dades a l’emmagatzematge privat de l’app. Les dades existents de l’emmagatzematge compartit no es modifiquen ni es copien. En aquest mode no estan disponibles les funcions que el necessiten: compartir, ginys, Siri, notificacions i transferències en segon pla.";
 "KyoGram.Startup.Storage.ProtectedUnavailable" = "No s’ha pogut inicialitzar l’emmagatzematge protegit. No s’ha reinicialitzat la base de dades ni la clau de xifratge.\n{0}";
+"KyoGram.Startup.Storage.Retry" = "Torna-ho a provar";
+"KyoGram.Startup.Storage.SharedRetry" = "El KyoGram no pot accedir a l’emmagatzematge compartit existent. Desbloqueja l’iPhone i torna-ho a provar. Si l’error persisteix, comprova els permisos del grup d’apps i del clauer d’aquesta compilació. No eliminis l’app.";
 "KyoGram.Startup.Storage.SharedStatusUnavailable" = "No s’ha pogut actualitzar l’estat de l’emmagatzematge compartit. No s’han reinicialitzat les dades existents.\n{0}";
+"KyoGram.Startup.Storage.WaitForUnlock" = "Desbloqueja l’iPhone per obrir el KyoGram. L’app ho tornarà a provar automàticament.";
 "KyoGram.Startup.StorageFailure" = "KyoGram no ha pogut obrir l’emmagatzematge de dades de manera segura. No s’han reinicialitzat les dades ni la clau de xifratge. Desbloqueja l’iPhone i torna a obrir l’app.";
 "KyoGram.Stickers.OnDevice.Title" = "Adhesius d’aquest dispositiu";
 "KyoGram.Web.HTTP.FallbackTarget" = "Aquest lloc web";

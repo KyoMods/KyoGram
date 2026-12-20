@@ -26,6 +26,7 @@
 + (BOOL)hasAppGroupAccess:(NSString * _Nonnull)appGroupIdentifier keychainAccessGroup:(NSString * _Nonnull)keychainAccessGroup NS_SWIFT_NAME(hasAppGroupAccess(appGroupIdentifier:keychainAccessGroup:));
 + (NSURL * _Nullable)appGroupDataURLForBaseAppBundleId:(NSString * _Nonnull)baseAppBundleId NS_SWIFT_NAME(appGroupDataURL(baseAppBundleId:));
 
++ (DeviceSpecificEncryptionParameters * _Nullable)existingDeviceSpecificEncryptionParameters:(NSString * _Nonnull)rootPath NS_SWIFT_NAME(existingDeviceSpecificEncryptionParameters(_:));
 + (DeviceSpecificEncryptionParameters * _Nonnull)deviceSpecificEncryptionParameters:(NSString * _Nonnull)rootPath baseAppBundleId:(NSString * _Nonnull)baseAppBundleId;
 - (NSData * _Nullable)bundleDataWithAppToken:(NSData * _Nullable)appToken tokenType:(NSString * _Nullable)tokenType tokenEnvironment:(NSString * _Nullable)tokenEnvironment signatureDict:(NSDictionary * _Nullable)signatureDict;
 

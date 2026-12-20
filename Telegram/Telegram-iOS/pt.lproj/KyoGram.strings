@@ -481,7 +481,10 @@
 "KyoGram.Startup.Storage.KeyUnsaved" = "Não foi possível salvar a chave de criptografia do banco de dados. Os dados existentes não foram redefinidos.";
 "KyoGram.Startup.Storage.LimitedMessage" = "O App Group compartilhado está indisponível. O KyoGram está no modo Limitado e guarda dados no contêiner privado do app. Os dados existentes no App Group não são copiados nem alterados. Compartilhamento, widgets, Siri, notificações e transferências em segundo plano que dependem do App Group ficam indisponíveis neste modo.";
 "KyoGram.Startup.Storage.ProtectedUnavailable" = "Não foi possível inicializar o armazenamento protegido. Nenhum banco de dados nem chave de criptografia foi redefinido.\n{0}";
+"KyoGram.Startup.Storage.Retry" = "Tentar novamente";
+"KyoGram.Startup.Storage.SharedRetry" = "O KyoGram não consegue acessar o armazenamento compartilhado existente. Desbloqueie o iPhone e tente novamente. Se o erro persistir, verifique as permissões do grupo de apps e das Chaves nesta compilação. Não apague o app.";
 "KyoGram.Startup.Storage.SharedStatusUnavailable" = "Não foi possível atualizar o status do armazenamento compartilhado. Os dados existentes não foram redefinidos.\n{0}";
+"KyoGram.Startup.Storage.WaitForUnlock" = "Desbloqueie o iPhone para abrir o KyoGram. O app tentará novamente de forma automática.";
 "KyoGram.Startup.StorageFailure" = "O KyoGram não conseguiu abrir seu armazenamento de dados com segurança. Nenhum dado nem chave de criptografia foi redefinido. Desbloqueie o iPhone e abra o app novamente.";
 "KyoGram.Stickers.OnDevice.Title" = "Stickers neste dispositivo";
 "KyoGram.Web.HTTP.FallbackTarget" = "Este site";

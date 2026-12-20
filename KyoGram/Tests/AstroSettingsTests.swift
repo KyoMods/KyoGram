@@ -1100,6 +1100,146 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: support.appendingPathComponent("AstroGramStandalone/telegram-data").path))
     }
 
+    func testSharedReopenAfterUnlockRequiresOriginalContainerAndDoesNotMutateData() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? fm.removeItem(at: root) }
+        let support = root.appendingPathComponent("support", isDirectory: true)
+        let shared = root.appendingPathComponent("shared", isDirectory: true)
+        let identity = support.appendingPathComponent("AstroGram/.storage-identity")
+        let database = shared.appendingPathComponent("telegram-data", isDirectory: true)
+        try fm.createDirectory(at: database, withIntermediateDirectories: true)
+        let sentinel = database.appendingPathComponent("sentinel")
+        let bytes = Data("existing data".utf8)
+        try bytes.write(to: sentinel)
+
+        let group = "group.example.tests"
+        let accessGroup = "TEST.example.tests"
+        _ = try AstroStartupStorage.resolve(
+            applicationSupportURL: support, sharedContainerURL: shared, groupIdentifier: group,
+            sharedKeychainAccessGroup: accessGroup, keychainAccess: { _, _, _ in .available }
+        )
+        let originalIdentity = try Data(contentsOf: identity)
+        var probes = 0
+        var probeResult = AstroKeychainAccess.failure(-25308)
+        func reopen(_ container: URL?, groupIdentifier: String, keychainGroup: String?) throws -> AstroStartupStorage {
+            return try AstroStartupStorage.resolve(
+                applicationSupportURL: support, sharedContainerURL: container, groupIdentifier: groupIdentifier,
+                sharedKeychainAccessGroup: keychainGroup, keychainAccess: { checkedGroup, scope, create in
+                    probes += 1
+                    XCTAssertEqual(checkedGroup, accessGroup)
+                    XCTAssertNil(scope)
+                    XCTAssertFalse(create)
+                    return probeResult
+                }, requiredExistingMode: .shared, makeScope: { XCTFail("Retry created a new scope"); return UUID().uuidString }
+            )
+        }
+
+        let otherContainer = root.appendingPathComponent("other", isDirectory: true)
+        for (container, groupID, keychainGroup) in [
+            (nil as URL?, group, accessGroup as String?), (otherContainer, group, accessGroup),
+            (shared, "group.example.other", accessGroup), (shared, group, nil)
+        ] {
+            XCTAssertThrowsError(try reopen(container, groupIdentifier: groupID, keychainGroup: keychainGroup)) {
+                XCTAssertEqual($0 as? AstroStartupStorageError, .sharedStorageUnavailable)
+            }
+        }
+        XCTAssertEqual(probes, 0)
+        let failures: [(AstroKeychainAccess, AstroStartupStorageError)] = [
+            // A second unlock/foreground signal while still locked must not open another store.
+            (.failure(-25308), .keychain(-25308)), (.failure(-25308), .keychain(-25308)),
+            (.failure(-25291), .keychain(-25291)),
+            (.missingEntitlement, .sharedStorageUnavailable), (.identityMissing, .sharedStorageUnavailable)
+        ]
+        for (result, expected) in failures {
+            probeResult = result
+            XCTAssertThrowsError(try reopen(shared, groupIdentifier: group, keychainGroup: accessGroup)) {
+                XCTAssertEqual($0 as? AstroStartupStorageError, expected)
+            }
+        }
+        probeResult = .available
+        let recovered = try reopen(shared, groupIdentifier: group, keychainGroup: accessGroup)
+        XCTAssertEqual(probes, failures.count + 1)
+        XCTAssertEqual(recovered.mode, .shared)
+        XCTAssertEqual(recovered.baseURL, shared)
+        XCTAssertFalse(recovered.usesPrivateKeychain)
+        XCTAssertEqual(try Data(contentsOf: identity), originalIdentity)
+        XCTAssertEqual(try Data(contentsOf: sentinel), bytes)
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: support.path), ["AstroGram"])
+        XCTAssertFalse(fm.fileExists(atPath: otherContainer.path))
+    }
+
+    func testSharedReopenNeverCreatesStorageWhenIdentityIsNotVisible() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? fm.removeItem(at: root) }
+        let support = root.appendingPathComponent("support", isDirectory: true)
+        let shared = root.appendingPathComponent("shared", isDirectory: true)
+        try fm.createDirectory(at: shared, withIntermediateDirectories: true)
+        let marker = shared.appendingPathComponent("sentinel")
+        let bytes = Data("existing shared store".utf8)
+        try bytes.write(to: marker)
+        for container in [nil, shared] {
+            XCTAssertThrowsError(try AstroStartupStorage.resolve(
+                applicationSupportURL: support, sharedContainerURL: container, groupIdentifier: "group.example.tests",
+                sharedKeychainAccessGroup: "TEST.example.tests",
+                keychainAccess: { _, _, _ in XCTFail("Retry probed without an identity"); return .available },
+                requiredExistingMode: .shared, makeScope: { XCTFail("Retry created a new scope"); return UUID().uuidString }
+            )) {
+                XCTAssertEqual($0 as? AstroStartupStorageError, .sharedStorageUnavailable)
+            }
+            XCTAssertFalse(fm.fileExists(atPath: support.path))
+            XCTAssertEqual(try Data(contentsOf: marker), bytes)
+        }
+    }
+
+    func testSharedReopenNeverSwitchesAStandaloneIdentity() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? fm.removeItem(at: root) }
+        let support = root.appendingPathComponent("support", isDirectory: true)
+        let shared = root.appendingPathComponent("shared", isDirectory: true)
+        let existing = try AstroStartupStorage.resolve(
+            applicationSupportURL: support, sharedContainerURL: nil, groupIdentifier: "group.example.tests",
+            sharedKeychainAccessGroup: nil, keychainAccess: { _, _, _ in .available }
+        )
+        let marker = existing.baseURL.appendingPathComponent("sentinel")
+        let bytes = Data("standalone data".utf8)
+        try bytes.write(to: marker)
+        let identity = support.appendingPathComponent("AstroGram/.storage-identity")
+        let originalIdentity = try Data(contentsOf: identity)
+        XCTAssertThrowsError(try AstroStartupStorage.resolve(
+            applicationSupportURL: support, sharedContainerURL: shared, groupIdentifier: "group.example.tests",
+            sharedKeychainAccessGroup: "TEST.example.tests",
+            keychainAccess: { _, _, _ in XCTFail("Shared retry probed a standalone identity"); return .available },
+            requiredExistingMode: .shared, makeScope: { XCTFail("Retry created a new scope"); return UUID().uuidString }
+        )) {
+            XCTAssertEqual($0 as? AstroStartupStorageError, .sharedStorageUnavailable)
+        }
+        XCTAssertEqual(try Data(contentsOf: identity), originalIdentity)
+        XCTAssertEqual(try Data(contentsOf: marker), bytes)
+        XCTAssertFalse(fm.fileExists(atPath: shared.path))
+
+        var checked = 0
+        let recovered = try AstroStartupStorage.resolve(
+            applicationSupportURL: support, sharedContainerURL: shared, groupIdentifier: "group.example.tests",
+            sharedKeychainAccessGroup: "TEST.example.tests", keychainAccess: { group, scope, create in
+                checked += 1
+                XCTAssertNil(group)
+                XCTAssertNotNil(scope)
+                XCTAssertEqual(scope, existing.privateKeychainScope)
+                XCTAssertFalse(create)
+                return .available
+            }, requiredExistingMode: .standalone, makeScope: { XCTFail("Retry created a new scope"); return UUID().uuidString }
+        )
+        XCTAssertEqual(checked, 1)
+        XCTAssertEqual(recovered.mode, .standalone)
+        XCTAssertEqual(recovered.baseURL, existing.baseURL)
+        XCTAssertEqual(try Data(contentsOf: identity), originalIdentity)
+        XCTAssertEqual(try Data(contentsOf: marker), bytes)
+        XCTAssertFalse(fm.fileExists(atPath: shared.path))
+    }
+
     func testStandaloneStoragePersistsIdentityAndDoesNotSwitchBackToShared() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: root) }

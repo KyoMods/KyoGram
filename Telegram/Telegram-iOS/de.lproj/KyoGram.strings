@@ -477,7 +477,10 @@
 "KyoGram.Startup.Storage.KeyUnsaved" = "Der Datenbank-Verschlüsselungsschlüssel konnte nicht gespeichert werden. Vorhandene Daten wurden nicht zurückgesetzt.";
 "KyoGram.Startup.Storage.LimitedMessage" = "Der gemeinsame App-Group-Speicher ist nicht verfügbar. KyoGram läuft im eingeschränkten Modus und speichert Daten privat in der App. Vorhandene App-Group-Daten bleiben unverändert und werden nicht kopiert. Teilen, Widgets, Siri, Mitteilungen und Hintergrundübertragungen sind in diesem Modus nicht verfügbar, wenn sie den gemeinsamen Speicher benötigen.";
 "KyoGram.Startup.Storage.ProtectedUnavailable" = "Der geschützte Speicher konnte nicht eingerichtet werden. Datenbank und Verschlüsselungsschlüssel wurden nicht zurückgesetzt.\n{0}";
+"KyoGram.Startup.Storage.Retry" = "Erneut versuchen";
+"KyoGram.Startup.Storage.SharedRetry" = "KyoGram kann nicht auf den vorhandenen gemeinsamen Speicher zugreifen. Entsperre dein iPhone und versuche es erneut. Wenn der Fehler weiterhin auftritt, überprüfe die Berechtigungen für App-Gruppen und den Schlüsselbund in dieser Version. Lösche die App nicht.";
 "KyoGram.Startup.Storage.SharedStatusUnavailable" = "Der Status des gemeinsamen Speichers konnte nicht aktualisiert werden. Vorhandene Daten wurden nicht zurückgesetzt.\n{0}";
+"KyoGram.Startup.Storage.WaitForUnlock" = "Entsperre dein iPhone, um KyoGram zu öffnen. Die App versucht es dann automatisch erneut.";
 "KyoGram.Startup.StorageFailure" = "KyoGram konnte den Datenspeicher nicht sicher öffnen. Daten und Verschlüsselungsschlüssel wurden nicht zurückgesetzt. Entsperre dein iPhone und starte die App erneut.";
 "KyoGram.Stickers.OnDevice.Title" = "Sticker auf diesem Gerät";
 "KyoGram.Web.HTTP.FallbackTarget" = "Diese Website";

@@ -481,7 +481,10 @@
 "KyoGram.Startup.Storage.KeyUnsaved" = "Nie udało się zapisać klucza szyfrowania bazy danych. Istniejące dane pozostały bez zmian.";
 "KyoGram.Startup.Storage.LimitedMessage" = "Wspólny kontener aplikacji (App Group) jest niedostępny. KyoGram działa w trybie ograniczonym i zapisuje dane we własnym prywatnym kontenerze. Istniejące dane kontenera współdzielonego nie są kopiowane ani zmieniane. Udostępnianie, widżety, Siri, powiadomienia i transfery w tle wymagające App Group są w tym trybie niedostępne.";
 "KyoGram.Startup.Storage.ProtectedUnavailable" = "Nie udało się zainicjować chronionego miejsca przechowywania. Nie wyczyszczono ani bazy danych, ani klucza szyfrowania.\n{0}";
+"KyoGram.Startup.Storage.Retry" = "Spróbuj ponownie";
+"KyoGram.Startup.Storage.SharedRetry" = "KyoGram nie może uzyskać dostępu do dotychczasowej pamięci współdzielonej. Odblokuj iPhone’a i spróbuj ponownie. Jeśli błąd nadal występuje, sprawdź uprawnienia grupy aplikacji i pęku kluczy w tej kompilacji. Nie usuwaj aplikacji.";
 "KyoGram.Startup.Storage.SharedStatusUnavailable" = "Nie udało się zaktualizować stanu wspólnego miejsca przechowywania. Istniejące dane pozostały bez zmian.\n{0}";
+"KyoGram.Startup.Storage.WaitForUnlock" = "Odblokuj iPhone’a, aby otworzyć KyoGram. Aplikacja automatycznie ponowi próbę.";
 "KyoGram.Startup.StorageFailure" = "KyoGram nie mógł bezpiecznie otworzyć danych. Żadne dane ani klucze szyfrowania nie zostały wyczyszczone. Odblokuj iPhone’a i uruchom aplikację ponownie.";
 "KyoGram.Stickers.OnDevice.Title" = "Naklejki na tym urządzeniu";
 "KyoGram.Web.HTTP.FallbackTarget" = "Ta witryna";

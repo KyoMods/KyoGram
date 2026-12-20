@@ -434,6 +434,21 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
     // KYOGRAM: Never submit a background task that was not registered.
     private var astroBackgroundRefreshRegistered = false
 
+    // All entry points run on UIKit's main thread. Take the pending continuation before
+    // calling it so unlock, scene activation and a retry tap cannot initialize twice.
+    private var astroPendingStorageRetry: (() -> Void)?
+    private var astroReadyForBackgroundTasks = false
+
+    private func astroRetryStorageIfAvailable(_ application: UIApplication) {
+        guard application.isProtectedDataAvailable, let retry = self.astroPendingStorageRetry else { return }
+        self.astroPendingStorageRetry = nil
+        retry()
+    }
+
+    func applicationProtectedDataDidBecomeAvailable(_ application: UIApplication) {
+        self.astroRetryStorageIfAvailable(application)
+    }
+
     private func astroShowStartupStorageFailure(_ details: String) {
         self.window?.rootViewController = AstroStartupFailureController(details: details)
         self.window?.makeKeyAndVisible()
@@ -712,55 +727,161 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         })
         self.clearNotificationsManager = clearNotificationsManager
         
-        let appVersion = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "unknown"
-        
         guard let baseAppBundleId = Bundle.main.bundleIdentifier,
               let applicationSupportURL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
             self.astroShowStartupStorageFailure(kyoStartupText("Startup.Storage.AppIdentityUnavailable", "The app identity or private storage directory is unavailable.", "Не удалось получить идентификатор приложения или открыть его личное хранилище."))
             return true
         }
-        let appGroupName = BuildConfig.appGroupIdentifier
-        let sharedKeychainAccessGroup = BuildConfig.keychainAccessGroup(baseAppBundleId: baseAppBundleId)
+        if #available(iOS 13.0, *) {
+            self.astroRegisterBackgroundTasks(baseAppBundleId: baseAppBundleId)
+        }
+        let hostController = window.rootViewController
+        self.astroPrepareStorage(application, bundleId: baseAppBundleId, supportURL: applicationSupportURL, requiredExistingMode: nil) { [weak self] startupStorage, sharedKeychainAccessGroup, sharedURL, existingParameters in
+            guard let self else { return }
+            if window.rootViewController is AstroStartupFailureController {
+                window.rootViewController = hostController
+            }
+            self.astroCompleteLaunch(application, launchOptions: launchOptions, launchStartTime: launchStartTime, window: window, statusBarHost: statusBarHost, clearNotificationsManager: clearNotificationsManager, baseAppBundleId: baseAppBundleId, startupStorage: startupStorage, sharedKeychainAccessGroup: sharedKeychainAccessGroup, sharedURL: sharedURL, existingParameters: existingParameters)
+        }
+        return true
+    }
+
+    private func astroPrepareStorage(_ application: UIApplication, bundleId baseAppBundleId: String, supportURL applicationSupportURL: URL, requiredExistingMode: AstroStartupStorage.Mode?, verifyRecordedModeOnResume: Bool = false, ready: @escaping (AstroStartupStorage, String?, URL?, DeviceSpecificEncryptionParameters?) -> Void) {
+        func waitForStorage(mode: AstroStartupStorage.Mode?, message: String, details: String?) {
+            self.astroPendingStorageRetry = { [weak self] in
+                self?.astroPrepareStorage(application, bundleId: baseAppBundleId, supportURL: applicationSupportURL, requiredExistingMode: mode, verifyRecordedModeOnResume: mode == nil, ready: ready)
+            }
+            self.window?.rootViewController = AstroStartupFailureController(details: details, explanation: message, onRetry: { [weak self] in
+                self?.astroRetryStorageIfAvailable(application)
+            })
+            self.window?.makeKeyAndVisible()
+        }
+
+        func waitForUnlock(mode: AstroStartupStorage.Mode?) {
+            waitForStorage(mode: mode, message: kyoStartupText("Startup.Storage.WaitForUnlock", "Unlock your iPhone to open KyoGram. It will try again automatically.", "Разблокируйте iPhone. KyoGram попробует открыть хранилище автоматически."), details: nil)
+        }
+
+        // After the first unlock some installations remain usable while the phone is
+        // locked. Only open a positively identified existing store then; a missing
+        // identity may be protected, so it must never be treated as a fresh install.
+        var existingMode = requiredExistingMode
+        if verifyRecordedModeOnResume && application.isProtectedDataAvailable {
+            // Before the first unlock we cannot distinguish an unreadable identity
+            // from an empty install. A recovery event is not consent to create one.
+            guard let saved = try? AstroStartupStorage.currentMode(applicationSupportURL: applicationSupportURL) else {
+                self.astroShowStartupStorageFailure(kyoStartupText("Startup.Storage.ProtectedUnavailable", "Protected storage could not be initialized. No database or encryption key was reset.\n{0}", "Не удалось подготовить защищённое хранилище. База данных и ключ шифрования не были сброшены.\n{0}", arguments: [String(describing: AstroStartupStorageError.invalidIdentity)]))
+                return
+            }
+            let settings = AstroSettings()
+            if !settings.storageMigrationInProgress && settings.storageModeRequest == nil {
+                existingMode = saved
+            }
+        }
+        if !application.isProtectedDataAvailable {
+            guard let storedMode = try? AstroStartupStorage.currentMode(applicationSupportURL: applicationSupportURL) else {
+                waitForUnlock(mode: requiredExistingMode)
+                return
+            }
+            if let requiredExistingMode, storedMode != requiredExistingMode {
+                waitForUnlock(mode: requiredExistingMode)
+                return
+            }
+            if requiredExistingMode == nil {
+                let settings = AstroSettings()
+                if settings.storageMigrationInProgress || settings.storageModeRequest != nil {
+                    // Handle an explicit mode switch only after protected data is available.
+                    waitForUnlock(mode: nil)
+                    return
+                }
+            }
+            existingMode = storedMode
+        }
+        // The resolver only caches a positively identified group. If the first lookup
+        // was an unverified fallback and availability changed, take one fresh snapshot
+        // of the now-pinned group before making any storage or migration decision.
+        func groupSnapshot() -> (String, String?, URL?) {
+            return (BuildConfig.appGroupIdentifier, BuildConfig.keychainAccessGroup(baseAppBundleId: baseAppBundleId), BuildConfig.appGroupDataURL(baseAppBundleId: baseAppBundleId))
+        }
+        let first = groupSnapshot()
+        let (appGroupName, sharedKeychainAccessGroup, sharedURL) = first.0 == BuildConfig.appGroupIdentifier ? first : groupSnapshot()
         let startupStorage: AstroStartupStorage
+        var resolvingStorage = false
+        var existingParameters: DeviceSpecificEncryptionParameters?
         do {
-            // KYOGRAM: Complete a requested storage switch before opening account databases.
-            let astroSettings = AstroSettings()
-            if astroSettings.storageMigrationInProgress {
-                astroSettings.storageModeRequest = nil
-                astroSettings.storageMigrationInProgress = false
-                guard astroSettings.synchronize() else { throw AstroStartupStorageError.migrationUnavailable }
-            } else if let requested = astroSettings.storageModeRequest {
-                astroSettings.storageMigrationInProgress = true
-                guard astroSettings.synchronize() else { throw AstroStartupStorageError.migrationUnavailable }
-                defer {
+            if existingMode == nil {
+                // KYOGRAM: Complete a requested storage switch before opening account databases.
+                let astroSettings = AstroSettings()
+                if astroSettings.storageMigrationInProgress {
                     astroSettings.storageModeRequest = nil
                     astroSettings.storageMigrationInProgress = false
-                    if !astroSettings.synchronize() {
-                        NSLog("KyoGram could not persist the completed storage request")
-                    }
-                }
-                let mode: AstroStartupStorage.Mode = requested == .shared ? .shared : .standalone
-                if try AstroStartupStorage.currentMode(applicationSupportURL: applicationSupportURL) != mode {
-                    let backup = applicationSupportURL.appendingPathComponent("AstroGram/.storage-identity.shared")
-                    if mode == .shared && !FileManager.default.fileExists(atPath: backup.path) {
-                        guard let sharedURL = BuildConfig.appGroupDataURL(baseAppBundleId: baseAppBundleId), let sharedKeychainAccessGroup else {
-                            throw AstroStartupStorageError.sharedStorageUnavailable
+                    guard astroSettings.synchronize() else { throw AstroStartupStorageError.migrationUnavailable }
+                } else if let requested = astroSettings.storageModeRequest {
+                    astroSettings.storageMigrationInProgress = true
+                    guard astroSettings.synchronize() else { throw AstroStartupStorageError.migrationUnavailable }
+                    defer {
+                        astroSettings.storageModeRequest = nil
+                        astroSettings.storageMigrationInProgress = false
+                        if !astroSettings.synchronize() {
+                            NSLog("KyoGram could not persist the completed storage request")
                         }
-                        try AstroStartupStorage.migrateStandaloneToShared(applicationSupportURL: applicationSupportURL, sharedContainerURL: sharedURL, groupIdentifier: appGroupName, sharedKeychainAccessGroup: sharedKeychainAccessGroup, keychainAccess: astroStartupKeychainAccess, migrateKeychain: { scope, group, sharedScope in
-                            try astroMigratePasscodeKeychain(scope: scope, group: group, bundleId: baseAppBundleId, sharedScope: sharedScope)
-                        })
-                    } else {
-                        try AstroStartupStorage.restoreMode(mode, applicationSupportURL: applicationSupportURL, sharedContainerURL: BuildConfig.appGroupDataURL(baseAppBundleId: baseAppBundleId), groupIdentifier: appGroupName, sharedKeychainAccessGroup: sharedKeychainAccessGroup, keychainAccess: astroStartupKeychainAccess)
+                    }
+                    let mode: AstroStartupStorage.Mode = requested == .shared ? .shared : .standalone
+                    if try AstroStartupStorage.currentMode(applicationSupportURL: applicationSupportURL) != mode {
+                        let backup = applicationSupportURL.appendingPathComponent("AstroGram/.storage-identity.shared")
+                        if mode == .shared && !FileManager.default.fileExists(atPath: backup.path) {
+                            guard let sharedURL, let sharedKeychainAccessGroup else {
+                                throw AstroStartupStorageError.sharedStorageUnavailable
+                            }
+                            try AstroStartupStorage.migrateStandaloneToShared(applicationSupportURL: applicationSupportURL, sharedContainerURL: sharedURL, groupIdentifier: appGroupName, sharedKeychainAccessGroup: sharedKeychainAccessGroup, keychainAccess: astroStartupKeychainAccess, migrateKeychain: { scope, group, sharedScope in
+                                try astroMigratePasscodeKeychain(scope: scope, group: group, bundleId: baseAppBundleId, sharedScope: sharedScope)
+                            })
+                        } else {
+                            try AstroStartupStorage.restoreMode(mode, applicationSupportURL: applicationSupportURL, sharedContainerURL: sharedURL, groupIdentifier: appGroupName, sharedKeychainAccessGroup: sharedKeychainAccessGroup, keychainAccess: astroStartupKeychainAccess)
+                        }
                     }
                 }
             }
+            if verifyRecordedModeOnResume && existingMode == nil {
+                // A user-requested switch deferred while locked has now finished;
+                // check the mode it actually persisted, never the first-install path.
+                guard let saved = try AstroStartupStorage.currentMode(applicationSupportURL: applicationSupportURL) else {
+                    throw AstroStartupStorageError.invalidIdentity
+                }
+                existingMode = saved
+            }
+            resolvingStorage = true
             startupStorage = try AstroStartupStorage.resolve(
                 applicationSupportURL: applicationSupportURL,
-                sharedContainerURL: BuildConfig.appGroupDataURL(baseAppBundleId: baseAppBundleId),
+                sharedContainerURL: sharedURL,
                 groupIdentifier: appGroupName,
                 sharedKeychainAccessGroup: sharedKeychainAccessGroup,
-                keychainAccess: astroStartupKeychainAccess
+                keychainAccess: astroStartupKeychainAccess,
+                requiredExistingMode: existingMode
             )
+            if existingMode != nil {
+                // In recovery never launch the new-account path or the key-generating
+                // initializer. Verify the same files the account manager uses, without
+                // opening the databases or attempting to repair/migrate their contents.
+                let base = CommandLine.arguments.contains("--ui-test") ? startupStorage.baseURL.appendingPathComponent("telegram-ui-tests-data") : startupStorage.baseURL
+                let root = rootPathForBasePath(base.path)
+                let metadata = root + "/accounts-metadata"
+                guard FileManager.default.isReadableFile(atPath: metadata + "/atomic-state"),
+                      FileManager.default.isReadableFile(atPath: metadata + "/db/db_sqlite"),
+                      FileManager.default.isReadableFile(atPath: metadata + "/guard_db/db_sqlite"),
+                      AccountManager<TelegramAccountManagerTypes>.getCurrentRecords(basePath: metadata) != nil else {
+                    throw AstroStartupStorageError.invalidIdentity
+                }
+                guard let parameters = BuildConfig.existingDeviceSpecificEncryptionParameters(root) else {
+                    if !application.isProtectedDataAvailable {
+                        waitForUnlock(mode: existingMode)
+                    } else {
+                        self.astroShowStartupStorageFailure(kyoStartupText("Startup.Storage.KeyUnreadable", "The existing database encryption key is unreadable or damaged. Existing data was not reset.", "Не удалось прочитать ключ шифрования базы данных, возможно, он повреждён. Сохранённые данные не были сброшены."))
+                    }
+                    return
+                }
+                existingParameters = parameters
+            }
+            resolvingStorage = false
             try PasscodeEnvironment.shared.configure(
                 PasscodeConfiguration(
                     appGroupIdentifier: appGroupName,
@@ -775,13 +896,28 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                 }
             )
         } catch {
-            self.astroShowStartupStorageFailure(kyoStartupText("Startup.Storage.ProtectedUnavailable", "Protected storage could not be initialized. No database or encryption key was reset.\n{0}", "Не удалось подготовить защищённое хранилище. База данных и ключ шифрования не были сброшены.\n{0}", arguments: [String(describing: error)]))
-            return true
+            let storageError = error as? AstroStartupStorageError
+            if resolvingStorage && !application.isProtectedDataAvailable {
+                waitForUnlock(mode: existingMode ?? (storageError == .sharedStorageUnavailable ? .shared : nil))
+            } else if resolvingStorage, storageError == .sharedStorageUnavailable {
+                waitForStorage(mode: .shared, message: kyoStartupText("Startup.Storage.SharedRetry", "KyoGram cannot access its existing shared storage. Unlock your iPhone and try again. If the error persists, check this build’s App Group and Keychain permissions. Do not delete the app.", "KyoGram не может открыть прежнее общее хранилище. Разблокируйте iPhone и повторите попытку. Если ошибка останется, проверьте права этой сборки на App Group и Связку ключей. Не удаляйте приложение."), details: String(describing: error))
+            } else if resolvingStorage, storageError == .keychain(errSecInteractionNotAllowed),
+                      let mode = existingMode ?? (try? AstroStartupStorage.currentMode(applicationSupportURL: applicationSupportURL)) {
+                waitForUnlock(mode: mode)
+            } else {
+                self.astroShowStartupStorageFailure(kyoStartupText("Startup.Storage.ProtectedUnavailable", "Protected storage could not be initialized. No database or encryption key was reset.\n{0}", "Не удалось подготовить защищённое хранилище. База данных и ключ шифрования не были сброшены.\n{0}", arguments: [String(describing: error)]))
+            }
+            return
         }
+        ready(startupStorage, sharedKeychainAccessGroup, sharedURL, existingParameters)
+    }
+
+    private func astroCompleteLaunch(_ application: UIApplication, launchOptions: [UIApplication.LaunchOptionsKey: Any]?, launchStartTime: CFAbsoluteTime, window: UIWindow, statusBarHost: ApplicationStatusBarHost, clearNotificationsManager: ClearNotificationsManager, baseAppBundleId: String, startupStorage: AstroStartupStorage, sharedKeychainAccessGroup: String?, sharedURL: URL?, existingParameters: DeviceSpecificEncryptionParameters?) {
+        let appVersion = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "unknown"
         self.astroStartupStorage = startupStorage
         let storageBaseURL = startupStorage.baseURL
         // KYOGRAM: Only let extensions open a store that the main app selected.
-        if let sharedURL = BuildConfig.appGroupDataURL(baseAppBundleId: baseAppBundleId) {
+        if existingParameters == nil, let sharedURL {
             let markerURL = sharedURL.appendingPathComponent(".astrogram-shared-active-v1")
             do {
                 if startupStorage.mode == .shared {
@@ -792,7 +928,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                 }
             } catch {
                 self.astroShowStartupStorageFailure(kyoStartupText("Startup.Storage.SharedStatusUnavailable", "Shared storage status could not be updated. Existing data was not reset.\n{0}", "Не удалось обновить состояние общего хранилища. Сохранённые данные не были сброшены.\n{0}", arguments: [String(describing: error)]))
-                return true
+                return
             }
         }
         
@@ -937,7 +1073,9 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         let rootPath: String
         if isUITest {
             let testDataPath = storageBaseURL.path + "/telegram-ui-tests-data"
-            let _ = try? FileManager.default.removeItem(atPath: testDataPath)
+            if existingParameters == nil {
+                try? FileManager.default.removeItem(atPath: testDataPath)
+            }
             rootPath = rootPathForBasePath(testDataPath)
         } else {
             rootPath = rootPathForBasePath(storageBaseURL.path)
@@ -950,9 +1088,9 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             )
         } catch {
             self.astroShowStartupStorageFailure(kyoStartupText("Startup.Storage.DataDirectoryUnavailable", "The Telegram data directory could not be opened. Existing data was not reset.\n{0}", "Не удалось открыть папку данных Telegram. Сохранённые данные не были сброшены.\n{0}", arguments: [String(describing: error)]))
-            return true
+            return
         }
-        if !isUITest && startupStorage.mode == .shared {
+        if existingParameters == nil && !isUITest && startupStorage.mode == .shared {
             performAppGroupUpgrades(appGroupPath: storageBaseURL.path, rootPath: rootPath)
         }
         
@@ -960,7 +1098,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         if FileManager.default.fileExists(atPath: databaseKeyURL.path) {
             guard let existingKey = try? Data(contentsOf: databaseKeyURL), existingKey.count == 32 || existingKey.count == 48 else {
                 self.astroShowStartupStorageFailure(kyoStartupText("Startup.Storage.KeyUnreadable", "The existing database encryption key is unreadable or damaged. Existing data was not reset.", "Не удалось прочитать ключ шифрования базы данных, возможно, он повреждён. Сохранённые данные не были сброшены."))
-                return true
+                return
             }
         } else {
             let accountDirectories = (try? FileManager.default.contentsOfDirectory(at: URL(fileURLWithPath: rootPath), includingPropertiesForKeys: nil, options: [])) ?? []
@@ -973,18 +1111,18 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                     FileManager.default.fileExists(atPath: databaseDirectory.appendingPathComponent(name).path)
                 }
             }
-            guard !hasExistingPostbox else {
+            guard existingParameters == nil && !hasExistingPostbox else {
                 self.astroShowStartupStorageFailure(kyoStartupText("Startup.Storage.KeyMissing", "The account database exists but its encryption key is missing. Existing data was not reset.", "База данных аккаунта существует, но её ключ шифрования отсутствует. Сохранённые данные не были сброшены."))
-                return true
+                return
             }
         }
-        let deviceSpecificEncryptionParameters = BuildConfig.deviceSpecificEncryptionParameters(rootPath, baseAppBundleId: baseAppBundleId)
+        let deviceSpecificEncryptionParameters = existingParameters ?? BuildConfig.deviceSpecificEncryptionParameters(rootPath, baseAppBundleId: baseAppBundleId)
         var persistedDatabaseKey = deviceSpecificEncryptionParameters.key
         persistedDatabaseKey.append(deviceSpecificEncryptionParameters.salt)
         guard persistedDatabaseKey.count == 48,
               (try? Data(contentsOf: databaseKeyURL)) == persistedDatabaseKey else {
             self.astroShowStartupStorageFailure(kyoStartupText("Startup.Storage.KeyUnsaved", "The database encryption key could not be persisted. Existing data was not reset.", "Не удалось сохранить ключ шифрования базы данных. Сохранённые данные не были сброшены."))
-            return true
+            return
         }
         let encryptionParameters = ValueBoxEncryptionParameters(forceEncryptionIfNoSet: false, key: ValueBoxEncryptionParameters.Key(data: deviceSpecificEncryptionParameters.key)!, salt: ValueBoxEncryptionParameters.Salt(data: deviceSpecificEncryptionParameters.salt)!)
         
@@ -1021,7 +1159,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             }))
             self.mainWindow?.presentNative(alertController)
             
-            return true
+            return
         }
         
         let legacyLogs: [String] = [
@@ -1106,7 +1244,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         )
         
         // KYOGRAM: This path is the selected shared or private app storage root.
-        let applicationBindings = TelegramApplicationBindings(isMainApp: true, preserveDatabaseOnError: startupStorage.mode == .standalone || sharedKeychainAccessGroup?.hasPrefix("group.") == true, appBundleId: baseAppBundleId, appBuildType: buildConfig.isAppStoreBuild ? .public : .internal, containerPath: storageBaseURL.path, appSpecificScheme: buildConfig.appSpecificUrlScheme, openUrl: { url in // KYOGRAM: Preserve borrowed-group databases on errors.
+        let applicationBindings = TelegramApplicationBindings(isMainApp: true, preserveDatabaseOnError: existingParameters != nil || startupStorage.mode == .standalone || sharedKeychainAccessGroup?.hasPrefix("group.") == true, appBundleId: baseAppBundleId, appBuildType: buildConfig.isAppStoreBuild ? .public : .internal, containerPath: storageBaseURL.path, appSpecificScheme: buildConfig.appSpecificUrlScheme, openUrl: { url in // KYOGRAM: Preserve borrowed-group databases on errors.
             var parsedUrl = URL(string: url)
             if let parsed = parsedUrl {
                 if parsed.scheme == nil || parsed.scheme!.isEmpty {
@@ -1322,9 +1460,9 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         }, chatReadsHeld: self.chatReadHold.isHeld)
         
         // KYOGRAM: Do not let an isolated sideloaded profile delete its database after an open failure.
-        let accountManager: AccountManager<TelegramAccountManagerTypes> = setupAccountManager(basePath: rootPath + "/accounts-metadata", isTemporary: false, isReadOnly: false, useCaches: true, removeDatabaseOnError: startupStorage.mode == .shared && sharedKeychainAccessGroup?.hasPrefix("group.") != true, resetLocalSecrets: { // KYOGRAM: Never reset borrowed-group data on an open error.
+        let accountManager: AccountManager<TelegramAccountManagerTypes> = setupAccountManager(basePath: rootPath + "/accounts-metadata", isTemporary: false, isReadOnly: false, useCaches: true, removeDatabaseOnError: existingParameters == nil && startupStorage.mode == .shared && sharedKeychainAccessGroup?.hasPrefix("group.") != true, resetLocalSecrets: { // KYOGRAM: Never reset borrowed-group data on an open error.
             // KYOGRAM: Never reset shared wallet records from isolated storage.
-            if startupStorage.mode == .shared && sharedKeychainAccessGroup?.hasPrefix("group.") != true {
+            if existingParameters == nil && startupStorage.mode == .shared && sharedKeychainAccessGroup?.hasPrefix("group.") != true {
                 try resetWalletLocalSecrets()
             }
         })
@@ -1365,7 +1503,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                 }
             })
 
-            return true
+            return
         }
 
         let pushRegistry = PKPushRegistry(queue: .main)
@@ -1983,6 +2121,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             }
         }
         
+        self.astroReadyForBackgroundTasks = true
         if application.applicationState == .active {
             self.isInForegroundValue = true
             self.isInForegroundPromise.set(true)
@@ -2004,54 +2143,8 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         self.maybeCheckForUpdates()
         
         if #available(iOS 13.0, *) {
-            // KYOGRAM: iOS chooses when background refresh may run.
-            let refreshTaskId = "\(baseAppBundleId).refresh"
-            let permitted = (Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String])?.contains(refreshTaskId) == true
-            let astroRefreshRegistered: Bool
-            if permitted {
-                astroRefreshRegistered = BGTaskScheduler.shared.register(forTaskWithIdentifier: refreshTaskId, using: DispatchQueue.main) { [weak self] task in
-                    Logger.shared.log("AstroNotifications", "Background refresh started")
-                    guard let self, AstroSettings().backgroundNotifications else {
-                        task.setTaskCompleted(success: true)
-                        return
-                    }
-                    self.astroScheduleBackgroundRefresh()
-                    var completed = false
-                    let finish: (Bool) -> Void = { success in
-                        guard !completed else { return }
-                        completed = true
-                        Logger.shared.log("AstroNotifications", "Background refresh completed: \(success)")
-                        task.setTaskCompleted(success: success)
-                    }
-                    task.expirationHandler = { DispatchQueue.main.async { finish(false) } }
-                    let _ = (self.sharedContextPromise.get() |> take(1) |> deliverOnMainQueue).start(next: { context in
-                        context.wakeupManager.allowBackgroundTimeExtension(timeout: 20.0, extendNow: true)
-                        Queue.mainQueue().after(20.0, { finish(true) })
-                    })
-                }
-            } else {
-                astroRefreshRegistered = false
-            }
-            self.astroBackgroundRefreshRegistered = astroRefreshRegistered
-            Logger.shared.log("AstroNotifications", "Background refresh registered: \(astroRefreshRegistered), permitted: \(permitted)")
             self.astroScheduleBackgroundRefresh()
             let cleanupTaskId = "\(baseAppBundleId).cleanup"
-            
-            BGTaskScheduler.shared.register(forTaskWithIdentifier: cleanupTaskId, using: DispatchQueue.main) { task in
-                Logger.shared.log("App \(self.episodeId)", "Executing cleanup task")
-                
-                let disposable = self.runCacheReindexTasks(lowImpact: true, completion: {
-                    Logger.shared.log("App \(self.episodeId)", "Completed cleanup task")
-                    
-                    task.setTaskCompleted(success: true)
-                })
-                
-                task.expirationHandler = {
-                    disposable.dispose()
-                    task.setTaskCompleted(success: false)
-                }
-            }
-            
             BGTaskScheduler.shared.getPendingTaskRequests(completionHandler: { tasks in
                 if tasks.contains(where: { $0.identifier == cleanupTaskId }) {
                     Logger.shared.log("App \(self.episodeId)", "Already have a cleanup task pending")
@@ -2175,7 +2268,6 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             }
         })
                 
-        return true
     }
     
     func application(_ application: UIApplication, configurationForConnecting connectingSceneSession: UISceneSession, options: UIScene.ConnectionOptions) -> UISceneConfiguration {
@@ -2466,8 +2558,67 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         })
     }
 
+    // UIKit requires registration to finish before didFinishLaunching returns, even
+    // if this launch must wait for protected data before opening any account.
+    @available(iOS 13.0, *)
+    private func astroRegisterBackgroundTasks(baseAppBundleId: String) {
+        // KYOGRAM: iOS chooses when background refresh may run.
+        let refreshTaskId = "\(baseAppBundleId).refresh"
+        let permitted = (Bundle.main.object(forInfoDictionaryKey: "BGTaskSchedulerPermittedIdentifiers") as? [String])?.contains(refreshTaskId) == true
+        let astroRefreshRegistered: Bool
+        if permitted {
+            astroRefreshRegistered = BGTaskScheduler.shared.register(forTaskWithIdentifier: refreshTaskId, using: DispatchQueue.main) { [weak self] task in
+                guard let self, self.astroReadyForBackgroundTasks else {
+                    task.setTaskCompleted(success: false)
+                    return
+                }
+                Logger.shared.log("AstroNotifications", "Background refresh started")
+                guard AstroSettings().backgroundNotifications else {
+                    task.setTaskCompleted(success: true)
+                    return
+                }
+                self.astroScheduleBackgroundRefresh()
+                var completed = false
+                let finish: (Bool) -> Void = { success in
+                    guard !completed else { return }
+                    completed = true
+                    Logger.shared.log("AstroNotifications", "Background refresh completed: \(success)")
+                    task.setTaskCompleted(success: success)
+                }
+                task.expirationHandler = { DispatchQueue.main.async { finish(false) } }
+                let _ = (self.sharedContextPromise.get() |> take(1) |> deliverOnMainQueue).start(next: { context in
+                    context.wakeupManager.allowBackgroundTimeExtension(timeout: 20.0, extendNow: true)
+                    Queue.mainQueue().after(20.0, { finish(true) })
+                })
+            }
+        } else {
+            astroRefreshRegistered = false
+        }
+        self.astroBackgroundRefreshRegistered = astroRefreshRegistered
+        let cleanupTaskId = "\(baseAppBundleId).cleanup"
+
+        BGTaskScheduler.shared.register(forTaskWithIdentifier: cleanupTaskId, using: DispatchQueue.main) { task in
+            guard self.astroReadyForBackgroundTasks else {
+                task.setTaskCompleted(success: false)
+                return
+            }
+            Logger.shared.log("App \(self.episodeId)", "Executing cleanup task")
+
+            let disposable = self.runCacheReindexTasks(lowImpact: true, completion: {
+                Logger.shared.log("App \(self.episodeId)", "Completed cleanup task")
+
+                task.setTaskCompleted(success: true)
+            })
+
+            task.expirationHandler = {
+                disposable.dispose()
+                task.setTaskCompleted(success: false)
+            }
+        }
+    }
+
     private func astroScheduleBackgroundRefresh() {
-        guard #available(iOS 13.0, *), let bundleId = Bundle.main.bundleIdentifier, self.astroBackgroundRefreshRegistered else { return }
+        guard #available(iOS 13.0, *), let bundleId = Bundle.main.bundleIdentifier, self.astroReadyForBackgroundTasks, self.astroBackgroundRefreshRegistered else { return }
         let identifier = "\(bundleId).refresh"
         guard AstroSettings().backgroundNotifications else {
             BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: identifier)
@@ -2483,6 +2634,14 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
     }
 
     func handleDidEnterBackground() {
+        if !self.astroReadyForBackgroundTasks {
+            self.isInForegroundValue = false
+            self.isInForegroundPromise.set(false)
+            self.isActiveValue = false
+            self.isActivePromise.set(false)
+            self.chatReadHold.didEnterBackground()
+            return
+        }
         // KYOGRAM: Schedule only when the local preference is enabled.
         self.astroScheduleBackgroundRefresh()
         let _ = (self.sharedContextPromise.get()
@@ -2553,6 +2712,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
     }
     
     func runForegroundTasks() {
+        guard self.astroReadyForBackgroundTasks else { return }
         let _ = (self.sharedContextPromise.get()
         |> take(1)
         |> deliverOnMainQueue).start(next: { sharedApplicationContext in
@@ -2567,11 +2727,13 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
     }
 
     func handleDidBecomeActive() {
+        self.astroRetryStorageIfAvailable(UIApplication.shared)
         self.isInForegroundValue = true
         self.isInForegroundPromise.set(true)
         self.isActiveValue = true
         self.isActivePromise.set(true)
         self.chatReadHold.didBecomeActive()
+        guard self.astroReadyForBackgroundTasks else { return }
 
         self.resetBadge()
         
@@ -2597,6 +2759,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
     }
     
     func applicationWillTerminate(_ application: UIApplication) {
+        guard self.astroReadyForBackgroundTasks else { return }
         Logger.shared.log("App \(self.episodeId)", "terminating")
     }
     
@@ -2610,6 +2773,12 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
     }
     
     func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable : Any], fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
+        // Waiting for unlock (or a terminal storage error) cannot produce an account
+        // context within iOS's fetch budget. Do not retain the push or its completion.
+        guard self.astroReadyForBackgroundTasks else {
+            completionHandler(.noData)
+            return
+        }
         let _ = (self.sharedContextPromise.get()
         |> take(1)
         |> deliverOnMainQueue).start(next: { sharedApplicationContext in
@@ -3862,7 +4031,9 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
     }
     
     func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String, completionHandler: @escaping () -> Void) {
-        Logger.shared.log("App \(self.episodeId)", "handleEventsForBackgroundURLSession \(identifier)")
+        if self.astroReadyForBackgroundTasks {
+            Logger.shared.log("App \(self.episodeId)", "handleEventsForBackgroundURLSession \(identifier)")
+        }
         completionHandler()
     }
     

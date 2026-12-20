@@ -479,7 +479,10 @@
 "KyoGram.Startup.Storage.KeyUnsaved" = "تعذّر حفظ مفتاح تشفير قاعدة البيانات. لم تُعد تهيئة البيانات الموجودة.";
 "KyoGram.Startup.Storage.LimitedMessage" = "مجموعة التطبيقات المشتركة غير متاحة. يعمل KyoGram في الوضع المحدود ويحتفظ ببياناته في حاوية التطبيق الخاصة. لا تتغير البيانات المشتركة الموجودة ولا تُنسخ. لا تتوفر في هذا الوضع المشاركة والويدجت وSiri والإشعارات والنقل في الخلفية التي تتطلب المجموعة المشتركة.";
 "KyoGram.Startup.Storage.ProtectedUnavailable" = "تعذّر تهيئة التخزين المحمي. لم تُعد تهيئة قاعدة البيانات أو مفتاح التشفير.\n{0}";
+"KyoGram.Startup.Storage.Retry" = "إعادة المحاولة";
+"KyoGram.Startup.Storage.SharedRetry" = "يتعذّر على KyoGram الوصول إلى مساحة التخزين المشتركة الحالية. افتح قفل iPhone وحاول مجددًا. إذا استمر الخطأ، فتحقّق من أذونات مجموعة التطبيقات وسلسلة المفاتيح في هذا الإصدار. لا تحذف التطبيق.";
 "KyoGram.Startup.Storage.SharedStatusUnavailable" = "تعذّر تحديث حالة التخزين المشترك. لم تُعد تهيئة البيانات الموجودة.\n{0}";
+"KyoGram.Startup.Storage.WaitForUnlock" = "افتح قفل iPhone لفتح KyoGram. سيعيد التطبيق المحاولة تلقائيًا.";
 "KyoGram.Startup.StorageFailure" = "تعذّر على KyoGram فتح مخزن البيانات بأمان. لم تُعد تهيئة البيانات أو مفتاح التشفير. افتح قفل iPhone وأعد تشغيل التطبيق.";
 "KyoGram.Stickers.OnDevice.Title" = "الملصقات على هذا الجهاز";
 "KyoGram.Web.HTTP.FallbackTarget" = "هذا الموقع";

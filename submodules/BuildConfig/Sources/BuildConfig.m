@@ -96,6 +96,12 @@ API_AVAILABLE(ios(10))
 
 @end
 
+static DeviceSpecificEncryptionParameters * _Nonnull deviceSpecificEncryptionParametersFromRecord(NSData * _Nonnull resultData) {
+    NSData *key = [resultData subdataWithRange:NSMakeRange(0, 32)];
+    NSData *salt = [resultData subdataWithRange:NSMakeRange(32, 16)];
+    return [[DeviceSpecificEncryptionParameters alloc] initWithKey:key salt:salt];
+}
+
 @implementation BuildConfig
 
 + (NSString *)bundleId {
@@ -193,13 +199,15 @@ API_AVAILABLE(ios(10))
 + (NSString * _Nonnull)appGroupIdentifier {
     // KYOGRAM: Resolve the same provisioned group in the app and its extensions.
     static NSString *resolved;
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
+    @synchronized ([BuildConfig class]) {
+        if (resolved != nil) {
+            return resolved;
+        }
         NSString *configured = @(APP_CONFIG_APP_GROUP_IDENTIFIER);
         NSFileManager *files = [NSFileManager defaultManager];
         if ([files containerURLForSecurityApplicationGroupIdentifier:configured] != nil) {
             resolved = configured;
-            return;
+            return resolved;
         }
         NSURL *bundleURL = NSBundle.mainBundle.bundleURL;
         if ([bundleURL.pathExtension isEqualToString:@"appex"]) {
@@ -227,16 +235,16 @@ API_AVAILABLE(ios(10))
                         for (NSString *group in [candidates sortedArrayUsingSelector:@selector(compare:)]) {
                             if ([files containerURLForSecurityApplicationGroupIdentifier:group] != nil) {
                                 resolved = group;
-                                return;
+                                return resolved;
                             }
                         }
                     }
                 }
             }
         }
-        resolved = configured;
-    });
-    return resolved;
+        // Never cache an unverified fallback: storage can become available after unlock.
+        return configured;
+    }
 }
 
 - (bool)isICloudEnabled {
@@ -475,6 +483,16 @@ API_AVAILABLE(ios(10))
     return result;
 }
 
+// Open an established key record without entering the key-creation or migration path.
++ (DeviceSpecificEncryptionParameters * _Nullable)existingDeviceSpecificEncryptionParameters:(NSString * _Nonnull)rootPath {
+    NSString *filePath = [rootPath stringByAppendingPathComponent:@".tempkey"];
+    NSData *currentData = [NSData dataWithContentsOfFile:filePath];
+    if (currentData == nil || currentData.length != 32 + 16) {
+        return nil;
+    }
+    return deviceSpecificEncryptionParametersFromRecord(currentData);
+}
+
 + (DeviceSpecificEncryptionParameters * _Nonnull)deviceSpecificEncryptionParameters:(NSString * _Nonnull)rootPath baseAppBundleId:(NSString * _Nonnull)baseAppBundleId {
     CFAbsoluteTime startTime = CFAbsoluteTimeGetCurrent();
     
@@ -565,9 +583,7 @@ API_AVAILABLE(ios(10))
     CFAbsoluteTime endTime = CFAbsoluteTimeGetCurrent();
     NSLog(@"deviceSpecificEncryptionParameters took %f ms", (endTime - startTime) * 1000.0);
     
-    NSData *key = [resultData subdataWithRange:NSMakeRange(0, 32)];
-    NSData *salt = [resultData subdataWithRange:NSMakeRange(32, 16)];
-    return [[DeviceSpecificEncryptionParameters alloc] initWithKey:key salt:salt];
+    return deviceSpecificEncryptionParametersFromRecord(resultData);
 }
 
 + (dispatch_queue_t)encryptionQueue {

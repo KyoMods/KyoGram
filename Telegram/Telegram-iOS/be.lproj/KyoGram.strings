@@ -477,7 +477,10 @@
 "KyoGram.Startup.Storage.KeyUnsaved" = "Не ўдалося захаваць ключ шыфравання базы даных. Існуючыя даныя не скінуты.";
 "KyoGram.Startup.Storage.LimitedMessage" = "Агульны кантэйнер App Group недаступны. KyoGram працуе ў абмежаваным рэжыме і захоўвае даныя ў прыватным кантэйнеры праграмы. Існуючыя даныя App Group не змяняюцца і не капіруюцца. Абагульванне, віджэты, Siri, апавяшчэнні і фонавыя перадачы, якім патрэбны App Group, у гэтым рэжыме недаступныя.";
 "KyoGram.Startup.Storage.ProtectedUnavailable" = "Не ўдалося ініцыялізаваць абароненае сховішча. База даных і ключ шыфравання не скінуты.\n{0}";
+"KyoGram.Startup.Storage.Retry" = "Паспрабаваць зноў";
+"KyoGram.Startup.Storage.SharedRetry" = "KyoGram не можа атрымаць доступ да існага агульнага сховішча. Разблакіруйце iPhone і паспрабуйце зноў. Калі памылка не знікне, праверце дазволы групы праграм (App Group) і звязкі ключоў (Keychain) для гэтай зборкі. Не выдаляйце прыкладанне.";
 "KyoGram.Startup.Storage.SharedStatusUnavailable" = "Не ўдалося абнавіць стан агульнага сховішча. Існуючыя даныя не скінуты.\n{0}";
+"KyoGram.Startup.Storage.WaitForUnlock" = "Разблакіруйце iPhone, каб адкрыць KyoGram. Прыкладанне паўторыць спробу аўтаматычна.";
 "KyoGram.Startup.StorageFailure" = "KyoGram не здолеў бяспечна адкрыць сховішча даных. Даныя і ключ шыфравання не скінуты. Разблакіруйце iPhone і запусціце праграму зноў.";
 "KyoGram.Stickers.OnDevice.Title" = "Стыкеры на гэтай прыладзе";
 "KyoGram.Web.HTTP.FallbackTarget" = "Гэты сайт";

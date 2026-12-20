@@ -481,7 +481,10 @@
 "KyoGram.Startup.Storage.KeyUnsaved" = "Veritabanı şifreleme anahtarı kalıcı olarak kaydedilemedi. Mevcut veriler sıfırlanmadı.";
 "KyoGram.Startup.Storage.LimitedMessage" = "Paylaşılan App Group kullanılamıyor. KyoGram Sınırlı modda çalışıyor ve verilerini uygulamaya özel alanda saklıyor. Mevcut App Group verileri değiştirilmez ve kopyalanmaz. App Group gerektiren paylaşım, araç takımları, Siri, bildirimler ve arka plan aktarımları bu modda kullanılamaz.";
 "KyoGram.Startup.Storage.ProtectedUnavailable" = "Korumalı depolama başlatılamadı. Veritabanı veya şifreleme anahtarı sıfırlanmadı.\n{0}";
+"KyoGram.Startup.Storage.Retry" = "Yeniden Dene";
+"KyoGram.Startup.Storage.SharedRetry" = "KyoGram mevcut paylaşılan saklama alanına erişemiyor. iPhone’un kilidini açıp yeniden dene. Hata sürerse bu derlemenin Uygulama Grubu ve Anahtar Zinciri izinlerini kontrol et. Uygulamayı silme.";
 "KyoGram.Startup.Storage.SharedStatusUnavailable" = "Paylaşılan depolama durumu güncellenemedi. Mevcut veriler sıfırlanmadı.\n{0}";
+"KyoGram.Startup.Storage.WaitForUnlock" = "KyoGram’ı açmak için iPhone’un kilidini aç. Uygulama otomatik olarak yeniden deneyecek.";
 "KyoGram.Startup.StorageFailure" = "KyoGram veri deposunu güvenli bir şekilde açamadı. Veriler ve şifreleme anahtarları sıfırlanmadı. iPhone'un kilidini açıp uygulamayı yeniden başlatın.";
 "KyoGram.Stickers.OnDevice.Title" = "Bu Cihazdaki Çıkartmalar";
 "KyoGram.Web.HTTP.FallbackTarget" = "Bu web sitesi";

@@ -2,10 +2,14 @@ import UIKit
 import TelegramPresentationData
 
 final class AstroStartupFailureController: UIViewController {
-    private let details: String
+    private let details: String?
+    private let explanation: String?
+    private let onRetry: (() -> Void)?
 
-    init(details: String) {
+    init(details: String?, explanation: String? = nil, onRetry: (() -> Void)? = nil) {
         self.details = details
+        self.explanation = explanation
+        self.onRetry = onRetry
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -26,7 +30,7 @@ final class AstroStartupFailureController: UIViewController {
         message.numberOfLines = 0
         message.font = .preferredFont(forTextStyle: .body)
         message.adjustsFontForContentSizeCategory = true
-        message.text = kyoStartupText(
+        message.text = self.explanation ?? kyoStartupText(
             "Startup.StorageFailure",
             "KyoGram could not safely open its data store. No data or encryption key was reset. Unlock the iPhone and relaunch the app.",
             "Не удалось безопасно открыть хранилище KyoGram. Данные и ключ шифрования не сброшены. Разблокируйте iPhone и перезапустите приложение."
@@ -40,7 +44,21 @@ final class AstroStartupFailureController: UIViewController {
         diagnostics.backgroundColor = .secondarySystemBackground
         diagnostics.layer.cornerRadius = 8.0
 
-        let stack = UIStackView(arrangedSubviews: [title, message, diagnostics])
+        let stack = UIStackView(arrangedSubviews: [title, message])
+        if self.onRetry != nil {
+            let retry = UIButton(type: .system)
+            retry.setTitle(kyoStartupText("Startup.Storage.Retry", "Try Again", "Повторить"), for: .normal)
+            retry.titleLabel?.font = .preferredFont(forTextStyle: .headline)
+            retry.titleLabel?.adjustsFontForContentSizeCategory = true
+            retry.contentHorizontalAlignment = .leading
+            retry.heightAnchor.constraint(greaterThanOrEqualToConstant: 44.0).isActive = true
+            retry.addTarget(self, action: #selector(self.retryPressed), for: .touchUpInside)
+            stack.addArrangedSubview(retry)
+        }
+        if self.details != nil {
+            stack.addArrangedSubview(diagnostics)
+            diagnostics.heightAnchor.constraint(greaterThanOrEqualToConstant: 80.0).isActive = true
+        }
         stack.axis = .vertical
         stack.spacing = 20.0
         stack.translatesAutoresizingMaskIntoConstraints = false
@@ -49,8 +67,11 @@ final class AstroStartupFailureController: UIViewController {
             stack.leadingAnchor.constraint(equalTo: self.view.safeAreaLayoutGuide.leadingAnchor, constant: 24.0),
             stack.trailingAnchor.constraint(equalTo: self.view.safeAreaLayoutGuide.trailingAnchor, constant: -24.0),
             stack.topAnchor.constraint(equalTo: self.view.safeAreaLayoutGuide.topAnchor, constant: 24.0),
-            stack.bottomAnchor.constraint(lessThanOrEqualTo: self.view.safeAreaLayoutGuide.bottomAnchor, constant: -24.0),
-            diagnostics.heightAnchor.constraint(greaterThanOrEqualToConstant: 180.0)
+            stack.bottomAnchor.constraint(lessThanOrEqualTo: self.view.safeAreaLayoutGuide.bottomAnchor, constant: -24.0)
         ])
+    }
+
+    @objc private func retryPressed() {
+        self.onRetry?()
     }
 }
