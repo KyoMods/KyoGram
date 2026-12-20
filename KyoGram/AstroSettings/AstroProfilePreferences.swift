@@ -32,7 +32,7 @@ public final class AstroProfileDecorationAccessibilityObserver {
 #endif
 
 public enum AstroProfileOption: String, CaseIterable {
-    case identifiers, creationDate, registrationDate, mutualContact
+    case peerId, photoDataCenter, creationDate, registrationDate, mutualContact
 }
 
 public enum AstroProfileDecoration: String, CaseIterable {
@@ -78,7 +78,13 @@ public struct AstroProfilePreferences {
     }
 
     public subscript(option: AstroProfileOption) -> Bool {
-        get { return self.defaults.bool(forKey: "AstroGram.profile.\(option.rawValue)") }
+        get {
+            let key = "AstroGram.profile.\(option.rawValue)"
+            if (option == .peerId || option == .photoDataCenter), self.defaults.object(forKey: key) == nil {
+                return self.defaults.bool(forKey: "AstroGram.profile.identifiers")
+            }
+            return self.defaults.bool(forKey: key)
+        }
         nonmutating set { self.defaults.set(newValue, forKey: "AstroGram.profile.\(option.rawValue)") }
     }
 
@@ -101,11 +107,12 @@ public struct AstroProfilePreferences {
 
     /// Returns at most four bubbles, with room for their small, vertical compositor motion.
     public static func floatingBubbleLayout(size: CGSize) -> [CGRect] {
-        guard size.width.isFinite, size.height.isFinite, size.width >= 150.0, size.height >= 62.0 else { return [] }
+        guard size.width.isFinite, size.height.isFinite, size.width >= 150.0, size.height >= 34.0 else { return [] }
         let relativePositions: [(CGFloat, CGFloat, CGFloat)] = [
             (0.18, 0.60, 33.0), (0.28, 0.32, 19.0), (0.76, 0.43, 41.0), (0.87, 0.71, 23.0)
         ]
-        return relativePositions.map { horizontal, vertical, diameter in
+        return relativePositions.map { horizontal, vertical, preferredDiameter in
+            let diameter = min(preferredDiameter, size.height - 14.0)
             let x = min(max(diameter / 2.0, size.width * horizontal), size.width - diameter / 2.0)
             let floor = diameter / 2.0 + 7.0
             let y = min(max(floor, size.height * vertical), size.height - floor)
@@ -118,7 +125,7 @@ public struct AstroProfilePreferences {
     }
 
     public func usesOwnPhotoAccentRing(accountRecordId: Int64, hasOwnPhoto: Bool, hasStoryIndicator: Bool, isExpanded: Bool, reduceTransparency: Bool, increaseContrast: Bool) -> Bool {
-        guard !hasStoryIndicator, !isExpanded else { return false }
+        guard !isExpanded else { return false }
         return self.usesDecoration(.avatarRing, accountRecordId: accountRecordId, hasExistingContent: hasOwnPhoto, reduceTransparency: reduceTransparency, increaseContrast: increaseContrast)
     }
 
@@ -126,14 +133,24 @@ public struct AstroProfilePreferences {
         return self.defaults.string(forKey: "AstroGram.profile.localAlias.\(accountId)")
     }
 
+    /// Presentation only: never replace account or peer identity in the data model.
+    public func ownHeaderAlias(accountId: Int64, viewedPeerId: Int64, isOwnProfileSurface: Bool) -> String? {
+        guard isOwnProfileSurface, accountId == viewedPeerId else { return nil }
+        return self.alias(accountId: accountId)
+    }
+
     public func setAlias(_ raw: String, accountId: Int64) {
         let oneLine = raw.components(separatedBy: .newlines).joined(separator: " ")
         let value = String(oneLine.trimmingCharacters(in: .whitespacesAndNewlines).prefix(48))
         let key = "AstroGram.profile.localAlias.\(accountId)"
+        guard self.alias(accountId: accountId) != (value.isEmpty ? nil : value) else { return }
         if value.isEmpty {
             self.defaults.removeObject(forKey: key)
         } else {
             self.defaults.set(value, forKey: key)
+        }
+        if self.defaults === UserDefaults.standard {
+            NotificationCenter.default.post(name: Self.decorationDidChange, object: nil)
         }
     }
 

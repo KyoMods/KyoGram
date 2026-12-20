@@ -3024,16 +3024,47 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
             accessibilitySize = .single(false)
         }
 
+        // The walled-off settings store is independent of Telegram's theme stream.
+        // Replacing ChatPresentationData makes the normal diff update (not reinsert)
+        // existing rows and albums, on CoreList and on legacy ListView alike.
+        let rowAppearance: Signal<AstroChatEffectsPreferences.RowAppearance?, NoError>
+        if case .bubbles = self.mode, self.context.sharedContext.applicationBindings.isMainApp {
+            let accountId = account.id.int64
+            rowAppearance = Signal { subscriber in
+                let emit = {
+                    subscriber.putNext(AstroChatEffectsPreferences.shared.rowAppearance(accountId: accountId,
+                        reduceTransparency: UIAccessibility.isReduceTransparencyEnabled,
+                        increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled))
+                }
+                let names: [Notification.Name] = [
+                    AstroChatEffectsPreferences.rowAppearanceDidChange(accountId: accountId),
+                    UIAccessibility.reduceTransparencyStatusDidChangeNotification,
+                    UIAccessibility.darkerSystemColorsStatusDidChangeNotification
+                ]
+                let observers = names.map { name in
+                    NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in emit() }
+                }
+                emit()
+                return ActionDisposable { observers.forEach(NotificationCenter.default.removeObserver) }
+            }
+            |> runOn(.mainQueue())
+            |> distinctUntilChanged
+        } else {
+            rowAppearance = .single(nil)
+        }
+
+        var previousRowAppearance: AstroChatEffectsPreferences.RowAppearance?
         var didSetPresentationData = false
         self.presentationDataDisposable = (combineLatest(queue: .mainQueue(),
             updated |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_beginPresentationDataManagement_updated"),
             appConfiguration |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_beginPresentationDataManagement_appConfiguration"),
             deviceTextScale,
-            accessibilitySize
+            accessibilitySize,
+            rowAppearance
         )
-        |> deliverOnMainQueue).startStrict(next: { [weak self] presentationData, appConfiguration, scopedScale, accessibilitySize in
+        |> deliverOnMainQueue).startStrict(next: { [weak self] presentationData, appConfiguration, scopedScale, accessibilitySize, rowAppearance in
             if let strongSelf = self {
-                let previousTheme = strongSelf.currentPresentationData.theme
+                let previousTheme = strongSelf.currentPresentationData.theme.theme
                 let previousFontSize = strongSelf.currentPresentationData.fontSize
                 let previousStrings = strongSelf.currentPresentationData.strings
                 let previousWallpaper = strongSelf.currentPresentationData.theme.wallpaper
@@ -3050,8 +3081,15 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                     resolvedFont = presentationData.chatFontSize
                 }
 
-                if !didSetPresentationData || previousTheme !== presentationData.theme || previousStrings !== presentationData.strings || previousWallpaper != presentationData.chatWallpaper || previousAnimatedEmojiScale != animatedEmojiConfig.scale || previousFontSize != resolvedFont {
+                let current = strongSelf.currentPresentationData
+                if !didSetPresentationData || previousRowAppearance != rowAppearance ||
+                    previousTheme !== presentationData.theme || previousStrings !== presentationData.strings ||
+                    previousWallpaper != presentationData.chatWallpaper || previousAnimatedEmojiScale != animatedEmojiConfig.scale ||
+                    previousFontSize != resolvedFont || current.dateTimeFormat != presentationData.dateTimeFormat ||
+                    current.nameDisplayOrder != presentationData.nameDisplayOrder || current.largeEmoji != presentationData.largeEmoji ||
+                    current.chatBubbleCorners != presentationData.chatBubbleCorners {
                     didSetPresentationData = true
+                    previousRowAppearance = rowAppearance
                     
                     let themeData = ChatPresentationThemeData(theme: presentationData.theme, wallpaper: presentationData.chatWallpaper)
                     let chatPresentationData = ChatPresentationData(theme: themeData, fontSize: resolvedFont, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameDisplayOrder: presentationData.nameDisplayOrder, disableAnimations: true, largeEmoji: presentationData.largeEmoji, chatBubbleCorners: presentationData.chatBubbleCorners, animatedEmojiScale: animatedEmojiConfig.scale)
@@ -4731,10 +4769,20 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
             }
         }
         
-        let usesDeleteParticles = AstroChatEffectsPreferences.shared.usesDeleteParticles(accountId: self.context.account.id.int64, supported: self.allowDustEffect, reduceMotion: UIAccessibility.isReduceMotionEnabled)
+        let accountId = self.context.account.id.int64
+        let reducedMotion = UIAccessibility.isReduceMotionEnabled || UIAccessibility.isVoiceOverRunning
+        let quietDelete = reducedMotion || AstroChatEffectsPreferences.shared.isEnabled(.hideDeleteParticles, accountId: accountId)
+        let usesDeleteParticles = AstroChatEffectsPreferences.shared.usesDeleteParticles(accountId: accountId, supported: self.allowDustEffect, reduceMotion: reducedMotion)
         var expiredMessageStableIds = Set<UInt32>()
-        if usesDeleteParticles, let previousHistoryView = self.historyView, transition.options.contains(.AnimateInsertion) {
-            var existingStableIds = Set<UInt32>()
+        var existingStableIds = Set<UInt32>()
+        let isInteractiveDeleteTransition: Bool
+        if case .InteractiveChanges = transition.reason, let previous = self.historyView, previous.id == transition.historyView.id {
+            isInteractiveDeleteTransition = true
+        } else {
+            isInteractiveDeleteTransition = false
+        }
+        let inspectRemoval = (usesDeleteParticles || quietDelete) && isInteractiveDeleteTransition && transition.options.contains(.AnimateInsertion) && !transition.deleteItems.isEmpty
+        if inspectRemoval, let previousHistoryView = self.historyView {
             for entry in transition.historyView.filteredEntries {
                 switch entry {
                 case let .MessageEntry(message, _, _, _, _, _):
@@ -4747,136 +4795,115 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                     break
                 }
             }
-            let currentTimestamp = Int32(CFAbsoluteTimeGetCurrent())
-            var maybeRemovedInteractivelyMessageIds: [(UInt32, EngineMessage.Id)] = []
+            let currentTimestamp = Int32(CFAbsoluteTimeGetCurrent() + kCFAbsoluteTimeIntervalSince1970)
+            var candidates: [(UInt32, MessageId)] = []
+            func consider(_ message: Message) {
+                guard !existingStableIds.contains(message.stableId) else { return }
+                if let timer = message.autoremoveAttribute, let start = timer.countdownBeginTime,
+                   KyoChatDeleteSelection.timerJustExpired(deadline: autoremoveExpiryTimestamp(countdownBeginTime: start, timeout: timer.timeout), now: currentTimestamp) {
+                    expiredMessageStableIds.insert(message.stableId)
+                } else {
+                    candidates.append((message.stableId, message.id))
+                }
+            }
             for entry in previousHistoryView.filteredEntries {
                 switch entry {
                 case let .MessageEntry(message, _, _, _, _, _):
-                    if !existingStableIds.contains(message.stableId) {
-                        if let autoremoveAttribute = message.autoremoveAttribute, let countdownBeginTime = autoremoveAttribute.countdownBeginTime {
-                            let exipiresAt = autoremoveExpiryTimestamp(countdownBeginTime: countdownBeginTime, timeout: autoremoveAttribute.timeout)
-                            if exipiresAt >= currentTimestamp - 1 {
-                                expiredMessageStableIds.insert(message.stableId)
-                            }
-                        } else {
-                            maybeRemovedInteractivelyMessageIds.append((message.stableId, message.id))
-                        }
-                    }
+                    consider(message)
                 case let .MessageGroupEntry(_, messages, _):
-                    var isRemoved = true
-                    inner: for message in messages {
-                        if existingStableIds.contains(message.0.stableId) {
-                            isRemoved = false
-                            break inner
-                        }
-                    }
-                    if isRemoved, let message = messages.first?.0 {
-                        if let autoremoveAttribute = message.autoremoveAttribute, let countdownBeginTime = autoremoveAttribute.countdownBeginTime {
-                            let exipiresAt = autoremoveExpiryTimestamp(countdownBeginTime: countdownBeginTime, timeout: autoremoveAttribute.timeout)
-                            if exipiresAt >= currentTimestamp - 1 {
-                                expiredMessageStableIds.insert(message.stableId)
-                            }
-                        } else {
-                            maybeRemovedInteractivelyMessageIds.append((message.stableId, message.id))
-                        }
+                    for entry in messages {
+                        consider(entry.0)
                     }
                 default:
                     break
                 }
             }
-            
-            var testIds: [MessageId] = []
-            if !maybeRemovedInteractivelyMessageIds.isEmpty {
-                for (_, id) in maybeRemovedInteractivelyMessageIds {
-                    testIds.append(id)
+            if !candidates.isEmpty {
+                let ids = candidates.map { $0.1 }
+                let messages = self.context.engine.messages
+                var deletedIds = Set(messages.synchronouslyIsMessageDeletedInteractively(ids: ids))
+                if quietDelete {
+                    // Remote deletions can also leave a ghost. Do not treat scrolling a row
+                    // out of the window as deletion or add particles to remote deletions.
+                    deletedIds.formUnion(messages.synchronouslyIsMessageDeletedRemotely(ids: ids))
                 }
-            }
-            for id in self.context.engine.messages.synchronouslyIsMessageDeletedInteractively(ids: testIds) {
-                if id.namespace == Namespaces.Message.ScheduledCloud {
-                    continue
-                }
-                inner: for (stableId, listId) in maybeRemovedInteractivelyMessageIds {
-                    if listId == id {
-                        expiredMessageStableIds.insert(stableId)
-                        break inner
-                    }
-                }
-            }
-            for id in self.ignoreMessageIds {
-                inner: for (stableId, listId) in maybeRemovedInteractivelyMessageIds {
-                    if listId == id {
-                        expiredMessageStableIds.insert(stableId)
-                        break inner
-                    }
+                for (stableId, id) in candidates where self.ignoreMessageIds.contains(id) || (id.namespace != Namespaces.Message.ScheduledCloud && deletedIds.contains(id)) {
+                    expiredMessageStableIds.insert(stableId)
                 }
             }
         }
-        if usesDeleteParticles {
-            self.currentDeleteAnimationCorrelationIds.formUnion(expiredMessageStableIds)
-        } else {
-            // Do not retain ids from a mode in which no matching snapshot was taken.
-            self.currentDeleteAnimationCorrelationIds.removeAll()
-        }
-        
         var appliedDeleteAnimationCorrelationIds = Set<UInt32>()
-        if !self.currentDeleteAnimationCorrelationIds.isEmpty && usesDeleteParticles {
-            var foundItemNodes: [ChatMessageItemView] = []
-            self.forEachItemNode { itemNode in
-                if let itemNode = itemNode as? ChatMessageItemView, let item = itemNode.item {
-                    for (message, _) in item.content {
-                        if let itemNode = itemNode as? ChatMessageBubbleItemNode {
-                            if itemNode.isServiceLikeMessage() {
-                                continue
+        if inspectRemoval {
+            self.currentDeleteAnimationCorrelationIds.formUnion(expiredMessageStableIds)
+            let confirmed = self.currentDeleteAnimationCorrelationIds
+            if !confirmed.isEmpty {
+                // Pick a row just once even when several members of the same album disappeared.
+                var rows: [(ChatMessageItemView, Set<UInt32>)] = []
+                self.forEachItemNode { node in
+                    guard let node = node as? ChatMessageItemView, let item = node.item,
+                          (node as? ChatMessageBubbleItemNode)?.isServiceLikeMessage() != true else { return }
+                    let matched = KyoChatDeleteSelection.matchedIds(members: Set(item.content.map { $0.0.stableId }), confirmed: confirmed, remaining: existingStableIds)
+                    guard !matched.isEmpty else { return }
+                    rows.append((node, matched))
+                }
+                // Visible or not, absent rows no longer need a pending deletion animation.
+                self.currentDeleteAnimationCorrelationIds.formIntersection(existingStableIds)
+                if quietDelete {
+                    // Both list backends retain retiring rows while neighbors close the gap.
+                    // Suppress only their visual content, not the transaction's layout animation.
+                    for (node, _) in rows {
+                        node.hideForHistoryRemoval()
+                    }
+                } else {
+                    for (node, matched) in rows {
+                        guard node.bounds.height <= 1800.0 else { continue }
+                        // A flinging list's model layers are already at their final position.
+                        // Convert presentation to presentation, or model to model, never mix the trees.
+                        let sourceLayer: CALayer
+                        let historyLayer: CALayer
+                        if let source = node.layer.presentation(), let history = self.layer.presentation() {
+                            sourceLayer = source
+                            historyLayer = history
+                        } else {
+                            sourceLayer = node.layer
+                            historyLayer = self.layer
+                        }
+                        guard self.bounds.intersects(sourceLayer.convert(sourceLayer.bounds, to: historyLayer)),
+                              let (image, subFrame) = node.makeContentSnapshot() else { continue }
+                        let snapshotFrame = sourceLayer.convert(subFrame, to: historyLayer)
+                        guard self.bounds.intersects(snapshotFrame) else { continue }
+                        let dust: DustEffectLayer
+                        if let current = self.dustEffectLayer {
+                            dust = current
+                        } else {
+                            dust = DustEffectLayer()
+                            dust.masksToBounds = true
+                            self.dustEffectLayer = dust
+                            if self.rotated {
+                                dust.transform = CATransform3DMakeRotation(.pi, 0.0, 0.0, 1.0)
+                            }
+                            // The wallpaper is outside the history list. Keep the particles under
+                            // the live rows and clip them at the history viewport.
+                            self.layer.insertSublayer(dust, below: self.listView.layer)
+                            dust.becameEmpty = { [weak self, weak dust] in
+                                guard let self, let dust, self.dustEffectLayer === dust else { return }
+                                dust.removeFromSuperlayer()
+                                self.dustEffectLayer = nil
                             }
                         }
-                        
-                        if self.currentDeleteAnimationCorrelationIds.contains(message.stableId) {
-                            appliedDeleteAnimationCorrelationIds.insert(message.stableId)
-                            self.currentDeleteAnimationCorrelationIds.remove(message.stableId)
-                            foundItemNodes.append(itemNode)
-                        }
+                        dust.position = self.bounds.center
+                        dust.bounds = CGRect(origin: .zero, size: self.bounds.size)
+                        dust.addItem(frame: self.layer.convert(snapshotFrame, to: dust), image: image)
+                        node.hideForHistoryRemoval()
+                        // The longer collapse applies only if an actual snapshot was made.
+                        appliedDeleteAnimationCorrelationIds.formUnion(matched)
                     }
                 }
             }
-            if !foundItemNodes.isEmpty && foundItemNodes.allSatisfy({ $0.bounds.height <= 1800.0 }) {
-                if self.dustEffectLayer == nil {
-                    let dustEffectLayer = DustEffectLayer()
-                    dustEffectLayer.position = self.bounds.center
-                    dustEffectLayer.bounds = CGRect(origin: CGPoint(), size: self.bounds.size)
-                    self.dustEffectLayer = dustEffectLayer
-                    dustEffectLayer.zPosition = 10.0
-                    if self.rotated {
-                        dustEffectLayer.transform = CATransform3DMakeRotation(CGFloat(Double.pi), 0.0, 0.0, 1.0)
-                    }
-                    self.layer.addSublayer(dustEffectLayer)
-                    dustEffectLayer.becameEmpty = { [weak self] in
-                        guard let self else {
-                            return
-                        }
-                        self.dustEffectLayer?.removeFromSuperlayer()
-                        self.dustEffectLayer = nil
-                    }
-                }
-                if let dustEffectLayer = self.dustEffectLayer {
-                    for itemNode in foundItemNodes {
-                        guard let (image, subFrame) = itemNode.makeContentSnapshot() else {
-                            continue
-                        }
-                        let itemFrame = itemNode.layer.convert(subFrame, to: dustEffectLayer)
-                        dustEffectLayer.addItem(frame: itemFrame, image: image)
-                        itemNode.isHidden = true
-                    }
-                }
-            } else {
-                // The batch is not eligible for the dust effect (empty, or a found item is too tall to snapshot).
-                // The ids were tentatively marked applied above, which would give them the custom 0.8s delete
-                // duration (getCustomItemDeleteAnimationDuration) WITHOUT any dust — a slow, dust-less collapse
-                // with the item never hidden. Drop them so they fall back to the default list delete animation.
-                // They stay consumed from currentDeleteAnimationCorrelationIds, so they are not re-processed.
-                appliedDeleteAnimationCorrelationIds.removeAll()
-            }
+        } else if !isInteractiveDeleteTransition || (!usesDeleteParticles && !quietDelete) {
+            self.currentDeleteAnimationCorrelationIds.removeAll()
         }
-        
+
         self.currentAppliedDeleteAnimationCorrelationIds = appliedDeleteAnimationCorrelationIds
         
         let animated = transition.options.contains(.AnimateInsertion)
@@ -5556,6 +5583,11 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
             maintainsUnreadItemAlignment = true
         }
         transition.updateFrame(node: self.listView, frame: CGRect(origin: CGPoint(), size: updateSizeAndInsets.size))
+        if let dust = self.dustEffectLayer {
+            let viewport = CGRect(origin: CGPoint(), size: updateSizeAndInsets.size)
+            dust.position = viewport.center
+            dust.bounds = viewport
+        }
         self.listView.chatHistoryTransaction(deleteIndices: [], insertIndicesAndItems: [], updateIndicesAndItems: [], options: [.Synchronous, .LowLatency], scrollToItem: scrollToItem, additionalScrollDistance: scrollToTop ? 0.0 : additionalScrollDistance, updateSizeAndInsets: updateSizeAndInsets, stationaryItemRange: nil, maintainsUnreadItemAlignment: maintainsUnreadItemAlignment, updateOpaqueState: nil, completion: { _ in
             completion()
         })

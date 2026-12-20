@@ -1948,11 +1948,16 @@ final class ContextControllerExtractedPresentationNode: ASDisplayNode, ContextCo
             }
         case let .animateOut(result, completion):
             let actionsSize = self.actionsContainerNode.bounds.size
+            if result.hidesDeletedPreviewImmediately {
+                // The extracted row lives outside its chat list: hiding the list row cannot hide it.
+                // Hide only the temporary host; reattachment and Undo keep the source's opacity intact.
+                itemContentNode?.isHidden = true
+            }
             
             let duration: Double
             let timingFunction: String
             switch result {
-            case .default, .dismissWithoutContent:
+            case .default, .dismissWithoutContent, .dismissDeletedContent:
                 duration = self.reactionContextNodeIsAnimatingOut ? 0.25 : 0.2
                 timingFunction = CAMediaTimingFunctionName.easeInEaseOut.rawValue
             case let .custom(customTransition):
@@ -2007,7 +2012,7 @@ final class ContextControllerExtractedPresentationNode: ASDisplayNode, ContextCo
 
                 let putBackInfo = source.putBack()
 
-                if let putBackInfo = putBackInfo,
+                if !result.hidesDeletedPreviewImmediately, let putBackInfo = putBackInfo,
                    let surface = putBackInfo.sourceTransitionSurface,
                    let contentNode = itemContentNode,
                    contentNode.presentationScale == 1.0
@@ -2114,6 +2119,8 @@ final class ContextControllerExtractedPresentationNode: ASDisplayNode, ContextCo
                 if let contentNode = itemContentNode, let presentation = contentNode.layer.presentation() {
                     animationInContentYDistance += presentation.frame.origin.y - contentNode.frame.origin.y
                 }
+            case .dismissDeletedContent:
+                animationInContentYDistance = 0.0
             case .dismissWithoutContent:
                 animationInContentYDistance = 0.0
                 if let contentNode = itemContentNode {

@@ -767,7 +767,7 @@ private final class ContextControllerActionsListCustomItemNode: ASDisplayNode, C
                 getController: self.getController,
                 actionSelected: { result in
                     switch result {
-                    case .default, .dismissWithoutContent:
+                    case .default, .dismissWithoutContent, .dismissDeletedContent:
                         self.requestDismiss(result)
                     default:
                         break

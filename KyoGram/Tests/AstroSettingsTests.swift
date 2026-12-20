@@ -264,6 +264,40 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertEqual(reopened.roundCamera, .front)
     }
 
+    func testOpenChatRowAppearanceOnlyChangesForEffectiveOptionsOfItsAccount() throws {
+        let suite = "KyoGram.RowAppearance.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = AstroChatEffectsPreferences(defaults: defaults)
+        func snapshot(_ account: Int64, reduce: Bool = false, contrast: Bool = false) -> AstroChatEffectsPreferences.RowAppearance {
+            preferences.rowAppearance(accountId: account, reduceTransparency: reduce, increaseContrast: contrast)
+        }
+
+        let native = snapshot(1)
+        for option: AstroChatEffect in [.wallpaperGlow, .winterWallpaper, .hideDeleteParticles, .sendLandingPulse, .risingMessageText, .typingWave] {
+            preferences.setEnabled(option, enabled: true, accountId: 1)
+        }
+        XCTAssertEqual(snapshot(1), native)
+        preferences.setEnabled(.bubbleGlow, enabled: true, accountId: 1)
+        let glow = snapshot(1)
+        XCTAssertNotEqual(glow, native)
+        XCTAssertEqual(snapshot(1, reduce: true), native)
+        XCTAssertEqual(snapshot(1, contrast: true), native)
+        preferences.setEnabled(.messageGlassTint, enabled: true, accountId: 1)
+        XCTAssertNotEqual(snapshot(1), glow)
+        let tint = snapshot(1)
+        preferences.setInlineButtonGlass(.system, accountId: 1)
+        XCTAssertNotEqual(snapshot(1), tint)
+        let glass = snapshot(1)
+        preferences.setInlineButtonGlass(.system, accountId: 1)
+        XCTAssertEqual(snapshot(1), glass)
+        preferences.setEnabled(.authorMiniAvatar, enabled: true, accountId: 1)
+        XCTAssertNotEqual(snapshot(1, reduce: true), native)
+        XCTAssertEqual(snapshot(2), native)
+        XCTAssertNotEqual(AstroChatEffectsPreferences.rowAppearanceDidChange(accountId: 1),
+                          AstroChatEffectsPreferences.rowAppearanceDidChange(accountId: 2))
+    }
+
     func testAstroChatEffectsHonorLocalAccountAndAccessibility() throws {
         let suite = "AstroChatEffects.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
@@ -339,6 +373,7 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertFalse(effects.showsAuthorMiniAvatar(accountId: 1, hasVisibleDirectGroupAuthor: true, availableWidth: 180.0))
         effects.setEnabled(.authorMiniAvatar, enabled: true, accountId: 1)
         XCTAssertTrue(effects.showsAuthorMiniAvatar(accountId: 1, hasVisibleDirectGroupAuthor: true, availableWidth: 180.0))
+        XCTAssertFalse(effects.showsAuthorMiniAvatar(accountId: 1, hasVisibleDirectGroupAuthor: true, availableWidth: 180.0, hasNativeAvatar: true))
         XCTAssertFalse(effects.showsAuthorMiniAvatar(accountId: 2, hasVisibleDirectGroupAuthor: true, availableWidth: 180.0))
         XCTAssertFalse(effects.showsAuthorMiniAvatar(accountId: 1, hasVisibleDirectGroupAuthor: false, availableWidth: 180.0))
         XCTAssertFalse(effects.showsAuthorMiniAvatar(accountId: 1, hasVisibleDirectGroupAuthor: true, availableWidth: 110.0))
@@ -548,7 +583,7 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertFalse(host.allowsMotion(currentWindowVisible: true, currentSceneActive: true))
     }
 
-    func testAstroAvatarRingOnlyDecoratesOwnPhotoWithoutStoryOrExpansion() throws {
+    func testAstroAvatarRingUsesAnInnerAccentIndependentlyOfStories() throws {
         let suite = "AstroProfileRing.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
@@ -561,9 +596,38 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertTrue(uses())
         XCTAssertFalse(uses(9))
         XCTAssertFalse(uses(own: false))
-        XCTAssertFalse(uses(story: true))
+        XCTAssertTrue(uses(story: true))
         XCTAssertFalse(uses(expanded: true))
         XCTAssertFalse(uses(accessibility: true))
+    }
+
+    func testAstroProfileSplitIdentifiersPreserveOlderChoicesIndependently() throws {
+        let suite = "KyoProfileMetadata.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let profile = AstroProfilePreferences(defaults: defaults)
+        XCTAssertFalse(profile[.peerId])
+        XCTAssertFalse(profile[.photoDataCenter])
+        defaults.set(true, forKey: "AstroGram.profile.identifiers")
+        XCTAssertTrue(profile[.peerId])
+        XCTAssertTrue(profile[.photoDataCenter])
+        profile[.peerId] = false
+        XCTAssertFalse(profile[.peerId])
+        XCTAssertTrue(profile[.photoDataCenter])
+        profile[.photoDataCenter] = false
+        profile[.peerId] = true
+        XCTAssertTrue(profile[.peerId])
+        XCTAssertFalse(profile[.photoDataCenter])
+    }
+
+    func testAstroProfileCompactBubbleBandLeavesRoomForMotion() {
+        for height: CGFloat in [34.0, 40.0, 55.0, 62.0, 89.0] {
+            let band = CGRect(x: 0, y: 0, width: 240, height: height)
+            let bubbles = AstroProfilePreferences.floatingBubbleLayout(size: band.size)
+            XCTAssertEqual(bubbles.count, 4)
+            XCTAssertTrue(bubbles.allSatisfy { band.contains($0.insetBy(dx: 0, dy: -7.0)) })
+        }
+        XCTAssertTrue(AstroProfilePreferences.floatingBubbleLayout(size: CGSize(width: 240, height: 25)).isEmpty)
     }
 
     func testAstroProfileAliasIsLocalAndAccountScoped() throws {
@@ -573,6 +637,9 @@ final class AstroSettingsTests: XCTestCase {
         let preferences = AstroProfilePreferences(defaults: defaults)
         preferences.setAlias("  Test\nName  ", accountId: 1)
         XCTAssertEqual(preferences.alias(accountId: 1), "Test Name")
+        XCTAssertEqual(preferences.ownHeaderAlias(accountId: 1, viewedPeerId: 1, isOwnProfileSurface: true), "Test Name")
+        XCTAssertNil(preferences.ownHeaderAlias(accountId: 1, viewedPeerId: 1, isOwnProfileSurface: false))
+        XCTAssertNil(preferences.ownHeaderAlias(accountId: 1, viewedPeerId: 2, isOwnProfileSurface: true))
         XCTAssertNil(preferences.alias(accountId: 2))
         preferences.setAlias(String(repeating: "👩🏿‍🚀", count: 60), accountId: 1)
         XCTAssertEqual(preferences.alias(accountId: 1)?.count, 48)

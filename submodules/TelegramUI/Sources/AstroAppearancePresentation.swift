@@ -81,7 +81,9 @@ struct AstroAppearancePresentation: Equatable {
         // Explicit bubble shape overrides are independent of any palette selected.
         let bubblePreset: AstroAppearancePalettePreset = primaryVariant == nil ? .native : self.options.preset
         if let corners = self.options.bubbleShape.corners(preset: bubblePreset) {
-            result.chatBubbleSettings = PresentationChatBubbleSettings(mainRadius: corners.main, auxiliaryRadius: corners.auxiliary, mergeBubbleCorners: corners.merge)
+            result.chatBubbleSettings.mainRadius = corners.main
+            result.chatBubbleSettings.auxiliaryRadius = corners.auxiliary
+            result.chatBubbleSettings.mergeBubbleCorners = corners.merge
         }
 
         if self.options.preset != .native {

@@ -22,6 +22,29 @@ public struct AstroChatEffectsPreferences {
     public static let shared = AstroChatEffectsPreferences()
     public static let didChange = Notification.Name("KyoGram.chatEffects.changed")
 
+    /// Only changes that alter an already displayed message row participate in its
+    /// history diff. Wallpaper and one-shot arrival effects are independent.
+    public struct RowAppearance: Equatable {
+        fileprivate let bubbleGlow: Bool
+        fileprivate let bubbleTint: Bool
+        fileprivate let miniAvatar: Bool
+        fileprivate let inlineGlass: AstroInlineButtonGlass
+    }
+
+    public static func rowAppearanceDidChange(accountId: Int64) -> Notification.Name {
+        Notification.Name("KyoGram.chatEffects.rowAppearance.\(accountId)")
+    }
+
+    public func rowAppearance(accountId: Int64, reduceTransparency: Bool, increaseContrast: Bool) -> RowAppearance {
+        let allowsGlass = !reduceTransparency && !increaseContrast
+        return RowAppearance(
+            bubbleGlow: allowsGlass && self.isEnabled(.bubbleGlow, accountId: accountId),
+            bubbleTint: allowsGlass && self.isEnabled(.messageGlassTint, accountId: accountId),
+            miniAvatar: self.isEnabled(.authorMiniAvatar, accountId: accountId),
+            inlineGlass: allowsGlass ? self.inlineButtonGlass(accountId: accountId) : .stock
+        )
+    }
+
     private let defaults: UserDefaults
 
     public init(defaults: UserDefaults = .standard) {
@@ -41,6 +64,12 @@ public struct AstroChatEffectsPreferences {
         self.defaults.set(enabled, forKey: self.key(effect, accountId: accountId))
         if self.defaults === UserDefaults.standard {
             NotificationCenter.default.post(name: Self.didChange, object: nil)
+            switch effect {
+            case .bubbleGlow, .messageGlassTint, .authorMiniAvatar:
+                NotificationCenter.default.post(name: Self.rowAppearanceDidChange(accountId: accountId), object: nil)
+            default:
+                break
+            }
         }
     }
 
@@ -73,7 +102,11 @@ public struct AstroChatEffectsPreferences {
     }
 
     public func setInlineButtonGlass(_ style: AstroInlineButtonGlass, accountId: Int64) {
+        guard self.inlineButtonGlass(accountId: accountId) != style else { return }
         self.defaults.set(style.rawValue, forKey: "AstroGram.chatEffects.\(accountId).inlineButtonGlass")
+        if self.defaults === UserDefaults.standard {
+            NotificationCenter.default.post(name: Self.rowAppearanceDidChange(accountId: accountId), object: nil)
+        }
     }
 
     public func resolvedInlineButtonGlass(accountId: Int64, allowsRestyling: Bool, reduceTransparency: Bool, increaseContrast: Bool) -> AstroInlineButtonGlass {
@@ -81,8 +114,8 @@ public struct AstroChatEffectsPreferences {
         return self.inlineButtonGlass(accountId: accountId)
     }
 
-    public func showsAuthorMiniAvatar(accountId: Int64, hasVisibleDirectGroupAuthor: Bool, availableWidth: CGFloat) -> Bool {
-        return hasVisibleDirectGroupAuthor && availableWidth >= 128.0 && self.isEnabled(.authorMiniAvatar, accountId: accountId)
+    public func showsAuthorMiniAvatar(accountId: Int64, hasVisibleDirectGroupAuthor: Bool, availableWidth: CGFloat, hasNativeAvatar: Bool = false) -> Bool {
+        return hasVisibleDirectGroupAuthor && !hasNativeAvatar && availableWidth >= 128.0 && self.isEnabled(.authorMiniAvatar, accountId: accountId)
     }
 
     public static func miniAvatarNameWidth(availableAfterStockBadges: CGFloat, extraBadgeWidth: CGFloat) -> CGFloat? {

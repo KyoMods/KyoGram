@@ -122,7 +122,7 @@ final class AstroOwnProfileBubbles {
     private func reconcile() {
         self.synchronizeHost()
         let thermal = ProcessInfo.processInfo.thermalState
-        let powerPrefersStill = ProcessInfo.processInfo.isLowPowerModeEnabled || thermal == .serious || thermal == .critical || AstroPowerPreferences()[.cap60]
+        let powerPrefersStill = ProcessInfo.processInfo.isLowPowerModeEnabled || thermal == .serious || thermal == .critical
         let accessibilityPrefersStill = self.appReduceMotion || UIAccessibility.isReduceMotionEnabled || UIAccessibility.isReduceTransparencyEnabled || UIAccessibility.isDarkerSystemColorsEnabled
         guard let backdrop = self.backdrop, let window = backdrop.window, let scene = window.windowScene,
               self.hostActivity.allowsMotion(currentWindowVisible: !window.isHidden, currentSceneActive: scene.activationState == .foregroundActive),
@@ -171,8 +171,8 @@ final class AstroOwnProfileBubbles {
             }
             bubble.frame = frame
             bubble.cornerRadius = frame.width * 0.5
-            bubble.borderColor = tint.withAlphaComponent(0.24).cgColor
-            bubble.backgroundColor = tint.withAlphaComponent(0.045).cgColor
+            bubble.borderColor = tint.withAlphaComponent(0.56).cgColor
+            bubble.backgroundColor = tint.withAlphaComponent(0.14).cgColor
         }
         CATransaction.commit()
     }

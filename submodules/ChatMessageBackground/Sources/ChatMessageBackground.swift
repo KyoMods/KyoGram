@@ -446,7 +446,7 @@ public final class ChatMessageShadowNode: ASDisplayNode {
         return cache
     }()
 
-    static func glowImage(type: ChatMessageBackgroundType, glow: Glow) -> UIImage? {
+    public static func glowImage(type: ChatMessageBackgroundType, glow: Glow) -> UIImage? {
         let incoming: Bool
         let merge: ChatMessageBackgroundMergeType
         switch type {
@@ -464,7 +464,7 @@ public final class ChatMessageShadowNode: ASDisplayNode {
         case .Side: neighbors = .side; shape = 5
         case .Extracted: neighbors = .extracted; shape = 6
         }
-        let tint = glow.color.withAlphaComponent(0.42)
+        let tint = glow.color.withAlphaComponent(0.65)
         let key = "\(tint.argb)/\(incoming)/\(shape)/\(glow.minCornerRadius)/\(glow.maxCornerRadius)" as NSString
         if let image = Self.glowCache.object(forKey: key) {
             return image
@@ -495,12 +495,10 @@ public final class ChatMessageShadowNode: ASDisplayNode {
         self.addSubnode(self.contentNode)
     }
     
-    public func setType(type: ChatMessageBackgroundType, hasWallpaper: Bool, graphics: PrincipalThemeEssentialGraphics, glow: Glow? = nil) {
+    public func setType(type: ChatMessageBackgroundType, hasWallpaper: Bool, graphics: PrincipalThemeEssentialGraphics) {
         let shadowImage: UIImage?
         
-        if let glow, let image = Self.glowImage(type: type, glow: glow) {
-            shadowImage = image
-        } else if hasWallpaper {
+        if hasWallpaper {
             switch type {
             case .none:
                 shadowImage = nil
@@ -631,7 +629,19 @@ public final class ChatMessageBubbleBackdrop: ASDisplayNode {
     /// Apply a weak tint only to the existing masked wallpaper surface.
     /// No new blur/view/gesture is installed, and the original fill stays opaque as designed.
     public var canTintLocalMaterial: Bool {
-        return self.solidFill == nil && !self.overrideMask && self.maskView?.image != nil && self.backgroundContent != nil && self.tearBands.isEmpty
+        guard self.solidFill == nil, !self.overrideMask, self.maskView?.image != nil,
+              self.backgroundContent != nil, self.tearBands.isEmpty,
+              let theme = self.theme, let type = self.currentType else { return false }
+        let incoming: Bool
+        switch type {
+        case .incoming: incoming = true
+        case .outgoing: incoming = false
+        case .none: return false
+        }
+        // A native opaque gradient can also own a wallpaper node. Don't turn it
+        // into tinted "glass" purely because of how Telegram draws its fill.
+        let colors = bubbleColorComponents(theme: theme.theme, incoming: incoming, wallpaper: theme.wallpaper.hasWallpaper)
+        return colors.fill.contains(where: { $0.cgColor.alpha < 1.0 })
     }
 
     public func updateLocalMaterialTint(_ color: UIColor?, size: CGSize) {
@@ -650,7 +660,7 @@ public final class ChatMessageBubbleBackdrop: ASDisplayNode {
         }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        layer.backgroundColor = color.withAlphaComponent(0.06).cgColor
+        layer.backgroundColor = color.withAlphaComponent(0.16).cgColor
         layer.frame = CGRect(origin: .zero, size: size)
         CATransaction.commit()
     }

@@ -193,7 +193,13 @@ public func messageBubbleImage(maxCornerRadius: CGFloat, minCornerRadius: CGFloa
         drawTail = false
     }
     
-    let fixedMainDiameter: CGFloat = 33.0
+    // A cap-inset image must leave a stretchable centre between both arcs.
+    let fixedMainDiameter: CGFloat
+    if case .extracted = neighbors {
+        fixedMainDiameter = max(33.0, ceil(maxCornerRadius * 2.0) + 1.0)
+    } else {
+        fixedMainDiameter = 33.0
+    }
     let innerSize = CGSize(width: fixedMainDiameter + 6.0, height: fixedMainDiameter)
     let strokeInset: CGFloat = 1.0
     let sourceRawSize = CGSize(width: innerSize.width + strokeInset * 2.0, height: innerSize.height + strokeInset * 2.0)

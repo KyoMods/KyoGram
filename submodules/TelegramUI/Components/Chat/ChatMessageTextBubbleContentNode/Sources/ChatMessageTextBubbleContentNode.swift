@@ -1156,14 +1156,26 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
     }
     
     public func animateAstroTextArrival() {
-        let animation = CABasicAnimation(keyPath: "position.y")
-        animation.fromValue = 3.0
-        animation.toValue = 0.0
-        animation.duration = 0.22
-        animation.isAdditive = true
-        animation.timingFunction = CAMediaTimingFunction(name: .easeOut)
-        // Move the entire visual text container, keeping highlights and spoiler coverings aligned.
-        self.containerNode.layer.add(animation, forKey: "KyoGram.textArrival")
+        let layer = self.containerNode.layer
+        guard layer.opacity > 0.0 else { return }
+        let rise = CABasicAnimation(keyPath: "position.y")
+        rise.fromValue = 4.0
+        rise.toValue = 0.0
+        rise.isAdditive = true
+
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = layer.opacity * 0.25
+        fade.toValue = layer.opacity
+
+        let duration = 0.24
+        rise.duration = duration
+        fade.duration = duration
+        let arrival = CAAnimationGroup()
+        arrival.animations = [rise, fade]
+        arrival.duration = duration
+        arrival.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        // Keep the text, highlights and spoiler coverings together. Model values remain untouched.
+        layer.add(arrival, forKey: "KyoGram.textArrival")
     }
 
     public func cancelAstroTextArrival() {
@@ -1900,7 +1912,7 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
         }
     }
 
-    public func animateFrom(sourceView: UIView, scrollOffset: CGFloat, widthDifference: CGFloat, transition: CombinedTransition) {
+    public func animateFrom(sourceView: UIView, scrollOffset: CGFloat, widthDifference: CGFloat, transition: CombinedTransition, smoothTextArrival: Bool = false) {
         self.containerNode.clipsToBounds = false
 
         // The input field wraps the text at its own width and the bubble at another, so past the first line the two
@@ -1911,14 +1923,18 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
         if crossfadesFromSource {
             self.containerNode.view.addSubview(sourceView)
 
-            sourceView.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.1, removeOnCompletion: false, completion: { [weak sourceView] _ in
+            sourceView.layer.animateAlpha(from: 1.0, to: 0.0, duration: smoothTextArrival ? 0.20 : 0.1, removeOnCompletion: false, completion: { [weak sourceView] _ in
                 sourceView?.removeFromSuperview()
             })
-            self.textNode.textNode.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.08)
+            self.textNode.textNode.layer.animateAlpha(from: 0.0, to: 1.0, duration: smoothTextArrival ? 0.22 : 0.08)
         } else {
             // The text is otherwise drawn off the main thread after this frame: with no copy to cover for it, the
             // bubble would fly with no text in it.
             self.textNode.textNode.displayContentsImmediately()
+            if smoothTextArrival {
+                // One copy only: the input and destination wrap multi-line text differently.
+                self.containerNode.layer.animateAlpha(from: 0.4, to: self.containerNode.alpha, duration: 0.22)
+            }
         }
 
         let offset = CGPoint(

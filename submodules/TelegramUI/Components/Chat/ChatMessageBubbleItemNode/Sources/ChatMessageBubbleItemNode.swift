@@ -799,6 +799,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
     private var astroTintCanUseLayout = false
     private let backgroundNode: ChatMessageBackground
     private var backgroundHighlightNode: ChatMessageBackground?
+    private var astroGlowNode: ASImageNode?
     private let shadowNode: ChatMessageShadowNode
     private var clippingNode: ChatMessageBubbleClippingNode
     /// Without bubbles, a card's outline (polls, checklists, giveaways, calls); nil for every other message.
@@ -1131,6 +1132,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             guard let self, let item = self.item else {
                 return
             }
+            self.astroGlowNode?.isHidden = isExtractedToContextPreview
             for contentNode in self.contentNodes {
                 contentNode.willUpdateIsExtractedToContextPreview(isExtractedToContextPreview)
             }
@@ -1269,16 +1271,25 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         self.animateAstroTextArrivalIfEnabled()
     }
 
+    private var lastTextArrivalStableId: UInt32?
+
+    private var usesSmoothTextArrival: Bool {
+        guard let item = self.item, !item.presentationData.isPreview, !self.isStreamingContent else {
+            return false
+        }
+        return AstroChatEffectsPreferences.shared.usesMotionEffect(.risingMessageText, accountId: item.context.account.id.int64, reduceMotion: UIAccessibility.isReduceMotionEnabled || UIAccessibility.isVoiceOverRunning)
+    }
+
     public func animateAstroTextArrivalIfEnabled() {
-        guard let item = self.item, !item.presentationData.isPreview,
-              AstroChatEffectsPreferences.shared.usesMotionEffect(.risingMessageText, accountId: item.context.account.id.int64, reduceMotion: UIAccessibility.isReduceMotionEnabled || UIAccessibility.isVoiceOverRunning) else {
+        guard self.usesSmoothTextArrival, let id = self.item?.message.stableId, self.lastTextArrivalStableId != id else {
             return
         }
         for case let textNode as ChatMessageTextBubbleContentNode in self.contentNodes {
+            self.lastTextArrivalStableId = id
             textNode.animateAstroTextArrival()
         }
     }
-    
+
     override public func animateRemoved(_ currentTimestamp: Double, duration: Double) {
         super.animateRemoved(currentTimestamp, duration: duration)
         
@@ -1362,7 +1373,12 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             if let contentNode = contentNode as? ChatMessageTextBubbleContentNode {
                 let localSourceContentFrame = self.mainContextSourceNode.contentNode.view.convert(textInput.contentView.frame.offsetBy(dx: self.mainContextSourceNode.contentRect.minX, dy: self.mainContextSourceNode.contentRect.minY), to: contentNode.view)
                 textInput.contentView.frame = localSourceContentFrame
-                contentNode.animateFrom(sourceView: textInput.contentView, scrollOffset: textInput.scrollOffset, widthDifference: widthDifference, transition: transition)
+                // Fast local sends skip the list's arrival callback: the composer owns their crossfade.
+                let smoothTextArrival = self.usesSmoothTextArrival
+                if smoothTextArrival {
+                    self.lastTextArrivalStableId = self.item?.message.stableId
+                }
+                contentNode.animateFrom(sourceView: textInput.contentView, scrollOffset: textInput.scrollOffset, widthDifference: widthDifference, transition: transition, smoothTextArrival: smoothTextArrival)
             } else if let contentNode = contentNode as? ChatMessageWebpageBubbleContentNode {
                 transition.vertical.animatePositionAdditive(node: contentNode, offset: CGPoint(x: 0.0, y: heightDifference))
             }
@@ -3162,7 +3178,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     } else {
                         isGroup = chatPeer is TelegramGroup
                     }
-                    if AstroChatEffectsPreferences.shared.showsAuthorMiniAvatar(accountId: item.context.account.id.int64, hasVisibleDirectGroupAuthor: isGroup, availableWidth: maximumNodeWidth) {
+                    if AstroChatEffectsPreferences.shared.showsAuthorMiniAvatar(accountId: item.context.account.id.int64, hasVisibleDirectGroupAuthor: isGroup, availableWidth: maximumNodeWidth, hasNativeAvatar: hasAvatar) {
                         hasTitleAvatar = true
                         titleAvatarDiameter = 20.0
                     }
@@ -6635,7 +6651,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         // Outside both branches on purpose: the animated one only touches the background when the
         // frame CHANGED, and a tear can move while the bubble does not.
         let glow: ChatMessageShadowNode.Glow?
-        if unsupportedZones.isEmpty, !strongSelf.mainContextSourceNode.isExtractedToContextPreview,
+        if unsupportedZones.isEmpty, !item.bubbleStyle.isBubbleless, !item.presentationData.isPreview,
            AstroChatEffectsPreferences.shared.usesBubbleGlow(accountId: item.context.account.id.int64, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled) {
             let theme = item.presentationData.theme.theme.chat.message
             let corners = item.presentationData.chatBubbleCorners
@@ -6654,7 +6670,31 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             case .none: break
             }
         }
-        strongSelf.shadowNode.setType(type: shadowType, hasWallpaper: hasWallpaper, graphics: graphics, glow: glow)
+        // The extracted list background is not mounted by every history backend.
+        // Keep the opt-in halo behind this bubble, rather than behind the whole list.
+        let glowImage = glow.flatMap { ChatMessageShadowNode.glowImage(type: shadowType, glow: $0) }
+        strongSelf.shadowNode.setType(type: glowImage == nil ? backgroundType : .none, hasWallpaper: hasWallpaper, graphics: graphics)
+        if let glowImage {
+            let frame = backgroundFrame.insetBy(dx: -10.0, dy: -10.0)
+            let node: ASImageNode
+            if let current = strongSelf.astroGlowNode {
+                node = current
+                animation.animator.updateFrame(layer: node.layer, frame: frame, completion: nil)
+            } else {
+                node = ASImageNode()
+                node.isLayerBacked = true
+                node.displaysAsynchronously = false
+                node.displayWithoutProcessing = true
+                node.frame = frame
+                strongSelf.mainContextSourceNode.contentNode.insertSubnode(node, belowSubnode: strongSelf.backgroundWallpaperNode)
+                strongSelf.astroGlowNode = node
+            }
+            if node.image !== glowImage { node.image = glowImage }
+            node.isHidden = strongSelf.mainContextSourceNode.isExtractedToContextPreview
+        } else {
+            strongSelf.astroGlowNode?.removeFromSupernode()
+            strongSelf.astroGlowNode = nil
+        }
         strongSelf.updateBackgroundTear(unsupportedZones, backgroundFrame: backgroundFrame, animation: animation)
         strongSelf.updateBubblelessTear(zones: bubblelessStripZones, width: params.width, theme: item.presentationData.theme.theme)
         if strongSelf.bubblelessContextLiftView != nil {

@@ -6,6 +6,11 @@ exports_files(
     visibility = ["//KyoGram/Tests:__pkg__"],
 )
 
+exports_files(
+    ["Sources/KyoChatDeleteSelection.swift"],
+    visibility = ["//KyoGram/Tests/ChatRemoval:__pkg__"],
+)
+
 filegroup(
     name = "TelegramUIResources",
     srcs = glob([

@@ -144,7 +144,7 @@ public extension AstroAppearanceBubbleShape {
     func corners(preset: AstroAppearancePalettePreset) -> AstroAppearanceBubbleCorners? {
         switch self {
         case .preset: return preset.defaultBubbleCorners
-        case .rounded: return AstroAppearanceBubbleCorners(main: 20, auxiliary: 10, merge: true)
+        case .rounded: return AstroAppearanceBubbleCorners(main: 20, auxiliary: 20, merge: false)
         case .compact: return AstroAppearanceBubbleCorners(main: 8, auxiliary: 4, merge: false)
         case .balanced: return AstroAppearanceBubbleCorners(main: 14, auxiliary: 6, merge: false)
         }

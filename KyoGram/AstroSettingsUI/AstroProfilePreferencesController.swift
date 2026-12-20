@@ -46,7 +46,8 @@ private enum AstroProfilePreferenceEntry: ItemListNodeEntry {
         case let .option(_, option, value):
             let title: String
             switch option {
-            case .identifiers: title = language.text("Profile.ShowIdAndProfilePhotoData", "Show ID and Profile Photo Data Center", "Показывать ID и дата-центр фото профиля")
+            case .peerId: title = language.text("Profile.ShowPeerId", "Show Telegram ID", "Показывать ID Telegram")
+            case .photoDataCenter: title = language.text("Profile.ShowPhotoDataCenter", "Show profile photo data center", "Показывать дата-центр фото профиля")
             case .creationDate: title = language.text("Profile.ShowGroupOrChannelCreationDate", "Show Group or Channel Creation Date", "Показывать дату создания группы или канала")
             case .registrationDate: title = language.text("Profile.ShowRegistrationMonthWhenTelegramProvides", "Show Registration Month When Telegram Provides It", "Показывать месяц регистрации, если он известен Telegram")
             case .mutualContact: title = language.text("Profile.ShowMutualContactStatus", "Show Mutual Contact Status", "Показывать, добавили ли вы друг друга в контакты")
@@ -66,10 +67,10 @@ private enum AstroProfilePreferenceEntry: ItemListNodeEntry {
                 description = language.text("Profile.StylesTheExistingGiftsPreviewAnd", "Styles the existing gifts preview and visible gift statuses. Does not add or change gifts.", "Меняет оформление предпросмотра подарков и видимых статусов. Сами подарки не меняются.")
             case .avatarRing:
                 title = language.text("Profile.AccentRingOnYourProfilePhoto", "Accent Ring on Your Profile Photo", "Обводка фото профиля")
-                description = language.text("Profile.DrawsAThinRingInsideYour", "Draws a thin ring inside your photo using the theme accent. The ring is hidden while there is a story indicator.", "Добавляет тонкую обводку цвета темы по внутреннему краю фото. При наличии индикатора истории обводка скрывается.")
+                description = language.text("Profile.DrawsAThinRingInsideYour", "Draws a ring inside your profile photo without covering the story indicator. Hidden when the photo is expanded.", "Обводит ваше фото изнутри, не перекрывая кольцо истории. При разворачивании фото обводка скрывается.")
             case .floatingBubbles:
                 title = language.text("Profile.FloatingBubblesOnMyProfile", "Floating Bubbles on My Profile", "Пузырьки в моём профиле")
-                description = language.text("Profile.AddsAFewSubtleBubblesBehind", "Adds a few subtle bubbles behind your photo on the My Profile screen. Only you can see them. They pause when the profile isn't visible or when accessibility or power settings ask for fewer effects.", "За вашим фото в разделе «Мой профиль» появляются пузырьки. Их видите только вы. Анимация останавливается, когда профиль закрыт, а также при ограничении эффектов в настройках устройства.")
+                description = language.text("Profile.AddsAFewSubtleBubblesBehind", "Adds a few subtle bubbles behind your photo on the My Profile screen. Only you can see them. They pause when the profile isn't visible or when accessibility or power settings ask for fewer effects. No gifts are needed.", "За вашим фото в разделе «Мой профиль» появляются пузырьки. Их видите только вы. Анимация останавливается, когда профиль закрыт, а также при ограничении эффектов в настройках устройства. Подарки для этого не нужны.")
             case .cardLayout:
                 title = language.text("Profile.AlternativeProfileCard", "Alternative Profile Card", "Альтернативная карточка профиля")
                 description = language.text("Profile.AnAlternateAvatarAndNameLayout", "An alternate avatar and name layout in ordinary iPhone profiles. Only you see it.", "Новая компоновка аватара и имени в обычных профилях на iPhone. Видна только вам.")

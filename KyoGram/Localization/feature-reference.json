@@ -281,8 +281,8 @@
     ]
   },
   "Chat.ReadReceipt.MarkThrough": {
-    "en": "Mark Read Through Here",
-    "ru": "Отметить прочитанным до этого сообщения",
+    "en": "Mark this and earlier messages as read",
+    "ru": "Отметить это и предыдущие как прочитанные",
     "sources": [
       "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1002"
     ]
@@ -720,6 +720,48 @@
     "ru": "Убрать чат из исключений",
     "sources": [
       "submodules/ChatListUI/Sources/ChatContextMenus.swift:380"
+    ]
+  },
+  "Profile.Value.Created": {
+    "en": "Created",
+    "ru": "Дата создания",
+    "sources": [
+      "submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift:1035"
+    ]
+  },
+  "Profile.Value.Id": {
+    "en": "Telegram ID",
+    "ru": "ID Telegram",
+    "sources": [
+      "submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift:1013"
+    ]
+  },
+  "Profile.Value.Mutual": {
+    "en": "Mutual contact",
+    "ru": "Взаимный контакт",
+    "sources": [
+      "submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift:1050"
+    ]
+  },
+  "Profile.Value.PhotoDc": {
+    "en": "Profile photo data center",
+    "ru": "Дата-центр фото профиля",
+    "sources": [
+      "submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift:1017"
+    ]
+  },
+  "Profile.Value.Registered": {
+    "en": "Registration month",
+    "ru": "Месяц регистрации",
+    "sources": [
+      "submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift:1047"
+    ]
+  },
+  "Profile.Value.Unavailable": {
+    "en": "Not provided by Telegram",
+    "ru": "Telegram не указал",
+    "sources": [
+      "submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift:1045"
     ]
   },
   "Profile.Wall.Title": {

@@ -106,7 +106,7 @@ private func astroAppearanceEntries(selection: AstroAppearanceSelection, increas
 
     entries.append(.header(2, language.text("Appearance.ChatBubbles", "CHAT BUBBLES", "Форма сообщений")))
     entries.append(.choice(2, 0, .bubbles(.preset), language.text("Appearance.FromThePresetOrTelegram", "From the Preset or Telegram", "Из набора или темы Telegram"), options.bubbleShape == .preset))
-    entries.append(.choice(2, 1, .bubbles(.rounded), language.text("Appearance.Rounded", "Rounded", "Скруглённые углы"), options.bubbleShape == .rounded))
+    entries.append(.choice(2, 1, .bubbles(.rounded), language.text("Appearance.Rounded", "Pill-shaped bubbles", "Пузырьки в форме капсулы"), options.bubbleShape == .rounded))
     entries.append(.choice(2, 2, .bubbles(.compact), language.text("Appearance.CompactCorners", "Compact Corners", "Небольшое скругление"), options.bubbleShape == .compact))
     entries.append(.choice(2, 3, .bubbles(.balanced), language.text("Appearance.SoftSquare", "Soft Square", "Умеренное скругление"), options.bubbleShape == .balanced))
 

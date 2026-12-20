@@ -997,7 +997,7 @@ func infoItems(
     
     if let peer = data.peer, case .secretChat = peer {
         // Profile metadata does not appear on secret-chat-specific profiles.
-    } else if let peer = data.peer {
+    } else if let peer = data.peer, chatLocation.peerId?.namespace != Namespaces.Peer.SecretChat {
         let options = AstroProfilePreferences()
         func appendAstroProfileValue(_ id: String, _ label: String, _ value: String) {
             items[.peerInfoTrailing]?.append(PeerInfoScreenLabeledValueItem(
@@ -1009,11 +1009,12 @@ func infoItems(
             ))
         }
 
-        if options[.identifiers] {
-            appendAstroProfileValue("astroPeerId", "Telegram ID", "\(peer.id.id._internalGetInt64Value())")
-            if let resource = peer.smallProfileImage?.resource as? CloudPeerPhotoSizeMediaResource, resource.datacenterId > 0 {
-                appendAstroProfileValue("astroPhotoDC", "Profile Photo Data Center", "DC \(resource.datacenterId)")
-            }
+        if options[.peerId] {
+            appendAstroProfileValue("astroPeerId", presentationData.strings.kyoText("Profile.Value.Id", "Telegram ID", "ID Telegram"), "\(peer.id.id._internalGetInt64Value())")
+        }
+        // This is the data center serving the displayed photo, not the user's location or account DC.
+        if options[.photoDataCenter], let resource = peer.smallProfileImage?.resource as? CloudPeerPhotoSizeMediaResource, resource.datacenterId > 0 {
+            appendAstroProfileValue("astroPhotoDC", presentationData.strings.kyoText("Profile.Value.PhotoDc", "Profile photo data center", "Дата-центр фото профиля"), "DC \(resource.datacenterId)")
         }
 
         if options[.creationDate] {
@@ -1031,16 +1032,22 @@ func infoItems(
                 formatter.dateStyle = .medium
                 formatter.timeStyle = .none
                 formatter.timeZone = TimeZone(secondsFromGMT: 0)
-                appendAstroProfileValue("astroCreated", "Created", formatter.string(from: Date(timeIntervalSince1970: TimeInterval(timestamp))))
+                appendAstroProfileValue("astroCreated", presentationData.strings.kyoText("Profile.Value.Created", "Created", "Дата создания"), formatter.string(from: Date(timeIntervalSince1970: TimeInterval(timestamp))))
             }
         }
 
-        if case let .user(user) = peer, user.id != context.account.peerId, let userData = data.cachedData as? CachedUserData {
-            if options[.registrationDate], let month = AstroProfilePreferences.registrationMonth(userData.peerStatusSettings?.registrationDate) {
-                appendAstroProfileValue("astroRegistered", "Registration Month", stringForMonth(strings: presentationData.strings, month: month.monthIndex, ofYear: month.yearSince1900))
+        if case let .user(user) = peer, user.id != context.account.peerId, !user.isDeleted, user.botInfo == nil {
+            if options[.registrationDate] {
+                let value: String
+                if let month = AstroProfilePreferences.registrationMonth((data.cachedData as? CachedUserData)?.peerStatusSettings?.registrationDate) {
+                    value = stringForMonth(strings: presentationData.strings, month: month.monthIndex, ofYear: month.yearSince1900)
+                } else {
+                    value = presentationData.strings.kyoText("Profile.Value.Unavailable", "Not provided by Telegram", "Telegram не указал")
+                }
+                appendAstroProfileValue("astroRegistered", presentationData.strings.kyoText("Profile.Value.Registered", "Registration month", "Месяц регистрации"), value)
             }
-            if options[.mutualContact], user.botInfo == nil {
-                appendAstroProfileValue("astroMutualContact", "Mutual Contact", user.flags.contains(.mutualContact) ? "Yes" : "No")
+            if options[.mutualContact] {
+                appendAstroProfileValue("astroMutualContact", presentationData.strings.kyoText("Profile.Value.Mutual", "Mutual contact", "Взаимный контакт"), user.flags.contains(.mutualContact) ? presentationData.strings.Common_Yes : presentationData.strings.Common_No)
             }
         }
     }

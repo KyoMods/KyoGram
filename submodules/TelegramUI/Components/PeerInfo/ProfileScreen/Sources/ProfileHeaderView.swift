@@ -428,7 +428,7 @@ final class ProfileHeaderView: UIView {
         let attributes = ProfileHeaderView.nameAttributes(color: .white)
         let rooms = ProfileHeaderView.markRooms(snapshot)
         let badgeRoom = rooms.left + rooms.right
-        return ProfileNameLines.make(title: snapshot.title, maxWidth: maxWidth, badgeRoom: badgeRoom, measure: { ProfileHeaderView.measure($0, attributes: attributes) })
+        return ProfileNameLines.make(title: (snapshot.localHeaderTitle ?? snapshot.title), maxWidth: maxWidth, badgeRoom: badgeRoom, measure: { ProfileHeaderView.measure($0, attributes: attributes) })
     }
 
     func update(context: AccountContext, peer: EnginePeer?, snapshot: ProfileSnapshot, nameLines: ProfileNameLines, layout: ProfileHeaderLayout, bandMinX: CGFloat, bandWidth: CGFloat, titleMaxWidth: CGFloat, colors: Colors, pills: Pills, theme: PresentationTheme, strings: PresentationStrings, transition: ComponentTransition) {
@@ -616,7 +616,7 @@ final class ProfileHeaderView: UIView {
         }
 
         // VoiceOver reads the name as the screen's title, with the mark drawn beside it (today's, PeerInfoHeaderNode).
-        var nameAccessibilityLabel = snapshot.title
+        var nameAccessibilityLabel = (snapshot.localHeaderTitle ?? snapshot.title)
         switch snapshot.badge {
         case .verified:
             nameAccessibilityLabel += ", \(strings.VoiceOver_Common_Verified)"
@@ -635,8 +635,8 @@ final class ProfileHeaderView: UIView {
 
         // The title line: the whole title at the chat pill's 17 pt, clipped to the bar's room with the name's dissolve.
         // Hidden at rest; the per-scroll pass crossfades it in when the block cannot scale into the title.
-        self.titleLineLabel.update(text: NSAttributedString(string: snapshot.title, attributes: [.font: Font.semibold(ProfileCollapseMetrics.titleNameFontSize), .foregroundColor: colors.name]), color: colors.name, transition: colorTransition)
-        let titleLineWidth = ProfileHeaderView.measure(snapshot.title, attributes: [.font: Font.semibold(ProfileCollapseMetrics.titleNameFontSize)])
+        self.titleLineLabel.update(text: NSAttributedString(string: (snapshot.localHeaderTitle ?? snapshot.title), attributes: [.font: Font.semibold(ProfileCollapseMetrics.titleNameFontSize), .foregroundColor: colors.name]), color: colors.name, transition: colorTransition)
+        let titleLineWidth = ProfileHeaderView.measure((snapshot.localHeaderTitle ?? snapshot.title), attributes: [.font: Font.semibold(ProfileCollapseMetrics.titleNameFontSize)])
         let titleLineSize = CGSize(width: min(titleLineWidth, titleMaxWidth), height: 22.0)
         if titleLineWidth > titleMaxWidth {
             self.titleLineMask.frame = CGRect(origin: CGPoint(), size: titleLineSize)
@@ -1323,7 +1323,7 @@ final class ProfileHeaderView: UIView {
 
     /// The name's one-line width at `fontSize` (28 at rest, 17 as the bar's title), for the per-scroll scale.
     static func titleWidth(_ snapshot: ProfileSnapshot, fontSize: CGFloat) -> CGFloat {
-        return ProfileHeaderView.measure(snapshot.title, attributes: [.font: Font.semibold(fontSize)])
+        return ProfileHeaderView.measure((snapshot.localHeaderTitle ?? snapshot.title), attributes: [.font: Font.semibold(fontSize)])
     }
 }
 

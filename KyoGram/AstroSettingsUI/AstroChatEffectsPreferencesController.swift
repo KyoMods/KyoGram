@@ -13,6 +13,7 @@ private struct AstroChatEffectsArguments {
 private enum AstroChatEffectEntry: ItemListNodeEntry {
     case effect(AstroChatEffect, Bool)
     case glassHeader
+    case glassHelp
     case glass(AstroInlineButtonGlass, Bool)
 
     var section: ItemListSectionId {
@@ -35,6 +36,7 @@ private enum AstroChatEffectEntry: ItemListNodeEntry {
         case .glass(.stock, _): return 10
         case .glass(.system, _): return 11
         case .glass(.tinted, _): return 12
+        case .glassHelp: return 13
         }
     }
 
@@ -46,6 +48,8 @@ private enum AstroChatEffectEntry: ItemListNodeEntry {
         switch self {
         case .glassHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: language.text("ChatEffects.InlineMessageButtons", "INLINE MESSAGE BUTTONS", "Кнопки в сообщениях"), sectionId: self.section)
+        case .glassHelp:
+            return ItemListTextItem(presentationData: presentationData, text: .plain(language.text("ChatEffects.InlineHelp", "Changes ordinary bot buttons below a message, not links inside its text. Payment, sign-in, permission and specially colored buttons keep their original appearance.", "Меняет обычные кнопки бота под сообщением, но не ссылки в его тексте. Кнопки оплаты, входа, запроса разрешений и кнопки с заданным ботом цветом сохраняют свой вид.")), sectionId: self.section)
         case let .glass(style, selected):
             let title: String
             switch style {
@@ -81,13 +85,13 @@ private enum AstroChatEffectEntry: ItemListNodeEntry {
             description = language.text("ChatEffects.ChangesTheThreeDotsInThe", "Changes the three dots in the chat title to a wave when someone is typing.", "Когда собеседник печатает, три точки в заголовке чата движутся волной.")
         case .authorMiniAvatar:
             title = language.text("ChatEffects.MiniAvatarsByGroupSenderNames", "Mini Avatars by Group Sender Names", "Мини-аватары рядом с именами в группах")
-            description = language.text("ChatEffects.ShowsASmallAvatarAlongsideAn", "Shows a small avatar alongside an existing sender name on incoming group messages. It doesn't show an avatar for anonymous or forwarded senders.", "Показывает маленький аватар рядом с именем отправителя в группе. Не добавляет аватар анонимным авторам и пересланным сообщениям.")
+            description = language.text("ChatEffects.ShowsASmallAvatarAlongsideAn", "Shows a small avatar alongside an existing sender name on incoming group messages. It doesn't show an avatar for anonymous or forwarded senders. If Telegram already shows the sender’s avatar, no second one is added.", "Показывает маленький аватар рядом с именем отправителя в группе. Не добавляет аватар анонимным авторам и пересланным сообщениям. Если Telegram уже показывает аватар автора, второй не добавляется.")
         case .wallpaperGlow:
             title = language.text("ChatEffects.AnimateWallpaperGlow", "Animate Wallpaper Glow", "Анимированное свечение фона")
-            description = language.text("ChatEffects.AddsASlowGlowBehindMessages", "Adds a slow glow behind messages on solid or gradient wallpapers. Pauses when the chat isn't active or accessibility or power settings ask for fewer effects.", "На однотонных и градиентных обоях появляется плавное свечение. Оно останавливается в неактивном чате и при ограничении эффектов в настройках устройства.")
+            description = language.text("ChatEffects.AddsASlowGlowBehindMessages", "A slow glow behind messages on any chat wallpaper, including photos and patterns. Motion pauses when the chat is inactive or the device limits effects.", "Мягкое свечение за сообщениями на любых обоях, в том числе с фото и узорами. Анимация приостанавливается вне открытого чата и при ограничении эффектов устройством.")
         case .winterWallpaper:
             title = language.text("ChatEffects.WinterSnowAndStringLights", "Winter Snow and String Lights", "Снег и гирлянда")
-            description = language.text("ChatEffects.AddsSubtleSnowAndAString", "Adds subtle snow and a string of lights behind messages on solid or gradient wallpapers. Only runs in the active chat and follows accessibility and power settings.", "Добавляет лёгкий снег и гирлянду на однотонный или градиентный фон. Эффект виден только в открытом чате и учитывает настройки устройства.")
+            description = language.text("ChatEffects.AddsSubtleSnowAndAString", "Shows snow and a string of lights on any chat wallpaper. Animation pauses when the chat is inactive or the device limits effects.", "Показывает снег и гирлянду поверх любых обоев чата. Анимация приостанавливается вне открытого чата и при ограничении эффектов устройством.")
         case .messageGlassTint:
             title = language.text("ChatEffects.TintTranslucentTextBubbles", "Tint Translucent Text Bubbles", "Оттенок полупрозрачных сообщений")
             description = language.text("ChatEffects.AddsAHintOfYourTheme", "Adds a hint of your theme accent to existing wallpaper-backed text bubbles. Flat bubbles and content stay unchanged; this does not add extra blur.", "Добавляет оттенок темы полупрозрачным текстовым сообщениям на фоне обоев, без дополнительного размытия. Непрозрачные сообщения и их содержимое не меняются.")
@@ -102,7 +106,7 @@ func astroChatEffectsPreferencesController(context: AccountContext) -> ViewContr
     let read = { () -> [AstroChatEffectEntry] in
         let effects = AstroChatEffect.allCases.map { AstroChatEffectEntry.effect($0, preferences.isEnabled($0, accountId: accountId)) }
         let current = preferences.inlineButtonGlass(accountId: accountId)
-        return effects + [.glassHeader] + AstroInlineButtonGlass.allCases.map { .glass($0, current == $0) }
+        return effects + [.glassHeader] + AstroInlineButtonGlass.allCases.map { .glass($0, current == $0) } + [.glassHelp]
     }
     let entries = ValuePromise(read(), ignoreRepeated: true)
     let args = AstroChatEffectsArguments(setEffect: { effect, enabled in

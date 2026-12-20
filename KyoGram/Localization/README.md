@@ -44,8 +44,8 @@ python3 KyoGram/Localization/settings_catalog.py --check-tables
 python3 KyoGram/Localization/settings_catalog.py --require-complete
 ```
 
-The current catalogs contain 383 settings keys and 124 additional
-feature keys. English and Russian are provided inline. The other 17
+The strict check reports the current settings and feature key counts.
+English and Russian are provided inline. The other 17
 packaged languages use their own tables. The strict check requires both
 catalogs in each packaged base language; it does not require regional
 aliases or dynamically downloaded Telegram packs. Unknown content and

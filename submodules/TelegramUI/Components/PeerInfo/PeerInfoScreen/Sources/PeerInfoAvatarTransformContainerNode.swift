@@ -204,40 +204,31 @@ final class PeerInfoAvatarTransformContainerNode: ASDisplayNode {
             inactiveLineWidth: 1.5,
             forceRoundedRect: isForum
         ), transition: ComponentTransition(transition))
-        self.updateAstroPhotoRing(theme: theme, peer: peer, hasStoryIndicator: storyStats != nil)
+        self.updateAstroPhotoRing(theme: theme, peer: peer, hasStoryIndicator: (self.storyData?.totalCount ?? 0) > 0 || self.storyProgress != nil)
     }
 
     private func refreshAstroPhotoRing() {
         if let params = self.params {
-            self.updateAstroPhotoRing(theme: params.theme, peer: params.peer, hasStoryIndicator: self.storyData != nil || self.storyProgress != nil)
+            self.updateAstroPhotoRing(theme: params.theme, peer: params.peer, hasStoryIndicator: (self.storyData?.totalCount ?? 0) > 0 || self.storyProgress != nil)
         }
     }
 
     private func updateAstroPhotoRing(theme: PresentationTheme, peer: EnginePeer?, hasStoryIndicator: Bool) {
-        let hasStaticGalleryPhoto: Bool
-        switch self.params?.item {
-        case let .topImage(images, videos, _):
-            hasStaticGalleryPhoto = !images.isEmpty && videos.isEmpty
-        case let .image(_, images, videos, _, _, markup):
-            hasStaticGalleryPhoto = !images.isEmpty && videos.isEmpty && markup == nil
-        case .custom, .none:
-            hasStaticGalleryPhoto = false
-        }
-
-        let hasOwnStaticPhoto: Bool
+        // A rendered avatar often precedes the gallery response. Do not wait for a gallery
+        // entry or suppress the inner accent because the independent outer story ring exists.
+        let hasOwnPhoto: Bool
         if let peer, peer.id == self.context.account.peerId, !peer.isDeleted,
-           let representation = peer.smallProfileImage, !representation.hasVideo,
+           let representation = peer.smallProfileImage,
            !self.removedPhotoResourceIds.contains(representation.resource.id.stringRepresentation),
-           hasStaticGalleryPhoto, self.avatarNode.imageNode.image != nil,
            self.params?.threadId == nil, !self.avatarNode.isHidden,
-           self.videoNode == nil, self.markupNode == nil {
-            hasOwnStaticPhoto = true
+           self.avatarNode.imageNode.image != nil || self.videoNode != nil || self.markupNode != nil {
+            hasOwnPhoto = true
         } else {
-            hasOwnStaticPhoto = false
+            hasOwnPhoto = false
         }
-        let bounds = self.avatarNode.contentNode.bounds
+        let bounds = self.avatarNode.bounds
         guard bounds.width >= 32.0, bounds.height >= 32.0,
-              AstroProfilePreferences().usesOwnPhotoAccentRing(accountRecordId: self.context.account.id.int64, hasOwnPhoto: hasOwnStaticPhoto, hasStoryIndicator: hasStoryIndicator, isExpanded: self.params?.isExpanded != false, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled) else {
+              AstroProfilePreferences().usesOwnPhotoAccentRing(accountRecordId: self.context.account.id.int64, hasOwnPhoto: hasOwnPhoto, hasStoryIndicator: hasStoryIndicator, isExpanded: self.params?.isExpanded != false, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled) else {
             self.astroPhotoRing?.removeFromSuperlayer()
             self.astroPhotoRing = nil
             return
@@ -249,12 +240,14 @@ final class PeerInfoAvatarTransformContainerNode: ASDisplayNode {
         if ring.superlayer == nil {
             ring.fillColor = UIColor.clear.cgColor
             // Leave all story geometry and interactions alone. This is painted INSIDE the photo.
-            self.avatarNode.contentNode.layer.addSublayer(ring)
+            ring.zPosition = 1.0
+            self.containerNode.layer.addSublayer(ring)
             self.astroPhotoRing = ring
         }
-        ring.frame = bounds
-        ring.path = UIBezierPath(ovalIn: ring.bounds.insetBy(dx: 4.0, dy: 4.0)).cgPath
-        ring.lineWidth = 1.5
+        ring.frame = self.avatarNode.frame
+        let inset: CGFloat = hasStoryIndicator ? 6.5 : 2.5
+        ring.path = UIBezierPath(ovalIn: ring.bounds.insetBy(dx: inset, dy: inset)).cgPath
+        ring.lineWidth = 2.5
         ring.strokeColor = theme.list.itemAccentColor.withAlphaComponent(0.86).cgColor
         CATransaction.commit()
     }

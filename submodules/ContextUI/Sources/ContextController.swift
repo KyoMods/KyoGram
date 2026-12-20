@@ -47,6 +47,13 @@ public enum ContextMenuActionItemTextColor {
 public enum ContextMenuActionResult {
     case `default`
     case dismissWithoutContent
+    /// The selection is being deleted; close the menu normally without drawing the deleted preview.
+    case dismissDeletedContent
+
+    public var hidesDeletedPreviewImmediately: Bool {
+        if case .dismissDeletedContent = self { return true }
+        return false
+    }
     
     case custom(ContainedViewLayoutTransition)
 }

@@ -41,6 +41,24 @@ final class AstroDetailedThemeRendererTests: XCTestCase {
         }
     }
 
+    func testExplicitPillHasNoTailAndKeepsBubblelessAndTypographySettings() {
+        var settings = PresentationThemeSettings.defaultSettings
+        settings.chatBubbleSettings.serifMessageFont = true
+        let transform = AstroAppearancePresentation(options: AstroAppearanceOptions(bubbleShape: .rounded)).transform
+        let input = defaultPresentationData().withChatBubbleCorners(PresentationChatBubbleCorners(settings: settings.chatBubbleSettings))
+        let pill = transform.presentation(input, settings.theme, settings)
+        XCTAssertTrue(pill.theme.chat.roundedMessageBackgrounds)
+        XCTAssertFalse(pill.chatBubbleCorners.hasTails)
+        XCTAssertFalse(pill.chatBubbleCorners.mergeBubbleCorners)
+        XCTAssertEqual(pill.chatBubbleCorners.mainRadius, 20.0)
+        XCTAssertEqual(pill.chatBubbleCorners.auxiliaryRadius, 20.0)
+        XCTAssertTrue(pill.chatBubbleCorners.serifMessageText)
+        settings.chatBubbleSettings.bubbleMode = false
+        let result = transform.settings(settings)
+        XCTAssertFalse(result.chatBubbleSettings.bubbleMode)
+        XCTAssertTrue(result.chatBubbleSettings.serifMessageFont)
+    }
+
     func testExplicitWallpaperAndManualShapeTakePriority() throws {
         var settings = PresentationThemeSettings.defaultSettings
         let ref = settings.theme

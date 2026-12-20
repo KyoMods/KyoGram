@@ -999,7 +999,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
            peerId != context.account.peerId, !peerId.isRepliesOrVerificationCodes {
             let privacy = AstroPrivacySettings(accountId: context.account.peerId.toInt64())
             if !privacy.automaticallyReadsPrivateChat(peerId: peerId.toInt64()) {
-                actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.kyoText("Chat.ReadReceipt.MarkThrough", "Mark Read Through Here", "Отметить прочитанным до этого сообщения"), icon: { _ in nil }, action: { controller, completion in
+                actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.kyoText("Chat.ReadReceipt.MarkThrough", "Mark this and earlier messages as read", "Отметить это и предыдущие как прочитанные"), icon: { _ in nil }, action: { controller, completion in
                     let apply = {
                         guard controllerInteraction.canReadHistory else { return }
                         let _ = context.engine.messages.applyMaxReadIndexInteractively(index: message.index).startStandalone()

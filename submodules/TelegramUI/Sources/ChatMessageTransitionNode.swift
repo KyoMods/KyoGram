@@ -690,6 +690,7 @@ public final class ChatMessageTransitionNodeImpl: ASDisplayNode, ChatMessageTran
         }
 
         deinit {
+            self.contextSourceNode.contentNode.layer.removeAnimation(forKey: "KyoGram.sendSettle")
             self.contextSourceNode.addSubnode(self.contextSourceNode.contentNode)
             // The transition node that holds a media flight can go mid-flight (an in-place topic switch), without the
             // flight ending; its overlay must not stay.
@@ -839,7 +840,9 @@ public final class ChatMessageTransitionNodeImpl: ASDisplayNode, ChatMessageTran
                 })
                 self.containerNode.layer.animatePosition(from: CGPoint(x: sourceAbsoluteRect.minX - targetAbsoluteRect.minX, y: 0.0), to: CGPoint(), duration: textHorizontalDuration, delay: delay, timingFunction: horizontalCurve.timingFunction, mediaTimingFunction: horizontalCurve.mediaTimingFunction, additive: true)
 
-                if self.parameters.textScaleDip {
+                let permitsTextMotion = !UIAccessibility.isReduceMotionEnabled && !UIAccessibility.isVoiceOverRunning
+                let usesBubbleSettle = self.sendLandingPulse && self.itemNode is ChatMessageBubbleItemNode
+                if self.parameters.textScaleDip && permitsTextMotion && !usesBubbleSettle {
                     // Squash-and-pop scale on two springs: the bubble leaves the input field at 100%, shrinks to
                     // `scaleDipScale` during the first `scaleDipFraction` of the transition and springs back to 100%
                     // by its end. Both phases are additive on `transform.scale` (the model value stays 1.0, the two
@@ -878,9 +881,15 @@ public final class ChatMessageTransitionNodeImpl: ASDisplayNode, ChatMessageTran
 
 
                 if let itemNode = self.itemNode as? ChatMessageBubbleItemNode {
-                    if self.sendLandingPulse && !UIAccessibility.isReduceMotionEnabled {
-                        // Only the temporary overlay animates: model scale and final layout stay unchanged.
-                        self.containerNode.layer.animateKeyframes(values: [1.0, 1.0, 1.035, 1.0].map { $0 as NSNumber }, keyTimes: [0.0, 0.62, 0.82, 1.0], duration: verticalDuration, keyPath: "transform.scale")
+                    if self.sendLandingPulse && permitsTextMotion {
+                        // Settle only the bubble, not the full-width portal or the native text flight.
+                        let settle = CAKeyframeAnimation(keyPath: "position.y")
+                        settle.isAdditive = true
+                        settle.values = [0.0, 0.0, -2.0, 0.0]
+                        settle.keyTimes = [0.0, 0.64, 0.83, 1.0]
+                        settle.timingFunctions = Array(repeating: CAMediaTimingFunction(name: .easeInEaseOut), count: 3)
+                        settle.duration = verticalDuration
+                        self.contextSourceNode.contentNode.layer.add(settle, forKey: "KyoGram.sendSettle")
                     }
                     itemNode.animateContentFromTextInputField(
                         textInput: ChatMessageBubbleItemNode.AnimationTransitionTextInput(
@@ -1336,6 +1345,7 @@ public final class ChatMessageTransitionNodeImpl: ASDisplayNode, ChatMessageTran
         }
 
         private func endAnimation() {
+            self.contextSourceNode.contentNode.layer.removeAnimation(forKey: "KyoGram.sendSettle")
             self.portalClippingView.removeFromSuperview()
             if let overlayPortalView = self.overlayPortalView {
                 self.overlayPortalView = nil
@@ -1543,7 +1553,7 @@ public final class ChatMessageTransitionNodeImpl: ASDisplayNode, ChatMessageTran
         }
 
         if let contextSourceNode = contextSourceNode {
-            let sendLandingPulse = AstroChatEffectsPreferences.shared.usesMotionEffect(.sendLandingPulse, accountId: self.listNode.context.account.id.int64, reduceMotion: UIAccessibility.isReduceMotionEnabled)
+            let sendLandingPulse = AstroChatEffectsPreferences.shared.usesMotionEffect(.sendLandingPulse, accountId: self.listNode.context.account.id.int64, reduceMotion: UIAccessibility.isReduceMotionEnabled || UIAccessibility.isVoiceOverRunning)
             let animatingItemNode = AnimatingItemNode(itemNode: itemNode, contextSourceNode: contextSourceNode, source: source, parameters: self.animationParameters, sendLandingPulse: sendLandingPulse, overlayContainerNode: self.overlayContainerNode, getContentAreaInScreenSpace: self.getContentAreaInScreenSpace)
             animatingItemNode.updateLayout(size: self.bounds.size)
             

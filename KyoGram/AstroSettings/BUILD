@@ -60,6 +60,7 @@ swift_library(
         "//submodules/TranslateUI:__pkg__",
         "//submodules/TelegramUI/Components/TextProcessingScreen:__pkg__",
         "//submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen:__pkg__",
+        "//submodules/TelegramUI/Components/PeerInfo/ProfileScreen:__pkg__",
         "//submodules/TelegramUI/Components/PeerInfo/PeerInfoPanes:__pkg__",
         "//submodules/TelegramUI/Components/PeerInfo/PeerInfoData:__pkg__",
         "//submodules/TelegramUI/Components/ShareScreen:__pkg__",

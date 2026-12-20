@@ -9,10 +9,25 @@ extension AstroAppearancePresentation {
     /// This runs once per resolved presentation, not in message layout. The
     /// stock per-chat theme pipeline can still replace the resulting theme.
     func render(_ original: PresentationData, _ reference: PresentationThemeReference, _ native: PresentationThemeSettings) -> PresentationData {
-        guard case .builtin = reference else { return original }
+        // Shape is an independent preference: it must also work with the stock palette.
+        func explicitPill(_ data: PresentationData) -> PresentationData {
+            guard self.options.bubbleShape == .rounded, data.chatBubbleCorners.bubbleMode else { return data }
+            var corners = data.chatBubbleCorners
+            if let shape = self.options.bubbleShape.corners(preset: self.options.preset) {
+                corners.mainRadius = CGFloat(shape.main)
+                corners.auxiliaryRadius = CGFloat(shape.auxiliary)
+                corners.mergeBubbleCorners = shape.merge
+            }
+            corners.hasTails = false
+            let theme = data.theme.withUpdated(chat: data.theme.chat.withUpdated(roundedMessageBackgrounds: true))
+            theme.forceSync = data.theme.forceSync
+            theme.starGift = data.theme.starGift
+            return data.withUpdated(theme: theme).withChatBubbleCorners(corners)
+        }
+        guard case .builtin = reference else { return explicitPill(original) }
         let base = original.theme
         let dark = base.overallDarkAppearance
-        guard let style = self.options.preset.detailedTheme(dark: dark) else { return original }
+        guard let style = self.options.preset.detailedTheme(dark: dark) else { return explicitPill(original) }
         let color: (UInt32) -> UIColor = { UIColor(rgb: $0) }
         let accent = color(self.options.accent.color(dark: dark) ?? style.accent)
         let onAccent = dark ? UIColor.black : UIColor.white
@@ -92,8 +107,12 @@ extension AstroAppearancePresentation {
         var result = original.withUpdated(theme: theme)
         if useCanvas { result = result.withUpdated(chatWallpaper: .color(style.wallpaper)) }
         if let corners = self.options.bubbleShape.corners(preset: self.options.preset) {
-            result = result.withChatBubbleCorners(PresentationChatBubbleCorners(mainRadius: CGFloat(corners.main), auxiliaryRadius: CGFloat(corners.auxiliary), mergeBubbleCorners: corners.merge))
+            var updated = result.chatBubbleCorners
+            updated.mainRadius = CGFloat(corners.main)
+            updated.auxiliaryRadius = CGFloat(corners.auxiliary)
+            updated.mergeBubbleCorners = corners.merge
+            result = result.withChatBubbleCorners(updated)
         }
-        return result
+        return explicitPill(result)
     }
 }

@@ -17,6 +17,23 @@ import GlassBackgroundComponent
 import ChatMessageItemCommon
 import StaticGlassBackground
 
+// A visual preference must not override a server-semantic color, permission
+// or payment affordance, or the presentation supplied by Telegram for a custom action.
+func astroAllowsInlineButtonGlass(_ button: ReplyMarkupButton, hasCustomPresentation: Bool) -> Bool {
+    guard !hasCustomPresentation, button.style?.color == nil else { return false }
+    switch button.action {
+    case .text, .switchInline, .copyText, .openUserProfile:
+        return true
+    case let .callback(requiresPassword, _):
+        return !requiresPassword
+    case let .url(value):
+        let scheme = URLComponents(string: value)?.scheme?.lowercased()
+        return (scheme == "http" || scheme == "https") && !isTelegramMeLink(value)
+    case .requestPhone, .requestMap, .openWebApp, .payment, .urlAuth, .setupPoll, .openWebView, .requestPeer, .disabled:
+        return false
+    }
+}
+
 private let titleFont = Font.medium(16.0)
 
 private extension UIBezierPath {
@@ -257,7 +274,7 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
     /// Bubble mode off: the button as a capsule captured from glass, in place of the plate, its mask and the wallpaper
     /// views behind it.
     /// The title and icons are laid out as on the plate, except the type icon, which moves to the capsule's right end.
-    fileprivate func applyGlass(width: CGFloat, button: ReplyMarkupButton, customInfo: ChatMessageActionButtonsNode.CustomInfo?, theme: ChatPresentationThemeData, attributedTitle: NSAttributedString, titleLayout: TextNodeLayout, titleConstrainedSize: CGSize, iconImage: UIImage?, tintColor: UIColor?, emojiIconSize: CGSize, emojiIconSpacing: CGFloat, titleColor: UIColor, context: AccountContext, message: EngineMessage, title: String, animation: ListViewItemUpdateAnimation) {
+    fileprivate func applyGlass(width: CGFloat, localStyle: AstroInlineButtonGlass, button: ReplyMarkupButton, customInfo: ChatMessageActionButtonsNode.CustomInfo?, theme: ChatPresentationThemeData, attributedTitle: NSAttributedString, titleLayout: TextNodeLayout, titleConstrainedSize: CGSize, iconImage: UIImage?, tintColor: UIColor?, emojiIconSize: CGSize, emojiIconSpacing: CGFloat, titleColor: UIColor, context: AccountContext, message: EngineMessage, title: String, animation: ListViewItemUpdateAnimation) {
         let height = chatMessageBubblelessGlassCapsuleHeight
         let capsuleFrame = CGRect(origin: CGPoint(), size: CGSize(width: max(0.0, width), height: height))
         
@@ -292,8 +309,13 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
         case .success:
             glassTint = .color(theme.theme.list.freeTextSuccessColor.withMultipliedAlpha(chatMessageBubblelessGlassTintAlpha))
         case .none:
-            glassTint = .panel
+            glassTint = localStyle == .tinted ? .color(theme.theme.list.itemAccentColor.withAlphaComponent(0.32)) : .panel
         }
+        // In bubbleless mode Telegram already draws glass; give the optional system
+        // style a restrained rim rather than replacing that material with a second view.
+        glassView.layer.cornerRadius = height * 0.5
+        glassView.layer.borderWidth = localStyle == .stock ? 0.0 : UIScreenPixel
+        glassView.layer.borderColor = localStyle == .stock ? nil : titleColor.withAlphaComponent(0.30).cgColor
         glassView.update(size: capsuleFrame.size, cornerRadius: height * 0.5, isDark: theme.theme.overallDarkAppearance, tint: glassTint, updateFrame: { view, frame in
             animation.animator.updateFrame(layer: view.layer, frame: frame, completion: nil)
         })
@@ -451,21 +473,7 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
             let messageTheme = incoming ? theme.theme.chat.message.incoming : theme.theme.chat.message.outgoing
             
             let isGlass = !bubbleCorners.bubbleMode
-            // Positive list: preserve the stock appearance for permission requests, auth,
-            // payments, mini-app launches, disabled actions and server-semantic colors.
-            let isOrdinaryAction: Bool
-            switch button.action {
-            case .text, .switchInline, .copyText, .openUserProfile:
-                isOrdinaryAction = true
-            case let .callback(requiresPassword, _):
-                isOrdinaryAction = !requiresPassword
-            case let .url(value):
-                let scheme = URLComponents(string: value)?.scheme?.lowercased()
-                isOrdinaryAction = (scheme == "http" || scheme == "https") && !isTelegramMeLink(value)
-            case .requestPhone, .requestMap, .openWebApp, .payment, .urlAuth, .setupPoll, .openWebView, .requestPeer, .disabled:
-                isOrdinaryAction = false
-            }
-            let allowsRestyling = !isGlass && isOrdinaryAction && customInfo == nil && button.style?.color == nil
+            let allowsRestyling = astroAllowsInlineButtonGlass(button, hasCustomPresentation: customInfo != nil)
             let glassStyle = AstroChatEffectsPreferences.shared.resolvedInlineButtonGlass(accountId: context.account.id.int64, allowsRestyling: allowsRestyling, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled)
             var titleColor = glassStyle == .stock
                 ? bubbleVariableColor(variableColor: messageTheme.actionButtonsTextColor, wallpaper: theme.wallpaper)
@@ -620,7 +628,7 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
                     }
                     
                     if isGlass {
-                        node.applyGlass(width: width, button: button, customInfo: customInfo, theme: theme, attributedTitle: attributedTitle, titleLayout: titleSize, titleConstrainedSize: CGSize(width: max(44.0, constrainedWidth - minimumSideInset - minimumSideInset - customIconSpaceWidth), height: CGFloat.greatestFiniteMagnitude), iconImage: iconImage, tintColor: tintColor, emojiIconSize: emojiIconSize, emojiIconSpacing: emojiIconSpacing, titleColor: titleColor, context: context, message: message, title: title, animation: animation)
+                        node.applyGlass(width: width, localStyle: glassStyle, button: button, customInfo: customInfo, theme: theme, attributedTitle: attributedTitle, titleLayout: titleSize, titleConstrainedSize: CGSize(width: max(44.0, constrainedWidth - minimumSideInset - minimumSideInset - customIconSpaceWidth), height: CGFloat.greatestFiniteMagnitude), iconImage: iconImage, tintColor: tintColor, emojiIconSize: emojiIconSize, emojiIconSpacing: emojiIconSpacing, titleColor: titleColor, context: context, message: message, title: title, animation: animation)
                         // The title node only measures: it stays out of the hierarchy, its layout kept for the next pass.
                         node.titleNode = titleApply()
                         return node
@@ -661,7 +669,8 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
                         node.backgroundColorNode = nil
                     }
                     
-                    node.cornerRadius = bubbleCorners.auxiliaryRadius
+                    let buttonRadius: CGFloat = glassStyle == .stock ? bubbleCorners.auxiliaryRadius : 21.0
+                    node.cornerRadius = buttonRadius
                     node.clipsToBounds = true
                     
                     if let backgroundContent = node.backgroundContent {
@@ -694,16 +703,20 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
                         if glassStyle == .tinted {
                             let background = theme.theme.rootController.navigationBar.opaqueBackgroundColor
                             let accent = theme.theme.list.itemAccentColor
-                            tint = .init(kind: .custom(style: .default, color: background.mixedWith(accent, alpha: 0.20).withAlphaComponent(0.73)))
+                            tint = .init(kind: .custom(style: .default, color: background.mixedWith(accent, alpha: 0.34).withAlphaComponent(0.80)))
                         } else {
                             tint = .init(kind: .panel)
                         }
                         animation.animator.updateFrame(layer: glassView.layer, frame: rect, completion: nil)
-                        glassView.update(size: rect.size, cornerRadius: bubbleCorners.auxiliaryRadius, isDark: theme.theme.overallDarkAppearance, tintColor: tint, transition: .immediate)
+                        glassView.update(size: rect.size, cornerRadius: buttonRadius, isDark: theme.theme.overallDarkAppearance, tintColor: tint, transition: .immediate)
                     }
                     let maskPath: CGPath?
                     var needsMask = true
-                    switch position {
+                    if glassStyle != .stock {
+                        maskPath = UIBezierPath(roundedRect: rect, cornerRadius: buttonRadius).cgPath
+                        needsMask = false
+                    } else {
+                        switch position {
                         case .bottomSingle:
                             maskPath = UIBezierPath(roundRect: rect, topLeftRadius: bubbleCorners.auxiliaryRadius, topRightRadius: bubbleCorners.auxiliaryRadius, bottomLeftRadius: bubbleCorners.mainRadius, bottomRightRadius: bubbleCorners.mainRadius).cgPath
                         case .bottomLeft:
@@ -713,8 +726,9 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
                         default:
                             needsMask = false
                             maskPath = UIBezierPath(roundRect: rect, topLeftRadius: bubbleCorners.auxiliaryRadius, topRightRadius: bubbleCorners.auxiliaryRadius, bottomLeftRadius: bubbleCorners.auxiliaryRadius, bottomRightRadius: bubbleCorners.auxiliaryRadius).cgPath
+                        }
                     }
-                    
+
                     let currentMaskPath = (node.layer.mask as? CAShapeLayer)?.path
                     node.maskPath = maskPath
                     

@@ -37,7 +37,7 @@ private enum AstroLocalSendActivityEntry: ItemListNodeEntry {
         let actions = arguments as! AstroLocalSendActivityActions
         switch self {
         case let .consent(enabled):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: language.text("LocalActivity.KeepLocalActivity", "Keep Local Activity", "Сохранять статистику на устройстве"), value: enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: actions.setEnabled)
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: language.text("LocalActivity.KeepLocalActivity", "Count days when I send messages", "Считать дни, когда я отправляю сообщения"), value: enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: actions.setEnabled)
         case .method:
             return ItemListTextItem(presentationData: presentationData, text: .plain(language.text("LocalActivity.AnActiveDayIsAUtc", "An active day is a UTC send date for at least one of your ordinary texts confirmed on this device in a confirmed unprotected private chat. Only active days are kept for this account, without message text, contacts, message counts or history from other devices. Turning this off clears your stats.", "Активным считается день по UTC, когда это устройство подтвердило отправку хотя бы одного вашего обычного текстового сообщения в незащищённом личном чате. Сохраняются только даты для этого аккаунта, без текстов, контактов, числа сообщений и истории с других устройств. При отключении статистика удалится.")), sectionId: self.section)
         case let .summary(summary):

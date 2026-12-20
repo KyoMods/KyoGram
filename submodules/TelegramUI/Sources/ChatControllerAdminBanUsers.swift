@@ -24,6 +24,14 @@ fileprivate struct InitialBannedRights {
 }
 
 extension ChatControllerImpl {
+    var deletionContextMenuResult: ContextMenuActionResult {
+        if UIAccessibility.isReduceMotionEnabled || UIAccessibility.isVoiceOverRunning ||
+            AstroChatEffectsPreferences.shared.isEnabled(.hideDeleteParticles, accountId: self.context.account.id.int64) {
+            return .dismissDeletedContent
+        }
+        return .dismissWithoutContent
+    }
+
     fileprivate func applyAdminUserActionsResult(messageIds: Set<EngineMessage.Id>, reactionPeerId: EnginePeer.Id? = nil, result: AdminUserActionsSheet.ChatResult, initialUserBannedRights: [EnginePeer.Id: InitialBannedRights]) {
         guard let messagesPeerId = self.chatLocation.peerId else {
             return
@@ -593,7 +601,7 @@ extension ChatControllerImpl {
 
             if options.contains(.cancelSending) {
                 contextItems.append(.action(ContextMenuActionItem(text: self.presentationData.strings.Conversation_ContextMenuCancelSending, textColor: .destructive, icon: { _ in nil }, action: { [weak self] _, f in
-                    f(.dismissWithoutContent)
+                    f(self?.deletionContextMenuResult ?? .dismissWithoutContent)
                     if let strongSelf = self {
                         strongSelf.updateChatPresentationInterfaceState(animated: true, interactive: true, { $0.updatedInterfaceState { $0.withoutSelectionState() } })
                         strongSelf.beginDeleteMessagesWithUndo(messageIds: messageIds, type: .forEveryone)
@@ -651,12 +659,12 @@ extension ChatControllerImpl {
                                 }
                                 f(.default)
                             } else {
-                                f(.dismissWithoutContent)
+                                f(strongSelf.deletionContextMenuResult)
                                 commit()
                             }
                         } else {
                             if "".isEmpty {
-                                f(.dismissWithoutContent)
+                                f(strongSelf.deletionContextMenuResult)
                                 commit()
                             } else {
                                 c?.dismiss(completion: {
@@ -711,7 +719,7 @@ extension ChatControllerImpl {
                         }
                         
                         if "".isEmpty {
-                            f(.dismissWithoutContent)
+                            f(strongSelf.deletionContextMenuResult)
                             commit()
                         } else {
                             c?.dismiss(completion: {

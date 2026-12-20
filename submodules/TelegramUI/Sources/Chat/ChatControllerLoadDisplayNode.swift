@@ -1942,11 +1942,11 @@ extension ChatControllerImpl {
                         }
                     }
                     if isAction && (actions.options == .deleteGlobally || actions.options == .deleteLocally) {
+                        completion(self.deletionContextMenuResult)
                         let _ = self.context.engine.messages.deleteMessagesInteractively(messageIds: Array(messageIds), type: actions.options == .deleteLocally ? .forLocalPeer : .forEveryone).startStandalone()
-                        completion(.dismissWithoutContent)
                     } else if (messages.first?.flags.isSending ?? false) {
+                        completion(self.deletionContextMenuResult)
                         let _ = self.context.engine.messages.deleteMessagesInteractively(messageIds: Array(messageIds), type: .forEveryone, deleteAllInGroup: true).startStandalone()
-                        completion(.dismissWithoutContent)
                     } else {
                         if actions.options.intersection([.deleteLocally, .deleteGlobally]).isEmpty {
                             self.presentClearCacheSuggestion()

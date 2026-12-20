@@ -9,6 +9,7 @@ import ViewControllerComponent
 import TelegramCore
 import TelegramPresentationData
 import AccountContext
+import AstroSettings
 import TelegramUIPreferences
 import PhoneNumberFormat
 import PeerInfoData
@@ -78,6 +79,7 @@ public final class ProfileScreen: ViewControllerComponentContainer, PeerInfoScre
     private var paneLookValue: ProfilePaneLook = .standard
     private var cachedPanePresentationData: (base: PresentationData, look: ProfilePaneLook, result: PresentationData)?
     private var presentationData: PresentationData
+    private var lastVisibleLocalAlias: String?
     private var currentData: PeerInfoScreenData?
     /// The bot's profile page as its widget (widget-sandbox bot-profile), over the profile's own content while the bot's
     /// cached data carries one; nil otherwise.
@@ -999,6 +1001,13 @@ public final class ProfileScreen: ViewControllerComponentContainer, PeerInfoScre
 
     override public func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        if self.peerId == self.context.account.peerId, profileEntryIsMyProfile(self.entry) {
+            let alias = AstroProfilePreferences().alias(accountId: self.context.account.peerId.toInt64())
+            if self.lastVisibleLocalAlias != alias {
+                self.lastVisibleLocalAlias = alias
+                self.pageView?.relayout(transition: .immediate)
+            }
+        }
         #if DEBUG
         if profileGiftsLogEnabled {
             NSLog("PROFILE-GIFTS willAppear t=%.3f", CACurrentMediaTime())

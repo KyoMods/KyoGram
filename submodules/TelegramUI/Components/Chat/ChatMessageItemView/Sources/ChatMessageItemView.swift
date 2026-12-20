@@ -741,8 +741,24 @@ open class ChatMessageItemView: ListViewItemNode, ChatMessageItemNodeProtocol {
         self.fetchEffectDisposable?.dispose()
     }
     
+    private var hiddenForHistoryRemoval = false
+
+    public func hideForHistoryRemoval() {
+        guard !self.isHidden else { return }
+        self.hiddenForHistoryRemoval = true
+        self.isHidden = true
+    }
+
+    private func restoreVisibilityAfterHistoryRemoval() {
+        if self.hiddenForHistoryRemoval {
+            self.hiddenForHistoryRemoval = false
+            self.isHidden = false
+        }
+    }
+
     override open func reuse() {
         super.reuse()
+        self.restoreVisibilityAfterHistoryRemoval()
         
         self.item = nil
         self.scrollTiltProvider = nil
@@ -750,6 +766,7 @@ open class ChatMessageItemView: ListViewItemNode, ChatMessageItemNodeProtocol {
     }
     
     open func setupItem(_ item: ChatMessageItem, synchronousLoad: Bool) {
+        self.restoreVisibilityAfterHistoryRemoval()
         self.item = item
     }
     

@@ -141,8 +141,8 @@
     ]
   },
   "Appearance.Rounded": {
-    "en": "Rounded",
-    "ru": "Скруглённые углы",
+    "en": "Pill-shaped bubbles",
+    "ru": "Пузырьки в форме капсулы",
     "sources": [
       "AstroAppearancePreferencesController.swift:109"
     ]
@@ -480,161 +480,168 @@
     "en": "Accent Tint and Blur",
     "ru": "Цветной фон с размытием",
     "sources": [
-      "AstroChatEffectsPreferencesController.swift:54"
+      "AstroChatEffectsPreferencesController.swift:58"
     ]
   },
   "ChatEffects.AddsAHintOfYourTheme": {
     "en": "Adds a hint of your theme accent to existing wallpaper-backed text bubbles. Flat bubbles and content stay unchanged; this does not add extra blur.",
     "ru": "Добавляет оттенок темы полупрозрачным текстовым сообщениям на фоне обоев, без дополнительного размытия. Непрозрачные сообщения и их содержимое не меняются.",
     "sources": [
-      "AstroChatEffectsPreferencesController.swift:93"
+      "AstroChatEffectsPreferencesController.swift:97"
     ]
   },
   "ChatEffects.AddsASlowGlowBehindMessages": {
-    "en": "Adds a slow glow behind messages on solid or gradient wallpapers. Pauses when the chat isn't active or accessibility or power settings ask for fewer effects.",
-    "ru": "На однотонных и градиентных обоях появляется плавное свечение. Оно останавливается в неактивном чате и при ограничении эффектов в настройках устройства.",
+    "en": "A slow glow behind messages on any chat wallpaper, including photos and patterns. Motion pauses when the chat is inactive or the device limits effects.",
+    "ru": "Мягкое свечение за сообщениями на любых обоях, в том числе с фото и узорами. Анимация приостанавливается вне открытого чата и при ограничении эффектов устройством.",
     "sources": [
-      "AstroChatEffectsPreferencesController.swift:87"
+      "AstroChatEffectsPreferencesController.swift:91"
     ]
   },
   "ChatEffects.AddsASubtleThemeColoredHalo": {
     "en": "Adds a subtle theme-colored halo outside chat bubbles. Reopen the chat to refresh the appearance.",
     "ru": "Добавляет мягкое свечение цвета темы вокруг сообщений. Чтобы увидеть изменения, откройте чат заново.",
     "sources": [
-      "AstroChatEffectsPreferencesController.swift:69"
+      "AstroChatEffectsPreferencesController.swift:73"
     ]
   },
   "ChatEffects.AddsATinyBounceAtThe": {
     "en": "Adds a tiny bounce at the end of the animation when you send text from the composer.",
     "ru": "В конце отправки текстовое сообщение слегка пружинит.",
     "sources": [
-      "AstroChatEffectsPreferencesController.swift:75"
+      "AstroChatEffectsPreferencesController.swift:79"
     ]
   },
   "ChatEffects.AddsSubtleSnowAndAString": {
-    "en": "Adds subtle snow and a string of lights behind messages on solid or gradient wallpapers. Only runs in the active chat and follows accessibility and power settings.",
-    "ru": "Добавляет лёгкий снег и гирлянду на однотонный или градиентный фон. Эффект виден только в открытом чате и учитывает настройки устройства.",
+    "en": "Shows snow and a string of lights on any chat wallpaper. Animation pauses when the chat is inactive or the device limits effects.",
+    "ru": "Показывает снег и гирлянду поверх любых обоев чата. Анимация приостанавливается вне открытого чата и при ограничении эффектов устройством.",
     "sources": [
-      "AstroChatEffectsPreferencesController.swift:90"
+      "AstroChatEffectsPreferencesController.swift:94"
     ]
   },
   "ChatEffects.AnimateWallpaperGlow": {
     "en": "Animate Wallpaper Glow",
     "ru": "Анимированное свечение фона",
     "sources": [
-      "AstroChatEffectsPreferencesController.swift:86"
+      "AstroChatEffectsPreferencesController.swift:90"
     ]
   },
   "ChatEffects.ChangesTheThreeDotsInThe": {
     "en": "Changes the three dots in the chat title to a wave when someone is typing.",
     "ru": "Когда собеседник печатает, три точки в заголовке чата движутся волной.",
     "sources": [
-      "AstroChatEffectsPreferencesController.swift:81"
+      "AstroChatEffectsPreferencesController.swift:85"
     ]
   },
   "ChatEffects.ChatEffects": {
     "en": "Chat Effects",
     "ru": "Эффекты в чатах",
     "sources": [
-      "AstroChatEffectsPreferencesController.swift:119"
+      "AstroChatEffectsPreferencesController.swift:123"
     ]
   },
   "ChatEffects.DefaultButtons": {
     "en": "Default Buttons",
     "ru": "Обычные кнопки",
     "sources": [
-      "AstroChatEffectsPreferencesController.swift:52"
+      "AstroChatEffectsPreferencesController.swift:56"
     ]
   },
   "ChatEffects.GentlySlidesTheTextIntoIts": {
     "en": "Gently slides the text into its bubble when new messages are animated into the list.",
     "ru": "Текст плавно появляется внутри нового сообщения.",
     "sources": [
-      "AstroChatEffectsPreferencesController.swift:78"
+      "AstroChatEffectsPreferencesController.swift:82"
+    ]
+  },
+  "ChatEffects.InlineHelp": {
+    "en": "Changes ordinary bot buttons below a message, not links inside its text. Payment, sign-in, permission and specially colored buttons keep their original appearance.",
+    "ru": "Меняет обычные кнопки бота под сообщением, но не ссылки в его тексте. Кнопки оплаты, входа, запроса разрешений и кнопки с заданным ботом цветом сохраняют свой вид.",
+    "sources": [
+      "AstroChatEffectsPreferencesController.swift:52"
     ]
   },
   "ChatEffects.InlineMessageButtons": {
     "en": "INLINE MESSAGE BUTTONS",
     "ru": "Кнопки в сообщениях",
     "sources": [
-      "AstroChatEffectsPreferencesController.swift:48"
+      "AstroChatEffectsPreferencesController.swift:50"
     ]
   },
   "ChatEffects.KeepsTheUsualListTransitionInstead": {
     "en": "Keeps the usual list transition instead of the dust effect when a message is removed.",
     "ru": "При удалении сообщение исчезает как обычно, не рассыпаясь в пыль.",
     "sources": [
-      "AstroChatEffectsPreferencesController.swift:72"
+      "AstroChatEffectsPreferencesController.swift:76"
     ]
   },
   "ChatEffects.MessageBubbleGlow": {
     "en": "Message Bubble Glow",
     "ru": "Свечение вокруг сообщений",
     "sources": [
-      "AstroChatEffectsPreferencesController.swift:68"
+      "AstroChatEffectsPreferencesController.swift:72"
     ]
   },
   "ChatEffects.MiniAvatarsByGroupSenderNames": {
     "en": "Mini Avatars by Group Sender Names",
     "ru": "Мини-аватары рядом с именами в группах",
     "sources": [
-      "AstroChatEffectsPreferencesController.swift:83"
+      "AstroChatEffectsPreferencesController.swift:87"
     ]
   },
   "ChatEffects.ShowsASmallAvatarAlongsideAn": {
-    "en": "Shows a small avatar alongside an existing sender name on incoming group messages. It doesn't show an avatar for anonymous or forwarded senders.",
-    "ru": "Показывает маленький аватар рядом с именем отправителя в группе. Не добавляет аватар анонимным авторам и пересланным сообщениям.",
+    "en": "Shows a small avatar alongside an existing sender name on incoming group messages. It doesn't show an avatar for anonymous or forwarded senders. If Telegram already shows the sender’s avatar, no second one is added.",
+    "ru": "Показывает маленький аватар рядом с именем отправителя в группе. Не добавляет аватар анонимным авторам и пересланным сообщениям. Если Telegram уже показывает аватар автора, второй не добавляется.",
     "sources": [
-      "AstroChatEffectsPreferencesController.swift:84"
+      "AstroChatEffectsPreferencesController.swift:88"
     ]
   },
   "ChatEffects.SlideInNewMessageText": {
     "en": "Slide In New Message Text",
     "ru": "Плавное появление текста",
     "sources": [
-      "AstroChatEffectsPreferencesController.swift:77"
+      "AstroChatEffectsPreferencesController.swift:81"
     ]
   },
   "ChatEffects.SystemGlassWhereAvailable": {
     "en": "System Glass Where Available",
     "ru": "Системный эффект стекла, если доступен",
     "sources": [
-      "AstroChatEffectsPreferencesController.swift:53"
+      "AstroChatEffectsPreferencesController.swift:57"
     ]
   },
   "ChatEffects.TextSendLandingPulse": {
     "en": "Text Send Landing Pulse",
     "ru": "Пружинящая анимация отправки",
     "sources": [
-      "AstroChatEffectsPreferencesController.swift:74"
+      "AstroChatEffectsPreferencesController.swift:78"
     ]
   },
   "ChatEffects.TintTranslucentTextBubbles": {
     "en": "Tint Translucent Text Bubbles",
     "ru": "Оттенок полупрозрачных сообщений",
     "sources": [
-      "AstroChatEffectsPreferencesController.swift:92"
+      "AstroChatEffectsPreferencesController.swift:96"
     ]
   },
   "ChatEffects.TurnOffDeletionParticles": {
     "en": "Turn Off Deletion Particles",
     "ru": "Отключить частицы при удалении",
     "sources": [
-      "AstroChatEffectsPreferencesController.swift:71"
+      "AstroChatEffectsPreferencesController.swift:75"
     ]
   },
   "ChatEffects.WaveTypingIndicator": {
     "en": "Wave Typing Indicator",
     "ru": "Волна в индикаторе набора",
     "sources": [
-      "AstroChatEffectsPreferencesController.swift:80"
+      "AstroChatEffectsPreferencesController.swift:84"
     ]
   },
   "ChatEffects.WinterSnowAndStringLights": {
     "en": "Winter Snow and String Lights",
     "ru": "Снег и гирлянда",
     "sources": [
-      "AstroChatEffectsPreferencesController.swift:89"
+      "AstroChatEffectsPreferencesController.swift:93"
     ]
   },
   "ChatList.ChatListAndStories": {
@@ -1032,8 +1039,8 @@
     ]
   },
   "LocalActivity.KeepLocalActivity": {
-    "en": "Keep Local Activity",
-    "ru": "Сохранять статистику на устройстве",
+    "en": "Count days when I send messages",
+    "ru": "Считать дни, когда я отправляю сообщения",
     "sources": [
       "AstroLocalSendActivityController.swift:40"
     ]
@@ -1541,8 +1548,8 @@
     ]
   },
   "Privacy.ConfirmMarkReadThroughHere": {
-    "en": "Confirm “Mark Read Through Here”",
-    "ru": "Спрашивать перед отметкой «Прочитано до этого сообщения»",
+    "en": "Confirm “Mark this and earlier messages as read”",
+    "ru": "Спрашивать перед отметкой «Отметить это и предыдущие как прочитанные»",
     "sources": [
       "AstroPrivacySettingsController.swift:116"
     ]
@@ -1647,8 +1654,8 @@
     ]
   },
   "Privacy.UseMarkReadThroughHereIn": {
-    "en": "Use Mark Read Through Here in a private message’s menu to send a read receipt. This does not change secret chats, groups, chat-list swipe actions, or reads on other devices.",
-    "ru": "Чтобы отправить отметку о прочтении, в меню сообщения в личном чате выберите «Прочитано до этого сообщения». Настройка не влияет на секретные чаты, группы, свайпы в списке чатов и прочтение на других устройствах.",
+    "en": "Use Mark this and earlier messages as read in a private message’s menu to send a read receipt. This does not change secret chats, groups, chat-list swipe actions, or reads on other devices.",
+    "ru": "Чтобы отправить отметку о прочтении, в меню сообщения в личном чате выберите «Отметить это и предыдущие как прочитанные». Настройка не влияет на секретные чаты, группы, свайпы в списке чатов и прочтение на других устройствах.",
     "sources": [
       "AstroPrivacySettingsController.swift:117"
     ]
@@ -1671,119 +1678,126 @@
     "en": "Accent Ring on Your Profile Photo",
     "ru": "Обводка фото профиля",
     "sources": [
-      "AstroProfilePreferencesController.swift:68"
+      "AstroProfilePreferencesController.swift:69"
     ]
   },
   "Profile.AddsAFewSubtleBubblesBehind": {
-    "en": "Adds a few subtle bubbles behind your photo on the My Profile screen. Only you can see them. They pause when the profile isn't visible or when accessibility or power settings ask for fewer effects.",
-    "ru": "За вашим фото в разделе «Мой профиль» появляются пузырьки. Их видите только вы. Анимация останавливается, когда профиль закрыт, а также при ограничении эффектов в настройках устройства.",
+    "en": "Adds a few subtle bubbles behind your photo on the My Profile screen. Only you can see them. They pause when the profile isn't visible or when accessibility or power settings ask for fewer effects. No gifts are needed.",
+    "ru": "За вашим фото в разделе «Мой профиль» появляются пузырьки. Их видите только вы. Анимация останавливается, когда профиль закрыт, а также при ограничении эффектов в настройках устройства. Подарки для этого не нужны.",
     "sources": [
-      "AstroProfilePreferencesController.swift:72"
+      "AstroProfilePreferencesController.swift:73"
     ]
   },
   "Profile.AlternativeProfileCard": {
     "en": "Alternative Profile Card",
     "ru": "Альтернативная карточка профиля",
     "sources": [
-      "AstroProfilePreferencesController.swift:74"
+      "AstroProfilePreferencesController.swift:75"
     ]
   },
   "Profile.AnAlternateAvatarAndNameLayout": {
     "en": "An alternate avatar and name layout in ordinary iPhone profiles. Only you see it.",
     "ru": "Новая компоновка аватара и имени в обычных профилях на iPhone. Видна только вам.",
     "sources": [
-      "AstroProfilePreferencesController.swift:75"
+      "AstroProfilePreferencesController.swift:76"
     ]
   },
   "Profile.DrawsAThinRingInsideYour": {
-    "en": "Draws a thin ring inside your photo using the theme accent. The ring is hidden while there is a story indicator.",
-    "ru": "Добавляет тонкую обводку цвета темы по внутреннему краю фото. При наличии индикатора истории обводка скрывается.",
+    "en": "Draws a ring inside your profile photo without covering the story indicator. Hidden when the photo is expanded.",
+    "ru": "Обводит ваше фото изнутри, не перекрывая кольцо истории. При разворачивании фото обводка скрывается.",
     "sources": [
-      "AstroProfilePreferencesController.swift:69"
+      "AstroProfilePreferencesController.swift:70"
     ]
   },
   "Profile.FloatingBubblesOnMyProfile": {
     "en": "Floating Bubbles on My Profile",
     "ru": "Пузырьки в моём профиле",
     "sources": [
-      "AstroProfilePreferencesController.swift:71"
+      "AstroProfilePreferencesController.swift:72"
     ]
   },
   "Profile.GlassBehindProfileEmojiStatus": {
     "en": "Glass Behind Profile Emoji Status",
     "ru": "Стеклянный фон эмодзи-статуса",
     "sources": [
-      "AstroProfilePreferencesController.swift:62"
+      "AstroProfilePreferencesController.swift:63"
     ]
   },
   "Profile.GlassBehindProfileGifts": {
     "en": "Glass Behind Profile Gifts",
     "ru": "Стеклянный фон подарков",
     "sources": [
-      "AstroProfilePreferencesController.swift:65"
+      "AstroProfilePreferencesController.swift:66"
     ]
   },
   "Profile.LocalAppearance": {
     "en": "LOCAL APPEARANCE",
     "ru": "Оформление на этом устройстве",
     "sources": [
-      "AstroProfilePreferencesController.swift:56"
+      "AstroProfilePreferencesController.swift:57"
     ]
   },
   "Profile.ProfileInformation": {
     "en": "Profile Information",
     "ru": "Информация профиля",
     "sources": [
-      "AstroProfilePreferencesController.swift:115"
+      "AstroProfilePreferencesController.swift:116"
     ]
   },
   "Profile.ShowGroupOrChannelCreationDate": {
     "en": "Show Group or Channel Creation Date",
     "ru": "Показывать дату создания группы или канала",
     "sources": [
-      "AstroProfilePreferencesController.swift:50"
-    ]
-  },
-  "Profile.ShowIdAndProfilePhotoData": {
-    "en": "Show ID and Profile Photo Data Center",
-    "ru": "Показывать ID и дата-центр фото профиля",
-    "sources": [
-      "AstroProfilePreferencesController.swift:49"
+      "AstroProfilePreferencesController.swift:51"
     ]
   },
   "Profile.ShowMutualContactStatus": {
     "en": "Show Mutual Contact Status",
     "ru": "Показывать, добавили ли вы друг друга в контакты",
     "sources": [
-      "AstroProfilePreferencesController.swift:52"
+      "AstroProfilePreferencesController.swift:53"
+    ]
+  },
+  "Profile.ShowPeerId": {
+    "en": "Show Telegram ID",
+    "ru": "Показывать ID Telegram",
+    "sources": [
+      "AstroProfilePreferencesController.swift:49"
+    ]
+  },
+  "Profile.ShowPhotoDataCenter": {
+    "en": "Show profile photo data center",
+    "ru": "Показывать дата-центр фото профиля",
+    "sources": [
+      "AstroProfilePreferencesController.swift:50"
     ]
   },
   "Profile.ShowRegistrationMonthWhenTelegramProvides": {
     "en": "Show Registration Month When Telegram Provides It",
     "ru": "Показывать месяц регистрации, если он известен Telegram",
     "sources": [
-      "AstroProfilePreferencesController.swift:51"
+      "AstroProfilePreferencesController.swift:52"
     ]
   },
   "Profile.StylesExistingEmojiStatusesWithoutAdding": {
     "en": "Styles existing emoji statuses, without adding an emoji, a Premium badge, or a verification mark.",
     "ru": "Меняет фон имеющихся эмодзи-статусов. Не добавляет эмодзи, значок Premium или отметку о верификации.",
     "sources": [
-      "AstroProfilePreferencesController.swift:63"
+      "AstroProfilePreferencesController.swift:64"
     ]
   },
   "Profile.StylesTheExistingGiftsPreviewAnd": {
     "en": "Styles the existing gifts preview and visible gift statuses. Does not add or change gifts.",
     "ru": "Меняет оформление предпросмотра подарков и видимых статусов. Сами подарки не меняются.",
     "sources": [
-      "AstroProfilePreferencesController.swift:66"
+      "AstroProfilePreferencesController.swift:67"
     ]
   },
   "Profile.YourLocalOnlyProfileName": {
     "en": "Your local-only profile name",
     "ru": "Ваше имя на этом устройстве",
     "sources": [
-      "AstroProfilePreferencesController.swift:79"
+      "AstroProfilePreferencesController.swift:80"
     ]
   },
   "Reminder.AllowNotificationsForKyogramInIos": {

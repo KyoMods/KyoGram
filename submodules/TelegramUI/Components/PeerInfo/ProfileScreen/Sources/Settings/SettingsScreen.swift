@@ -5,6 +5,7 @@ import SwiftSignalKit
 import TelegramCore
 import TelegramPresentationData
 import AccountContext
+import AstroSettings
 import ComponentFlow
 import ViewControllerComponent
 import PeerInfoData
@@ -90,6 +91,7 @@ public final class SettingsScreen: ViewControllerComponentContainer, PeerInfoScr
     /// The accounts as last delivered (today's `accountsAndPeersValue`): the tab's switcher and double tap read it.
     private var accountsAndPeersValue: ((AccountContext, EnginePeer)?, [(AccountContext, EnginePeer, Int32)])?
     /// The data last delivered (today's node's `data`): the destinations read its global settings.
+    private var lastVisibleLocalAlias: String?
     private(set) var currentData: PeerInfoScreenData?
     /// Today's destinations' state (`PeerInfoScreenNode`): the Privacy screen's write-backs, the support chat, the tips
     /// channel, the FAQ's cached page, the wallet's availability refresh.
@@ -301,6 +303,15 @@ public final class SettingsScreen: ViewControllerComponentContainer, PeerInfoScr
             if let progress = pending.progress {
                 pageView.core.avatarUploadProgressed(progress)
             }
+        }
+    }
+
+    override public func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        let alias = AstroProfilePreferences().alias(accountId: self.context.account.peerId.toInt64())
+        if self.lastVisibleLocalAlias != alias {
+            self.lastVisibleLocalAlias = alias
+            self.pageView?.state?.updated(transition: .immediate)
         }
     }
 

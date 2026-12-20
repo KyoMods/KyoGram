@@ -690,6 +690,11 @@ final class ContextControllerNode: ViewControllerTracingNode, ASScrollViewDelega
         
         var result = initialResult
         
+        // This is the disposable menu wrapper, not the live source that may be restored by Undo.
+        if initialResult.hidesDeletedPreviewImmediately {
+            self.contentContainerNode.isHidden = true
+        }
+
         switch self.legacySource {
         case let .location(source):
             let transitionInfo = source.transitionInfo()
@@ -730,7 +735,7 @@ final class ContextControllerNode: ViewControllerTracingNode, ASScrollViewDelega
             switch result {
             case .default, .custom:
                 animateOutToItem = true
-            case .dismissWithoutContent:
+            case .dismissWithoutContent, .dismissDeletedContent:
                 animateOutToItem = false
             }
             
@@ -792,7 +797,7 @@ final class ContextControllerNode: ViewControllerTracingNode, ASScrollViewDelega
             switch result {
             case .default, .custom:
                 animateOutToItem = true
-            case .dismissWithoutContent:
+            case .dismissWithoutContent, .dismissDeletedContent:
                 animateOutToItem = false
             }
             
@@ -859,7 +864,7 @@ final class ContextControllerNode: ViewControllerTracingNode, ASScrollViewDelega
                             contentParentNode.isExtractedToContextPreview = false
                             contentParentNode.isExtractedToContextPreviewUpdated?(false)
                         }
-                    case .dismissWithoutContent:
+                    case .dismissWithoutContent, .dismissDeletedContent:
                         break
                     }
                     
@@ -918,7 +923,7 @@ final class ContextControllerNode: ViewControllerTracingNode, ASScrollViewDelega
             switch result {
             case .default, .custom:
                 animateOutToItem = true
-            case .dismissWithoutContent:
+            case .dismissWithoutContent, .dismissDeletedContent:
                 animateOutToItem = false
             }
             
@@ -1010,7 +1015,7 @@ final class ContextControllerNode: ViewControllerTracingNode, ASScrollViewDelega
                     switch result {
                     case .default, .custom:
                         break
-                    case .dismissWithoutContent:
+                    case .dismissWithoutContent, .dismissDeletedContent:
                         break
                     }
                     
@@ -1069,7 +1074,7 @@ final class ContextControllerNode: ViewControllerTracingNode, ASScrollViewDelega
             switch result {
             case .default, .custom:
                 animateOutToItem = true
-            case .dismissWithoutContent:
+            case .dismissWithoutContent, .dismissDeletedContent:
                 animateOutToItem = false
             }
             

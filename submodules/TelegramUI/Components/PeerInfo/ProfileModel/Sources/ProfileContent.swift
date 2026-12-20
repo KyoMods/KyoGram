@@ -150,6 +150,8 @@ public struct ProfileBirthday: Equatable {
 /// Everything the user profile shows, as plain values: built by the screen's adapter from `PeerInfoScreenData`, with
 /// every string already resolved, so the model needs neither the account nor the strings.
 public struct ProfileSnapshot: Equatable {
+    /// Local header text only. Consumers editing/sharing peer identity must use the real name.
+    public var localHeaderTitle: String? = nil
     public var title: String
     public var statusText: String
     public var level: Int?

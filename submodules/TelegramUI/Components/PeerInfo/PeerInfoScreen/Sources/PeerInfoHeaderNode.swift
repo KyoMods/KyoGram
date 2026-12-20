@@ -124,6 +124,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     let backgroundBannerView: AstroProfileBubbleBackdropView
     private var astroProfileCardLayer: CALayer?
     private var astroProfileBubbles: AstroOwnProfileBubbles?
+    private var astroProfileSurfaceIsVisible = false
     private var astroProfileBubbleRegion: CGRect?
     let backgroundCover = ComponentView<Empty>()
     let giftsCover = ComponentView<Empty>()
@@ -493,6 +494,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         super.didLoad()
         self.astroDecorationAccessibilityObserver = AstroProfileDecorationAccessibilityObserver(update: { [weak self] in
             self?.updateAstroStatusGlass()
+            self?.updateAstroProfileBubbleHost()
             self?.requestUpdateLayout?(false)
         })
         
@@ -528,12 +530,18 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     }
     
     func setAstroProfileBubblesVisible(_ visible: Bool) {
-        guard visible, self.isMyProfile, !self.isSettings, self.context.sharedContext.applicationBindings.isMainApp else {
+        self.astroProfileSurfaceIsVisible = visible
+        self.updateAstroProfileBubbleHost()
+    }
+
+    private func updateAstroProfileBubbleHost() {
+        guard self.astroProfileSurfaceIsVisible, self.isMyProfile, !self.isSettings,
+              self.context.sharedContext.applicationBindings.isMainApp,
+              AstroProfilePreferences().decoration(.floatingBubbles, accountRecordId: self.context.account.id.int64) else {
             self.astroProfileBubbles = nil
             return
         }
         if self.astroProfileBubbles == nil {
-            guard AstroProfilePreferences().decoration(.floatingBubbles, accountRecordId: self.context.account.id.int64) else { return }
             self.astroProfileBubbles = AstroOwnProfileBubbles(context: self.context, backdrop: self.backgroundBannerView)
         }
         self.refreshAstroProfileBubbles()
@@ -594,11 +602,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         } ?? false
 
         func apply(_ current: GlassBackgroundView?, host: ComponentHostView<Empty>, expanded: Bool) -> GlassBackgroundView? {
-            let emojiView = host.componentView as? EmojiStatusComponent.View
-            if enabled && emojiView?.firstDecodedAnimationFrame == nil {
-                emojiView?.firstDecodedAnimationFrame = { [weak self] in self?.updateAstroStatusGlass() }
-            }
-            guard enabled, let status, emojiView?.decodedAnimationFileId == status.fileId,
+            // The component is already bound to this real status. A static emoji does not have
+            // to produce an animation-frame callback to get its backing.
+            guard enabled, status != nil, host.componentView is EmojiStatusComponent.View,
                   let theme, host.bounds.width > 0.0, host.bounds.height > 0.0 else {
                 current?.removeFromSuperview()
                 return nil
@@ -609,9 +615,11 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                 glass.isAccessibilityElement = false
                 host.insertSubview(glass, at: 0)
             }
-            // Keep the decorative backing inside the icon's original area; don't restyle credibility marks.
-            glass.frame = host.bounds
-            glass.update(size: glass.bounds.size, cornerRadius: glass.bounds.height * 0.5, isDark: expanded || theme.overallDarkAppearance, tintColor: .init(kind: .panel), transition: .immediate)
+            glass.frame = host.bounds.insetBy(dx: -1.5, dy: -1.5)
+            glass.layer.cornerRadius = glass.bounds.height * 0.5
+            glass.layer.borderWidth = UIScreenPixel
+            glass.layer.borderColor = theme.list.itemPrimaryTextColor.withAlphaComponent(0.35).cgColor
+            glass.update(size: glass.bounds.size, cornerRadius: glass.bounds.height * 0.5, isDark: expanded || theme.overallDarkAppearance, tintColor: .init(kind: .panel, innerColor: theme.list.itemAccentColor.withAlphaComponent(0.16)), transition: .immediate)
             return glass
         }
         self.astroStatusGlass = apply(self.astroStatusGlass, host: self.titleStatusIconView, expanded: false)
@@ -1402,6 +1410,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         
         let titleShadowColor: UIColor? = nil
         
+        let localHeaderAlias = peer.flatMap {
+            AstroProfilePreferences().ownHeaderAlias(accountId: self.context.account.peerId.toInt64(), viewedPeerId: $0.id.toInt64(), isOwnProfileSurface: self.isMyProfile || self.isSettings)
+        }
         var displayStandardTitle = false
         
         if let peer = peer {
@@ -1413,8 +1424,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                     displayStandardTitle = true
                     title = presentationData.strings.Conversation_SavedMessages
                 }
-            } else if self.isMyProfile, peer.id == self.context.account.peerId,
-                      let alias = AstroProfilePreferences().alias(accountId: self.context.account.peerId.toInt64()) {
+            } else if let alias = localHeaderAlias {
                 title = alias
             } else if peer.id.isAnonymousSavedMessages {
                 title = presentationData.strings.ChatList_AuthorHidden
@@ -2290,7 +2300,11 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             subtitleBadgeFraction = (1.0 - titleCollapseFraction)
         }
         
-        let rawTitleFrame = titleFrame.offsetBy(dx: self.isAvatarExpanded ? titleExpandedHorizontalOffset : titleHorizontalOffset * titleScale, dy: 0.0)
+        // For a local alias, center the text under the avatar, not the combined text and badges.
+        // Leave space for the actual badges and preserve the native collapsed/expanded placements.
+        let centersOwnAlias = localHeaderAlias != nil && !hasStrip && titleSize.width + abs(titleHorizontalOffset) * 4.0 + 32.0 <= width
+        let compactTitleOffset = titleHorizontalOffset * titleScale * (centersOwnAlias ? titleCollapseFraction : 1.0)
+        let rawTitleFrame = titleFrame.offsetBy(dx: self.isAvatarExpanded ? titleExpandedHorizontalOffset : compactTitleOffset, dy: 0.0)
         self.titleNodeRawContainer.frame = rawTitleFrame
         transition.updateFrame(node: self.titleNode, frame: CGRect(origin: CGPoint(), size: CGSize()))
         let rawSubtitleFrame = subtitleFrame

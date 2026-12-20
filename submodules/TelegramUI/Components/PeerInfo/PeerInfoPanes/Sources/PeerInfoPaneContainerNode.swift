@@ -116,25 +116,28 @@ private final class GiftsTabItemComponent: Component {
         }
 
         private func updateAstroGiftGlass() {
-            guard let component = self.component, component.glass, !self.iconLayers.isEmpty,
-                  !UIAccessibility.isReduceTransparencyEnabled, !UIAccessibility.isDarkerSystemColorsEnabled,
-                  self.iconLayers.values.allSatisfy({ $0.hasDecodedMediaFrame }) else {
+            let visibleIcons = self.iconLayers.values.filter { $0.hasDecodedMediaFrame && !$0.frame.isEmpty }
+            guard let component = self.component, component.glass, !visibleIcons.isEmpty,
+                  !UIAccessibility.isReduceTransparencyEnabled, !UIAccessibility.isDarkerSystemColorsEnabled else {
                 self.glassView?.removeFromSuperview()
                 self.glassView = nil
                 return
             }
-            let frame = self.iconLayers.values.reduce(CGRect.null) { $0.union($1.frame) }
+            let frame = visibleIcons.reduce(CGRect.null) { $0.union($1.frame) }.insetBy(dx: -1.5, dy: -1.5)
             guard !frame.isNull, !frame.isEmpty else { return }
             let view = self.glassView ?? GlassBackgroundView()
             if view.superview !== self {
                 view.isUserInteractionEnabled = false
                 view.isAccessibilityElement = false
                 self.insertSubview(view, at: 0)
-                view.layer.zPosition = -1.0
+                view.layer.zPosition = 0.0
                 self.glassView = view
             }
             view.frame = frame
-            view.update(size: frame.size, cornerRadius: frame.height * 0.5, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: .panel), transition: .immediate)
+            view.layer.cornerRadius = frame.height * 0.5
+            view.layer.borderWidth = UIScreenPixel
+            view.layer.borderColor = component.theme.list.itemPrimaryTextColor.withAlphaComponent(0.35).cgColor
+            view.update(size: frame.size, cornerRadius: frame.height * 0.5, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: .panel, innerColor: component.theme.list.itemAccentColor.withAlphaComponent(0.16)), transition: .immediate)
         }
                 
         func update(component: GiftsTabItemComponent, availableSize: CGSize, state: State, environment: Environment<Empty>, transition: ComponentTransition) -> CGSize {
@@ -206,6 +209,7 @@ private final class GiftsTabItemComponent: Component {
                         animationLayer.isVisibleForAnimations = true
                         animationLayer.firstDecodedMediaFrame = { [weak self] in self?.updateAstroGiftGlass() }
                         self.iconLayers[id] = animationLayer
+                        animationLayer.zPosition = 1.0
                         self.layer.addSublayer(animationLayer)
                         
                         animationLayer.animateAlpha(from: 0.0, to: 1.0, duration: 0.2)
