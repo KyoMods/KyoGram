@@ -469,7 +469,7 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                             strongSelf.requestUpdateLayout(true)
                             // KYOGRAM: Explain unavailable or failed Apple recognition.
                             let presentationData = arguments.context.sharedContext.currentPresentationData.with { $0 }
-                            arguments.controllerInteraction.presentControllerInCurrent(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: "Apple speech recognition is unavailable for this message or language. Check speech recognition permission and the device language.", timeout: nil, customUndoText: nil), action: { _ in return false }), nil)
+                            arguments.controllerInteraction.presentControllerInCurrent(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: presentationData.strings.kyoText("Chat.Transcription.AppleUnavailable", "Apple speech recognition is unavailable for this message or language. Check speech recognition permission and the device language.", "Распознавание речи Apple недоступно для этого сообщения или языка. Проверьте разрешение на распознавание речи и язык устройства."), timeout: nil, customUndoText: nil), action: { _ in return false }), nil)
                         }
                     }, completed: { [weak self] in
                         guard let strongSelf = self else {

@@ -163,7 +163,7 @@ func infoItems(
             let showProfileWall = chatLocation.peerId?.namespace != Namespaces.Peer.SecretChat
                 && astroCanShowProfileWall(user: user, personalChannel: personalChannel)
             let sectionTitle = showProfileWall
-                ? (presentationData.strings.baseLanguageCode.hasPrefix("ru") ? "СТЕНА ПРОФИЛЯ" : "PROFILE WALL")
+                ? presentationData.strings.kyoText("Profile.Wall.Title", "PROFILE WALL", "СТЕНА ПРОФИЛЯ")
                 : presentationData.strings.Profile_PersonalChannelSectionTitle
             let openChannel: () -> Void = { [weak interaction] in
                 interaction?.openChat(peerId)

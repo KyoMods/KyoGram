@@ -8,6 +8,7 @@ import Display
 import AccountContext
 import ChatPresentationInterfaceState
 import TelegramCore
+import TelegramPresentationData
 import SwiftSignalKit
 import AstroSettings
 
@@ -107,7 +108,7 @@ private struct AstroRoundStyle {
 
 @available(iOS 15.0, *)
 private final class AstroRoundImportEditor: UIViewController, UIDocumentPickerDelegate {
-    private let isRussian: Bool
+    private let strings: PresentationStrings
     private let accountCanExport: Signal<Bool, NoError>
     private let completion: (AstroRoundImportEditor, AstroRoundResult) -> Bool
     private let scroll = UIScrollView()
@@ -115,8 +116,8 @@ private final class AstroRoundImportEditor: UIViewController, UIDocumentPickerDe
     private let preview = UIView()
     private let contentClip = UIView()
     private let padding = UISlider()
-    private lazy var background = UISegmentedControl(items: [self.local("Black", "Чёрный"), self.local("White", "Белый"), self.local("Blue", "Синий")])
-    private lazy var border = UISegmentedControl(items: [self.local("None", "Нет"), self.local("White", "Белая"), self.local("Black", "Чёрная")])
+    private lazy var background = UISegmentedControl(items: [self.strings.kyoText("Chat.RoundStudio.Background.Black", "Black", "Чёрный"), self.strings.kyoText("Chat.RoundStudio.Background.White", "White", "Белый"), self.strings.kyoText("Appearance.Blue", "Blue", "Синий")])
+    private lazy var border = UISegmentedControl(items: [self.strings.kyoText("Chat.RoundStudio.Frame.None", "None", "Нет"), self.strings.kyoText("Chat.RoundStudio.Frame.White", "White", "Белая"), self.strings.kyoText("Chat.RoundStudio.Frame.Black", "Black", "Чёрная")])
     private let start = UISlider()
     private let end = UISlider()
     private let horizontal = UISlider()
@@ -138,8 +139,8 @@ private final class AstroRoundImportEditor: UIViewController, UIDocumentPickerDe
     private var savedResult: AstroRoundResult?
     private var selection: Range<Double> = 0.0 ..< 0.0
 
-    init(isRussian: Bool, accountCanExport: Signal<Bool, NoError>, completion: @escaping (AstroRoundImportEditor, AstroRoundResult) -> Bool) {
-        self.isRussian = isRussian
+    init(strings: PresentationStrings, accountCanExport: Signal<Bool, NoError>, completion: @escaping (AstroRoundImportEditor, AstroRoundResult) -> Bool) {
+        self.strings = strings
         self.accountCanExport = accountCanExport
         self.completion = completion
         super.init(nibName: nil, bundle: nil)
@@ -154,13 +155,9 @@ private final class AstroRoundImportEditor: UIViewController, UIDocumentPickerDe
         self.exportTask?.cancel()
     }
 
-    private func local(_ english: String, _ russian: String) -> String {
-        self.isRussian ? russian : english
-    }
-
     override func viewDidLoad() {
         super.viewDidLoad()
-        self.title = self.local("Video Message", "Видеосообщение")
+        self.title = self.strings.kyoText("Chat.RoundStudio.Title", "Video Message", "Видеосообщение")
         self.view.backgroundColor = .systemBackground
         self.navigationItem.leftBarButtonItem = UIBarButtonItem(barButtonSystemItem: .cancel, target: self, action: #selector(self.cancel))
         self.view.addSubview(self.scroll)
@@ -200,27 +197,27 @@ private final class AstroRoundImportEditor: UIViewController, UIDocumentPickerDe
             self.preview.bottomAnchor.constraint(equalTo: previewContainer.bottomAnchor)
         ])
         self.stack.addArrangedSubview(previewContainer)
-        self.addButton(self.playButton, title: self.local("Play from start", "Воспроизвести с начала"), action: #selector(self.play))
+        self.addButton(self.playButton, title: self.strings.kyoText("Chat.RoundStudio.PlayFromStart", "Play from start", "Воспроизвести с начала"), action: #selector(self.play))
         self.durationLabel.textAlignment = .center
         self.durationLabel.font = .preferredFont(forTextStyle: .subheadline)
         self.stack.addArrangedSubview(self.durationLabel)
-        self.addSlider(self.start, title: self.local("Trim start", "Начало"), action: #selector(self.updateTrim(_:)))
-        self.addSlider(self.end, title: self.local("Trim end", "Конец"), action: #selector(self.updateTrim(_:)))
-        self.addSlider(self.horizontal, title: self.local("Horizontal crop", "Кадр по горизонтали"), action: #selector(self.updateCrop))
-        self.addSlider(self.vertical, title: self.local("Vertical crop", "Кадр по вертикали"), action: #selector(self.updateCrop))
+        self.addSlider(self.start, title: self.strings.kyoText("Chat.RoundStudio.TrimStart", "Trim start", "Начало"), action: #selector(self.updateTrim(_:)))
+        self.addSlider(self.end, title: self.strings.kyoText("Chat.RoundStudio.TrimEnd", "Trim end", "Конец"), action: #selector(self.updateTrim(_:)))
+        self.addSlider(self.horizontal, title: self.strings.kyoText("Chat.RoundStudio.HorizontalCrop", "Horizontal crop", "Кадр по горизонтали"), action: #selector(self.updateCrop))
+        self.addSlider(self.vertical, title: self.strings.kyoText("Chat.RoundStudio.VerticalCrop", "Vertical crop", "Кадр по вертикали"), action: #selector(self.updateCrop))
         self.horizontal.minimumValue = -1.0
         self.horizontal.maximumValue = 1.0
         self.vertical.minimumValue = -1.0
         self.vertical.maximumValue = 1.0
-        self.addSegments(self.background, title: self.local("Background", "Фон"))
-        self.addSegments(self.border, title: self.local("Frame", "Рамка"))
-        self.addSlider(self.padding, title: self.local("Padding", "Отступы"), action: #selector(self.updateCrop))
+        self.addSegments(self.background, title: self.strings.kyoText("Chat.RoundStudio.Background.Label", "Background", "Фон"))
+        self.addSegments(self.border, title: self.strings.kyoText("Chat.RoundStudio.Frame.Label", "Frame", "Рамка"))
+        self.addSlider(self.padding, title: self.strings.kyoText("Chat.RoundStudio.Padding", "Padding", "Отступы"), action: #selector(self.updateCrop))
         self.padding.maximumValue = 0.20
-        self.addButton(self.sendButton, title: self.local("Send Video Message", "Отправить кружок"), action: #selector(self.send))
-        self.addButton(self.saveButton, title: self.local("Save to Files", "Сохранить в Файлы"), action: #selector(self.save))
+        self.addButton(self.sendButton, title: self.strings.kyoText("Chat.RoundStudio.Send", "Send Video Message", "Отправить кружок"), action: #selector(self.send))
+        self.addButton(self.saveButton, title: self.strings.kyoText("Chat.RoundStudio.SaveToFiles", "Save to Files", "Сохранить в Файлы"), action: #selector(self.save))
         self.status.textAlignment = .center
         self.status.numberOfLines = 0
-        self.status.text = self.local("Reading the selected clip…", "Открываю выбранное видео…")
+        self.status.text = self.strings.kyoText("Chat.RoundStudio.Reading", "Reading the selected clip…", "Открываю выбранное видео…")
         self.stack.addArrangedSubview(self.status)
         self.setEditingEnabled(false)
         let activeAccount = self.activeAccount
@@ -350,7 +347,7 @@ private final class AstroRoundImportEditor: UIViewController, UIDocumentPickerDe
     }
 
     private func displayReadFailure() {
-        self.status.text = self.local("This clip can’t be opened. Choose an unprotected movie up to 10 minutes and 250 MB.", "Не удалось открыть клип. Выбери видео без защиты, не длиннее 10 минут и не больше 250 МБ.")
+        self.status.text = self.strings.kyoText("Chat.RoundStudio.CannotOpen", "This clip can’t be opened. Choose an unprotected movie up to 10 minutes and 250 MB.", "Не удалось открыть клип. Выбери видео без защиты, не длиннее 10 минут и не больше 250 МБ.")
     }
 
     private func setEditingEnabled(_ enabled: Bool) {
@@ -444,7 +441,7 @@ private final class AstroRoundImportEditor: UIViewController, UIDocumentPickerDe
 
     func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
         self.savedResult = nil
-        self.status.text = urls.isEmpty ? nil : self.local("Saved to Files.", "Сохранено в Файлы.")
+        self.status.text = urls.isEmpty ? nil : self.strings.kyoText("Chat.RoundStudio.SavedToFiles", "Saved to Files.", "Сохранено в Файлы.")
         self.setEditingEnabled(!self.invalidated)
     }
 
@@ -458,7 +455,7 @@ private final class AstroRoundImportEditor: UIViewController, UIDocumentPickerDe
         guard !self.invalidated, let source = self.source else { return }
         self.player.pause()
         self.setEditingEnabled(false)
-        self.status.text = self.local("Preparing the video message…", "Готовлю кружок…")
+        self.status.text = self.strings.kyoText("Chat.RoundStudio.Preparing", "Preparing the video message…", "Готовлю кружок…")
         let timeRange = CMTimeRange(start: self.time(self.selection.lowerBound), end: self.time(self.selection.upperBound))
         let x = CGFloat(self.horizontal.value)
         let y = CGFloat(self.vertical.value)
@@ -477,13 +474,13 @@ private final class AstroRoundImportEditor: UIViewController, UIDocumentPickerDe
                 } else if self.completion(self, result) {
                     self.dismiss(animated: true)
                 } else {
-                    self.status.text = self.local("Video messages are no longer available in this chat.", "В этом чате больше нельзя отправить кружок.")
+                    self.status.text = self.strings.kyoText("Chat.RoundStudio.Unavailable", "Video messages are no longer available in this chat.", "В этом чате больше нельзя отправить кружок.")
                 }
             } catch is CancellationError {
             } catch {
                 if let self, !self.invalidated, !Task.isCancelled {
                     self.setEditingEnabled(true)
-                    self.status.text = self.local("The clip could not be exported.", "Не удалось экспортировать клип.")
+                    self.status.text = self.strings.kyoText("Chat.RoundStudio.CannotExport", "The clip could not be exported.", "Не удалось экспортировать клип.")
                 }
             }
         }
@@ -642,7 +639,7 @@ extension ChatControllerImpl {
               let peerId = self.chatLocation.peerId else { return }
         let chatLocation = self.chatLocation
         let reply = self.presentationInterfaceState.interfaceState.replyMessageSubject?.subjectModel
-        let isRussian = self.presentationData.strings.baseLanguageCode.hasPrefix("ru")
+        let strings = self.presentationData.strings
         let delegate = AstroRoundPhotoPickerDelegate(completion: { [weak self, weak root] picker, provider in
             picker.dismiss(animated: true, completion: { [weak self, weak root] in
                 guard let self else { return }
@@ -655,7 +652,7 @@ extension ChatControllerImpl {
                 |> map { accounts, isLocked, isActive in
                     accounts.primary?.account.id == accountId && !isLocked && isActive
                 }
-                let editor = AstroRoundImportEditor(isRussian: isRussian, accountCanExport: accountCanExport, completion: { [weak self, weak root] editor, result in
+                let editor = AstroRoundImportEditor(strings: strings, accountCanExport: accountCanExport, completion: { [weak self, weak root] editor, result in
                     guard let self, let root, editor.hasActivePresentation,
                           self.viewIfLoaded?.window?.rootViewController === root,
                           self.effectiveNavigationController?.topViewController === self,

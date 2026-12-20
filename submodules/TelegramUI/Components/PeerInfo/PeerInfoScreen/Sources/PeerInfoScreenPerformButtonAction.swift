@@ -402,14 +402,14 @@ extension PeerInfoScreenNode {
                 let filteredButtons = allHeaderButtons.subtracting(headerButtons)
                 if data.isContact, case let .user(user) = chatPeer, user.botInfo == nil,
                    user.id != strongSelf.context.account.peerId {
-                    items.append(.action(ContextMenuActionItem(text: "Local Contact Note", icon: { theme in
+                    items.append(.action(ContextMenuActionItem(text: presentationData.strings.kyoText("ContactNote.LocalContactNote", "Local Contact Note", "Личная заметка о контакте"), icon: { theme in
                         return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Edit"), color: theme.contextMenu.primaryColor)
                     }, action: { [weak self] _, dismiss in
                         dismiss(.dismissWithoutContent)
                         guard let self else { return }
                         self.controller?.push(astroContactNoteController(context: self.context, peerId: user.id.toInt64()))
                     })))
-                    items.append(.action(ContextMenuActionItem(text: "Remind Me to Reply", icon: { _ in nil }, action: { [weak self] _, dismiss in
+                    items.append(.action(ContextMenuActionItem(text: presentationData.strings.kyoText("Reminder.RemindMeToReply", "Remind Me to Reply", "Напомнить об ответе"), icon: { _ in nil }, action: { [weak self] _, dismiss in
                         dismiss(.dismissWithoutContent)
                         guard let self else { return }
                         astroPresentReplyReminder(context: self.context, peerId: user.id.toInt64(), present: { [weak self] controller in

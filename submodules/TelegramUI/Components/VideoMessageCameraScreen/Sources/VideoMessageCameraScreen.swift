@@ -1034,7 +1034,7 @@ public class VideoMessageCameraScreen: ViewController {
             self.astroZoomSlider.value = Float(AstroRoundZoom.range.lowerBound)
             self.astroZoomSlider.minimumTrackTintColor = .white
             self.astroZoomSlider.maximumTrackTintColor = UIColor.white.withAlphaComponent(0.35)
-            self.astroZoomSlider.accessibilityLabel = "Zoom"
+            self.astroZoomSlider.accessibilityLabel = self.presentationData.strings.kyoText("Chat.RoundCamera.Zoom", "Zoom", "Приближение")
             self.astroZoomSlider.isHidden = true
             self.astroZoomSlider.addTarget(self, action: #selector(self.astroZoomChanged(_:)), for: .valueChanged)
             self.previewContainerContentView.addSubview(self.astroZoomSlider)

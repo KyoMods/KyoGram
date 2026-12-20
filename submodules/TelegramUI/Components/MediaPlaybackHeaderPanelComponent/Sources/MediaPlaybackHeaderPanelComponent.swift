@@ -181,7 +181,6 @@ public final class MediaPlaybackHeaderPanelComponent: Component {
             guard self.astroActiveMenu == nil, let (component, state) = self.astroEligibleMusic(),
                   let controller = component.controller(), let reference = self.panel?.containerNode.headerNode.view,
                   reference.window != nil else { return false }
-            let isRussian = component.strings.baseLanguageCode.hasPrefix("ru")
             let dismiss = ValuePromise<Bool>(false)
             let itemId = state.item.id
             let playerIndex = state.playerIndex
@@ -195,7 +194,7 @@ public final class MediaPlaybackHeaderPanelComponent: Component {
                 }
             }
             menu.append(.action(ContextMenuActionItem(
-                text: isRussian ? "Воспроизвести / пауза" : "Play / Pause",
+                text: component.strings.kyoText("Music.PlayPause", "Play / Pause", "Воспроизвести / пауза"),
                 icon: { theme in UIImage(systemName: "playpause")?.withTintColor(theme.contextMenu.primaryColor) },
                 action: { [weak self] _, finish in
                     finish(.default)

@@ -8,6 +8,7 @@ import AccountContext
 import ChatPresentationInterfaceState
 import AttachmentUI
 import TelegramCore
+import TelegramPresentationData
 import AstroSettings
 
 private final class AstroRecentPhotoPermit {
@@ -203,7 +204,7 @@ extension ChatControllerImpl {
                     })
                 })
             } else if failed {
-                let text = self.presentationData.strings.baseLanguageCode.hasPrefix("ru") ? "Не удалось открыть выбранное фото." : "Couldn't open the selected photo."
+                let text = self.presentationData.strings.kyoText("Chat.RecentPhoto.OpenFailed", "Couldn't open the selected photo.", "Не удалось открыть выбранное фото.")
                 self.controllerInteraction?.displayUndo(.info(title: nil, text: text, timeout: nil, customUndoText: nil))
             }
         })

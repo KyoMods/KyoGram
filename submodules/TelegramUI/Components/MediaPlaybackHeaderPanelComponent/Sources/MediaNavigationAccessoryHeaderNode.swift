@@ -186,7 +186,7 @@ public final class MediaNavigationAccessoryHeaderNode: ASDisplayNode, ASScrollVi
 
     private func astroUpdateMusicAccessibilityAction() {
         if self.astroMusicControls != nil {
-            let name = self.strings.baseLanguageCode.hasPrefix("ru") ? "Управление музыкой" : "Music Controls"
+            let name = self.strings.kyoText("Music.Controls", "Music Controls", "Управление музыкой")
             self.accessibilityAreaNode.accessibilityCustomActions = [UIAccessibilityCustomAction(name: name, actionHandler: { [weak self] _ in
                 self?.astroMusicControls?() ?? false
             })]
