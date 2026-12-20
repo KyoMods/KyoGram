@@ -1063,14 +1063,14 @@
     "en": "Deleted by you on this device",
     "ru": "Удалено вами на этом устройстве",
     "sources": [
-      "AstroLocalHistoryController.swift:99"
+      "AstroLocalHistoryController.swift:100"
     ]
   },
   "LocalHistory.EarlierEdits": {
     "en": "Earlier edits",
     "ru": "Предыдущие версии",
     "sources": [
-      "AstroLocalHistoryController.swift:98"
+      "AstroLocalHistoryController.swift:99"
     ]
   },
   "LocalHistory.LocalMessageHistory": {
@@ -1084,14 +1084,14 @@
     "en": "No eligible message edits or deletions are saved on this device.",
     "ru": "На этом устройстве нет сохранённых правок или удалённых сообщений.",
     "sources": [
-      "AstroLocalHistoryController.swift:109"
+      "AstroLocalHistoryController.swift:110"
     ]
   },
   "LocalHistory.OtherDeletions": {
     "en": "Other deletions",
     "ru": "Другие удалённые сообщения",
     "sources": [
-      "AstroLocalHistoryController.swift:100"
+      "AstroLocalHistoryController.swift:101"
     ]
   },
   "Media.AppliesToNewVideosRecordedIn": {
@@ -2606,7 +2606,7 @@
     "en": "Sample message field",
     "ru": "Пример поля ввода",
     "sources": [
-      "AstroDetailedThemePreviewController.swift:425"
+      "AstroDetailedThemePreviewController.swift:430"
     ]
   },
   "ThemePreview.SeeYouByTheBridge": {

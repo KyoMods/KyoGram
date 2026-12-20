@@ -396,7 +396,7 @@
 "KyoGram.Chat.Export.Detail.Many" = "Salva il testo e l’ora di invio di tutti i messaggi selezionati ({0}) in formato {1}. Non verrà inviato nulla tramite Telegram.";
 "KyoGram.Chat.Export.Detail.One" = "Salva il testo e l’ora di invio del messaggio in formato {0}. Non verrà inviato nulla tramite Telegram.";
 "KyoGram.Chat.Export.ExcerptTitle" = "Estratto della chat";
-"KyoGram.Chat.Export.Failure.Detail" = "KyoGram esporta solo i messaggi di testo standard che hai inviato in una singola chat privata accessibile e non protetta. L’esportazione viene annullata se la selezione è troppo grande per il formato, se un messaggio selezionato cambia o diventa indisponibile oppure se cambiano le autorizzazioni.";
+"KyoGram.Chat.Export.Failure.Detail" = "KyoGram esporta solo i messaggi di testo standard che hai inviato in una singola chat privata accessibile e non protetta. L’esportazione viene annullata se la selezione è troppo grande per il formato, se un messaggio selezionato cambia o diventa indisponibile oppure se lo stato delle autorizzazioni cambia o non è disponibile.";
 "KyoGram.Chat.Export.Failure.Title" = "Impossibile esportare la selezione";
 "KyoGram.Chat.Export.Format.Html" = "File HTML";
 "KyoGram.Chat.Export.Format.Json" = "File JSON";

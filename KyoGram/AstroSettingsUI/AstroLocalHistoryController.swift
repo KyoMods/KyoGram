@@ -81,12 +81,13 @@ func astroLocalHistoryController(context: AccountContext) -> ViewController {
     |> map { presentationData, archived -> (ItemListControllerState, (ItemListNodeState, Any)) in
         let presentation = ItemListPresentationData(presentationData)
         let language = AstroSettingsLanguage(strings: presentationData.strings)
-        let controller = ItemListControllerState(presentationData: presentation, title: .text(language.text("LocalHistory.LocalMessageHistory", "Local Message History", "Локальная история сообщений")), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
+        let heading = presentationData.strings.kyoLocalizedText("LocalHistory.LocalMessageHistory", "Local Message History", "Локальная история сообщений")
+        let controller = ItemListControllerState(presentationData: presentation, title: .text(heading.text), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
         var rows: [AstroHistoryViewerEntry] = []
         let records = archive.isEnabled(accountId: accountId) ? archived : []
         let fadeDeleted = AstroChatOptions().contains(.fadeDeletedHistory, accountId: context.account.peerId.toInt64())
         let dateFormat = DateFormatter()
-        dateFormat.locale = Locale(identifier: presentationData.strings.astroSettingsLanguageCode)
+        dateFormat.locale = Locale(identifier: heading.languageTag)
         dateFormat.dateStyle = .medium
         dateFormat.timeStyle = .short
         for kind in [AstroHistoryEntry.Kind.previousEdit, .deletedByYou, .deleted] {

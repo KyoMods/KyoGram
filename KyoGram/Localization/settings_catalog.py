@@ -9,7 +9,7 @@ import sys
 
 KYO = Path(__file__).resolve().parents[1]
 SOURCE = re.compile(
-    r'(?:\b[A-Za-z][A-Za-z0-9]*\.text|\bAstroSettingsLabel|\.init)\(\s*'
+    r'(?:\b[A-Za-z][A-Za-z0-9]*\.text|\bkyoLocalizedText|\bAstroSettingsLabel|\.init)\(\s*'
     r'"((?:[A-Za-z][A-Za-z0-9]*\.)+[A-Za-z][A-Za-z0-9]*)"\s*,\s*'
     r'("(?:\\.|[^"\\])*")\s*,\s*("(?:\\.|[^"\\])*")'
 )
