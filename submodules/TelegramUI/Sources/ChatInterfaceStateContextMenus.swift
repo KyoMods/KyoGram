@@ -996,7 +996,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
            peerId != context.account.peerId, !peerId.isRepliesOrVerificationCodes {
             let privacy = AstroPrivacySettings(accountId: context.account.peerId.toInt64())
             if !privacy.automaticallyReadsPrivateChat(peerId: peerId.toInt64()) {
-                actions.append(.action(ContextMenuActionItem(text: "Mark Read Through Here", icon: { _ in nil }, action: { controller, completion in
+                actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.kyoText("Chat.ReadReceipt.MarkThrough", "Mark Read Through Here", "Отметить прочитанным до этого сообщения"), icon: { _ in nil }, action: { controller, completion in
                     let apply = {
                         guard controllerInteraction.canReadHistory else { return }
                         let _ = context.engine.messages.applyMaxReadIndexInteractively(index: message.index).startStandalone()
@@ -1005,11 +1005,11 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                         if privacy.confirmManualRead {
                             controllerInteraction.presentControllerInCurrent(textAlertController(
                                 context: context,
-                                title: "Send Read Receipt?",
-                                text: "Messages through this point will be marked read on Telegram.",
+                                title: chatPresentationInterfaceState.strings.kyoText("Chat.ReadReceipt.ConfirmTitle", "Send Read Receipt?", "Отправить отметку о прочтении?"),
+                                text: chatPresentationInterfaceState.strings.kyoText("Chat.ReadReceipt.ConfirmBody", "Messages through this point will be marked read on Telegram.", "В Telegram это и все предыдущие сообщения будут отмечены как прочитанные."),
                                 actions: [
                                     TextAlertAction(type: .genericAction, title: chatPresentationInterfaceState.strings.Common_Cancel, action: {}),
-                                    TextAlertAction(type: .defaultAction, title: "Mark Read", action: apply)
+                                    TextAlertAction(type: .defaultAction, title: chatPresentationInterfaceState.strings.kyoText("Chat.ReadReceipt.Mark", "Mark Read", "Отметить прочитанным"), action: apply)
                                 ]
                             ), nil)
                         } else {
@@ -1026,7 +1026,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
            case let .peer(peerId) = chatPresentationInterfaceState.chatLocation, peerId == message.id.peerId,
            let selection = AstroOwnTextSelection(messages: [message], selectedIds: [message.id], accountPeerId: context.account.peerId) {
             let canOfferExcerptFormats = astroMakeOwnTextExcerpt([message]) != nil
-            actions.append(.action(ContextMenuActionItem(text: "Export My Text…", icon: { _ in nil }, action: { controller, _ in
+            actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.kyoText("Chat.Export.OwnMessage", "Export My Text…", "Экспортировать мой текст…"), icon: { _ in nil }, action: { controller, _ in
                 controller?.dismiss(completion: {
                     astroChooseOwnTextExport(context: context, controllerInteraction: controllerInteraction, selection: selection, canOfferExcerptFormats: canOfferExcerptFormats)
                 })
@@ -1276,7 +1276,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
            chatPresentationInterfaceState.interfaceState.editMessage == nil {
             let phrases = AstroQuickReplies().phrases(accountId: context.account.id.int64)
             if !phrases.isEmpty {
-                actions.append(.action(ContextMenuActionItem(text: "Insert Saved Phrase", icon: { _ in nil }, action: { controller, _ in
+                actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.kyoText("Chat.SavedPhrases.Insert", "Insert Saved Phrase", "Вставить сохранённую фразу"), icon: { _ in nil }, action: { controller, _ in
                     let choices: [ContextMenuItem] = phrases.map { phrase in
                         return .action(ContextMenuActionItem(text: phrase, textLayout: .multiline, icon: { _ in nil }, action: { _, dismiss in
                             dismiss(.default)
@@ -1445,7 +1445,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
            canSendMessagesToChat(chatPresentationInterfaceState), message.id.peerId == chatPresentationInterfaceState.chatLocation.peerId,
            message.id.namespace == Namespaces.Message.Cloud, message.id.peerId.namespace != Namespaces.Peer.SecretChat,
            !isCopyProtected, astroHistoryAllowsText(message) {
-            actions.append(.action(ContextMenuActionItem(text: "Repeat Text in Composer", icon: { theme in
+            actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.kyoText("Chat.Message.RepeatText", "Repeat Text in Composer", "Добавить текст в черновик"), icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Copy"), color: theme.actionSheet.primaryTextColor)
             }, action: { _, dismiss in
                 dismiss(.default)
@@ -1459,7 +1459,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
         }
         if messages.count == 1, astroMenuOptions.contains(.showLimitedJSON), !isCopyProtected,
            message.id.peerId.namespace != Namespaces.Peer.SecretChat, astroHistoryAllowsText(message) {
-            actions.append(.action(ContextMenuActionItem(text: "Copy Text Message JSON", icon: { theme in
+            actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.kyoText("Chat.Message.CopyTextJSON", "Copy Text Message JSON", "Скопировать текст сообщения в JSON"), icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Copy"), color: theme.actionSheet.primaryTextColor)
             }, action: { _, dismiss in
                 let payload: [String: Any] = ["id": message.id.id, "date_unixtime": message.timestamp, "text": message.text]
@@ -1481,7 +1481,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 return "\(option.text): \(count)"
             }
             if !counts.isEmpty {
-                actions.append(.action(ContextMenuActionItem(text: "Preview Poll Results", icon: { _ in nil }, action: { controller, dismiss in
+                actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.kyoText("Chat.Poll.PreviewResults", "Preview Poll Results", "Посмотреть результаты опроса"), icon: { _ in nil }, action: { controller, dismiss in
                     let show = {
                         controllerInteraction.presentController(textAlertController(context: context, title: poll.text, text: counts.joined(separator: "\n"), actions: [
                             TextAlertAction(type: .defaultAction, title: chatPresentationInterfaceState.strings.Common_OK, action: {})

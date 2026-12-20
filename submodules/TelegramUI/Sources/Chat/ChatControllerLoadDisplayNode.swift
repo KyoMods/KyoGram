@@ -2147,9 +2147,9 @@ extension ChatControllerImpl {
                             return current.interfaceState.selectionState?.selectedIds == selectedIds && !current.isNotAccessible && !current.copyProtectionEnabled && !current.myCopyProtectionEnabled
                         }
                         let canOfferExcerptFormats = astroMakeOwnTextExcerpt(messageModels) != nil
-                        let chooser = textAlertController(context: strongSelf.context, title: "Share Selected Messages", text: "Share as usual, or make a file with only the selected text you wrote.", actions: [
-                            TextAlertAction(type: .defaultAction, title: "Share Normally", action: shareNormally),
-                            TextAlertAction(type: .defaultAction, title: "Export My Selected Text…", action: { [weak strongSelf] in
+                        let chooser = textAlertController(context: strongSelf.context, title: strongSelf.presentationData.strings.kyoText("Chat.Export.SelectionTitle", "Share Selected Messages", "Поделиться выбранными сообщениями"), text: strongSelf.presentationData.strings.kyoText("Chat.Export.SelectionMessage", "Share as usual, or make a file with only the selected text you wrote.", "Поделитесь сообщениями как обычно или сохраните в файл только выбранный текст, который написали вы."), actions: [
+                            TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.kyoText("Chat.Export.ShareNormally", "Share Normally", "Поделиться без экспорта"), action: shareNormally),
+                            TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.kyoText("Chat.Export.OwnSelection", "Export My Selected Text…", "Экспортировать выбранный текст…"), action: { [weak strongSelf] in
                                 guard let strongSelf, stillSelected() else { return }
                                 astroChooseOwnTextExport(context: strongSelf.context, controllerInteraction: interaction, selection: selection, canOfferExcerptFormats: canOfferExcerptFormats, isStillSelected: stillSelected)
                             }),

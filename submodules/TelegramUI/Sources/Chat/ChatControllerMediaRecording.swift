@@ -264,9 +264,9 @@ extension ChatControllerImpl {
                 self.astroRoundCameraSelection.select(front: front)
             }
             let cancel = self.presentationData.strings.Common_Cancel
-            self.present(textAlertController(context: self.context, updatedPresentationData: self.updatedPresentationData, title: "Video Message Camera", text: "Choose a camera, then hold the record button again.", actions: [
-                TextAlertAction(type: .defaultAction, title: "Front Camera", action: { pick(true) }),
-                TextAlertAction(type: .genericAction, title: "Rear Camera", action: { pick(false) }),
+            self.present(textAlertController(context: self.context, updatedPresentationData: self.updatedPresentationData, title: self.presentationData.strings.kyoText("Chat.RoundCamera.Title", "Video Message Camera", "Камера для кружка"), text: self.presentationData.strings.kyoText("Chat.RoundCamera.Message", "Choose a camera, then hold the record button again.", "Выберите камеру, затем снова зажмите кнопку записи."), actions: [
+                TextAlertAction(type: .defaultAction, title: self.presentationData.strings.kyoText("Chat.RoundCamera.Front", "Front Camera", "Передняя камера"), action: { pick(true) }),
+                TextAlertAction(type: .genericAction, title: self.presentationData.strings.kyoText("Chat.RoundCamera.Rear", "Rear Camera", "Задняя камера"), action: { pick(false) }),
                 TextAlertAction(type: .genericAction, title: cancel, action: { [weak self] in
                     self?.astroRoundCameraPickerActive = false
                     self?.astroRoundCameraSelection.clear()

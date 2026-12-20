@@ -431,17 +431,14 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         self.window?.makeKeyAndVisible()
     }
 
-    private func astroPresentStandaloneStorageNoticeIfNeeded() {
+    private func astroPresentStandaloneStorageNoticeIfNeeded(strings: PresentationStrings) {
         guard let storage = self.astroStartupStorage,
               storage.standaloneNoticePending else {
             return
         }
-        let isRussian = Locale.preferredLanguages.first?.hasPrefix("ru") == true
-        let message = isRussian
-            ? "Общая App Group недоступна. KyoGram запущен в режиме Limited и хранит данные в отдельном контейнере приложения. Ранее сохранённые данные App Group не изменяются и не копируются. Поделиться, виджеты, Siri, уведомления и фоновые загрузки, требующие App Group, в этом режиме недоступны."
-            : "The shared App Group is unavailable. KyoGram is running in Limited mode and stores its data in its private app container. Existing App Group data is left untouched and is not copied. Sharing, widgets, Siri, notifications, and background transfers that require the App Group are unavailable in this mode."
+        let message = strings.kyoText("Startup.Storage.LimitedMessage", "The shared App Group is unavailable. KyoGram is running in Limited mode and stores its data in its private app container. Existing App Group data is left untouched and is not copied. Sharing, widgets, Siri, notifications, and background transfers that require the App Group are unavailable in this mode.", "Общее хранилище приложений недоступно. KyoGram работает в ограниченном режиме и хранит данные отдельно. Ранее сохранённые общие данные не меняются и не копируются. Отправка файлов из других приложений, виджеты, Siri, уведомления и фоновые передачи, которым нужно общее хранилище, в этом режиме недоступны.")
         let alert = UIAlertController(title: "KyoGram", message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: isRussian ? "Продолжить" : "Continue", style: .default, handler: { _ in
+        alert.addAction(UIAlertAction(title: strings.kyoText("Startup.Storage.Continue", "Continue", "Продолжить"), style: .default, handler: { _ in
             try? storage.acknowledgeStandaloneNotice()
         }))
         self.mainWindow?.presentNative(alert)
@@ -702,7 +699,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         
         guard let baseAppBundleId = Bundle.main.bundleIdentifier,
               let applicationSupportURL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
-            self.astroShowStartupStorageFailure("The app identity or private storage directory is unavailable.")
+            self.astroShowStartupStorageFailure(kyoStartupText("Startup.Storage.AppIdentityUnavailable", "The app identity or private storage directory is unavailable.", "Не удалось получить идентификатор приложения или открыть его личное хранилище."))
             return true
         }
         let appGroupName = BuildConfig.appGroupIdentifier
@@ -761,7 +758,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                 }
             )
         } catch {
-            self.astroShowStartupStorageFailure("Protected storage could not be initialized. No database or encryption key was reset.\n\(error)")
+            self.astroShowStartupStorageFailure(kyoStartupText("Startup.Storage.ProtectedUnavailable", "Protected storage could not be initialized. No database or encryption key was reset.\n{0}", "Не удалось подготовить защищённое хранилище. База данных и ключ шифрования не были сброшены.\n{0}", arguments: [String(describing: error)]))
             return true
         }
         self.astroStartupStorage = startupStorage
@@ -777,7 +774,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                     try FileManager.default.removeItem(at: markerURL)
                 }
             } catch {
-                self.astroShowStartupStorageFailure("Shared storage status could not be updated. Existing data was not reset.\n\(error)")
+                self.astroShowStartupStorageFailure(kyoStartupText("Startup.Storage.SharedStatusUnavailable", "Shared storage status could not be updated. Existing data was not reset.\n{0}", "Не удалось обновить состояние общего хранилища. Сохранённые данные не были сброшены.\n{0}", arguments: [String(describing: error)]))
                 return true
             }
         }
@@ -935,7 +932,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                 attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]
             )
         } catch {
-            self.astroShowStartupStorageFailure("The Telegram data directory could not be opened. Existing data was not reset.\n\(error)")
+            self.astroShowStartupStorageFailure(kyoStartupText("Startup.Storage.DataDirectoryUnavailable", "The Telegram data directory could not be opened. Existing data was not reset.\n{0}", "Не удалось открыть папку данных Telegram. Сохранённые данные не были сброшены.\n{0}", arguments: [String(describing: error)]))
             return true
         }
         if !isUITest && startupStorage.mode == .shared {
@@ -945,7 +942,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         let databaseKeyURL = URL(fileURLWithPath: rootPath).appendingPathComponent(".tempkey")
         if FileManager.default.fileExists(atPath: databaseKeyURL.path) {
             guard let existingKey = try? Data(contentsOf: databaseKeyURL), existingKey.count == 32 || existingKey.count == 48 else {
-                self.astroShowStartupStorageFailure("The existing database encryption key is unreadable or damaged. Existing data was not reset.")
+                self.astroShowStartupStorageFailure(kyoStartupText("Startup.Storage.KeyUnreadable", "The existing database encryption key is unreadable or damaged. Existing data was not reset.", "Не удалось прочитать ключ шифрования базы данных, возможно, он повреждён. Сохранённые данные не были сброшены."))
                 return true
             }
         } else {
@@ -960,7 +957,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                 }
             }
             guard !hasExistingPostbox else {
-                self.astroShowStartupStorageFailure("The account database exists but its encryption key is missing. Existing data was not reset.")
+                self.astroShowStartupStorageFailure(kyoStartupText("Startup.Storage.KeyMissing", "The account database exists but its encryption key is missing. Existing data was not reset.", "База данных аккаунта существует, но её ключ шифрования отсутствует. Сохранённые данные не были сброшены."))
                 return true
             }
         }
@@ -969,7 +966,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         persistedDatabaseKey.append(deviceSpecificEncryptionParameters.salt)
         guard persistedDatabaseKey.count == 48,
               (try? Data(contentsOf: databaseKeyURL)) == persistedDatabaseKey else {
-            self.astroShowStartupStorageFailure("The database encryption key could not be persisted. Existing data was not reset.")
+            self.astroShowStartupStorageFailure(kyoStartupText("Startup.Storage.KeyUnsaved", "The database encryption key could not be persisted. Existing data was not reset.", "Не удалось сохранить ключ шифрования базы данных. Сохранённые данные не были сброшены."))
             return true
         }
         let encryptionParameters = ValueBoxEncryptionParameters(forceEncryptionIfNoSet: false, key: ValueBoxEncryptionParameters.Key(data: deviceSpecificEncryptionParameters.key)!, salt: ValueBoxEncryptionParameters.Salt(data: deviceSpecificEncryptionParameters.salt)!)
@@ -1653,7 +1650,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
 
                     self.mainWindow.debugAction = nil
                     self.mainWindow.viewController = context.rootController
-                    self.astroPresentStandaloneStorageNoticeIfNeeded()
+                    self.astroPresentStandaloneStorageNoticeIfNeeded(strings: context.context.sharedContext.currentPresentationData.with { $0.strings })
                     
                     if firstTime {
                         let layer = context.rootController.view.layer

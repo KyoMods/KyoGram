@@ -1019,8 +1019,11 @@ public final class AccountContextImpl: AccountContext {
         |> deliverOnMainQueue).startStandalone(next: { [weak self] peer in
             guard let self, let peer, let window = self.sharedContext.mainWindow else { return }
             let presentationData = self.sharedContext.currentPresentationData.with { $0 }
-            let actionName = isVideo ? "Video Call" : "Voice Call"
-            window.present(textAlertController(context: self, title: actionName, text: "Call \(peer.compactDisplayTitle)?", actions: [
+            let strings = presentationData.strings
+            let actionName = isVideo
+                ? strings.kyoText("Call.Video", "Video Call", "Видеозвонок")
+                : strings.kyoText("Call.Voice", "Voice Call", "Голосовой звонок")
+            window.present(textAlertController(context: self, title: actionName, text: strings.kyoText("Call.Confirm", "Call {0}?", "Позвонить «{0}»?", arguments: [peer.compactDisplayTitle]), actions: [
                 TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}),
                 TextAlertAction(type: .defaultAction, title: actionName, action: { [weak self] in
                     self?.astroPerformOutgoingCall(peerId: peerId, isVideo: isVideo, completion: completion)

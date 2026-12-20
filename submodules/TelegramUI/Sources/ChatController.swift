@@ -2418,7 +2418,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 shouldAnimateMessageTransition = true
             }
 
-            strongSelf.astroConfirmMediaSendIfNeeded(.confirmStickers, title: "Send this sticker?") { [weak strongSelf] in
+            strongSelf.astroConfirmMediaSendIfNeeded(.confirmStickers, title: strongSelf.presentationData.strings.kyoText("Chat.Send.ConfirmSticker", "Send this sticker?", "Отправить стикер?")) { [weak strongSelf] in
                 guard let strongSelf else { return }
                 strongSelf.presentPaidMessageAlertIfNeeded(completion: { [weak strongSelf] postpone in
                     guard let strongSelf else {
@@ -2677,7 +2677,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     }
                 }
 
-                strongSelf.astroConfirmMediaSendIfNeeded(.confirmGIFs, title: "Send this GIF?") { [weak strongSelf] in
+                strongSelf.astroConfirmMediaSendIfNeeded(.confirmGIFs, title: strongSelf.presentationData.strings.kyoText("Chat.Send.ConfirmGIF", "Send this GIF?", "Отправить GIF?")) { [weak strongSelf] in
                     guard let strongSelf else { return }
                     strongSelf.presentPaidMessageAlertIfNeeded(completion: { [weak self] postpone in
                         guard let strongSelf = self else {
@@ -2736,7 +2736,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 }
             }
             
-            strongSelf.astroConfirmMediaSendIfNeeded(.confirmGIFs, title: "Send this GIF?") { [weak strongSelf] in
+            strongSelf.astroConfirmMediaSendIfNeeded(.confirmGIFs, title: strongSelf.presentationData.strings.kyoText("Chat.Send.ConfirmGIF", "Send this GIF?", "Отправить GIF?")) { [weak strongSelf] in
                 strongSelf?.enqueueChatContextResult(collection, result, hideVia: true, closeMediaInput: true, silentPosting: silentPosting, resetTextInputState: resetTextInputState)
             }
             
@@ -11252,7 +11252,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
         let threadId = self.chatLocation.threadId
         self.present(textAlertController(context: self.context, updatedPresentationData: self.updatedPresentationData, title: title, text: "", actions: [
             TextAlertAction(type: .genericAction, title: self.presentationData.strings.Common_Cancel, action: {}),
-            TextAlertAction(type: .defaultAction, title: "Send", action: { [weak self] in
+            TextAlertAction(type: .defaultAction, title: self.presentationData.strings.kyoText("Chat.Send.Action", "Send", "Отправить"), action: { [weak self] in
                 guard let self, self.chatLocation.peerId == peerId, self.chatLocation.threadId == threadId else { return }
                 perform()
             })

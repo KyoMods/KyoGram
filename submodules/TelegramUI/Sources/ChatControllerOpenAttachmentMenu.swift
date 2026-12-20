@@ -527,7 +527,7 @@ extension ChatControllerImpl {
                             let _ = currentMediaController.swap(controller)
                             if #available(iOS 15.0, *), !isEditingMessage, bannedSendPhotos == nil, strongSelf.astroCanPickRecentPhoto {
                                 controller.astroOpenRecentPhotoPicker = (
-                                    label: strongSelf.presentationData.strings.baseLanguageCode.hasPrefix("ru") ? "Выбрать недавнее фото" : "Choose a Recent Photo",
+                                    label: strongSelf.presentationData.strings.kyoText("Chat.RecentPhoto.Choose", "Choose a Recent Photo", "Выбрать недавнее фото"),
                                     action: { [weak strongSelf, weak attachmentController] in
                                         guard let attachmentController else { return }
                                         strongSelf?.astroPresentRecentPhotoPicker(over: attachmentController)
@@ -536,7 +536,7 @@ extension ChatControllerImpl {
                             }
                             if #available(iOS 15.0, *), !isEditingMessage, bannedSendVideos == nil, strongSelf.astroCanImportRoundVideo {
                                 controller.astroOpenRoundVideoPicker = (
-                                    title: strongSelf.presentationData.strings.baseLanguageCode.hasPrefix("ru") ? "Кружок из галереи" : "Video Message from Photos",
+                                    title: strongSelf.presentationData.strings.kyoText("Chat.RoundCamera.FromPhotos", "Video Message from Photos", "Кружок из галереи"),
                                     action: { [weak strongSelf, weak attachmentController] in
                                         attachmentController?.dismiss(animated: true, completion: { [weak strongSelf] in
                                             strongSelf?.astroPresentRoundVideoPicker()

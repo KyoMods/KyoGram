@@ -54,11 +54,11 @@ func openWebAppImpl(
     
     let astroPrivacy = AstroPrivacySettings(accountId: context.account.peerId.toInt64())
     if !astroConfirmedMiniAppWarning && astroPrivacy.requireWebWarnings {
-        let controller = textAlertController(context: context, title: "Open a Mini App?", text: "Mini apps can receive data that Telegram shares with their operator. Continue only if you trust the bot.", actions: [
+        let controller = textAlertController(context: context, title: presentationData.strings.kyoText("Web.MiniApp.WarningTitle", "Open a Mini App?", "Открыть мини-приложение?"), text: presentationData.strings.kyoText("Web.MiniApp.WarningBody", "Mini apps can receive data that Telegram shares with their operator. Continue only if you trust the bot.", "Владелец мини-приложения может получить данные, которыми с ним делится Telegram. Продолжайте, только если доверяете боту."), actions: [
             TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {
                 progress?.set(.single(false))
             }),
-            TextAlertAction(type: .defaultAction, title: "Open Mini App", action: { [weak parentController] in
+            TextAlertAction(type: .defaultAction, title: presentationData.strings.kyoText("Web.MiniApp.Open", "Open Mini App", "Открыть мини-приложение"), action: { [weak parentController] in
                 guard let parentController else {
                     progress?.set(.single(false))
                     return
@@ -783,9 +783,9 @@ public extension ChatControllerImpl {
         
         if let botApp {
             if !astroConfirmedMiniAppWarning && AstroPrivacySettings(accountId: context.account.peerId.toInt64()).requireWebWarnings {
-                let controller = textAlertController(context: context, title: "Open a Mini App?", text: "Mini apps can receive data that Telegram shares with their operator. Continue only if you trust the bot.", actions: [
+                let controller = textAlertController(context: context, title: presentationData.strings.kyoText("Web.MiniApp.WarningTitle", "Open a Mini App?", "Открыть мини-приложение?"), text: presentationData.strings.kyoText("Web.MiniApp.WarningBody", "Mini apps can receive data that Telegram shares with their operator. Continue only if you trust the bot.", "Владелец мини-приложения может получить данные, которыми с ним делится Telegram. Продолжайте, только если доверяете боту."), actions: [
                     TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}),
-                    TextAlertAction(type: .defaultAction, title: "Open Mini App", action: { [weak parentController] in
+                    TextAlertAction(type: .defaultAction, title: presentationData.strings.kyoText("Web.MiniApp.Open", "Open Mini App", "Открыть мини-приложение"), action: { [weak parentController] in
                         guard let parentController else { return }
                         self.presentBotApp(context: context, parentController: parentController, botApp: botApp, botPeer: botPeer, payload: payload, mode: mode, isOnramp: isOnramp, willOpen: willOpen, opened: opened, concealed: concealed, astroConfirmedMiniAppWarning: true, commit: commit)
                     })

@@ -6,6 +6,7 @@ import Display
 import PresentationDataUtils
 import SwiftSignalKit
 import TelegramCore
+import TelegramPresentationData
 
 extension ChatControllerImpl {
     func astroShowBotSafetyNoticeIfNeeded() {
@@ -24,8 +25,8 @@ extension ChatControllerImpl {
 
             self.present(textAlertController(
                 context: self.context,
-                title: "Bot Chat",
-                text: "The bot operator may receive what you send in this chat. Keep passwords and verification codes private.",
+                title: self.presentationInterfaceState.strings.kyoText("Chat.BotNotice.Title", "Bot Chat", "Чат с ботом"),
+                text: self.presentationInterfaceState.strings.kyoText("Chat.BotNotice.Message", "The bot operator may receive what you send in this chat. Keep passwords and verification codes private.", "Владелец бота может получить то, что вы отправляете в этом чате. Не отправляйте пароли и коды подтверждения."),
                 actions: [TextAlertAction(type: .defaultAction, title: self.presentationInterfaceState.strings.Common_OK, action: {})]
             ), in: .window(.root))
         })

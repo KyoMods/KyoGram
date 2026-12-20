@@ -307,14 +307,14 @@ private func chatForwardOptions(selfController: ChatControllerImpl, sourceView: 
             let accountId = selfController.context.account.peerId.toInt64()
             let choice = AstroSavedForwardOptions(hideNames: hideNames, hideCaptions: hideCaptions && hasCaptions)
             if preferences.savedForwardOptions(accountId: accountId) != choice {
-                items.append(.action(ContextMenuActionItem(text: "Use These Options for Future Forwards", icon: { _ in nil }, action: { [weak selfController] _, dismiss in
+                items.append(.action(ContextMenuActionItem(text: presentationData.strings.kyoText("Chat.Forward.SaveOptions", "Use These Options for Future Forwards", "Сохранить параметры пересылки"), icon: { _ in nil }, action: { [weak selfController] _, dismiss in
                     guard let selfController, selfController.presentationInterfaceState.interfaceState.forwardMessageIds == initialForwardMessageIds else { return }
                     preferences.setSavedForwardOptions(choice, accountId: accountId)
                     dismiss(.default)
                 })))
             }
             if preferences.savedForwardOptions(accountId: accountId) != nil {
-                items.append(.action(ContextMenuActionItem(text: "Forget Saved Forward Options", icon: { _ in nil }, action: { _, dismiss in
+                items.append(.action(ContextMenuActionItem(text: presentationData.strings.kyoText("Chat.Forward.ForgetOptions", "Forget Saved Forward Options", "Сбросить сохранённые параметры пересылки"), icon: { _ in nil }, action: { _, dismiss in
                     preferences.setSavedForwardOptions(nil, accountId: accountId)
                     dismiss(.default)
                 })))

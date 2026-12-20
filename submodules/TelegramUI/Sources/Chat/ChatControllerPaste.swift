@@ -3,6 +3,7 @@ import UIKit
 import Display
 import SwiftSignalKit
 import TelegramCore
+import TelegramPresentationData
 import TelegramUIPreferences
 import AccountContext
 import MediaPickerUI
@@ -43,7 +44,7 @@ extension ChatControllerImpl {
                         if let strongSelf = self {
                             strongSelf.presentMediaPicker(subject: subject, saveEditedPhotos: saveEditedPhotos, bannedSendPhotos: bannedSendPhotos, bannedSendVideos: bannedSendVideos, enableMultiselection: enableMultiselection, present: { controller, mediaPickerContext in
                                 if astroRecentPhoto {
-                                    controller.astroConfigureRecentPhotoPreview(title: strongSelf.presentationData.strings.baseLanguageCode.hasPrefix("ru") ? "Выбранное фото" : "Selected Photo")
+                                    controller.astroConfigureRecentPhotoPreview(title: strongSelf.presentationData.strings.kyoText("Chat.RecentPhoto.Selected", "Selected Photo", "Выбранное фото"))
                                 }
                                 if !inputText.string.isEmpty {
                                     mediaPickerContext?.setCaption(inputText)
