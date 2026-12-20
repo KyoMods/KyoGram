@@ -294,6 +294,13 @@
       "submodules/TelegramUI/Sources/ChatControllerOpenAttachmentMenu.swift:530"
     ]
   },
+  "Chat.RecentPhoto.OpenFailed": {
+    "en": "Couldn't open the selected photo.",
+    "ru": "Не удалось открыть выбранное фото.",
+    "sources": [
+      "submodules/TelegramUI/Sources/Chat/AstroRecentPhotoPicker.swift:207"
+    ]
+  },
   "Chat.RecentPhoto.Selected": {
     "en": "Selected Photo",
     "ru": "Выбранное фото",
@@ -334,6 +341,167 @@
     "ru": "Камера для кружка",
     "sources": [
       "submodules/TelegramUI/Sources/Chat/ChatControllerMediaRecording.swift:267"
+    ]
+  },
+  "Chat.RoundCamera.Zoom": {
+    "en": "Zoom",
+    "ru": "Приближение",
+    "sources": [
+      "submodules/TelegramUI/Components/VideoMessageCameraScreen/Sources/VideoMessageCameraScreen.swift:1037"
+    ]
+  },
+  "Chat.RoundStudio.Background.Black": {
+    "en": "Black",
+    "ru": "Чёрный",
+    "sources": [
+      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:119"
+    ]
+  },
+  "Chat.RoundStudio.Background.Label": {
+    "en": "Background",
+    "ru": "Фон",
+    "sources": [
+      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:212"
+    ]
+  },
+  "Chat.RoundStudio.Background.White": {
+    "en": "White",
+    "ru": "Белый",
+    "sources": [
+      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:119"
+    ]
+  },
+  "Chat.RoundStudio.CannotExport": {
+    "en": "The clip could not be exported.",
+    "ru": "Не удалось экспортировать клип.",
+    "sources": [
+      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:483"
+    ]
+  },
+  "Chat.RoundStudio.CannotOpen": {
+    "en": "This clip can’t be opened. Choose an unprotected movie up to 10 minutes and 250 MB.",
+    "ru": "Не удалось открыть клип. Выбери видео без защиты, не длиннее 10 минут и не больше 250 МБ.",
+    "sources": [
+      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:350"
+    ]
+  },
+  "Chat.RoundStudio.Frame.Black": {
+    "en": "Black",
+    "ru": "Чёрная",
+    "sources": [
+      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:120"
+    ]
+  },
+  "Chat.RoundStudio.Frame.Label": {
+    "en": "Frame",
+    "ru": "Рамка",
+    "sources": [
+      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:213"
+    ]
+  },
+  "Chat.RoundStudio.Frame.None": {
+    "en": "None",
+    "ru": "Нет",
+    "sources": [
+      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:120"
+    ]
+  },
+  "Chat.RoundStudio.Frame.White": {
+    "en": "White",
+    "ru": "Белая",
+    "sources": [
+      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:120"
+    ]
+  },
+  "Chat.RoundStudio.HorizontalCrop": {
+    "en": "Horizontal crop",
+    "ru": "Кадр по горизонтали",
+    "sources": [
+      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:206"
+    ]
+  },
+  "Chat.RoundStudio.Padding": {
+    "en": "Padding",
+    "ru": "Отступы",
+    "sources": [
+      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:214"
+    ]
+  },
+  "Chat.RoundStudio.PlayFromStart": {
+    "en": "Play from start",
+    "ru": "Воспроизвести с начала",
+    "sources": [
+      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:200"
+    ]
+  },
+  "Chat.RoundStudio.Preparing": {
+    "en": "Preparing the video message…",
+    "ru": "Готовлю кружок…",
+    "sources": [
+      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:458"
+    ]
+  },
+  "Chat.RoundStudio.Reading": {
+    "en": "Reading the selected clip…",
+    "ru": "Открываю выбранное видео…",
+    "sources": [
+      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:220"
+    ]
+  },
+  "Chat.RoundStudio.SaveToFiles": {
+    "en": "Save to Files",
+    "ru": "Сохранить в Файлы",
+    "sources": [
+      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:217"
+    ]
+  },
+  "Chat.RoundStudio.SavedToFiles": {
+    "en": "Saved to Files.",
+    "ru": "Сохранено в Файлы.",
+    "sources": [
+      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:444"
+    ]
+  },
+  "Chat.RoundStudio.Send": {
+    "en": "Send Video Message",
+    "ru": "Отправить кружок",
+    "sources": [
+      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:216"
+    ]
+  },
+  "Chat.RoundStudio.Title": {
+    "en": "Video Message",
+    "ru": "Видеосообщение",
+    "sources": [
+      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:160"
+    ]
+  },
+  "Chat.RoundStudio.TrimEnd": {
+    "en": "Trim end",
+    "ru": "Конец",
+    "sources": [
+      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:205"
+    ]
+  },
+  "Chat.RoundStudio.TrimStart": {
+    "en": "Trim start",
+    "ru": "Начало",
+    "sources": [
+      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:204"
+    ]
+  },
+  "Chat.RoundStudio.Unavailable": {
+    "en": "Video messages are no longer available in this chat.",
+    "ru": "В этом чате больше нельзя отправить кружок.",
+    "sources": [
+      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:477"
+    ]
+  },
+  "Chat.RoundStudio.VerticalCrop": {
+    "en": "Vertical crop",
+    "ru": "Кадр по вертикали",
+    "sources": [
+      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:207"
     ]
   },
   "Chat.SavedPhrases.Insert": {
@@ -412,6 +580,13 @@
     "ru": "Как в настройках приложения",
     "sources": [
       "submodules/TelegramUI/Sources/AstroChatTextScaleMenu.swift:32"
+    ]
+  },
+  "Chat.Transcription.AppleUnavailable": {
+    "en": "Apple speech recognition is unavailable for this message or language. Check speech recognition permission and the device language.",
+    "ru": "Распознавание речи Apple недоступно для этого сообщения или языка. Проверьте разрешение на распознавание речи и язык устройства.",
+    "sources": [
+      "submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift:472"
     ]
   },
   "ChatList.DevicePin.Clear": {
@@ -505,6 +680,20 @@
       "submodules/GalleryUI/Sources/Items/UniversalVideoGalleryItem.swift:3743"
     ]
   },
+  "Music.Controls": {
+    "en": "Music Controls",
+    "ru": "Управление музыкой",
+    "sources": [
+      "submodules/TelegramUI/Components/MediaPlaybackHeaderPanelComponent/Sources/MediaNavigationAccessoryHeaderNode.swift:189"
+    ]
+  },
+  "Music.PlayPause": {
+    "en": "Play / Pause",
+    "ru": "Воспроизвести / пауза",
+    "sources": [
+      "submodules/TelegramUI/Components/MediaPlaybackHeaderPanelComponent/Sources/MediaPlaybackHeaderPanelComponent.swift:197"
+    ]
+  },
   "Privacy.GhostMode.AddException": {
     "en": "Exclude Chat from Ghost Mode",
     "ru": "Добавить чат в исключения режима призрака",
@@ -531,6 +720,13 @@
     "ru": "Убрать чат из исключений",
     "sources": [
       "submodules/ChatListUI/Sources/ChatContextMenus.swift:379"
+    ]
+  },
+  "Profile.Wall.Title": {
+    "en": "PROFILE WALL",
+    "ru": "СТЕНА ПРОФИЛЯ",
+    "sources": [
+      "submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift:166"
     ]
   },
   "Startup.Storage.AppIdentityUnavailable": {

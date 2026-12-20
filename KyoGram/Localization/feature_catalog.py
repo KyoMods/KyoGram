@@ -53,8 +53,18 @@ def feature_entries(root):
     return result
 
 
+def without_settings_keys(features, settings):
+    """Reuse identical shared labels but flag conflicts instead of double-counting."""
+    for key in set(features) & set(settings):
+        if any(features[key][language] != settings[key][language] for language in ("en", "ru")):
+            raise ValueError(f"settings and other feature defaults conflict: {key}")
+    return {key: value for key, value in features.items() if key not in settings}
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
     args = cli.parse_args()
-    print(json.dumps(feature_entries(args.root.resolve()), indent=2, ensure_ascii=False, sort_keys=True))
+    from settings_catalog import entries
+    root = args.root.resolve()
+    print(json.dumps(without_settings_keys(feature_entries(root), entries(root)), indent=2, ensure_ascii=False, sort_keys=True))
