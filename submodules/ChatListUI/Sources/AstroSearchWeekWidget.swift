@@ -5,47 +5,127 @@ import TelegramPresentationData
 
 /// A passive view of the device clock/calendar. It does not read calendars or contacts.
 final class AstroSearchWeekWidget: UIView {
-    static let height: CGFloat = 76
-    private let topLabel = UILabel()
-    private let dayLabels = (0..<7).map { _ in UILabel() }
+    private final class DayView: UIView {
+        let weekday = UILabel()
+        let number = UILabel()
+        private var regularName = ""
+        private var narrowName = ""
+
+        func setWeekday(regular: String, narrow: String) {
+            guard self.regularName != regular || self.narrowName != narrow else { return }
+            self.regularName = regular
+            self.narrowName = narrow
+            self.setNeedsLayout()
+        }
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            self.isAccessibilityElement = true
+            for label in [self.weekday, self.number] {
+                label.isAccessibilityElement = false
+                label.textAlignment = .center
+                label.adjustsFontSizeToFitWidth = true
+                label.minimumScaleFactor = 0.75
+                self.addSubview(label)
+            }
+        }
+
+        required init?(coder: NSCoder) { return nil }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            let regularWidth = (self.regularName as NSString).size(withAttributes: [.font: self.weekday.font as UIFont]).width
+            self.weekday.text = regularWidth + 4 <= self.bounds.width ? self.regularName : self.narrowName
+            let weekdayHeight = ceil(self.weekday.font.lineHeight)
+            let numberHeight = ceil(self.number.font.lineHeight)
+            let y = floor((self.bounds.height - weekdayHeight - numberHeight) / 2)
+            self.weekday.frame = CGRect(x: 0, y: y, width: self.bounds.width, height: weekdayHeight)
+            self.number.frame = CGRect(x: 0, y: y + weekdayHeight, width: self.bounds.width, height: numberHeight)
+            self.layer.cornerRadius = min(self.bounds.width, self.bounds.height) / 2
+        }
+    }
+
+    var preferredHeightDidChange: (() -> Void)?
+    private let clockLabel = UILabel()
+    private let dateLabel = UILabel()
+    private let days = (0..<7).map { _ in DayView(frame: .zero) }
     private var timer: Timer?
-    private var theme: PresentationTheme? = nil
+    private var theme: PresentationTheme?
     private var locale: Locale?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         self.isUserInteractionEnabled = false
-        self.layer.cornerRadius = 12
-
-        self.topLabel.font = .preferredFont(forTextStyle: .headline)
-        self.topLabel.adjustsFontSizeToFitWidth = true
-        self.topLabel.adjustsFontForContentSizeCategory = true
-        self.topLabel.minimumScaleFactor = 0.65
-        self.topLabel.numberOfLines = 1
-        self.topLabel.textAlignment = .center
-        self.addSubview(self.topLabel)
-
-        for label in self.dayLabels {
-            label.font = .preferredFont(forTextStyle: .caption1)
-            label.adjustsFontSizeToFitWidth = true
-            label.adjustsFontForContentSizeCategory = true
-            label.minimumScaleFactor = 0.6
-            label.textAlignment = .center
-            label.layer.cornerRadius = 6
-            label.clipsToBounds = true
-            self.addSubview(label)
+        self.layer.cornerRadius = 21
+        if #available(iOS 13.0, *) { self.layer.cornerCurve = .continuous }
+        self.clockLabel.adjustsFontSizeToFitWidth = true
+        self.clockLabel.minimumScaleFactor = 0.8
+        self.dateLabel.adjustsFontSizeToFitWidth = true
+        self.dateLabel.minimumScaleFactor = 0.85
+        self.addSubview(self.clockLabel)
+        self.addSubview(self.dateLabel)
+        for day in self.days { self.addSubview(day) }
+        self.accessibilityElements = [self.clockLabel, self.dateLabel] + self.days.map { $0 as UIView }
+        self.updateFonts()
+        for name in [UIApplication.significantTimeChangeNotification, UIApplication.didBecomeActiveNotification, NSLocale.currentLocaleDidChangeNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(self.updateClock), name: name, object: nil)
         }
-
-        self.timer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
-            self?.refresh()
-        }
-        self.timer?.tolerance = 4
     }
 
     required init?(coder: NSCoder) { return nil }
 
     deinit {
         self.timer?.invalidate()
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        self.timer?.invalidate()
+        self.timer = nil
+        if self.window != nil { self.updateClock() }
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        if previousTraitCollection?.preferredContentSizeCategory != self.traitCollection.preferredContentSizeCategory {
+            self.updateFonts()
+            self.setNeedsLayout()
+            self.preferredHeightDidChange?()
+        }
+        self.layer.borderWidth = 1 / max(1, self.traitCollection.displayScale)
+    }
+
+    private static func fonts(for traits: UITraitCollection) -> (clock: UIFont, date: UIFont, weekday: UIFont, number: UIFont) {
+        func scaled(_ style: UIFont.TextStyle, _ font: UIFont) -> UIFont {
+            return UIFontMetrics(forTextStyle: style).scaledFont(for: font, compatibleWith: traits)
+        }
+        return (
+            scaled(.title3, .monospacedDigitSystemFont(ofSize: 21, weight: .semibold)),
+            scaled(.subheadline, .systemFont(ofSize: 14, weight: .regular)),
+            scaled(.caption2, .systemFont(ofSize: 11, weight: .medium)),
+            scaled(.caption1, .monospacedDigitSystemFont(ofSize: 14, weight: .semibold))
+        )
+    }
+
+    /// Keep a full search-result row visible above the keyboard even with the largest accessibility text.
+    static func fits(availableHeight: CGFloat, traits: UITraitCollection) -> Bool {
+        guard availableHeight >= 180 else { return false }
+        guard traits.preferredContentSizeCategory.isAccessibilityCategory else { return true }
+        let fonts = self.fonts(for: traits)
+        let stacked = AstroSearchWeekCardLayout(width: 0, clockHeight: ceil(fonts.clock.lineHeight), dateHeight: ceil(fonts.date.lineHeight), clockWidth: 0, weekdayHeight: ceil(fonts.weekday.lineHeight), numberHeight: ceil(fonts.number.lineHeight), accessibilitySize: true, rightToLeft: false)
+        return availableHeight >= stacked.height + 88
+    }
+
+    private func updateFonts() {
+        let fonts = Self.fonts(for: self.traitCollection)
+        self.clockLabel.font = fonts.clock
+        self.dateLabel.font = fonts.date
+        for day in self.days {
+            day.weekday.font = fonts.weekday
+            day.number.font = fonts.number
+            day.setNeedsLayout()
+        }
     }
 
     func update(theme: PresentationTheme, languageCode: String) {
@@ -53,22 +133,47 @@ final class AstroSearchWeekWidget: UIView {
         guard self.theme !== theme || self.locale != locale else { return }
         self.theme = theme
         self.locale = locale
-        self.refresh()
+        self.semanticContentAttribute = NSParagraphStyle.defaultWritingDirection(forLanguage: languageCode) == .rightToLeft ? .forceRightToLeft : .forceLeftToRight
+        self.backgroundColor = theme.list.itemBlocksBackgroundColor
+        self.layer.borderColor = theme.list.itemBlocksSeparatorColor.withAlphaComponent(0.35).cgColor
+        self.layer.borderWidth = 1 / max(1, self.traitCollection.displayScale)
+        self.clockLabel.textColor = theme.list.itemPrimaryTextColor
+        self.dateLabel.textColor = theme.list.itemSecondaryTextColor
+        self.render(now: Date())
+    }
+
+    private func layoutMetrics(width: CGFloat) -> AstroSearchWeekCardLayout {
+        return AstroSearchWeekCardLayout(width: width, clockHeight: ceil(self.clockLabel.font.lineHeight), dateHeight: ceil(self.dateLabel.font.lineHeight), clockWidth: ceil(self.clockLabel.intrinsicContentSize.width) + 1, weekdayHeight: ceil(self.days[0].weekday.font.lineHeight), numberHeight: ceil(self.days[0].number.font.lineHeight), accessibilitySize: self.traitCollection.preferredContentSizeCategory.isAccessibilityCategory, rightToLeft: self.effectiveUserInterfaceLayoutDirection == .rightToLeft)
+    }
+
+    func preferredHeight(for width: CGFloat) -> CGFloat {
+        return self.layoutMetrics(width: width).height
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        self.topLabel.frame = CGRect(x: 8, y: 7, width: max(0, self.bounds.width - 16), height: 26)
-        let width = max(0, self.bounds.width - 16) / 7
-        for (index, label) in self.dayLabels.enumerated() {
-            let position = self.effectiveUserInterfaceLayoutDirection == .rightToLeft ? self.dayLabels.count - 1 - index : index
-            label.frame = CGRect(x: 8 + CGFloat(position) * width, y: 38, width: width, height: 29)
-        }
+        let layout = self.layoutMetrics(width: self.bounds.width)
+        let rtl = self.effectiveUserInterfaceLayoutDirection == .rightToLeft
+        self.clockLabel.textAlignment = rtl ? .right : .left
+        self.dateLabel.textAlignment = layout.date.minY >= layout.clock.maxY ? self.clockLabel.textAlignment : (rtl ? .left : .right)
+        self.clockLabel.frame = layout.clock
+        self.dateLabel.frame = layout.date
+        for (day, frame) in zip(self.days, layout.days) { day.frame = frame }
     }
 
-    private func refresh() {
-        guard let theme = self.theme, let locale = self.locale else { return }
+    @objc private func updateClock() {
+        guard self.window != nil else { return }
         let now = Date()
+        self.render(now: now)
+        self.timer?.invalidate()
+        let delay = 60 - now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 60)
+        let timer = Timer(fire: now.addingTimeInterval(delay), interval: 0, repeats: false) { [weak self] _ in self?.updateClock() }
+        self.timer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    private func render(now: Date) {
+        guard let theme = self.theme, let locale = self.locale else { return }
         let calendar = Calendar.autoupdatingCurrent
         let dates = AstroSearchWeek.days(containing: now, calendar: calendar)
         let date = DateFormatter()
@@ -76,34 +181,39 @@ final class AstroSearchWeekWidget: UIView {
         date.calendar = calendar
         date.timeZone = calendar.timeZone
         date.setLocalizedDateFormatFromTemplate("EEEEdMMM")
+        // The clock respects the device's 12/24-hour preference; calendar text follows the in-app language.
         let time = DateFormatter()
         time.calendar = calendar
         time.timeZone = calendar.timeZone
         time.timeStyle = .short
-        self.backgroundColor = theme.list.itemBlocksBackgroundColor
-        self.topLabel.textColor = theme.list.itemPrimaryTextColor
-        self.topLabel.text = "\(time.string(from: now))  ·  \(date.string(from: now))"
-        if dates.count == 7 {
-            let number = DateFormatter()
-            number.locale = locale
-            number.calendar = calendar
-            number.timeZone = calendar.timeZone
-            number.setLocalizedDateFormatFromTemplate("d")
-            let symbols = (date.veryShortStandaloneWeekdaySymbols as [String]?) ?? calendar.veryShortStandaloneWeekdaySymbols
-            for (day, label) in zip(dates, self.dayLabels) {
-                let weekday = calendar.component(.weekday, from: day.date)
-                let short = symbols.indices.contains(weekday - 1) ? symbols[weekday - 1] : ""
-                label.text = "\(short) \(number.string(from: day.date))"
-                label.accessibilityLabel = date.string(from: day.date)
-                label.accessibilityTraits = day.isToday ? [.selected, .staticText] : [.staticText]
-                label.textColor = day.isToday ? theme.list.itemAccentColor : theme.list.itemSecondaryTextColor
-                label.backgroundColor = day.isToday ? theme.list.itemAccentColor.withAlphaComponent(0.14) : .clear
-                label.isHidden = false
-            }
-        } else {
-            for label in self.dayLabels {
-                label.isHidden = true
-            }
+        let oldHeight = self.bounds.width > 0 ? self.preferredHeight(for: self.bounds.width) : nil
+        self.clockLabel.text = time.string(from: now)
+        self.dateLabel.text = date.string(from: now)
+        let number = DateFormatter()
+        number.locale = locale
+        number.calendar = calendar
+        number.timeZone = calendar.timeZone
+        number.setLocalizedDateFormatFromTemplate("d")
+        let regularSymbols = (date.shortStandaloneWeekdaySymbols as [String]?) ?? calendar.shortStandaloneWeekdaySymbols
+        let narrowSymbols = (date.veryShortStandaloneWeekdaySymbols as [String]?) ?? calendar.veryShortStandaloneWeekdaySymbols
+        for (index, day) in self.days.enumerated() {
+            guard dates.count == self.days.count else { day.isHidden = true; continue }
+            let entry = dates[index]
+            let weekday = calendar.component(.weekday, from: entry.date) - 1
+            day.isHidden = false
+            let narrow = narrowSymbols.indices.contains(weekday) ? narrowSymbols[weekday] : ""
+            day.setWeekday(regular: regularSymbols.indices.contains(weekday) ? regularSymbols[weekday] : narrow, narrow: narrow)
+            day.number.text = number.string(from: entry.date)
+            day.accessibilityLabel = date.string(from: entry.date)
+            day.accessibilityTraits = entry.isToday ? [.selected, .staticText] : [.staticText]
+            // Use the theme's pre-paired foreground/fill rather than pink-on-pink in a custom dark theme.
+            day.backgroundColor = entry.isToday ? theme.list.itemCheckColors.fillColor : .clear
+            day.weekday.textColor = entry.isToday ? theme.list.itemCheckColors.foregroundColor : theme.list.itemSecondaryTextColor
+            day.number.textColor = entry.isToday ? theme.list.itemCheckColors.foregroundColor : theme.list.itemPrimaryTextColor
+        }
+        self.setNeedsLayout()
+        if let oldHeight, self.preferredHeight(for: self.bounds.width) != oldHeight {
+            self.preferredHeightDidChange?()
         }
     }
 }

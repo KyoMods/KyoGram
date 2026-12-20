@@ -848,8 +848,9 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
               self.searchQueryValue == nil, self.searchOptionsValue == nil,
               self.stateValue.selectedMessageIds == nil,
               self.paneContainerNode.currentPaneKey == .chats,
-              layout.size.height - navigationBarHeight - layout.insets(options: [.input]).bottom >= 180 else { return false }
-        return AstroChatListPreferences()[.searchClockAndWeek]
+              AstroChatListPreferences()[.searchClockAndWeek] else { return false }
+        let availableHeight = layout.size.height - navigationBarHeight - self.additionalTopInset - layout.insets(options: [.input]).bottom
+        return AstroSearchWeekWidget.fits(availableHeight: availableHeight, traits: self.view.traitCollection)
     }
 
     private func astroRefreshWeekLayoutIfNeeded() {
@@ -926,12 +927,23 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
             } else {
                 widget = AstroSearchWeekWidget(frame: .zero)
                 self.astroWeekWidget = widget
+                widget.preferredHeightDidChange = { [weak self, weak widget] in
+                    // Defer: a content-size or locale update can arrive while laying out the search pane.
+                    DispatchQueue.main.async { [weak self, weak widget] in
+                        guard let self, let widget, self.astroWeekWidget === widget, let (layout, height) = self.validLayout else { return }
+                        self.containerLayoutUpdated(layout, navigationBarHeight: height, transition: .immediate)
+                    }
+                }
                 self.view.addSubview(widget)
             }
             widget.update(theme: self.presentationData.theme, languageCode: self.presentationData.strings.primaryComponent.languageCode)
-            let sideInset = max(layout.safeInsets.left, layout.safeInsets.right) + 12
-            transition.updateFrame(view: widget, frame: CGRect(x: sideInset, y: topInset, width: max(0, layout.size.width - 2 * sideInset), height: AstroSearchWeekWidget.height))
-            topInset += AstroSearchWeekWidget.height + 4
+            let left = layout.safeInsets.left + 12
+            let availableWidth = max(0, layout.size.width - left - layout.safeInsets.right - 12)
+            let width = min(520, availableWidth)
+            let height = widget.preferredHeight(for: width)
+            let x = left + floor((availableWidth - width) / 2)
+            transition.updateFrame(view: widget, frame: CGRect(x: x, y: topInset + 2, width: width, height: height))
+            topInset += height + 8
         } else if let widget = self.astroWeekWidget {
             self.astroWeekWidget = nil
             widget.removeFromSuperview()
