@@ -349,7 +349,7 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
     }
     
     // KYOGRAM: Add the KyoGram settings entry.
-    items[.kyoGram]!.append(PeerInfoScreenDisclosureItem(id: 0, text: astroSettingsTitle(languageCode: presentationData.strings.astroSettingsLanguageCode), action: {
+    items[.kyoGram]!.append(PeerInfoScreenDisclosureItem(id: 0, text: astroSettingsTitle(strings: presentationData.strings), action: {
         interaction.openSettings(.kyoGram)
     }))
 
