@@ -6,7 +6,6 @@ import AccountUtils
 import AstroSettings
 import Display
 import ItemListUI
-import Postbox
 import PresentationDataUtils
 import SwiftSignalKit
 import TelegramCore

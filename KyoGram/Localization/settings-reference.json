@@ -809,219 +809,219 @@
     "en": "Add Chat",
     "ru": "Добавить чат",
     "sources": [
-      "AstroLocalFoldersController.swift:257"
+      "AstroLocalFoldersController.swift:256"
     ]
   },
   "Folders.AddChatToFolder": {
     "en": "Add Chat to Folder",
     "ru": "Добавить чат в папку",
     "sources": [
-      "AstroLocalFoldersController.swift:279"
+      "AstroLocalFoldersController.swift:278"
     ]
   },
   "Folders.Cancel": {
     "en": "Cancel",
     "ru": "Отмена",
     "sources": [
-      "AstroLocalFoldersController.swift:302",
-      "AstroLocalFoldersController.swift:436"
+      "AstroLocalFoldersController.swift:301",
+      "AstroLocalFoldersController.swift:435"
     ]
   },
   "Folders.ChatsAcrossAccounts": {
     "en": "Chats Across Accounts",
     "ru": "Чаты всех аккаунтов",
     "sources": [
-      "AstroLocalFoldersController.swift:170",
-      "AstroLocalFoldersController.swift:441"
+      "AstroLocalFoldersController.swift:169",
+      "AstroLocalFoldersController.swift:440"
     ]
   },
   "Folders.ChatsWillNotBeDeleted": {
     "en": "Chats will not be deleted.",
     "ru": "Сами чаты останутся.",
     "sources": [
-      "AstroLocalFoldersController.swift:301"
+      "AstroLocalFoldersController.swift:300"
     ]
   },
   "Folders.CreateLocalFolder": {
     "en": "Create Local Folder",
     "ru": "Создать локальную папку",
     "sources": [
-      "AstroLocalFoldersController.swift:174"
+      "AstroLocalFoldersController.swift:173"
     ]
   },
   "Folders.DeleteFolder": {
     "en": "Delete Folder",
     "ru": "Удалить папку",
     "sources": [
-      "AstroLocalFoldersController.swift:303"
+      "AstroLocalFoldersController.swift:302"
     ]
   },
   "Folders.DeleteLocalFolder": {
     "en": "Delete Local Folder",
     "ru": "Удалить локальную папку",
     "sources": [
-      "AstroLocalFoldersController.swift:264"
+      "AstroLocalFoldersController.swift:263"
     ]
   },
   "Folders.DeleteLocalFolder2": {
     "en": "Delete Local Folder?",
     "ru": "Удалить локальную папку?",
     "sources": [
-      "AstroLocalFoldersController.swift:301"
+      "AstroLocalFoldersController.swift:300"
     ]
   },
   "Folders.FolderName": {
     "en": "Folder name",
     "ru": "Название папки",
     "sources": [
-      "AstroLocalFoldersController.swift:253"
+      "AstroLocalFoldersController.swift:252"
     ]
   },
   "Folders.FoldersAreOnlyStoredOnThis": {
     "en": "Folders are only stored on this device. A folder lock protects that folder's view, not the chats elsewhere in Telegram.",
     "ru": "Папки хранятся только на этом устройстве. Блокировка защищает саму папку, но не закрывает доступ к чатам в других разделах Telegram.",
     "sources": [
-      "AstroLocalFoldersController.swift:175"
+      "AstroLocalFoldersController.swift:174"
     ]
   },
   "Folders.LocalAndSmartFolders": {
     "en": "Local and Smart Folders",
     "ru": "Локальные и умные папки",
     "sources": [
-      "AstroLocalFoldersController.swift:216"
+      "AstroLocalFoldersController.swift:215"
     ]
   },
   "Folders.LocalFolder": {
     "en": "Local Folder",
     "ru": "Локальная папка",
     "sources": [
-      "AstroLocalFoldersController.swift:322"
+      "AstroLocalFoldersController.swift:321"
     ]
   },
   "Folders.NewLocalFolderName": {
     "en": "New local folder name",
     "ru": "Название новой папки",
     "sources": [
-      "AstroLocalFoldersController.swift:173"
+      "AstroLocalFoldersController.swift:172"
     ]
   },
   "Folders.NoMatchingChatsInTheLatest": {
     "en": "No matching chats in the latest lists.",
     "ru": "Среди недавних чатов нет подходящих.",
     "sources": [
-      "AstroLocalFoldersController.swift:355"
+      "AstroLocalFoldersController.swift:354"
     ]
   },
   "Folders.NoRecentChatsAcrossYourAccounts": {
     "en": "No recent chats across your accounts.",
     "ru": "В ваших аккаунтах пока нет недавних чатов.",
     "sources": [
-      "AstroLocalFoldersController.swift:420"
+      "AstroLocalFoldersController.swift:419"
     ]
   },
   "Folders.Open0As1": {
     "en": "Open {0} as {1}?",
     "ru": "Открыть чат «{0}» в аккаунте «{1}»?",
     "sources": [
-      "AstroLocalFoldersController.swift:435"
+      "AstroLocalFoldersController.swift:434"
     ]
   },
   "Folders.PrivateChatsAwaitingYourReply": {
     "en": "Private Chats Awaiting Your Reply",
     "ru": "Личные чаты без вашего ответа",
     "sources": [
-      "AstroLocalFoldersController.swift:146"
+      "AstroLocalFoldersController.swift:145"
     ]
   },
   "Folders.ProtectFolderWithDeviceAuthentication": {
     "en": "Protect Folder with Device Authentication",
     "ru": "Включить блокировку папки",
     "sources": [
-      "AstroLocalFoldersController.swift:258"
+      "AstroLocalFoldersController.swift:257"
     ]
   },
   "Folders.ProtectThisLocalFolderWithYour": {
     "en": "Protect this local folder with your device passcode or Face ID.",
     "ru": "Подтвердите защиту папки код-паролем устройства или с помощью Face ID.",
     "sources": [
-      "AstroLocalFoldersController.swift:291"
+      "AstroLocalFoldersController.swift:290"
     ]
   },
   "Folders.Remove0FromFolder": {
     "en": "Remove {0} from Folder",
     "ru": "Убрать «{0}» из папки",
     "sources": [
-      "AstroLocalFoldersController.swift:262"
+      "AstroLocalFoldersController.swift:261"
     ]
   },
   "Folders.RemoveUnavailableChat": {
     "en": "Remove Unavailable Chat",
     "ru": "Убрать недоступный чат",
     "sources": [
-      "AstroLocalFoldersController.swift:262"
+      "AstroLocalFoldersController.swift:261"
     ]
   },
   "Folders.SaveFolderName": {
     "en": "Save Folder Name",
     "ru": "Сохранить название",
     "sources": [
-      "AstroLocalFoldersController.swift:255"
+      "AstroLocalFoldersController.swift:254"
     ]
   },
   "Folders.SwitchAccount": {
     "en": "Switch Account?",
     "ru": "Переключить аккаунт?",
     "sources": [
-      "AstroLocalFoldersController.swift:435"
+      "AstroLocalFoldersController.swift:434"
     ]
   },
   "Folders.SwitchAndOpen": {
     "en": "Switch and Open",
     "ru": "Переключиться и открыть",
     "sources": [
-      "AstroLocalFoldersController.swift:437"
+      "AstroLocalFoldersController.swift:436"
     ]
   },
   "Folders.TurnOffFolderLock": {
     "en": "Turn Off Folder Lock",
     "ru": "Отключить блокировку папки",
     "sources": [
-      "AstroLocalFoldersController.swift:258"
+      "AstroLocalFoldersController.swift:257"
     ]
   },
   "Folders.TurnOffTheLockForThis": {
     "en": "Turn off the lock for this local folder.",
     "ru": "Подтвердите отключение блокировки папки.",
     "sources": [
-      "AstroLocalFoldersController.swift:291"
+      "AstroLocalFoldersController.swift:290"
     ]
   },
   "Folders.UnlockThisLocalChatFolder": {
     "en": "Unlock this local chat folder.",
     "ru": "Разблокируйте эту папку с чатами.",
     "sources": [
-      "AstroLocalFoldersController.swift:203"
+      "AstroLocalFoldersController.swift:202"
     ]
   },
   "Folders.UnreadMentions": {
     "en": "Unread Mentions",
     "ru": "Непрочитанные упоминания",
     "sources": [
-      "AstroLocalFoldersController.swift:145"
+      "AstroLocalFoldersController.swift:144"
     ]
   },
   "Folders.UnreadPrivateChats": {
     "en": "Unread Private Chats",
     "ru": "Непрочитанные личные чаты",
     "sources": [
-      "AstroLocalFoldersController.swift:144"
+      "AstroLocalFoldersController.swift:143"
     ]
   },
   "Folders.UsesTheRecentChatsAvailableIn": {
     "en": "Uses the recent chats available in Chats and Archive.",
     "ru": "Здесь учитываются недавние чаты из основного списка и архива.",
     "sources": [
-      "AstroLocalFoldersController.swift:356"
+      "AstroLocalFoldersController.swift:355"
     ]
   },
   "LocalActivity.AnActiveDayIsAUtc": {
@@ -1084,35 +1084,35 @@
     "en": "Deleted by you on this device",
     "ru": "Удалено вами на этом устройстве",
     "sources": [
-      "AstroLocalHistoryController.swift:100"
+      "AstroLocalHistoryController.swift:99"
     ]
   },
   "LocalHistory.EarlierEdits": {
     "en": "Earlier edits",
     "ru": "Предыдущие версии",
     "sources": [
-      "AstroLocalHistoryController.swift:99"
+      "AstroLocalHistoryController.swift:98"
     ]
   },
   "LocalHistory.LocalMessageHistory": {
     "en": "Local Message History",
     "ru": "Локальная история сообщений",
     "sources": [
-      "AstroLocalHistoryController.swift:84"
+      "AstroLocalHistoryController.swift:83"
     ]
   },
   "LocalHistory.NoEligibleMessageEditsOrDeletions": {
     "en": "No eligible message edits or deletions are saved on this device.",
     "ru": "На этом устройстве нет сохранённых правок или удалённых сообщений.",
     "sources": [
-      "AstroLocalHistoryController.swift:110"
+      "AstroLocalHistoryController.swift:109"
     ]
   },
   "LocalHistory.OtherDeletions": {
     "en": "Other deletions",
     "ru": "Другие удалённые сообщения",
     "sources": [
-      "AstroLocalHistoryController.swift:101"
+      "AstroLocalHistoryController.swift:100"
     ]
   },
   "Media.AppliesToNewVideosRecordedIn": {

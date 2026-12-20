@@ -298,9 +298,9 @@ final class AuthorizedApplicationContext {
             guard !candidates.isEmpty else { return }
             let _ = account.postbox.transaction { transaction -> Set<AstroHistoryMessageKey> in
                 return Set(candidates.filter { item in
-                    let peerId = PeerId(item.peerId)
+                    let peerId = EnginePeer.Id(item.peerId)
                     return astroHistoryAllowsPeer(transaction: transaction, peerId: peerId)
-                        && transaction.getMessage(MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: item.messageId)) == nil
+                        && transaction.getMessage(EngineMessage.Id(peerId: peerId, namespace: Namespaces.Message.Cloud, id: item.messageId)) == nil
                 })
             }.startStandalone(next: { verified in
                 let unverified = candidates.subtracting(verified)

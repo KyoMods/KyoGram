@@ -52,7 +52,6 @@ swift_library(
         "//submodules/TelegramCore",
         "//submodules/TelegramAudio",
         "//submodules/TelegramPresentationData",
-        "//submodules/Postbox",
         "//submodules/TelegramUIPreferences",
     ],
     visibility = ["//submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen:__pkg__", "//submodules/TelegramUI:__pkg__"],

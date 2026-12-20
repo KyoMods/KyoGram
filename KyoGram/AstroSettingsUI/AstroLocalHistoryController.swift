@@ -4,7 +4,6 @@ import AccountContext
 import AstroSettings
 import Display
 import ItemListUI
-import Postbox
 import PresentationDataUtils
 import SwiftSignalKit
 import TelegramCore
@@ -50,11 +49,11 @@ func astroLocalHistoryController(context: AccountContext) -> ViewController {
         guard foreground, let generation = archive.activeGeneration(accountId: accountId) else { return .single([]) }
         let pending = archive.entries(accountId: accountId, generation: generation)
         guard !pending.isEmpty else { return .single([]) }
-        let peerIds = Set(pending.map { PeerId($0.key.peerId) })
+        let peerIds = Set(pending.map { EnginePeer.Id($0.key.peerId) })
         let ids = Set(pending.map { entry in
-            MessageId(peerId: PeerId(entry.key.peerId), namespace: Namespaces.Message.Cloud, id: entry.key.messageId)
+            EngineMessage.Id(peerId: EnginePeer.Id(entry.key.peerId), namespace: Namespaces.Message.Cloud, id: entry.key.messageId)
         })
-        let keys: [PostboxViewKey] = peerIds.flatMap { [.basicPeer($0), .cachedPeerData(peerId: $0)] } + [.messages(ids)]
+        let keys: [EngineRawPostboxViewKey] = peerIds.flatMap { [.basicPeer($0), .cachedPeerData(peerId: $0)] } + [.messages(ids)]
         return context.account.postbox.combinedView(keys: keys)
         |> mapToSignal { _ in
             return context.account.postbox.transaction { transaction -> [AstroHistoryEntry] in
@@ -65,8 +64,8 @@ func astroLocalHistoryController(context: AccountContext) -> ViewController {
                     archive.forgetChat(peerId: peerId.toInt64(), accountId: accountId, generation: generation)
                 }
                 return current.filter { entry in
-                    let peerId = PeerId(entry.key.peerId)
-                    let id = MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: entry.key.messageId)
+                    let peerId = EnginePeer.Id(entry.key.peerId)
+                    let id = EngineMessage.Id(peerId: peerId, namespace: Namespaces.Message.Cloud, id: entry.key.messageId)
                     guard ids.contains(id), eligiblePeers.contains(peerId) else { return false }
                     if let message = transaction.getMessage(id), !astroHistoryAllowsText(message) {
                         archive.forgetMessages(keys: [entry.key], accountId: accountId, generation: generation)
