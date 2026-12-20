@@ -26,7 +26,7 @@ public func astroCanAddDevicePin(account: Account, peerId: EnginePeer.Id) -> Sig
 public func astroDevicePinChatItems(account: Account, references: [Int64]) -> Signal<[EngineChatList.Item], NoError> {
     guard !references.isEmpty else { return .single([]) }
     let peerIds = references.map { PeerId($0) }
-    let predicate = ChatListFilterPredicate(includePeerIds: [], excludePeerIds: [], pinnedPeerIds: peerIds, messageTagSummary: nil, includeAdditionalPeerGroupIds: [], include: { _, _, _, _, _ in
+    let predicate = ChatListFilterPredicate(includePeerIds: [], excludePeerIds: [], pinnedPeerIds: peerIds, messageCounterKind: nil, includeAdditionalPeerGroupIds: [], include: { _, _, _, _, _ in
         return false
     })
     return account.viewTracker.tailChatListView(groupId: .root, filterPredicate: predicate, count: peerIds.count)

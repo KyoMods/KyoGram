@@ -2,7 +2,7 @@ import Postbox
 
 /// Unknown or uninitialized cached state is not permission to retain a message.
 public func astroHistoryAllowsPeer(transaction: Transaction, peerId: PeerId) -> Bool {
-    guard let peer = transaction.getPeer(peerId), !peer.isCopyProtectionEnabled, !peer.hasSensitiveContent(platform: "ios") else {
+    guard let peer = transaction.getPeer(peerId), !peer.isCopyProtectionEnabled, !peer.hasSensitiveContent(platform: "ios", contentSettings: getContentSettings(transaction: transaction)) else {
         return false
     }
     let timer: CachedPeerAutoremoveTimeout
