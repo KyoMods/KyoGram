@@ -139,3 +139,9 @@ swift_test(
         "//submodules/TelegramPresentationData:Sources/AstroLocalizationResolver.swift",
     ],
 )
+
+swift_test(
+    name = "AstroWallpaperEffectLayoutTests",
+    srcs = ["AstroWallpaperEffectLayoutTests.swift"],
+    deps = ["//KyoGram/AstroSettings"],
+)

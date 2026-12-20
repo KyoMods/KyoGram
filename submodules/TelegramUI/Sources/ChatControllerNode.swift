@@ -1154,6 +1154,13 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         self.contentContainerNode.accessibilityUsesViewElements = true
         if self.ownsBackgroundNode {
             self.contentContainerNode.contentNode.addSubnode(self.backgroundNode)
+            if self.context.sharedContext.applicationBindings.isMainApp {
+                // A sibling, never part of the wallpaper's sampled/blurred bubble sources.
+                let decoration = AstroChatWallpaperDecoration(context: self.context)
+                self.astroWallpaperDecoration = decoration
+                self.contentContainerNode.contentNode.addSubnode(decoration)
+                decoration.setFocused(self.isInFocus)
+            }
         }
         self.contentContainerNode.contentNode.addSubnode(self.historyNodeContainer)
         
@@ -1348,14 +1355,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
     
     override func didLoad() {
         super.didLoad()
-        if self.ownsBackgroundNode && self.context.sharedContext.applicationBindings.isMainApp {
-            self.astroWallpaperDecoration = AstroChatWallpaperDecoration(context: self.context, wallpaperLayer: self.backgroundNode.layer, refreshMessageMaterial: { [weak self] in
-                self?.historyNode.forEachItemNode { node in
-                    (node as? ChatMessageBubbleItemNode)?.refreshAstroMessageMaterialTint()
-                }
-            })
-            self.astroWallpaperDecoration?.setFocused(self.isInFocus)
-        }
         
         let recognizer = WindowPanRecognizer(target: nil, action: nil)
         recognizer.cancelsTouchesInView = false
@@ -1706,6 +1705,9 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                 containerNode.cornerRadius = 26.0
                 if self.ownsBackgroundNode {
                     containerNode.addSubnode(self.backgroundNode)
+                    if let decoration = self.astroWallpaperDecoration {
+                        containerNode.addSubnode(decoration)
+                    }
                 }
                 containerNode.addSubnode(self.historyNodeContainer)
                 self.contentContainerNode.isHidden = true
@@ -1748,6 +1750,9 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                 if self.ownsBackgroundNode {
                     self.contentContainerNode.contentNode.insertSubnode(self.backgroundNode, at: 0)
                     self.contentContainerNode.contentNode.insertSubnode(self.historyNodeContainer, aboveSubnode: self.backgroundNode)
+                    if let decoration = self.astroWallpaperDecoration {
+                        self.contentContainerNode.contentNode.insertSubnode(decoration, belowSubnode: self.historyNodeContainer)
+                    }
                 } else {
                     self.contentContainerNode.contentNode.insertSubnode(self.historyNodeContainer, at: 0)
                 }
@@ -2500,7 +2505,10 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                 displayMode = .aspectFit
             }
             self.backgroundNode.updateLayout(size: wallpaperBounds.size, displayMode: displayMode, transition: transition)
-            self.astroWallpaperDecoration?.update(size: wallpaperBounds.size, wallpaper: self.chatPresentationInterfaceState.chatWallpaper, theme: self.chatPresentationInterfaceState.theme, visibleTop: insets.top)
+            if let decoration = self.astroWallpaperDecoration {
+                transition.updateFrame(node: decoration, frame: wallpaperBounds)
+                decoration.update(size: wallpaperBounds.size, wallpaper: self.chatPresentationInterfaceState.chatWallpaper, theme: self.chatPresentationInterfaceState.theme, contentIsDark: self.backgroundNode.contentStats?.isDark, visibleTop: insets.top + floatingTopicsPanelInsets.top)
+            }
         }
 
         transition.updateBounds(node: self.historyNodeContainer, bounds: contentBounds)
@@ -4226,7 +4234,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             
             if self.ownsBackgroundNode {
                 self.backgroundNode.update(wallpaper: chatPresentationInterfaceState.chatWallpaper, starGift: chatPresentationInterfaceState.theme.starGift, animated: true)
-                self.astroWallpaperDecoration?.update(size: self.backgroundNode.bounds.size, wallpaper: chatPresentationInterfaceState.chatWallpaper, theme: chatPresentationInterfaceState.theme)
+                self.astroWallpaperDecoration?.update(size: self.backgroundNode.bounds.size, wallpaper: chatPresentationInterfaceState.chatWallpaper, theme: chatPresentationInterfaceState.theme, contentIsDark: self.backgroundNode.contentStats?.isDark)
             }
             
             self.historyNode.verticalScrollIndicatorColor = UIColor(white: 0.5, alpha: 0.8)

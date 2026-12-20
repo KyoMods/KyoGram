@@ -1,0 +1,38 @@
+import Foundation
+import XCTest
+import AstroSettings
+
+final class AstroWallpaperEffectLayoutTests: XCTestCase {
+    func testGarlandAndSnowStartBelowPinnedHeader() throws {
+        for top: CGFloat in [0, 94, 185, 287] {
+            let layout = try XCTUnwrap(AstroWallpaperEffectLayout(size: CGSize(width: 390, height: 844), visibleTop: top))
+            XCTAssertGreaterThan(layout.garlandY, top)
+            XCTAssertGreaterThan(layout.emitterY, top)
+            XCTAssertGreaterThan(layout.fallSpeed * CGFloat(layout.snowLifetime), layout.size.height - layout.emitterY)
+        }
+    }
+
+    func testEmptyOrCoveredLayoutDoesNotCreateAnEmitter() {
+        for (size, top): (CGSize, CGFloat) in [(.zero, 0), (CGSize(width: 390, height: 844), 826), (CGSize(width: 300, height: CGFloat.nan), 0), (CGSize(width: 300, height: 600), .infinity)] {
+            XCTAssertNil(AstroWallpaperEffectLayout(size: size, visibleTop: top))
+        }
+    }
+
+    func testGlowActuallyTravelsAcrossChatAndStaysBoundedOnTablet() throws {
+        for size in [CGSize(width: 375, height: 812), CGSize(width: 1280, height: 900)] {
+            let layout = try XCTUnwrap(AstroWallpaperEffectLayout(size: size, visibleTop: 94))
+            XCTAssertGreaterThan(layout.glowEnd.x - layout.glowStart.x, size.width * 0.5)
+            XCTAssertGreaterThan(layout.glowEnd.y, layout.glowStart.y)
+            XCTAssertLessThanOrEqual(layout.glowSize.width, 880)
+            XCTAssertLessThanOrEqual(layout.glowSize.height, 880)
+            XCTAssertLessThanOrEqual(layout.snowLifetime, 17)
+        }
+    }
+
+    func testMonochromeAccentsDoNotDisappearOnMatchingBackgrounds() {
+        XCTAssertNotEqual(AstroWallpaperEffectLayout.glowRGB(accent: 0x000000, surfaceIsDark: true), 0x000000)
+        XCTAssertNotEqual(AstroWallpaperEffectLayout.glowRGB(accent: 0xffffff, surfaceIsDark: false), 0xffffff)
+        XCTAssertEqual(AstroWallpaperEffectLayout.glowRGB(accent: 0x083b75, surfaceIsDark: false), 0x083b75)
+        XCTAssertEqual(AstroWallpaperEffectLayout.glowRGB(accent: 0xb7d2ef, surfaceIsDark: true), 0xb7d2ef)
+    }
+}
