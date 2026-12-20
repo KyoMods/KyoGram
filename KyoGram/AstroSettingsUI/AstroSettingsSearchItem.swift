@@ -44,6 +44,17 @@ private final class AstroSettingsSearchField: UITextField {
     let caption = UILabel()
     let loupe = UIImageView()
 
+    private struct AccessoryGeometry: Equatable {
+        let bounds: CGRect
+        let icon: CGFloat
+        let labelWidth: CGFloat
+        let mirrored: Bool
+    }
+
+    private var lastGeometry: AccessoryGeometry?
+    private var lastIdle: Bool?
+    private var lastFocused: Bool?
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         textAlignment = .center
@@ -79,17 +90,45 @@ private final class AstroSettingsSearchField: UITextField {
     override func layoutSubviews() {
         super.layoutSubviews()
         layer.cornerRadius = bounds.height / 2
-        let idle = !isFirstResponder && (text ?? "").isEmpty
-        caption.isHidden = !idle
+        let focused = isFirstResponder
+        let idle = !focused && (text ?? "").isEmpty
         let icon = min(21, max(16, font?.pointSize ?? 17), bounds.width)
         let gap: CGFloat = 6
         let labelWidth = min(ceil(caption.intrinsicContentSize.width), max(0, bounds.width - 32 - icon - gap))
         let centeredX = floor((bounds.width - labelWidth - gap - icon) / 2)
         let mirrored = effectiveUserInterfaceLayoutDirection == .rightToLeft
-        let iconX = idle ? (mirrored ? centeredX + labelWidth + gap : centeredX)
-                         : (mirrored ? bounds.width - 12 - icon : 12)
-        loupe.frame = CGRect(x: iconX, y: (bounds.height - icon) / 2, width: icon, height: icon)
-        caption.frame = CGRect(x: mirrored ? centeredX : centeredX + icon + gap, y: 0, width: labelWidth, height: bounds.height)
+        let geometry = AccessoryGeometry(bounds: bounds, icon: icon, labelWidth: labelWidth, mirrored: mirrored)
+        let geometryChanged = geometry != lastGeometry
+        let focusChanged = lastFocused.map { $0 != focused } ?? false
+        let animateFocus = focusChanged && !geometryChanged && window != nil && !UIAccessibility.isReduceMotionEnabled
+        lastFocused = focused
+        guard lastIdle != idle || geometryChanged else { return }
+        lastGeometry = geometry
+        lastIdle = idle
+
+        let centeredIconX = mirrored ? centeredX + labelWidth + gap : centeredX
+        let leadingInset = min(12, max(0, bounds.width - icon))
+        let activeIconX = mirrored ? bounds.width - leadingInset - icon : leadingInset
+        let iconX = idle ? centeredIconX : activeIconX
+        let labelX = mirrored ? iconX - gap - labelWidth : iconX + icon + gap
+        let iconFrame = CGRect(x: iconX, y: (bounds.height - icon) / 2, width: icon, height: icon)
+        let labelFrame = CGRect(x: labelX, y: 0, width: labelWidth, height: bounds.height)
+        let apply = {
+            self.loupe.frame = iconFrame
+            self.caption.frame = labelFrame
+            self.caption.alpha = idle ? 1 : 0
+        }
+        if animateFocus {
+            // The very same loupe travels in both directions. Starting from the
+            // presentation position keeps a quick focus/cancel/focus continuous.
+            UIView.animate(withDuration: 0.22, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction, .curveEaseInOut], animations: apply)
+        } else {
+            // Initial placement, rotation, RTL/font changes and Reduce Motion
+            // are geometry updates, not focus transitions.
+            loupe.layer.removeAllAnimations()
+            caption.layer.removeAllAnimations()
+            UIView.performWithoutAnimation(apply)
+        }
     }
 }
 

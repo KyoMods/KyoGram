@@ -1,7 +1,6 @@
 import Foundation
 import UIKit
 import AstroSettings
-import Postbox
 import TelegramCore
 import TelegramPresentationData
 
@@ -22,7 +21,7 @@ enum AstroOwnTextExportFormat: String, CaseIterable {
     }
 }
 
-func astroMakeOwnTextExcerpt(_ messages: [Message]) -> AstroChatExcerpt? {
+func astroMakeOwnTextExcerpt(_ messages: [EngineRawMessage]) -> AstroChatExcerpt? {
     return AstroChatExcerpt(rows: messages.map {
         AstroChatExcerpt.Row(id: $0.id.id, timestamp: $0.timestamp, isOutgoing: true, text: $0.text)
     })

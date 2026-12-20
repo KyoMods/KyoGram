@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   device-build:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
@@ -16,19 +16,21 @@ jobs:
           submodules: false
       - name: Fetch pinned submodules
         run: |
-          git -c submodule.submodules/rlottie/rlottie.url=https://github.com/TelegramMessenger/rlottie.git \
-              -c submodule.submodules/TgVoipWebrtc/tgcalls.url=https://github.com/TelegramMessenger/tgcalls.git \
+          git -c submodule.submodules/TgVoipWebrtc/tgcalls.url=https://github.com/TelegramMessenger/tgcalls.git \
               submodule update --init --recursive --jobs 4
       - name: Select toolchain
         run: |
           set -euo pipefail
-          sudo xcode-select -s /Applications/Xcode_26.6.app/Contents/Developer
+          xcode_version="$(python3 -c 'import json; print(json.load(open("versions.json"))["xcode"])')"
+          sudo xcode-select -s "/Applications/Xcode_${xcode_version}.app/Contents/Developer"
           xcodebuild -version
           python3 - <<'PY'
           import os, sys
           sys.path.insert(0, 'build-system/Make')
           from BazelLocation import locate_bazel
-          print('Bazel:', locate_bazel(os.getcwd(), None, None))
+          bazel = locate_bazel(os.getcwd(), None, None)
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              print(f'KYO_BAZEL={bazel}', file=env)
           PY
       - name: Cache downloaded dependencies
         uses: actions/cache@v4
@@ -50,7 +52,7 @@ jobs:
           touch build-input/configuration-repository/WORKSPACE build-input/configuration-repository/BUILD
           printf 'exports_files([])\n' > build-input/configuration-repository/provisioning/BUILD
           python3 - <<'PY'
-          import json, os, platform, sys
+          import json, os, sys
           sys.path.insert(0, 'build-system/Make')
           from BuildConfiguration import build_configuration_from_json
           api_id = os.environ.get('ASTRO_API_ID', '').strip()
@@ -78,9 +80,8 @@ jobs:
           path = 'build-input/ci-configuration.json'
           with open(path, 'w') as f:
               json.dump(data, f)
-          arch = 'arm64' if platform.machine() == 'arm64' else 'x86_64'
           build_configuration_from_json(path).write_to_variables_file(
-              bazel_path=os.path.abspath('build-input/bazel-9.2.0-darwin-' + arch),
+              bazel_path=os.environ['KYO_BAZEL'],
               use_xcode_managed_codesigning=False, aps_environment='production',
               path='build-input/configuration-repository/variables.bzl')
           print('credentials:', 'placeholder (set ASTRO_API_ID / ASTRO_API_HASH secrets)' if placeholder else 'provided by repository secrets')
@@ -90,15 +91,32 @@ jobs:
       - name: Build unsigned device IPA
         run: |
           set -euo pipefail
-          arch=x86_64
-          if [ "$(uname -m)" = arm64 ]; then arch=arm64; fi
-          "build-input/bazel-9.2.0-darwin-$arch" build //Telegram:Telegram -c opt \
+          python3 build-system/Make/PostboxImportCheck.py
+          python3 build-system/Make/QuickJSImportCheck.py
+          "$KYO_BAZEL" build //Telegram:Telegram -c opt --define=wr_engine_jsc=1 \
             --ios_multi_cpus=arm64 --watchos_cpus=arm64_32 \
             --//Telegram:disableProvisioningProfiles --features=disable_legacy_signing \
             --override_module="rules_apple=$PWD/build-input/rules-apple-unsigned" \
             --define=buildNumber=1 --repository_cache="$HOME/astrogram-repository-cache" \
             --jobs=3 --@rules_rust//rust/settings:lto=fat --features=swift.opt_uses_wmo \
             --features=swift.opt_uses_osize --features=dead_strip --objc_enable_binary_stripping
+      - name: Verify the packaged app
+        run: |
+          set -euo pipefail
+          ipa=bazel-bin/Telegram/Telegram.ipa
+          python3 build-system/Make/ICUImportCheck.py "$ipa"
+          python3 build-system/Make/JSCImportCheck.py release_arm64 "$ipa"
+          python3 - "$ipa" <<'PYTHON'
+          import json, plistlib, re, sys, zipfile
+          with zipfile.ZipFile(sys.argv[1]) as archive:
+              main, = (p for p in archive.namelist() if re.fullmatch(r'Payload/[^/]+\.app/Info\.plist', p))
+              info = plistlib.loads(archive.read(main))
+          with open('versions.json') as f:
+              version = json.load(f)['app']
+          if info.get('CFBundleDisplayName') != 'KyoGram' or info.get('CFBundleShortVersionString') != version:
+              raise SystemExit('Packaged display name or version does not match KyoGram and versions.json')
+          print(f'Verified KyoGram {version}')
+          PYTHON
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v4
         with:

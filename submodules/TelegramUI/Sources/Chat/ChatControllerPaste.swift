@@ -68,6 +68,24 @@ extension ChatControllerImpl {
                                     self.clearInputText()
                                 }
                                 self.enqueueMediaMessages(fromGallery: fromGallery, signals: signals, astroEncodeOwnPhotos: astroRecentPhoto, astroAuthorization: authorization, silentPosting: silentPosting, scheduleTime: scheduleTime, parameters: parameters, getAnimatedTransitionSource: getAnimatedTransitionSource, completion: completion)
+                            }, preparedCompletion: { [weak self] fromGallery, messages, count, silentPosting, scheduleTime, parameters, getAnimatedTransitionSource, completion in
+                                guard let self else { completion(); return }
+                                if let astroRecentPhotoIsAllowed, !astroRecentPhotoIsAllowed() || !self.astroCanPickRecentPhoto {
+                                    self.controllerInteraction?.displayUndo(.info(title: nil, text: self.restrictedSendingContentsText(), timeout: nil, customUndoText: nil))
+                                    completion()
+                                    return
+                                }
+                                let authorization = astroRecentPhotoIsAllowed.map { isAllowed in
+                                    AstroEnqueueAuthorization(isAllowed: isAllowed, willEnqueue: { [weak self] in
+                                        guard let self, !inputText.string.isEmpty,
+                                              self.presentationInterfaceState.interfaceState.effectiveInputState.inputText.isEqual(to: inputText) else { return }
+                                        self.clearInputText()
+                                    }, rejected: completion)
+                                }
+                                if !astroRecentPhoto, !inputText.string.isEmpty {
+                                    self.clearInputText()
+                                }
+                                self.enqueuePreparedMediaMessages(messages, count: count, silentPosting: silentPosting, scheduleTime: scheduleTime, replyToSubject: nil, parameters: parameters, fromGallery: fromGallery, astroAuthorization: authorization, getAnimatedTransitionSource: getAnimatedTransitionSource, completion: completion)
                             })
                         }
                     },
@@ -221,6 +239,7 @@ extension ChatControllerImpl {
             cropRotation: 1.0,
             cropMirroring: false,
             cropOrientation: .up,
+            cropPerspective: .zero,
             gradientColors: [.clear, .clear],
             videoTrimRange: nil,
             videoBounce: false,

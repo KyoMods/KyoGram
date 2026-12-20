@@ -1,6 +1,6 @@
 import Postbox
 import SwiftSignalKit
-import TelegramApi
+internal import TelegramApi
 import AstroSettings // KYOGRAM: Preserve actual server read dates.
 
 public final class MessageReadStats {

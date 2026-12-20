@@ -2234,7 +2234,7 @@
     "en": "No matches in this menu. Try another word.",
     "ru": "В этом меню ничего не найдено. Попробуйте другое слово.",
     "sources": [
-      "AstroSettingsScreen.swift:30"
+      "AstroSettingsScreen.swift:31"
     ]
   },
   "Settings.OfferPreviewOfAvailablePollResults": {

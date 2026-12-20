@@ -1,8 +1,9 @@
 # Building KyoGram
 
-Use the versions in `versions.json`. Telegram 13.0 pins Xcode 26.6 and
-Bazel 9.2.0. Run commands from the repository root with Xcode selected by
-`xcode-select`. Restore all pinned submodules before building.
+Telegram 13.5 pins macOS 27, Xcode 27.1 and Bazel 9.2.0 in `versions.json`.
+Build the app on an Apple Silicon Mac with the pinned Xcode selected. Linux
+can run the source-level checks below, but not the device IPA build. Restore
+the release's pinned submodules as described in [UPSTREAM.md](UPSTREAM.md).
 
 ## Local simulator configuration
 
@@ -74,8 +75,7 @@ PY
 Build a profile-free optimized device IPA using Telegram's release preset and
 the existing Bazel disk cache. The unsigned packaging override is needed only
 because the pinned Apple rules require profiles for device IPA packaging even
-when signing is disabled; it is the local pinned-rules copy documented in
-`build-input/artifacts/astrogram-iphoneos/`.
+when signing is disabled. A temporary copy below keeps the pinned rules untouched.
 
 Before building, copy the device JSON values into the local Bazel configuration
 repository. This uses Telegram's own `BuildConfiguration` serializer, but skips
@@ -88,7 +88,7 @@ entitlement. The signer must also include that entitlement in the signed app;
 the unsigned IPA alone cannot prove the final signature includes it.
 
 ```sh
-python3 - <<'PY'
+KYO_BAZEL="$bazel" python3 - <<'PY'
 import os, sys
 sys.path.insert(0, "build-system/Make")
 from BuildConfiguration import build_configuration_from_json
@@ -97,7 +97,7 @@ config = build_configuration_from_json("build-input/astrogram-device.json")
 assert config.api_id.isdigit() and int(config.api_id) > 0
 assert len(config.api_hash) == 32
 config.write_to_variables_file(
-    bazel_path=os.path.abspath("build-input/bazel-9.2.0-darwin-x86_64"),
+    bazel_path=os.environ["KYO_BAZEL"],
     use_xcode_managed_codesigning=False,
     aps_environment="production",
     path="build-input/configuration-repository/variables.bzl",
@@ -107,8 +107,12 @@ PY
 ```
 
 ```sh
-override=$(cat build-input/artifacts/astrogram-iphoneos/rules-apple-override-path.txt)
-build-input/bazel-9.2.0-darwin-x86_64 build //Telegram:Telegram \
+python3 build-system/Make/PostboxImportCheck.py
+python3 build-system/Make/QuickJSImportCheck.py
+override=$(mktemp -d "$PWD/build-input/rules-apple-unsigned.XXXXXX")
+cp -R build-system/bazel-rules/rules_apple/. "$override/"
+patch -d "$override" -p1 < .github/ci/rules-apple-unsigned.patch
+"$bazel" build //Telegram:Telegram --define=wr_engine_jsc=1 \
   -c opt --ios_multi_cpus=arm64 --watchos_cpus=arm64_32 \
   --//Telegram:disableProvisioningProfiles --features=disable_legacy_signing \
   --override_module="rules_apple=$override" --define=buildNumber=1 \
@@ -117,6 +121,8 @@ build-input/bazel-9.2.0-darwin-x86_64 build //Telegram:Telegram \
   --@rules_rust//rust/settings:lto=fat \
   --features=swift.opt_uses_wmo --features=swift.opt_uses_osize \
   --features=dead_strip --objc_enable_binary_stripping
+python3 build-system/Make/ICUImportCheck.py bazel-bin/Telegram/Telegram.ipa
+python3 build-system/Make/JSCImportCheck.py release_arm64 bazel-bin/Telegram/Telegram.ipa
 ```
 
 The output is `bazel-bin/Telegram/Telegram.ipa`; copy it to a versioned file
@@ -147,7 +153,7 @@ Telegram app target and the existing simulator profile setting directly.
 ```sh
 sim_arch=sim_arm64
 
-"$bazel" build //Telegram:Telegram -c dbg \
+"$bazel" build //Telegram:Telegram --define=wr_engine_jsc=1 -c dbg \
   --ios_multi_cpus="$sim_arch" --watchos_cpus=arm64_32 \
   --//Telegram:disableProvisioningProfiles --define=buildNumber=1 \
   --disk_cache="$cache_dir" --jobs=6 \
@@ -200,7 +206,9 @@ xcrun simctl launch SIMULATOR_UDID "$bundle_id"
 In a signed-in build, open Settings, then KyoGram Settings and verify
 the available preferences and Dev Settings.
 
-## Validation on Intel
+## Historical validation: Telegram 13.0 on Intel
+
+These observations are for the former base, not a 13.5 build result.
 
 The host used macOS 26.7.1, Xcode 26.6 (17F113), Swift 6.3.3,
 Python 3.14.8, and the iOS 26.5 SDK. The Bazel host executable is
@@ -247,10 +255,10 @@ launch and Telegram sign-in were not verified.
 
 ## GitHub Actions
 
-The manual `KyoGram iOS` workflow (`.github/workflows/astrogram.yml`) builds an
-unsigned ARM64 device IPA on a GitHub-hosted macOS runner. It checks the main
-application display name before publishing `KyoGram.ipa` in the `KyoGram-unsigned`
-artifact. The existing bundle ID, signing inputs and `astrogram://` route are
+The manual `AstroGram iOS` workflow (`.github/workflows/astrogram.yml`) builds an
+unsigned ARM64 device IPA on the GitHub-hosted `xcode-27` runner. It checks the
+main app name and version before uploading `Telegram.ipa` in the existing
+`AstroGram-unsigned` artifact. The existing bundle ID, signing inputs and `astrogram://` route are
 retained for upgrades; the new route is `kyogram://`.
 
 Without configured API credentials the workflow uses placeholders and the IPA

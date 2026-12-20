@@ -1,7 +1,7 @@
 import Foundation
 import AccountContext
 import AstroSettings
-import Postbox
+import TelegramCore
 import SwiftSignalKit
 
 final class AstroPreviewCacheScheduler {
@@ -38,15 +38,9 @@ final class AstroPreviewCacheScheduler {
             let now = Date()
             let due = preferences.claimDueCategories(accountId: accountId, now: now)
             if due.isEmpty { return }
-            let categories = Set(due.map { category -> MediaBoxDerivedPreviewCategory in
-                switch category {
-                case .videoFirstFrames: return .videoFirstFrames
-                case .stickerFirstFrames: return .stickerFirstFrames
-                }
-            })
             let running = Run(interval: interval, categories: due)
             self.running = running
-            self.cleanup.set((context.account.postbox.mediaBox.pruneRegenerablePreviewCache(categories: categories, olderThan: now.addingTimeInterval(-7 * 24 * 60 * 60))
+            self.cleanup.set((astroPrunePreviewCache(account: context.account, due: due, olderThan: now.addingTimeInterval(-7 * 24 * 60 * 60))
             |> deliverOnMainQueue).start(completed: { [weak self] in
                 guard let self, self.running?.id == running.id else { return }
                 self.running = nil

@@ -76,9 +76,9 @@ func astroReadDate(transaction: Transaction, messageId: MessageId) -> Int32? {
     return transaction.getPreferencesEntry(key: astroReadDateKey(messageId))?.get(AstroObservedTimestamp.self)?.timestamp
 }
 
-public func astroObservedActivity(postbox: Postbox, peerId: PeerId) -> Signal<Int32?, NoError> {
+public func astroObservedActivity(account: Account, peerId: PeerId) -> Signal<Int32?, NoError> {
     let key = astroEventKey(3, peerId: peerId)
-    return postbox.preferencesView(keys: [key])
+    return account.postbox.preferencesView(keys: [key])
     |> map { view in
         return view.values[key]?.get(AstroObservedTimestamp.self)?.timestamp
     }

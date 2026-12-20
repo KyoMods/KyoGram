@@ -3,22 +3,11 @@ import AccountContext
 import AstroSettings
 import ContextUI
 import Display
-import Postbox
 import PresentationDataUtils
 import SwiftSignalKit
 import TelegramCore
 import TelegramPresentationData
 import UndoUI
-
-private func astroEligibleDevicePinIndex(_ transaction: Transaction, peerId: PeerId) -> ChatListIndex? {
-    guard !peerId.isRepliesOrVerificationCodes,
-          astroHistoryAllowsPeer(transaction: transaction, peerId: peerId),
-          let (group, index) = transaction.getPeerChatListIndex(peerId),
-          group == .root else {
-        return nil
-    }
-    return index
-}
 
 /// A separate local Postbox view retrieves exact referenced chats even if older than page one.
 /// Its synthetic filter pins are never used as real indices or sent through Telegram.
@@ -37,39 +26,7 @@ func astroDevicePinnedChatItems(account: Account) -> Signal<[EngineChatList.Item
     return references
     |> distinctUntilChanged
     |> mapToSignal { references -> Signal<[EngineChatList.Item], NoError> in
-        guard !references.isEmpty else { return .single([]) }
-        let peerIds = references.map { PeerId($0) }
-        let predicate = ChatListFilterPredicate(includePeerIds: [], excludePeerIds: [], pinnedPeerIds: peerIds, messageTagSummary: nil, includeAdditionalPeerGroupIds: [], include: { _, _, _, _, _ in
-            return false
-        })
-        return account.viewTracker.tailChatListView(groupId: .root, filterPredicate: predicate, count: peerIds.count)
-        |> mapToSignal { view, _ -> Signal<[EngineChatList.Item], NoError> in
-            let candidates = EngineChatList(view, accountPeerId: account.peerId).items
-            return account.postbox.transaction { transaction in
-                var eligible: [Int64: (EngineChatList.Item, ChatListIndex)] = [:]
-                var serverPinned = Set<Int64>()
-                for item in candidates {
-                    let peerId = item.renderedPeer.peerId
-                    guard case .chatList = item.id, let realIndex = astroEligibleDevicePinIndex(transaction, peerId: peerId) else { continue }
-                    let id = peerId.toInt64()
-                    eligible[id] = (item, realIndex)
-                    if realIndex.pinningIndex != nil { serverPinned.insert(id) }
-                }
-                let order = AstroDeviceChatPins.displayOrder(references: store.peerIds(accountId: accountId), eligible: Set(eligible.keys), serverPinned: serverPinned)
-                return order.compactMap { id -> EngineChatList.Item? in
-                    guard let (item, index) = eligible[id] else { return nil }
-                    return EngineChatList.Item(
-                        id: item.id, index: .chatList(index), messages: item.messages, readCounters: item.readCounters,
-                        isMuted: item.isMuted, draft: item.draft, threadData: item.threadData, renderedPeer: item.renderedPeer,
-                        presence: item.presence, hasUnseenMentions: item.hasUnseenMentions, hasUnseenReactions: item.hasUnseenReactions,
-                        hasUnseenPollVotes: item.hasUnseenPollVotes, forumTopicData: item.forumTopicData, topForumTopicItems: item.topForumTopicItems,
-                        hasFailed: item.hasFailed, isContact: item.isContact, autoremoveTimeout: item.autoremoveTimeout, storyStats: item.storyStats,
-                        displayAsTopicList: item.displayAsTopicList, isPremiumRequiredToMessage: item.isPremiumRequiredToMessage,
-                        mediaDraftContentType: item.mediaDraftContentType
-                    )
-                }
-            }
-        }
+        return astroDevicePinChatItems(account: account, references: references)
     }
 }
 
@@ -93,10 +50,7 @@ func astroDeviceChatPinMenuItems(context: AccountContext, peer: EnginePeer, isSe
                     _ = store.setPinned(false, peerId: id, accountId: accountId)
                     return
                 }
-                let _ = (context.account.postbox.transaction { transaction in
-                    guard let index = astroEligibleDevicePinIndex(transaction, peerId: peer.id) else { return false }
-                    return index.pinningIndex == nil
-                }
+                let _ = (astroCanAddDevicePin(account: context.account, peerId: peer.id)
                 |> deliverOnMainQueue).startStandalone(next: { [weak parentController] canPin in
                     guard let parentController else { return }
                     let result: AstroDeviceChatPins.Result = canPin ? store.setPinned(true, peerId: id, accountId: accountId) : .unavailable

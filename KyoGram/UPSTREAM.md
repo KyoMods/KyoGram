@@ -1,58 +1,81 @@
 # Updating Telegram
 
-The base is Telegram 13.0, annotated tag `release-13.0.0`, commit
-`f1dd7a2dbd02cbbf513e75d5695d8d36d1cf5838`. The tag object is
-`d417ab5a62a6def8cafcbad05c76d9c4fea501a7`. It is the newest release tag
-whose `versions.json` pins Xcode 26.6 and macOS 26. The newer 13.1 through
-13.2 release tags pin Xcode 27.1 and macOS 27.
+This branch integrates the [official Telegram iOS 13.5 source tag](https://github.com/TelegramMessenger/Telegram-iOS/tree/release-13.5):
+`release-13.5` (tag object `f49e97d95b4e5bc4c083559b0fadda40caad666a`,
+commit `4334a025cfdfcbf10ed5d98d5f07914797e7c19f`). Telegram's
+[source listing](https://telegram.org/apps#telegram-for-ios) identifies the
+client as GPL v2 or later. Keep upstream history, license notices and pinned
+dependencies. A source integration does not by itself certify a device build.
 
-[Telegram's source listing](https://telegram.org/apps#telegram-for-ios)
-links to [TelegramMessenger/Telegram-iOS](https://github.com/TelegramMessenger/Telegram-iOS).
-GitHub's repository metadata reports `fork: false`. The local full clone
-matches the peeled remote tag. Upstream files, history, license notices and
-all 13 pinned submodule revisions are retained. The official source listing
-identifies the iOS client as GPL v2 or later.
+## Choose a release
 
-Start from a clean KyoGram checkout. Verify the tag and its toolchain
-requirements before merging.
+Start from a clean KyoGram working branch. Do not select an untagged commit
+from `master`, or a historical `build-*` artifact from GitHub Releases. List
+the source tags on the official remote, then inspect the selected tag and
+its toolchain. On a new clone, configure the fetch remote once:
 
 ```sh
-git remote get-url upstream
-git fetch upstream --tags
-git ls-remote upstream 'refs/tags/release-VERSION*'
-git show release-VERSION:versions.json
-git switch -c update/telegram-VERSION
-git config branch.update/telegram-VERSION.remote upstream
-git merge --no-ff --no-commit release-VERSION
+git remote add upstream https://github.com/TelegramMessenger/Telegram-iOS.git
+git ls-remote --refs --tags --sort=-v:refname upstream 'refs/tags/release-*' | head
 ```
 
-Review the merge and any recorded rerere resolutions. Review all
-`KYOGRAM:` and legacy `ASTROGRAM:` sites and confirm that Telegram's settings route, settings
-list still fit the integration. Resolve conflicts according
-to the intended behavior, then stage the resolutions.
+Fetch the intended tag (replace `VERSION`). Confirm its peeled commit and
+`versions.json`. Shallow clones may need more history from the fork and
+upstream before Git can verify a common ancestor. If a merge base is missing,
+deepen the relevant histories; do not merge unrelated histories or replace
+the whole checkout with a source snapshot.
+
+```sh
+version=VERSION
+tag="release-$version"
+git fetch --no-tags upstream "refs/tags/$tag:refs/tags/$tag"
+git rev-parse "$tag^{commit}"
+git show "$tag:versions.json"
+git merge-base HEAD "$tag"
+git switch -c "update/telegram-$version"
+git merge --no-ff --no-commit "$tag"
+```
+
+Keep Telegram's changed behaviors when resolving conflicts. Port fork
+hooks onto upstream APIs; keep preferences, compatibility identifiers, and
+existing bundles/entitlements stable. In `versions.json`, keep upstream's
+pins and the fork's independently verified Intel Bazel checksum for the
+same Bazel version. The 13.5 pins are macOS 27, Xcode 27.1, Bazel 9.2.0.
+The GitHub runner label is `xcode-27`, not `macos-27`.
+
+## Verify the merge
+
+Inspect changes to `.gitmodules` first. The 13.5 tree has 14 direct gitlinks;
+`rlottie` was removed, `tinyasr` and `tinylid` were added, and the
+`mtproto-engine` remote moved. For a fork, `tgcalls` must resolve
+to Telegram's repository, not a same-name repository in the fork owner's
+account. On an existing clone, persist the intended local override **after**
+the sync so it applies to both the clone and subsequent fetches:
 
 ```sh
 git submodule sync --recursive
-git submodule update --init --recursive --jobs 8
+tgcalls=submodules/TgVoipWebrtc/tgcalls
+url=https://github.com/TelegramMessenger/tgcalls.git
+git config --local "submodule.$tgcalls.url" "$url"
+if test -e "$tgcalls/.git"; then git -C "$tgcalls" remote set-url origin "$url"; fi
+git submodule update --init --recursive --jobs 4
 git submodule status --recursive
+git ls-files -u
 git diff --check
 git diff --cached --check
+python3 -B build-system/Make/PostboxImportCheck.py
+python3 -B build-system/Make/QuickJSImportCheck.py
+python3 -B KyoGram/Localization/settings_catalog.py --check-tables --require-complete >/dev/null
 ```
 
-The branch's remote controls how Git resolves relative submodule URLs.
-Keeping it on `upstream` resolves the two sibling repos under
-`TelegramMessenger`. Enable `git config --local rerere.enabled true` on a
-new checkout. Submodule status should have no entries prefixed with
-`-`, `+`, or `U`.
+All submodule status prefixes must be spaces, not `-`, `+`, or `U`. The
+unmerged index must be empty after staging the resolutions. Inspect
+`KYOGRAM:` and legacy `ASTROGRAM:` integrations, especially account
+and App Group access, navigation and settings, translations, themes and
+privacy. Test chat opening with contact sync off as well as on; check
+the settings shortcut before and after restart.
 
-Run the configured graph query, test and app build from [BUILDING.md](BUILDING.md).
-Check the shortcut with the switch off, on, and after an app restart.
-Commit the merge on the update branch, then bring it into `astrogram`
-once verified.
-
-A merge preview against `release-13.1` merged the feature integration
-without textual conflicts. It reported a conflict in `versions.json`,
-where upstream changed the Xcode and macOS pins near the Intel Bazel
-digest. Keep the selected release's toolchain requirements and verify the
-Intel digest against the matching official Bazel release. The preview
-left the baseline unchanged. It did not build the new release.
+Use the configured dependency query, focused tests and device build from
+[BUILDING.md](BUILDING.md) on the supported Mac. Keep the two-parent merge
+on the update branch until it has passed review. Do not promote it to the
+working branch or publish it solely because the merge is conflict-free.

@@ -58,7 +58,7 @@ swift_library(
 ios_test_runner(
     name = "AstroPhotoCompressionTestRunner",
     device_type = "iPhone 17",
-    os_version = "26.5",
+    os_version = "27.0",  # iPhone 17 runtime on the xcode-27 runner.
 )
 
 ios_unit_test(
@@ -110,6 +110,7 @@ swift_library(
     testonly = True,
     srcs = [
         "AstroDetailedThemeTests.swift",
+        "AstroPersistentPreferenceKeysTests.swift",
         "AstroDetailedThemeRendererTests.swift",
         "//submodules/TelegramUI:Sources/AstroAppearancePresentation.swift",
         "//submodules/TelegramUI:Sources/AstroDetailedThemePresentation.swift",

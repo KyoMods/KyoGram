@@ -3,7 +3,6 @@ import UIKit
 import AVFoundation
 import PhotosUI
 import UniformTypeIdentifiers
-import Postbox
 import Display
 import AccountContext
 import ChatPresentationInterfaceState

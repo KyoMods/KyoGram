@@ -12,7 +12,6 @@ swift_library(
     deps = [
         "//KyoGram/AstroSettings:AstroSettings",
         "//submodules/Display",
-        "//submodules/LottieSettings:LottieSettings",
         "//submodules/AsyncDisplayKit",
         "//submodules/TelegramPresentationData",
         "//submodules/AccountContext",

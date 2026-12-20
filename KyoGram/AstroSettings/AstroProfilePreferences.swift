@@ -3,6 +3,34 @@ import Foundation
 import CoreGraphics
 #endif
 
+#if canImport(UIKit)
+import UIKit
+
+/// Re-check an optional decoration immediately when the user changes its accessibility fallback.
+public final class AstroProfileDecorationAccessibilityObserver {
+    private let observers: [NSObjectProtocol]
+
+    public init(update: @escaping () -> Void) {
+        self.observers = [
+            UIAccessibility.reduceTransparencyStatusDidChangeNotification,
+            UIAccessibility.darkerSystemColorsStatusDidChangeNotification,
+            UIContentSizeCategory.didChangeNotification,
+            AstroProfilePreferences.decorationDidChange
+        ].map { name in
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
+                update()
+            }
+        }
+    }
+
+    deinit {
+        for observer in self.observers {
+            NotificationCenter.default.removeObserver(observer)
+        }
+    }
+}
+#endif
+
 public enum AstroProfileOption: String, CaseIterable {
     case identifiers, creationDate, registrationDate, mutualContact
 }

@@ -1,6 +1,5 @@
 import Foundation
 import AstroSettings // KYOGRAM
-import LottieSettings
 import UIKit
 import AsyncDisplayKit
 import Display
@@ -214,7 +213,7 @@ public final class MediaNavigationAccessoryHeaderNode: ASDisplayNode, ASScrollVi
             self.rateButton.accessibilityHint = self.strings.VoiceOver_Media_PlaybackRateChange
             self.rateButton.accessibilityValue = playbackBaseRate.stringValue
             
-             self.rateButton.setContent(.image(optionsRateImage(rate: playbackBaseRate.stringValue.uppercased(), color: self.theme.rootController.navigationBar.controlColor)))
+             self.rateButton.setContent(.image(optionsRateImage(rate: playbackBaseRate.stringValue.uppercased(), color: self.theme.rootController.navigationBar.secondaryTextColor)))
         }
     }
     
@@ -286,7 +285,7 @@ public final class MediaNavigationAccessoryHeaderNode: ASDisplayNode, ASScrollVi
         self.actionButton.hitTestSlop = UIEdgeInsets(top: -8.0, left: -8.0, bottom: -8.0, right: -8.0)
         self.actionButton.displaysAsynchronously = false
         
-        self.playPauseIconNode = PlayPauseIconNode(lottieSettings: context.lottieRenderingSettings)
+        self.playPauseIconNode = PlayPauseIconNode()
         self.playPauseIconNode.customColor = self.theme.chat.inputPanel.panelControlColor
         
         self.scrubbingNode = MediaPlayerScrubbingNode(content: .standard(lineHeight: 2.0, lineCap: .square, scrubberHandle: .none, backgroundColor: .clear, foregroundColor: self.theme.chat.inputPanel.panelControlColor, bufferingColor: self.theme.chat.inputPanel.panelControlColor.withAlphaComponent(0.5), chapters: []))
@@ -301,6 +300,15 @@ public final class MediaNavigationAccessoryHeaderNode: ASDisplayNode, ASScrollVi
         self.scrollNode.addSubnode(self.nextItemNode)
         
         self.addSubnode(self.accessibilityAreaNode)
+        // The title opens the player, as the panel's tap does.
+        self.accessibilityAreaNode.accessibilityTraits = [.button]
+        self.accessibilityAreaNode.activate = { [weak self] in
+            guard let self, let tapAction = self.tapAction else {
+                return false
+            }
+            tapAction()
+            return true
+        }
         
         self.actionButton.addSubnode(self.playPauseIconNode)
         
@@ -413,7 +421,7 @@ public final class MediaNavigationAccessoryHeaderNode: ASDisplayNode, ASScrollVi
         self.scrubbingNode.updateContent(.standard(lineHeight: 2.0, lineCap: .square, scrubberHandle: .none, backgroundColor: .clear, foregroundColor: self.theme.chat.inputPanel.panelControlColor, bufferingColor: self.theme.chat.inputPanel.panelControlColor.withAlphaComponent(0.5), chapters: []))
         
         if let playbackBaseRate = self.playbackBaseRate {
-            self.rateButton.setContent(.image(optionsRateImage(rate: playbackBaseRate.stringValue.uppercased(), color: self.theme.rootController.navigationBar.controlColor)))
+            self.rateButton.setContent(.image(optionsRateImage(rate: playbackBaseRate.stringValue.uppercased(), color: self.theme.rootController.navigationBar.secondaryTextColor)))
         }
         if let (size, leftInset, rightInset) = self.validLayout {
             self.updateLayout(size: size, leftInset: leftInset, rightInset: rightInset, transition: .immediate)
@@ -663,8 +671,8 @@ private final class PlayPauseIconNode: ManagedAnimationNode {
     private let duration: Double = 0.35
     private var iconState: PlayPauseIconNodeState = .pause
     
-    init(lottieSettings: LottieRenderingSettings) {
-        super.init(size: CGSize(width: 28.0, height: 28.0), lottieSettings: lottieSettings)
+    init() {
+        super.init(size: CGSize(width: 28.0, height: 28.0))
         
         self.trackTo(item: ManagedAnimationItem(source: .local("anim_playpause"), frames: .range(startFrame: 41, endFrame: 41), duration: 0.01))
     }
@@ -860,6 +868,6 @@ private final class HeaderContextReferenceContentSource: ContextReferenceContent
     }
     
     func transitionInfo() -> ContextControllerReferenceViewInfo? {
-        return ContextControllerReferenceViewInfo(referenceView: self.sourceNode.view, contentAreaInScreenSpace: UIScreen.main.bounds)
+        return ContextControllerReferenceViewInfo(referenceView: self.sourceNode.view, contentAreaInScreenSpace: mainWindowScreenBounds)
     }
 }

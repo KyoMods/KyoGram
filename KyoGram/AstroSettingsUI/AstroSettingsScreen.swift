@@ -23,7 +23,8 @@ extension AstroSettingsScreenEntry: ItemListNodeEntry {
         case let .search(query):
             return AstroSettingsSearchItem(data: data, query: query, section: self.section, update: actions.search, submit: actions.endEditing)
         case let .group(group, _), let .resultHeading(group):
-            return ItemListDisclosureItem(presentationData: data, systemStyle: astroSettingsSystemStyle(), icon: AstroSettingsIcons.icon(group, color: data.theme.overallDarkAppearance ? .white : data.theme.list.itemPrimaryTextColor), title: group.title.display(language), label: "", sectionId: self.section, style: .blocks, action: { actions.openGroup(group) })
+            let ink = AstroSettingsIcons.outlineColor(background: data.theme.list.itemBlocksBackgroundColor, primary: data.theme.list.itemPrimaryTextColor)
+            return ItemListDisclosureItem(presentationData: data, systemStyle: astroSettingsSystemStyle(), icon: AstroSettingsIcons.icon(group, color: ink), title: group.title.display(language), label: "", sectionId: self.section, style: .blocks, action: { actions.openGroup(group) })
         case let .setting(row):
             return row.item(presentationData: data, arguments: actions.update)
         case .noMatches:
@@ -41,6 +42,30 @@ enum AstroSettingsIcons {
 
     static let loupe = (UIImage(bundleImageName: "KyoSettings/search") ?? UIImage(systemName: "magnifyingglass"))?.withRenderingMode(.alwaysTemplate)
 
+    static func outlineColor(background: UIColor, primary: UIColor) -> UIColor {
+        // A custom Telegram palette can use dark cells in a nominally light theme.
+        // Compare concrete sRGB colors on the actual cell, not iOS appearance.
+        func luminance(_ rgb: UInt32) -> Double {
+            func linear(_ channel: UInt32) -> Double {
+                let c = Double(channel & 255) / 255
+                return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * linear(rgb >> 16) + 0.7152 * linear(rgb >> 8) + 0.0722 * linear(rgb)
+        }
+        let surface = luminance(background.rgb)
+        func contrast(_ rgb: UInt32) -> Double {
+            let ink = luminance(rgb)
+            return (max(surface, ink) + 0.05) / (min(surface, ink) + 0.05)
+        }
+        let lightInk: UInt32 = 0xebebef
+        let primaryRGB = primary.rgb
+        if contrast(0xffffff) >= contrast(0) {
+            return UIColor(rgb: contrast(lightInk) >= 4.5 ? lightInk : 0xffffff)
+        } else {
+            return UIColor(rgb: contrast(primaryRGB) >= 4.5 ? primaryRGB : 0)
+        }
+    }
+
     static func icon(_ group: AstroSettingsGroup, color: UIColor) -> UIImage? {
         let names: (asset: String, fallback: String)
         switch group {
@@ -54,10 +79,20 @@ enum AstroSettingsIcons {
         case .media: names = ("media", "play.rectangle")
         case .tools: names = ("tools", "slider.horizontal.3")
         }
-        let key = "\(names.asset):\(color.argb)" as NSString
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = UIScreen.main.scale
+        format.opaque = false
+        let key = "\(names.asset):\(color.rgb):\(format.scale)" as NSString
         if let image = tinted.object(forKey: key) { return image }
         guard let source = UIImage(bundleImageName: "KyoSettings/\(names.asset)") ?? UIImage(systemName: names.fallback) else { return nil }
-        let image = source.withTintColor(color, renderingMode: .alwaysOriginal)
+        // The disclosure row has a layer-backed ASImageNode, not a tinting UIImageView.
+        // Draw the alpha mask so vector PDFs and SF Symbols need no cgImage backing.
+        let rect = CGRect(origin: .zero, size: source.size)
+        let image = UIGraphicsImageRenderer(size: source.size, format: format).image { context in
+            context.cgContext.setFillColor(color.cgColor)
+            context.cgContext.fill(rect)
+            source.withRenderingMode(.alwaysOriginal).draw(in: rect, blendMode: .destinationIn, alpha: 1)
+        }.withRenderingMode(.alwaysOriginal)
         tinted.setObject(image, forKey: key)
         return image
     }

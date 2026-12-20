@@ -145,7 +145,7 @@ public final class MediaPlaybackHeaderPanelComponent: Component {
 
             // Only inspect the canonical completed path; do not extend cache
             // lifetimes, ask for a thumbnail, or fetch a resource for hold controls.
-            let path = context.account.postbox.mediaBox.resourcePath(file.resource)
+            let path = context.engine.resources.resourceStoragePath(resource: EngineMediaResource(file.resource))
             let url = URL(fileURLWithPath: path)
             guard let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]),
                   values.isRegularFile == true, values.isSymbolicLink != true, let size = values.fileSize, size > 0 else { return false }

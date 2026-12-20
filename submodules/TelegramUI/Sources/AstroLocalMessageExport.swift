@@ -4,13 +4,12 @@ import AstroChatArchive
 import ChatControllerInteraction
 import Display
 import LegacyMediaPickerUI
-import Postbox
 import PresentationDataUtils
 import SwiftSignalKit
 import TelegramCore
 import TelegramPresentationData
 
-func astroIsExportableOwnText(_ message: Message, accountPeerId: PeerId) -> Bool {
+func astroIsExportableOwnText(_ message: EngineRawMessage, accountPeerId: EnginePeer.Id) -> Bool {
     let peer = message.id.peerId
     guard peer.namespace == Namespaces.Peer.CloudUser, peer != accountPeerId, !peer.isRepliesOrVerificationCodes,
           message.id.namespace == Namespaces.Message.Cloud, message.author?.id == accountPeerId,
@@ -27,16 +26,16 @@ func astroIsExportableOwnText(_ message: Message, accountPeerId: PeerId) -> Bool
 }
 
 struct AstroOwnTextSelection {
-    let accountPeerId: PeerId
-    let peerId: PeerId
-    let revisions: [MessageId: UInt32]
+    let accountPeerId: EnginePeer.Id
+    let peerId: EnginePeer.Id
+    let revisions: [EngineMessage.Id: UInt32]
 
-    init?(messages: [Message], selectedIds: Set<MessageId>, accountPeerId: PeerId) {
+    init?(messages: [EngineRawMessage], selectedIds: Set<EngineMessage.Id>, accountPeerId: EnginePeer.Id) {
         guard !selectedIds.isEmpty, selectedIds.count <= AstroChatArchive.maxSelectedMessages,
               messages.count == selectedIds.count, let peerId = messages.first?.id.peerId else {
             return nil
         }
-        var revisions: [MessageId: UInt32] = [:]
+        var revisions: [EngineMessage.Id: UInt32] = [:]
         for message in messages {
             guard message.id.peerId == peerId, selectedIds.contains(message.id), revisions[message.id] == nil,
                   astroIsExportableOwnText(message, accountPeerId: accountPeerId) else {
@@ -49,7 +48,7 @@ struct AstroOwnTextSelection {
         self.revisions = revisions
     }
 
-    func validatedMessages(_ current: [Message]) -> [Message]? {
+    func validatedMessages(_ current: [EngineRawMessage]) -> [EngineRawMessage]? {
         guard let reloaded = Self(messages: current, selectedIds: Set(self.revisions.keys), accountPeerId: self.accountPeerId),
               reloaded.peerId == self.peerId, reloaded.revisions == self.revisions else {
             return nil
@@ -86,16 +85,8 @@ func astroConfirmExportOwnText(
             guard controllerInteraction.canReadHistory, isStillSelected() else { return }
             // Read only the explicit IDs and cached peer data again after confirmation.
             // Missing or changed evidence for any message cancels the entire export.
-            let validated = context.account.postbox.transaction { transaction -> [Message]? in
-                guard let peer = transaction.getPeer(selection.peerId) as? TelegramUser, peer.id == selection.peerId,
-                      !peer.isDeleted, peer.botInfo == nil, peer.restrictionInfo == nil,
-                      let cached = transaction.getPeerCachedData(peerId: selection.peerId) as? CachedUserData,
-                      !cached.isBlocked, !cached.flags.contains(.copyProtectionEnabled), !cached.flags.contains(.myCopyProtectionEnabled),
-                      case .known(nil) = cached.autoremoveTimeout else {
-                    return nil
-                }
-                return selection.validatedMessages(selection.revisions.keys.compactMap { transaction.getMessage($0) })
-            }
+            let validated = astroLoadOwnTextExportCandidates(account: context.account, peerId: selection.peerId, ids: Array(selection.revisions.keys))
+            |> map { messages in messages.flatMap(selection.validatedMessages) }
             let _ = (validated
             |> deliverOnMainQueue).startStandalone(next: { messages in
                 guard controllerInteraction.canReadHistory, isStillSelected() else { return }

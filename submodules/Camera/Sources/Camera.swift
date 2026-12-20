@@ -44,6 +44,7 @@ public enum Camera {
         public let isRoundVideo: Bool
         public let astroPreferUltraWide: Bool // KYOGRAM
         public let astroRoundBitrate: Int?
+        public let captureMode: CameraCaptureMode?
 
         public init(
             preset: Preset,
@@ -57,7 +58,8 @@ public enum Camera {
             reportAudioLevel: Bool = false,
             isRoundVideo: Bool = false,
             astroPreferUltraWide: Bool = false,
-            astroRoundBitrate: Int? = nil
+            astroRoundBitrate: Int? = nil,
+            captureMode: CameraCaptureMode? = nil
         ) {
             self.preset = preset
             self.position = position
@@ -71,6 +73,7 @@ public enum Camera {
             self.isRoundVideo = isRoundVideo
             self.astroPreferUltraWide = astroPreferUltraWide
             self.astroRoundBitrate = astroRoundBitrate.map { min(1_800_000, max(750_000, $0)) }
+            self.captureMode = captureMode
         }
     }
 
@@ -78,6 +81,7 @@ public enum Camera {
         case none
         case position
         case dualCamera
+        case captureMode
     }
 }
 
@@ -91,9 +95,12 @@ public protocol CameraProtocol: AnyObject {
     func togglePosition()
     func setPosition(_ position: Camera.Position)
     func setDualCameraEnabled(_ enabled: Bool)
+    func setCaptureMode(_ mode: CameraCaptureMode) -> Signal<Void, NoError>
 
+    func setCaptureOrientation(_ orientation: CameraVideoOrientation?)
     func takePhoto() -> Signal<PhotoCaptureResult, NoError>
     func startRecording() -> Signal<CameraRecordingData, CameraRecordingError>
+    func startRecording(captureMode: CameraCaptureMode) -> Signal<CameraRecordingData, CameraRecordingError>
     func stopRecording() -> Signal<VideoCaptureResult, NoError>
 
     func focus(at point: CGPoint, autoFocus: Bool)
@@ -101,6 +108,10 @@ public protocol CameraProtocol: AnyObject {
     func setFlashMode(_ flashMode: Camera.FlashMode)
     func setZoomLevel(_ zoomLevel: CGFloat)
     func setZoomDelta(_ zoomDelta: CGFloat)
+    func setZoomScale(_ zoomScale: CGFloat)
+    func beginExposureTargetBiasChange()
+    func setExposureTargetBias(_ bias: CGFloat)
+    func endExposureTargetBiasChange()
     func rampZoom(_ zoomLevel: CGFloat, rate: CGFloat)
     func astroGetMaximumZoom(_ completion: @escaping (CGFloat) -> Void)
     func setTorchActive(_ active: Bool)

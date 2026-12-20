@@ -11,6 +11,7 @@ swift_library(
     ],
     deps = [
         "//KyoGram/AstroSettings",
+        "//submodules/TelegramUI/Components/StaticGlassBackground",
         "//submodules/AsyncDisplayKit",
         "//submodules/Display",
         "//submodules/SSignalKit/SwiftSignalKit",

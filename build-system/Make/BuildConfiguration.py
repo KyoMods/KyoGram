@@ -15,7 +15,6 @@ class BuildConfiguration:
         api_id,
         api_hash,
         team_id,
-        app_center_id,
         is_internal_build,
         is_appstore_build,
         appstore_id,
@@ -30,7 +29,6 @@ class BuildConfiguration:
         self.api_id = api_id
         self.api_hash = api_hash
         self.team_id = team_id
-        self.app_center_id = app_center_id
         self.is_internal_build = is_internal_build
         self.is_appstore_build = is_appstore_build
         self.appstore_id = appstore_id
@@ -45,7 +43,7 @@ class BuildConfiguration:
         if not re.fullmatch(r'group\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*', self.app_group_id):
             raise ValueError('app_group_id must be a valid, explicit App Group identifier')
 
-    def write_to_variables_file(self, bazel_path, use_xcode_managed_codesigning, aps_environment, path):
+    def write_to_variables_file(self, bazel_path, use_xcode_managed_codesigning, aps_environment, path, has_widget_runtime_profile=False):
         string = ''
         string += 'telegram_bazel_path = "{}"\n'.format(bazel_path)
         string += 'telegram_use_xcode_managed_codesigning = {}\n'.format('True' if use_xcode_managed_codesigning else 'False')
@@ -54,7 +52,6 @@ class BuildConfiguration:
         string += 'telegram_api_id = "{}"\n'.format(self.api_id)
         string += 'telegram_api_hash = "{}"\n'.format(self.api_hash)
         string += 'telegram_team_id = "{}"\n'.format(self.team_id)
-        string += 'telegram_app_center_id = "{}"\n'.format(self.app_center_id)
         string += 'telegram_is_internal_build = "{}"\n'.format(self.is_internal_build)
         string += 'telegram_is_appstore_build = "{}"\n'.format(self.is_appstore_build)
         string += 'telegram_appstore_id = "{}"\n'.format(self.appstore_id)
@@ -65,6 +62,8 @@ class BuildConfiguration:
         string += 'telegram_enable_icloud = {}\n'.format(self.enable_icloud)
         string += 'telegram_enable_communication_notifications = {}\n'.format(self.enable_communication_notifications)
         string += 'telegram_enable_watch = True\n'
+        # The message widget runtime extension is embedded only when its profile was found (Telegram/BUILD).
+        string += 'telegram_has_widget_runtime_extension = {}\n'.format('True' if has_widget_runtime_profile else 'False')
 
         if os.path.exists(path):
             os.remove(path)
@@ -83,7 +82,6 @@ def build_configuration_from_json(path):
             'api_id',
             'api_hash',
             'team_id',
-            'app_center_id',
             'is_internal_build',
             'is_appstore_build',
             'appstore_id',
@@ -100,7 +98,6 @@ def build_configuration_from_json(path):
             api_id=configuration_dict['api_id'],
             api_hash=configuration_dict['api_hash'],
             team_id=configuration_dict['team_id'],
-            app_center_id=configuration_dict['app_center_id'],
             is_internal_build=configuration_dict['is_internal_build'],
             is_appstore_build=configuration_dict['is_appstore_build'],
             appstore_id=configuration_dict['appstore_id'],
@@ -174,7 +171,8 @@ def copy_profiles_from_directory(source_path, destination_path, team_id, bundle_
         '.watchkitapp': 'WatchApp',
         '.watchkitapp.watchkitextension': 'WatchExtension',
         '.Widget': 'Widget',
-        '.BroadcastUpload': 'BroadcastUpload'
+        '.BroadcastUpload': 'BroadcastUpload',
+        '.WidgetRuntime': 'WidgetRuntime'
     }
 
     for file_name in os.listdir(source_path):
