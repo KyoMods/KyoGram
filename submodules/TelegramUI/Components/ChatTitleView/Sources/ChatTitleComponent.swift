@@ -657,9 +657,6 @@ public final class ChatTitleComponent: Component {
 
         deinit {
             self.astroObservationDisposable.dispose()
-        }
-        
-        deinit {
             self.agentSettingsDisposable.dispose()
         }
         
