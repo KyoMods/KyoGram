@@ -28,6 +28,20 @@ final class AstroChatExcerptTests: XCTestCase {
         XCTAssertEqual(excerpt.rows.map { $0.id }, [6, 5])
     }
 
+    func testHTMLLocalizesVisibleLabelsAndEscapesThem() throws {
+        let excerpt = try XCTUnwrap(AstroChatExcerpt(rows: [
+            row(), .init(id: 2, timestamp: 102, isOutgoing: false, text: "hi")
+        ]))
+        let html = try XCTUnwrap(String(data: excerpt.html(
+            languageTag: "ru\" onload=\"x", title: "Переписка <script>", outgoing: "Ваше & личное", incoming: "Входящее"
+        ), encoding: .utf8))
+        XCTAssertTrue(html.contains("lang=\"ru&quot; onload=&quot;x\""))
+        XCTAssertTrue(html.contains("<title>Переписка &lt;script&gt;</title>"))
+        XCTAssertTrue(html.contains("Ваше &amp; личное"))
+        XCTAssertTrue(html.contains("Входящее"))
+        XCTAssertFalse(html.contains("<script>"))
+    }
+
     func testJSONCarriesStableDesktopStyleTextRowsAndNoPeerIdentifiers() throws {
         let text = "hello 👋\nline two"
         let excerpt = try XCTUnwrap(AstroChatExcerpt(rows: [row(3, 104, text), row(2, 104)]))

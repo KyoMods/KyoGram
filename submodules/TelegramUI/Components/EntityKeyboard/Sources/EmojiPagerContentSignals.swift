@@ -2,6 +2,7 @@ import Foundation
 import UIKit
 import AccountContext
 import TelegramCore
+import TelegramPresentationData
 import Postbox
 import SwiftSignalKit
 import AnimationCache
@@ -1916,7 +1917,7 @@ public extension EmojiPagerContentComponent {
                 let deviceItems = AstroDeviceStickerFavorite.displayOrder(references: deviceFavorites, availableInPack: availableInPack).compactMap { found[$0.fileId] }
                 if !deviceItems.isEmpty {
                     let id = AstroDeviceStickerFavorite.groupId
-                    itemGroups.append(ItemGroup(supergroupId: id, id: id, title: AstroDeviceStickerFavorite.title, subtitle: nil, actionButtonTitle: nil, isPremiumLocked: false, isFeatured: false, displayPremiumBadges: false, hasEdit: false, headerItem: nil, items: deviceItems))
+                    itemGroups.append(ItemGroup(supergroupId: id, id: id, title: strings.kyoText("Stickers.OnDevice.Title", "Stickers on This Device", "Стикеры на этом устройстве"), subtitle: nil, actionButtonTitle: nil, isPremiumLocked: false, isFeatured: false, displayPremiumBadges: false, hasEdit: false, headerItem: nil, items: deviceItems))
                 }
             }
 

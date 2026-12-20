@@ -1,4 +1,5 @@
 import UIKit
+import TelegramPresentationData
 
 final class AstroStartupFailureController: UIViewController {
     private let details: String
@@ -25,9 +26,11 @@ final class AstroStartupFailureController: UIViewController {
         message.numberOfLines = 0
         message.font = .preferredFont(forTextStyle: .body)
         message.adjustsFontForContentSizeCategory = true
-        message.text = Locale.preferredLanguages.first?.hasPrefix("ru") == true
-            ? "Не удалось безопасно открыть хранилище KyoGram. Данные и ключ шифрования не сброшены. Разблокируйте iPhone и перезапустите приложение."
-            : "KyoGram could not safely open its data store. No data or encryption key was reset. Unlock the iPhone and relaunch the app."
+        message.text = kyoStartupText(
+            "Startup.StorageFailure",
+            "KyoGram could not safely open its data store. No data or encryption key was reset. Unlock the iPhone and relaunch the app.",
+            "Не удалось безопасно открыть хранилище KyoGram. Данные и ключ шифрования не сброшены. Разблокируйте iPhone и перезапустите приложение."
+        )
 
         let diagnostics = UITextView()
         diagnostics.isEditable = false

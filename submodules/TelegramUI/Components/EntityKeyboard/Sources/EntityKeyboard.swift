@@ -484,7 +484,7 @@ public final class EntityKeyboardComponent: Component {
                             ]
                             let titleMapping: [String: String] = [
                                 "saved": component.strings.Stickers_Favorites,
-                                AstroDeviceStickerFavorite.groupId: AstroDeviceStickerFavorite.title,
+                                AstroDeviceStickerFavorite.groupId: component.strings.kyoText("Stickers.OnDevice.Title", "Stickers on This Device", "Стикеры на этом устройстве"),
                                 "recent": component.strings.Stickers_Recent,
                                 "premium": component.strings.EmojiInput_PanelTitlePremium
                             ]

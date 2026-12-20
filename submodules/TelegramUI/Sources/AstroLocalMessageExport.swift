@@ -8,6 +8,7 @@ import Postbox
 import PresentationDataUtils
 import SwiftSignalKit
 import TelegramCore
+import TelegramPresentationData
 
 func astroIsExportableOwnText(_ message: Message, accountPeerId: PeerId) -> Bool {
     let peer = message.id.peerId
@@ -65,20 +66,23 @@ func astroConfirmExportOwnText(
     isStillSelected: @escaping () -> Bool = { true }
 ) {
     let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+    let strings = presentationData.strings
+    let tr: (String, String, String) -> String = { strings.kyoText($0, $1, $2) }
     guard context.account.peerId == selection.accountPeerId, controllerInteraction.canReadHistory, isStillSelected() else { return }
     let reportFailure = {
         guard controllerInteraction.canReadHistory else { return }
-        controllerInteraction.presentControllerInCurrent(textAlertController(context: context, title: "Cannot Export This Selection", text: "KyoGram exports only ordinary text you sent in one accessible, unprotected private chat. Export is cancelled if the selection is too large for this format, or if any selected message or permission state changes or is unavailable.", actions: [
+        controllerInteraction.presentControllerInCurrent(textAlertController(context: context, title: tr("Chat.Export.Failure.Title", "Cannot Export This Selection", "Не удалось экспортировать выбранные сообщения"), text: tr("Chat.Export.Failure.Detail", "KyoGram exports only ordinary text you sent in one accessible, unprotected private chat. Export is cancelled if the selection is too large for this format, or if any selected message or permission state changes or is unavailable.", "KyoGram экспортирует только ваши обычные текстовые сообщения из одного доступного личного чата без защиты от копирования. Экспорт отменяется, если сообщения не помещаются в выбранный формат, изменились или стали недоступны либо изменились права доступа."), actions: [
             TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})
         ]), nil)
     }
     let count = selection.revisions.count
+    let formatTitle = format.title(strings: strings)
     let detail = count == 1
-        ? "Save this message’s text and send time as a \(format.title). Nothing will be sent through Telegram."
-        : "Save the text and send time of all \(count) selected messages as a \(format.title). Nothing will be sent through Telegram."
-    let confirm = textAlertController(context: context, title: count == 1 ? "Export Your Message?" : "Export Your Selected Messages?", text: detail, actions: [
+        ? strings.kyoText("Chat.Export.Detail.One", "Save this message’s text and send time as a {0}. Nothing will be sent through Telegram.", "Будут сохранены текст и время отправки сообщения. Формат: {0}. В Telegram ничего не отправляется.", arguments: [formatTitle])
+        : strings.kyoText("Chat.Export.Detail.Many", "Save the text and send time of all {0} selected messages as a {1}. Nothing will be sent through Telegram.", "Будут сохранены текст и время отправки выбранных сообщений ({0}). Формат: {1}. В Telegram ничего не отправляется.", arguments: [String(count), formatTitle])
+    let confirm = textAlertController(context: context, title: count == 1 ? tr("Chat.Export.Confirm.One", "Export Your Message?", "Экспортировать ваше сообщение?") : tr("Chat.Export.Confirm.Many", "Export Your Selected Messages?", "Экспортировать выбранные сообщения?"), text: detail, actions: [
         TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}),
-        TextAlertAction(type: .defaultAction, title: "Choose Save Location", action: {
+        TextAlertAction(type: .defaultAction, title: tr("Chat.Export.ChooseLocation", "Choose Save Location", "Выбрать место сохранения"), action: {
             guard controllerInteraction.canReadHistory, isStillSelected() else { return }
             // Read only the explicit IDs and cached peer data again after confirmation.
             // Missing or changed evidence for any message cancels the entire export.
@@ -117,8 +121,10 @@ func astroConfirmExportOwnText(
                         let data: Data?
                         switch format {
                         case .zip: data = nil
-                        case .png: data = astroRenderTextExcerptPNG(excerpt)
-                        case .html: data = excerpt.html()
+                        case .png: data = astroRenderTextExcerptPNG(excerpt, strings: strings)
+                        case .html:
+                            let title = strings.kyoLocalizedText("Chat.Export.ExcerptTitle", "Chat excerpt", "Фрагмент переписки")
+                            data = excerpt.html(languageTag: title.languageTag, title: title.text, outgoing: tr("Chat.Export.Outgoing", "Outgoing", "Исходящее"), incoming: tr("Chat.Export.Incoming", "Incoming", "Входящее"))
                         case .json: data = excerpt.json()
                         }
                         guard let data else {
@@ -157,13 +163,15 @@ func astroChooseOwnTextExport(
         astroConfirmExportOwnText(context: context, controllerInteraction: controllerInteraction, selection: selection, isStillSelected: isStillSelected)
         return
     }
+    let strings = context.sharedContext.currentPresentationData.with { $0.strings }
+    let tr: (String, String, String) -> String = { strings.kyoText($0, $1, $2) }
     let actions: [TextAlertAction] = AstroOwnTextExportFormat.allCases.map { format in
-        TextAlertAction(type: .defaultAction, title: format.title, action: {
+        TextAlertAction(type: .defaultAction, title: format.title(strings: strings), action: {
             astroConfirmExportOwnText(context: context, controllerInteraction: controllerInteraction, selection: selection, format: format, isStillSelected: isStillSelected)
         })
     }
-    let cancel = context.sharedContext.currentPresentationData.with { $0.strings.Common_Cancel }
-    controllerInteraction.presentControllerInCurrent(textAlertController(context: context, title: "Export Your Text As…", text: "Save only your selected plain text and send times. No author names or attachments are included. Nothing is sent through Telegram.", actions: actions + [
+    let cancel = strings.Common_Cancel
+    controllerInteraction.presentControllerInCurrent(textAlertController(context: context, title: tr("Chat.Export.ChooseFormat.Title", "Export Your Text As…", "В каком формате сохранить текст?"), text: tr("Chat.Export.ChooseFormat.Detail", "Save only your selected plain text and send times. No author names or attachments are included. Nothing is sent through Telegram.", "Сохраняются только выбранный вами текст и время его отправки. Имена авторов и вложения не включаются. В Telegram ничего не отправляется."), actions: actions + [
         TextAlertAction(type: .genericAction, title: cancel, action: {})
     ], actionLayout: .vertical), nil)
 }
