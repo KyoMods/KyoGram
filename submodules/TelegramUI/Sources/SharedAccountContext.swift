@@ -384,10 +384,10 @@ public final class SharedAccountContextImpl: SharedAccountContext {
             self.energyUsageSettings = self.currentAutomaticMediaDownloadSettings.energyUsageSettings
         }
         
-        let appearanceTransforms = applicationBindings.isMainApp ? AstroAppearancePresentation.transforms() : .single({ $0 })
+        let appearanceTransforms = applicationBindings.isMainApp ? AstroAppearancePresentation.transforms() : .single(PresentationAppearanceTransform())
         let presentationData: Signal<PresentationData, NoError> = .single(initialPresentationDataAndSettings.presentationData)
         |> then(
-            updatedPresentationData(accountManager: self.accountManager, applicationInForeground: self.applicationBindings.applicationInForeground, systemUserInterfaceStyle: mainWindow?.systemUserInterfaceStyle ?? .single(.light), themeSettingsTransforms: appearanceTransforms)
+            updatedPresentationData(accountManager: self.accountManager, applicationInForeground: self.applicationBindings.applicationInForeground, systemUserInterfaceStyle: mainWindow?.systemUserInterfaceStyle ?? .single(.light), appearanceTransforms: appearanceTransforms)
         )
         self._presentationData.set(presentationData)
         self._automaticMediaDownloadSettings.set(.single(initialPresentationDataAndSettings.automaticMediaDownloadSettings)

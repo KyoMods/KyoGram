@@ -82,6 +82,15 @@ public final class ChatNavigationBarTitleView: UIView, NavigationBarTitleView {
     
     override public init(frame: CGRect) {
         super.init(frame: frame)
+        NotificationCenter.default.addObserver(self, selector: #selector(self.updateTransparency), name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    @objc private func updateTransparency() {
+        self.update(transition: .immediate)
     }
     
     required public init?(coder: NSCoder) {
@@ -171,6 +180,7 @@ public final class ChatNavigationBarTitleView: UIView, NavigationBarTitleView {
                     dateTimeFormat: contentData.dateTimeFormat,
                     nameDisplayOrder: contentData.nameDisplayOrder,
                     displayBackground: displayBackground,
+                    reduceTransparency: UIAccessibility.isReduceTransparencyEnabled,
                     content: contentData.content,
                     activities: self.activities,
                     networkState: self.networkState,
@@ -238,6 +248,7 @@ public final class ChatTitleComponent: Component {
     public let dateTimeFormat: PresentationDateTimeFormat
     public let nameDisplayOrder: PresentationPersonNameOrder
     public let displayBackground: Bool
+    public let reduceTransparency: Bool
     public let content: ChatTitleContent
     public let activities: Activities?
     public let networkState: AccountNetworkState?
@@ -252,6 +263,7 @@ public final class ChatTitleComponent: Component {
         dateTimeFormat: PresentationDateTimeFormat,
         nameDisplayOrder: PresentationPersonNameOrder,
         displayBackground: Bool,
+        reduceTransparency: Bool = false,
         content: ChatTitleContent,
         activities: Activities?,
         networkState: AccountNetworkState?,
@@ -265,6 +277,7 @@ public final class ChatTitleComponent: Component {
         self.dateTimeFormat = dateTimeFormat
         self.nameDisplayOrder = nameDisplayOrder
         self.displayBackground = displayBackground
+        self.reduceTransparency = reduceTransparency
         self.content = content
         self.activities = activities
         self.networkState = networkState
@@ -291,7 +304,7 @@ public final class ChatTitleComponent: Component {
         if lhs.nameDisplayOrder != rhs.nameDisplayOrder {
             return false
         }
-        if lhs.displayBackground != rhs.displayBackground {
+        if lhs.displayBackground != rhs.displayBackground || lhs.reduceTransparency != rhs.reduceTransparency {
             return false
         }
         if lhs.content != rhs.content {
@@ -308,6 +321,8 @@ public final class ChatTitleComponent: Component {
     
     public final class View: UIView {
         private var backgroundView: GlassBackgroundView?
+        private var opaqueChipView: UIView?
+        private var profileChevron: UIImageView?
         private let contentContainer: UIView
         private let title = ComponentView<Empty>()
         private var subtitleNode: ChatTitleActivityNode?
@@ -372,7 +387,18 @@ public final class ChatTitleComponent: Component {
             let statusIconsSpacing: CGFloat = 4.0
             let leftTitleIconSpacing: CGFloat = 3.0
             let rightTitleIconSpacing: CGFloat = 3.0
-            let containerSideInset: CGFloat = 14.0
+            let style: PresentationConversationStyle
+            if case let .peer(peer, title, _, _, scheduled, _, _, _, _) = component.content, title == nil,
+               !scheduled, !peer.isSavedMessages, peer.peerId != component.context.account.peerId, !peer.peerId.isRepliesOrVerificationCodes,
+               availableSize.width >= 84.0, availableSize.height >= 44.0 {
+                style = component.theme.chat.conversationStyle
+            } else {
+                style = .native
+            }
+            let isMessages = style == .messages
+            let isAssistant = style == .assistant
+            let isRTL = self.effectiveUserInterfaceLayoutDirection == .rightToLeft
+            let containerSideInset: CGFloat = isMessages ? 10.0 : (isAssistant ? 8.0 : 14.0)
             
             self.component = component
             self.state = state
@@ -1086,12 +1112,15 @@ public final class ChatTitleComponent: Component {
                 titleRightIconsWidth += statusIconSize.width + statusIconsSpacing
             }
             
-            let maxTitleWidth = availableSize.width - titleLeftIconsWidth - titleRightIconsWidth - containerSideInset * 2.0
+            let showsProfileChevron = isMessages && isEnabled && availableSize.width - titleLeftIconsWidth - titleRightIconsWidth >= 64.0
+            let profileChevronWidth: CGFloat = showsProfileChevron ? 12.0 : 0.0
+            let titleBadgeWidth = titleLeftIconsWidth + titleRightIconsWidth + profileChevronWidth
+            let maxTitleWidth = max(1.0, availableSize.width - titleBadgeWidth - containerSideInset * 2.0)
             
             let titleSize = self.title.update(
                 transition: transition,
                 component: AnyComponent(AnimatedTextComponent(
-                    font: Font.semibold(17.0),
+                    font: Font.semibold(isMessages ? 14.0 : (isAssistant ? 16.0 : 17.0)),
                     color: component.theme.chat.inputPanel.panelControlColor,
                     items: titleSegments,
                     noDelay: false,
@@ -1106,7 +1135,7 @@ public final class ChatTitleComponent: Component {
             let reduceMotion = UIAccessibility.isReduceMotionEnabled
             let typingStyle: ChatTypingIndicatorStyle = reduceMotion ? .stationary : (AstroChatEffectsPreferences.shared.usesMotionEffect(.typingWave, accountId: component.context.account.id.int64, reduceMotion: reduceMotion) ? .wave : .standard)
             let _ = subtitleNode.transitionToState(state, animation: transition.animation.isImmediate || reduceMotion ? .none : .slide, typingStyle: typingStyle)
-            let subtitleSize = subtitleNode.updateLayout(CGSize(width: availableSize.width - containerSideInset * 2.0, height: 100.0), alignment: .center)
+            let subtitleSize = subtitleNode.updateLayout(CGSize(width: max(1.0, availableSize.width - containerSideInset * 2.0), height: 100.0), alignment: isAssistant ? .left : .center)
             
             var minSubtitleWidth: CGFloat?
             let activityMeasureSubtitleNode: ChatTitleActivityNode
@@ -1121,19 +1150,33 @@ public final class ChatTitleComponent: Component {
             let activityMeasureSubtitleSize = activityMeasureSubtitleNode.updateLayout(CGSize(width: availableSize.width - containerSideInset * 2.0, height: 100.0), alignment: .center)
             minSubtitleWidth = activityMeasureSubtitleSize.width
             
-            var contentSize = titleSize
-            contentSize.width += titleLeftIconsWidth + titleRightIconsWidth
-            contentSize.width = max(contentSize.width, subtitleSize.width)
+            let titleRunWidth = titleSize.width + titleBadgeWidth
+            var contentWidth = max(titleRunWidth, subtitleSize.width)
             if let minSubtitleWidth {
-                contentSize.width = max(contentSize.width, minSubtitleWidth)
+                contentWidth = max(contentWidth, minSubtitleWidth)
             }
-            contentSize.width = max(min(150.0, availableSize.width - containerSideInset * 2.0), contentSize.width)
-            contentSize.height += subtitleSize.height
-            
-            let containerSize = CGSize(width: contentSize.width + containerSideInset * 2.0, height: 44.0)
+            if style == .native {
+                contentWidth = max(min(150.0, availableSize.width - containerSideInset * 2.0), contentWidth)
+            }
+            let containerWidth = isAssistant ? availableSize.width : min(max(1.0, availableSize.width), contentWidth + containerSideInset * 2.0)
+            let chipHeight: CGFloat = 26.0
+            let statusHeight = subtitleSize.height > 0.0 ? max(subtitleSize.height, 16.0) + 2.0 : 0.0
+            let containerHeight = isMessages ? min(availableSize.height, max(44.0, chipHeight + statusHeight)) : 44.0
+            let containerSize = CGSize(width: containerWidth, height: containerHeight)
             let containerFrame = CGRect(origin: CGPoint(x: 0.0, y: floorToScreenPixels((availableSize.height - containerSize.height) * 0.5)), size: containerSize)
+
+            let chipWidth = min(containerWidth, max(44.0, titleRunWidth + containerSideInset * 2.0))
+            let chipTop = max(0.0, floor((containerSize.height - chipHeight - statusHeight) * 0.5))
+            let chipFrame = CGRect(x: floor((containerWidth - chipWidth) * 0.5), y: chipTop, width: chipWidth, height: chipHeight)
             
-            let titleFrame = CGRect(origin: CGPoint(x: titleLeftIconsWidth + floor((containerFrame.width - titleSize.width - titleLeftIconsWidth - titleRightIconsWidth) * 0.5), y: floor((containerFrame.height - contentSize.height) * 0.5)), size: titleSize)
+            let titleX: CGFloat
+            if isAssistant {
+                titleX = (isRTL ? max(containerSideInset, containerWidth - containerSideInset - titleRunWidth) : containerSideInset) + titleLeftIconsWidth
+            } else {
+                titleX = titleLeftIconsWidth + (isRTL ? profileChevronWidth : 0.0) + floor((containerWidth - titleRunWidth) * 0.5)
+            }
+            let titleY = isMessages ? chipTop + floor((chipHeight - titleSize.height) * 0.5) : floor((containerSize.height - titleSize.height - subtitleSize.height) * 0.5)
+            let titleFrame = CGRect(origin: CGPoint(x: titleX, y: titleY), size: titleSize)
             if let titleView = self.title.view {
                 if titleView.superview == nil {
                     titleView.isUserInteractionEnabled = false
@@ -1142,9 +1185,13 @@ public final class ChatTitleComponent: Component {
                 transition.setFrame(view: titleView, frame: titleFrame)
             }
             
-            let subtitleFrame = CGRect(origin: CGPoint(x: floor((containerFrame.width - subtitleSize.width) * 0.5), y: titleFrame.maxY), size: subtitleSize)
-            // Internally, the status view has zero width
-            transition.setFrame(view: subtitleNode.view, frame: CGRect(origin: CGPoint(x: subtitleFrame.midX, y: subtitleFrame.minY), size: CGSize(width: 0.0, height: subtitleFrame.height)))
+            // The status node measures from an anchor rather than setting a nonzero view width.
+            // Centered status draws around that anchor; leading status draws to its physical right.
+            let subtitleX = isAssistant
+                ? (isRTL ? max(containerSideInset, containerWidth - containerSideInset - subtitleSize.width - 3.0) : containerSideInset)
+                : floor((containerWidth - subtitleSize.width) * 0.5) + subtitleSize.width * 0.5
+            let subtitleY = isMessages ? chipFrame.maxY + 2.0 : titleFrame.maxY
+            transition.setFrame(view: subtitleNode.view, frame: CGRect(x: subtitleX, y: subtitleY, width: 0.0, height: subtitleSize.height))
             
             var nextLeftIconX: CGFloat = titleFrame.minX
             
@@ -1229,7 +1276,27 @@ public final class ChatTitleComponent: Component {
                 nextRightIconX += rightTitleIconSpacing + rightIconSize.width
             }
             
-            if component.displayBackground {
+            if showsProfileChevron {
+                let chevron: UIImageView
+                if let profileChevron = self.profileChevron {
+                    chevron = profileChevron
+                } else {
+                    chevron = UIImageView(image: UIImage(systemName: "chevron.right", withConfiguration: UIImage.SymbolConfiguration(pointSize: 9.0, weight: .semibold))?.imageFlippedForRightToLeftLayoutDirection())
+                    chevron.isUserInteractionEnabled = false
+                    chevron.isAccessibilityElement = false
+                    chevron.contentMode = .center
+                    self.profileChevron = chevron
+                    self.contentContainer.addSubview(chevron)
+                }
+                chevron.tintColor = component.theme.chat.inputPanel.panelControlColor
+                let chevronX = isRTL ? titleFrame.minX - titleLeftIconsWidth - profileChevronWidth : nextRightIconX + 3.0
+                transition.setFrame(view: chevron, frame: CGRect(x: chevronX, y: titleFrame.midY - 5.0, width: 9.0, height: 10.0))
+            } else if let chevron = self.profileChevron {
+                self.profileChevron = nil
+                chevron.removeFromSuperview()
+            }
+
+            if component.displayBackground && (style == .native || isMessages) {
                 let backgroundView: GlassBackgroundView
                 if let current = self.backgroundView {
                     backgroundView = current
@@ -1237,13 +1304,58 @@ public final class ChatTitleComponent: Component {
                     backgroundView = GlassBackgroundView()
                     self.backgroundView = backgroundView
                     self.addSubview(backgroundView)
-                    backgroundView.contentView.addSubview(self.contentContainer)
                 }
-                transition.setFrame(view: backgroundView, frame: containerFrame)
-                backgroundView.update(size: containerFrame.size, cornerRadius: containerFrame.height * 0.5, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: component.preferClearGlass ? .clear : .panel), isInteractive: isEnabled, transition: transition)
-                transition.setFrame(view: self.contentContainer, frame: CGRect(origin: CGPoint(), size: containerFrame.size))
-                self.contentContainer.layer.cornerRadius = containerFrame.height * 0.5
+                if isMessages {
+                    // Material belongs to the name chip only. Keep the existing 44-pt tap target
+                    // and give live activity and connection status their own row below it.
+                    let chipInView = chipFrame.offsetBy(dx: containerFrame.minX, dy: containerFrame.minY)
+                    let reduceTransparency = component.reduceTransparency
+                    backgroundView.isUserInteractionEnabled = false
+                    backgroundView.isHidden = reduceTransparency
+                    transition.setFrame(view: backgroundView, frame: chipInView)
+                    if !reduceTransparency {
+                        backgroundView.update(size: chipFrame.size, cornerRadius: chipHeight * 0.5, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: .panel), isInteractive: false, transition: transition)
+                    }
+                    if self.contentContainer.superview !== self {
+                        self.addSubview(self.contentContainer)
+                    }
+                    self.bringSubviewToFront(self.contentContainer)
+                    transition.setFrame(view: self.contentContainer, frame: containerFrame)
+                    self.contentContainer.layer.cornerRadius = 0.0
+
+                    if reduceTransparency {
+                        let opaqueChip: UIView
+                        if let current = self.opaqueChipView {
+                            opaqueChip = current
+                        } else {
+                            opaqueChip = UIView()
+                            opaqueChip.isUserInteractionEnabled = false
+                            self.opaqueChipView = opaqueChip
+                            self.insertSubview(opaqueChip, belowSubview: self.contentContainer)
+                        }
+                        opaqueChip.backgroundColor = component.theme.rootController.navigationBar.opaqueBackgroundColor
+                        transition.setFrame(view: opaqueChip, frame: chipInView)
+                        opaqueChip.layer.cornerRadius = chipHeight * 0.5
+                    } else {
+                        self.opaqueChipView?.removeFromSuperview()
+                        self.opaqueChipView = nil
+                    }
+                } else {
+                    self.opaqueChipView?.removeFromSuperview()
+                    self.opaqueChipView = nil
+                    backgroundView.isUserInteractionEnabled = true
+                    backgroundView.isHidden = false
+                    if self.contentContainer.superview !== backgroundView.contentView {
+                        backgroundView.contentView.addSubview(self.contentContainer)
+                    }
+                    transition.setFrame(view: backgroundView, frame: containerFrame)
+                    backgroundView.update(size: containerFrame.size, cornerRadius: containerFrame.height * 0.5, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: component.preferClearGlass ? .clear : .panel), isInteractive: isEnabled, transition: transition)
+                    transition.setFrame(view: self.contentContainer, frame: CGRect(origin: CGPoint(), size: containerFrame.size))
+                    self.contentContainer.layer.cornerRadius = containerFrame.height * 0.5
+                }
             } else {
+                self.opaqueChipView?.removeFromSuperview()
+                self.opaqueChipView = nil
                 if let backgroundView = self.backgroundView {
                     self.backgroundView = nil
                     backgroundView.removeFromSuperview()

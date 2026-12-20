@@ -529,10 +529,7 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
                 var cachedMessageSyntaxHighlight: CachedMessageSyntaxHighlight?
                 
                 if let entities {
-                    var underlineLinks = true
-                    if !messageTheme.primaryTextColor.isEqual(messageTheme.linkTextColor) {
-                        underlineLinks = false
-                    }
+                    let underlineLinks = item.presentationData.theme.theme.chat.conversationStyle != .native || messageTheme.primaryTextColor.isEqual(messageTheme.linkTextColor)
                     
                     let author = item.message.author
                     let mainColor: UIColor

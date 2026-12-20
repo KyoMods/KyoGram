@@ -1,7 +1,7 @@
 import Foundation
 
 public enum AstroAppearancePalettePreset: String, CaseIterable, Codable {
-    case native, harbor, meadow, graphite, ember
+    case native, harbor, meadow, graphite, ember, iMessage, chatGPT
 }
 
 public enum AstroAppearanceAccent: String, CaseIterable, Codable {
@@ -43,6 +43,33 @@ public struct AstroAppearancePalette: Equatable {
     public let wallpaper: UInt32
 }
 
+/// Immutable RGB tokens shared by the chat renderer and the offline appearance preview.
+public struct AstroDetailedTheme: Equatable {
+    public let accent, wallpaper: UInt32
+    public let incomingFill, incomingText, incomingSecondary, incomingLink: UInt32
+    public let outgoingFill, outgoingText, outgoingSecondary, outgoingLink: UInt32
+    public let panelFill, inputFill, inputText, inputPlaceholder, inputStroke: UInt32
+    public let corners: AstroAppearanceBubbleCorners
+}
+
+public extension AstroDetailedTheme {
+    /// Preserve contrast of text and small semantic check/cross marks, including
+    /// on a saturated outgoing bubble, when Telegram highlights a search result.
+    func bubbleFeedback(incoming: Bool) -> (highlight: UInt32, positive: UInt32, negative: UInt32) {
+        let fill = incoming ? self.incomingFill : self.outgoingFill
+        let text = incoming ? self.incomingText : self.outgoingText
+        func brightness(_ rgb: UInt32) -> UInt32 {
+            return ((rgb >> 16) & 255) * 299 + ((rgb >> 8) & 255) * 587 + (rgb & 255) * 114
+        }
+        let lightInk = brightness(text) > brightness(fill)
+        let pole: UInt32 = lightInk ? 0 : 255
+        func tint(_ shift: UInt32) -> UInt32 {
+            return ((((fill >> shift) & 255) * 86 + pole * 14 + 50) / 100) << shift
+        }
+        return (tint(16) | tint(8) | tint(0), lightInk ? 0xA8F5AE : 0x106235, lightInk ? 0xFFB6A9 : 0x982322)
+    }
+}
+
 public struct AstroAppearanceBubbleCorners: Equatable {
     public let main: Int32
     public let auxiliary: Int32
@@ -50,8 +77,20 @@ public struct AstroAppearanceBubbleCorners: Equatable {
 }
 
 public extension AstroAppearancePalettePreset {
+    func detailedTheme(dark: Bool) -> AstroDetailedTheme? {
+        switch self {
+        case .iMessage: return .iMessage(dark: dark)
+        case .chatGPT: return .chatGPT(dark: dark)
+        default: return nil
+        }
+    }
+
     func palette(dark: Bool) -> AstroAppearancePalette? {
         switch (self, dark) {
+        case (.iMessage, _), (.chatGPT, _):
+            return self.detailedTheme(dark: dark).map {
+                AstroAppearancePalette(accent: $0.accent, outgoingBubble: $0.outgoingFill, wallpaper: $0.wallpaper)
+            }
         case (.native, _):
             return nil
         case (.harbor, false):
@@ -75,6 +114,7 @@ public extension AstroAppearancePalettePreset {
 
     var defaultBubbleCorners: AstroAppearanceBubbleCorners? {
         switch self {
+        case .iMessage, .chatGPT: return self.detailedTheme(dark: false)?.corners
         case .native: return nil
         case .harbor: return AstroAppearanceBubbleCorners(main: 18, auxiliary: 8, merge: true)
         case .meadow: return AstroAppearanceBubbleCorners(main: 20, auxiliary: 9, merge: true)

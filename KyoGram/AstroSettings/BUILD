@@ -6,6 +6,8 @@ swift_library(
     srcs = [
         "AstroSettings.swift",
         "AstroAppearancePreferences.swift",
+        "AstroIMessageTheme.swift",
+        "AstroChatGPTTheme.swift",
         "AstroChatListPreferences.swift",
         "AstroMediaSettings.swift",
         "AstroProfilePreferences.swift",

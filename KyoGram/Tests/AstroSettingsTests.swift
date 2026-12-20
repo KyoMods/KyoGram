@@ -49,7 +49,7 @@ final class AstroSettingsTests: XCTestCase {
         }
 
         let presets = AstroAppearancePalettePreset.allCases.filter { $0 != .native }
-        XCTAssertEqual(presets.count, 4)
+        XCTAssertEqual(Set(presets), [.harbor, .meadow, .graphite, .ember, .iMessage, .chatGPT])
         for dark in [false, true] {
             var wallpapers = Set<UInt32>()
             var bubbles = Set<UInt32>()

@@ -22,3 +22,22 @@ missing or malformed fields and unsupported versions are rejected as a
 whole. Files is the only access path; KyoGram does not upload, sync or fetch
 presets. Selecting a cloud Files location delegates reads or writes there to
 that provider.
+
+## Local conversation themes (not portable preset files)
+
+Open **KyoGram Appearance** in the KyoGram settings, then choose **iMessage** or **ChatGPT** to
+preview both day and night. Back leaves the active profile untouched. Apply
+changes only this profile’s preset; choose **Telegram Base** to return to the
+built-in layout. An explicit local accent or bubble-shape choice still wins.
+
+The Messages layout groups ordinary chat bubbles. The ChatGPT layout gives
+received text a wider column and sent text a separate rounded surface. The
+themes also style the real conversation controls; neither adds an assistant,
+connects to another service or changes how Telegram sends messages. Media,
+inline buttons, service cards and special conversations still use Telegram’s
+own text measurements. Individual chat themes and installed custom themes
+take precedence. Increase Contrast uses Telegram’s original appearance. This
+setting changes neither native day/night scheduling nor the portable format.
+
+The structural, readability and profile-isolation XCTest suite is
+`//KyoGram/Tests:AstroDetailedThemeTests` (iOS Simulator).

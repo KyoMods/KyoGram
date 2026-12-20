@@ -4,6 +4,7 @@ import AstroSettings
 import SwiftSignalKit
 import TelegramUIPreferences
 import TelegramCore
+import TelegramPresentationData
 
 /// Maps local presets to the existing renderer's inputs without changing the saved Telegram theme,
 /// wallpaper settings, font preferences, cloud configuration, or automatic night schedule.
@@ -14,7 +15,11 @@ struct AstroAppearancePresentation: Equatable {
         return Self(options: AstroAppearancePreferences().options.resolved(increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled))
     }
 
-    static func transforms() -> Signal<(PresentationThemeSettings) -> PresentationThemeSettings, NoError> {
+    var transform: PresentationAppearanceTransform {
+        PresentationAppearanceTransform(settings: self.apply(to:), presentation: self.render)
+    }
+
+    static func transforms() -> Signal<PresentationAppearanceTransform, NoError> {
         let signal = Signal<AstroAppearancePresentation, NoError> { subscriber in
             let names: [Notification.Name] = [AstroAppearancePreferences.didChange, UIAccessibility.darkerSystemColorsStatusDidChangeNotification]
             let observers = names.map { name in
@@ -34,7 +39,7 @@ struct AstroAppearancePresentation: Equatable {
         return signal
         |> distinctUntilChanged
         |> map { snapshot in
-            return { snapshot.apply(to: $0) }
+            return snapshot.transform
         }
     }
 
@@ -67,6 +72,9 @@ struct AstroAppearancePresentation: Equatable {
 
     func apply(to native: PresentationThemeSettings) -> PresentationThemeSettings {
         guard self.options != AstroAppearanceOptions() else { return native }
+        // Detailed styles decorate the resolved native theme, after day/night
+        // and wallpaper selection. Never substitute or rewrite a user's theme.
+        if self.options.preset.detailedTheme(dark: false) != nil { return native }
         var result = native
         let primaryVariant = self.darkVariant(native.theme, in: native)
         let automaticVariantKnown = self.darkVariant(native.automaticThemeSwitchSetting.theme, in: native) != nil

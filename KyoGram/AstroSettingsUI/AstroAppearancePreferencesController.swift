@@ -78,6 +78,8 @@ private func astroAppearanceEntries(selection: AstroAppearanceSelection, increas
     for (index, option) in AstroAppearancePalettePreset.allCases.enumerated() {
         let title: String
         switch option {
+        case .iMessage: title = "iMessage"
+        case .chatGPT: title = "ChatGPT"
         case .native: title = tr("Telegram Base · No Preset", "Оформление Telegram · Без набора")
         case .harbor: title = tr("Harbor · Cool Blue", "Гавань · Холодный синий")
         case .meadow: title = tr("Meadow · Soft Green", "Луг · Мягкий зелёный")
@@ -89,7 +91,7 @@ private func astroAppearanceEntries(selection: AstroAppearanceSelection, increas
     if increaseContrast {
         entries.append(.info(0, tr("iOS Increase Contrast is on. KyoGram is using your native appearance while it's enabled. Your choices below are saved.", "В iOS включено увеличение контраста. Пока оно действует, KyoGram использует обычное оформление. Выбранные ниже настройки сохраняются.")))
     } else {
-        entries.append(.info(0, tr("Presets combine a light and dark palette, a solid chat wallpaper, and bubble shapes. Your day/night schedule and saved Telegram appearance stay intact. Installed themes with an unknown light/dark mode and individual chat themes can take priority.", "В набор входят светлая и тёмная палитры, однотонный фон чата и форма сообщений. Расписание смены темы и оформление Telegram сохраняются. Собственная тема чата или установленная тема без указанного режима может иметь приоритет.")))
+        entries.append(.info(0, tr("iMessage and ChatGPT preview the layout of messages and the composer in both day and night modes. Your Telegram schedule, personal wallpaper and individual chat themes stay intact. Choose Telegram Base to turn the preset off.", "В наборах iMessage и ChatGPT до применения можно посмотреть сообщения и строку ввода в светлом и тёмном режиме. Расписание Telegram, ваши обои и темы отдельных чатов сохраняются. Чтобы отключить набор, выберите «Оформление Telegram».")))
     }
 
     entries.append(.header(1, tr("ACCENT COLOR", "Акцентный цвет")))
@@ -141,13 +143,19 @@ func astroAppearancePreferencesController(context: AccountContext) -> ViewContro
             }
         }
     }
+    var preview: ((AstroAppearancePalettePreset) -> Void)?
     let select: (AstroAppearanceChoice) -> Void = { choice in
         var options = preferences.options
         switch choice {
         case let .profile(profile):
             preferences.selectProfile(profile)
             return
-        case let .preset(value): options.preset = value
+        case let .preset(value):
+            if value.detailedTheme(dark: false) != nil {
+                preview?(value)
+                return
+            }
+            options.preset = value
         case let .accent(value): options.accent = value
         case let .bubbles(value): options.bubbleShape = value
         case let .senders(value): options.senderColors = value
@@ -162,5 +170,17 @@ func astroAppearancePreferencesController(context: AccountContext) -> ViewContro
         return (ItemListControllerState(presentationData: data, title: .text(language.text("KyoGram Appearance", "Темы оформления KyoGram")), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentation.strings.Common_Back)),
                 (ItemListNodeState(presentationData: data, entries: astroAppearanceEntries(selection: selection.0, increaseContrast: selection.1, language: language), style: .blocks), select))
     }
-    return ItemListController(context: context, state: state)
+    let controller = ItemListController(context: context, state: state)
+    preview = { [weak controller] preset in
+        guard let controller else { return }
+        let profile = preferences.selection.profile
+        controller.push(astroDetailedThemePreviewController(context: context, preset: preset, apply: {
+            let current = preferences.selection
+            guard current.profile == profile else { return }
+            var options = current.options
+            options.preset = preset
+            preferences.setOptions(options)
+        }))
+    }
+    return controller
 }

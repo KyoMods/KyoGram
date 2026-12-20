@@ -1,7 +1,10 @@
 load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
 
-# KYOGRAM: Host tests cover notification privacy decisions.
-exports_files(["Sources/AstroNotificationPrivacy.swift"], visibility = ["//KyoGram/Tests:__pkg__"])
+# Test the same small integration sources that the TelegramUI app compiles.
+exports_files(
+    ["Sources/AstroNotificationPrivacy.swift", "Sources/AstroAppearancePresentation.swift", "Sources/AstroDetailedThemePresentation.swift"],
+    visibility = ["//KyoGram/Tests:__pkg__"],
+)
 
 load(
     "@build_configuration//:variables.bzl",

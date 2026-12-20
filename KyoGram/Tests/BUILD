@@ -102,3 +102,31 @@ swift_test(
     ],
     deps = ["//submodules/MergeLists"],
 )
+
+# TelegramPresentationData links UIKit, so this test runs in the iOS simulator
+# rather than as a host macOS swift_test.
+swift_library(
+    name = "AstroDetailedThemeTestsLib",
+    testonly = True,
+    srcs = [
+        "AstroDetailedThemeTests.swift",
+        "AstroDetailedThemeRendererTests.swift",
+        "//submodules/TelegramUI:Sources/AstroAppearancePresentation.swift",
+        "//submodules/TelegramUI:Sources/AstroDetailedThemePresentation.swift",
+    ],
+    deps = [
+        "//KyoGram/AstroSettings",
+        "//submodules/Display",
+        "//submodules/SSignalKit/SwiftSignalKit",
+        "//submodules/TelegramCore",
+        "//submodules/TelegramPresentationData",
+        "//submodules/TelegramUIPreferences",
+    ],
+)
+
+ios_unit_test(
+    name = "AstroDetailedThemeTests",
+    minimum_os_version = "15.0",
+    runner = ":AstroPhotoCompressionTestRunner",
+    deps = [":AstroDetailedThemeTestsLib"],
+)

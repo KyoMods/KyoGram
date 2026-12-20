@@ -1384,6 +1384,10 @@ public final class PresentationThemeChatHistoryNavigation {
 }
 
 public final class PresentationThemeChat {
+    /// Local visual preferences; not part of Telegram's theme file format.
+    public let conversationStyle: PresentationConversationStyle
+    public let roundedMessageBackgrounds: Bool
+    public let inheritedBubbleCorners: PresentationChatBubbleCorners?
     public let defaultWallpaper: TelegramWallpaper
     public let animateMessageColors: Bool
     public let message: PresentationThemeChatMessage
@@ -1393,7 +1397,10 @@ public final class PresentationThemeChat {
     public let inputButtonPanel: PresentationThemeInputButtonPanel
     public let historyNavigation: PresentationThemeChatHistoryNavigation
     
-    public init(defaultWallpaper: TelegramWallpaper, animateMessageColors: Bool, message: PresentationThemeChatMessage, serviceMessage: PresentationThemeServiceMessage, inputPanel: PresentationThemeChatInputPanel, inputMediaPanel: PresentationThemeInputMediaPanel, inputButtonPanel: PresentationThemeInputButtonPanel, historyNavigation: PresentationThemeChatHistoryNavigation) {
+    public init(defaultWallpaper: TelegramWallpaper, animateMessageColors: Bool, message: PresentationThemeChatMessage, serviceMessage: PresentationThemeServiceMessage, inputPanel: PresentationThemeChatInputPanel, inputMediaPanel: PresentationThemeInputMediaPanel, inputButtonPanel: PresentationThemeInputButtonPanel, historyNavigation: PresentationThemeChatHistoryNavigation, conversationStyle: PresentationConversationStyle = .native, roundedMessageBackgrounds: Bool = false, inheritedBubbleCorners: PresentationChatBubbleCorners? = nil) {
+        self.inheritedBubbleCorners = inheritedBubbleCorners
+        self.conversationStyle = conversationStyle
+        self.roundedMessageBackgrounds = roundedMessageBackgrounds
         self.defaultWallpaper = defaultWallpaper
         self.animateMessageColors = animateMessageColors
         self.message = message
@@ -1404,8 +1411,8 @@ public final class PresentationThemeChat {
         self.historyNavigation = historyNavigation
     }
     
-    public func withUpdated(defaultWallpaper: TelegramWallpaper? = nil, animateMessageColors: Bool? = nil, message: PresentationThemeChatMessage? = nil, serviceMessage: PresentationThemeServiceMessage? = nil, inputPanel: PresentationThemeChatInputPanel? = nil, inputMediaPanel: PresentationThemeInputMediaPanel? = nil, inputButtonPanel: PresentationThemeInputButtonPanel? = nil, historyNavigation: PresentationThemeChatHistoryNavigation? = nil) -> PresentationThemeChat {
-        return PresentationThemeChat(defaultWallpaper: defaultWallpaper ?? self.defaultWallpaper, animateMessageColors: animateMessageColors ?? self.animateMessageColors, message: message ?? self.message, serviceMessage: serviceMessage ?? self.serviceMessage, inputPanel: inputPanel ?? self.inputPanel, inputMediaPanel: inputMediaPanel ?? self.inputMediaPanel, inputButtonPanel: inputButtonPanel ?? self.inputButtonPanel, historyNavigation: historyNavigation ?? self.historyNavigation)
+    public func withUpdated(defaultWallpaper: TelegramWallpaper? = nil, animateMessageColors: Bool? = nil, message: PresentationThemeChatMessage? = nil, serviceMessage: PresentationThemeServiceMessage? = nil, inputPanel: PresentationThemeChatInputPanel? = nil, inputMediaPanel: PresentationThemeInputMediaPanel? = nil, inputButtonPanel: PresentationThemeInputButtonPanel? = nil, historyNavigation: PresentationThemeChatHistoryNavigation? = nil, conversationStyle: PresentationConversationStyle? = nil, roundedMessageBackgrounds: Bool? = nil, inheritedBubbleCorners: PresentationChatBubbleCorners? = nil) -> PresentationThemeChat {
+        return PresentationThemeChat(defaultWallpaper: defaultWallpaper ?? self.defaultWallpaper, animateMessageColors: animateMessageColors ?? self.animateMessageColors, message: message ?? self.message, serviceMessage: serviceMessage ?? self.serviceMessage, inputPanel: inputPanel ?? self.inputPanel, inputMediaPanel: inputMediaPanel ?? self.inputMediaPanel, inputButtonPanel: inputButtonPanel ?? self.inputButtonPanel, historyNavigation: historyNavigation ?? self.historyNavigation, conversationStyle: conversationStyle ?? self.conversationStyle, roundedMessageBackgrounds: roundedMessageBackgrounds ?? self.roundedMessageBackgrounds, inheritedBubbleCorners: inheritedBubbleCorners ?? self.inheritedBubbleCorners)
     }
 }
 

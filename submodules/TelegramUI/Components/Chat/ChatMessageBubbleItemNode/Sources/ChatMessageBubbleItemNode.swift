@@ -2061,6 +2061,33 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             allowFullWidth = true
         }
 
+        // A service banner, inline keyboard, media card or in-flight attachment
+        // is not a text turn. Keep upstream's measurements and interaction areas.
+        var layoutConstants = layoutConstants
+        let conversationStyle = item.presentationData.theme.theme.chat.conversationStyle
+        let textLayout: PresentationConversationTextLayout?
+        if conversationStyle != .native, case .peer = item.chatLocation, !allowFullWidth, !isPreview,
+           !isEphemeralMessage, !isFailed, !isAd, !firstMessage.flags.isSending,
+           item.associatedData.subject == nil, !firstMessage.text.isEmpty, firstMessage.media.isEmpty,
+           item.content.firstMessageAttributes.updatingMedia == nil,
+           contentNodeMessagesAndClasses.count == 1, contentNodeMessagesAndClasses[0].1 == ChatMessageTextBubbleContentNode.self,
+           item.presentationData.fontSize.baseDisplaySize <= 23 || baseWidth >= 390,
+           !firstMessage.attributes.contains(where: {
+               $0 is ReplyMarkupMessageAttribute || $0 is SuggestedPostMessageAttribute ||
+               $0 is GuestChatMessageAttribute || $0 is InlineBotMessageAttribute || $0 is RestrictedContentMessageAttribute
+           }) {
+            textLayout = conversationStyle.textLayout(incoming: incoming, width: baseWidth)
+        } else {
+            textLayout = nil
+        }
+        if let textLayout {
+            layoutConstants.bubble.edgeInset = textLayout.edgeInset
+            layoutConstants.bubble.defaultSpacing = textLayout.turnSpacing
+            layoutConstants.bubble.mergedSpacing = textLayout.joinedSpacing
+            layoutConstants.text.bubbleInsets = UIEdgeInsets(top: textLayout.textVerticalInset, left: textLayout.textHorizontalInset,
+                bottom: textLayout.textVerticalInset, right: textLayout.textHorizontalInset)
+        }
+
         var tmpWidth: CGFloat
         if allowFullWidth {
             tmpWidth = baseWidth
@@ -2070,7 +2097,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 tmpWidth -= 3.0
             }
         } else {
-            tmpWidth = layoutConstants.bubble.maximumWidthFill.widthFor(baseWidth)
+            tmpWidth = textLayout?.maximumWidth ?? layoutConstants.bubble.maximumWidthFill.widthFor(baseWidth)
             if ((needsShareButton && !isSidePanelOpen) || isAd) && tmpWidth + 32.0 > baseWidth {
                 tmpWidth = baseWidth - 32.0
             }
@@ -5830,7 +5857,17 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         } else {
             glow = nil
         }
-        strongSelf.shadowNode.setType(type: backgroundType, hasWallpaper: hasWallpaper, graphics: graphics, glow: glow)
+        // Glow is user-selectable and uses its own silhouette cache outside the
+        // theme image factory. Match a tail-less bubble without hiding its glow.
+        var shadowType = backgroundType
+        if glow != nil, item.presentationData.theme.theme.chat.roundedMessageBackgrounds {
+            switch shadowType {
+            case .incoming: shadowType = .incoming(.Extracted)
+            case .outgoing: shadowType = .outgoing(.Extracted)
+            case .none: break
+            }
+        }
+        strongSelf.shadowNode.setType(type: shadowType, hasWallpaper: hasWallpaper, graphics: graphics, glow: glow)
         strongSelf.updateBackgroundTear(unsupportedZones, backgroundFrame: backgroundFrame, animation: animation)
         strongSelf.astroTintCanUseLayout = unsupportedZones.isEmpty
         strongSelf.refreshAstroMessageMaterialTint(item: item, size: backgroundFrame.size)

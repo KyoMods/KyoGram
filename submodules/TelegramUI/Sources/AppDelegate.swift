@@ -1372,7 +1372,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         }
         
         let astroAppearance = AstroAppearancePresentation.current()
-        let sharedContextSignal = currentPresentationDataAndSettings(accountManager: accountManager, systemUserInterfaceStyle: systemUserInterfaceStyle, transformThemeSettings: astroAppearance.apply(to:))
+        let sharedContextSignal = currentPresentationDataAndSettings(accountManager: accountManager, systemUserInterfaceStyle: systemUserInterfaceStyle, appearanceTransform: astroAppearance.transform)
         |> map { initialPresentationDataAndSettings -> (AccountManager, InitialPresentationDataAndSettings) in
             return (accountManager, initialPresentationDataAndSettings)
         }
