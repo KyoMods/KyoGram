@@ -35,20 +35,18 @@ def entries():
     return results
 
 
-def other_app_keys():
-    """Find literal keys owned by other KyoGram modules, not settings."""
-    call = re.compile(r'\b(?:kyoText|kyoLocalizedText|kyoStartupText)\(\s*"([A-Za-z0-9.]+)"')
-    keys = set()
-    for folder in (KYO.parent / "Telegram", KYO.parent / "submodules", KYO / "AstroLiveActivity"):
-        for path in folder.rglob("*.swift"):
-            keys.update(call.findall(path.read_text(encoding="utf-8")))
-    return keys
-
-
 def validate_tables(source, only_settings):
-    known = set(source) | (set() if only_settings else other_app_keys())
+    feature = {}
+    if not only_settings:
+        from feature_catalog import feature_entries
+        feature = feature_entries(KYO.parent)
+    duplicate = set(source) & set(feature)
+    if duplicate:
+        raise ValueError(f"settings and other feature catalogs overlap: {sorted(duplicate)}")
+    known = source | feature
     for table in sorted(APP.glob("*.lproj/KyoGram.strings")):
-        count = 0
+        settings_count = 0
+        feature_count = 0
         seen = set()
         for lineno, line in enumerate(table.read_text(encoding="utf-8-sig").splitlines(), 1):
             if not line.strip() or line.lstrip().startswith(("//", "/*", "*", "*/")):
@@ -63,12 +61,12 @@ def validate_tables(source, only_settings):
             key = full_key.removeprefix("KyoGram.")
             if key not in known:
                 raise ValueError(f"{table}:{lineno}: undeclared key {full_key}")
-            if key not in source:
-                continue  # Another module owns this key; no settings baseline.
-            if set(PLACEHOLDER.findall(value)) != set(PLACEHOLDER.findall(source[key]["en"])):
+            if set(PLACEHOLDER.findall(value)) != set(PLACEHOLDER.findall(known[key]["en"])):
                 raise ValueError(f"{table}:{lineno}: {full_key} must retain all {{0}}/{{1}} tokens")
-            count += 1
-        print(f"{table.parent.stem}: {count}/{len(source)} settings keys", file=sys.stderr)
+            settings_count += int(key in source)
+            feature_count += int(key in feature)
+        print(f"{table.parent.stem}: {settings_count}/{len(source)} settings keys"
+              + (f", {feature_count}/{len(feature)} other extracted KyoGram features" if feature else ""), file=sys.stderr)
 
 
 def main():
