@@ -71,4 +71,3 @@ enum KyoGramLocalization {
         return (resolved(bundled("en", resourceKey)) ?? interpolate(english, arguments: arguments) ?? english, "en")
     }
 }
-
