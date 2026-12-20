@@ -139,6 +139,7 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
     public let micButtonBackgroundView: GlassBackgroundView
     public let micButtonTintMaskView: UIImageView
     public let micButton: ChatTextInputMediaRecordingButton
+    private var micPrimaryPlate: UIView?
     public let stopButtonIcon: GlassBackgroundView.ContentImageView
     public let stopButton: HighlightTrackingButton
     
@@ -314,7 +315,7 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
         }
     }
     
-    public func updateLayout(size: CGSize, isMediaInputExpanded: Bool, showTitle: Bool, currentMessageEffectId: Int64?, transition: ContainedViewLayoutTransition, interfaceState: ChatPresentationInterfaceState, showsMicBackground: Bool = true) -> CGSize {
+    public func updateLayout(size: CGSize, isMediaInputExpanded: Bool, showTitle: Bool, currentMessageEffectId: Int64?, transition: ContainedViewLayoutTransition, interfaceState: ChatPresentationInterfaceState, showsMicBackground: Bool = true, prominentMicDiameter: CGFloat? = nil) -> CGSize {
         self.validLayout = size
         
         var innerSize = size
@@ -381,6 +382,28 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
         // it is dissolved through the glass itself.
         let isRecording = interfaceState.inputTextPanelState.mediaRecordingState != nil
         self.micButtonBackgroundView.update(size: size, cornerRadius: size.height * 0.5, isDark:  interfaceState.theme.overallDarkAppearance, tintColor: defaultGlassTintColor, isInteractive: showsMicBackground, isVisible: !isRecording && showsMicBackground, transition: ComponentTransition(transition))
+
+        if !isRecording, !showsMicBackground, let prominentMicDiameter {
+            let plate: UIView
+            if let current = self.micPrimaryPlate {
+                plate = current
+            } else {
+                plate = UIView()
+                plate.isUserInteractionEnabled = false
+                plate.isAccessibilityElement = false
+                self.micPrimaryPlate = plate
+                self.micButtonBackgroundView.contentView.insertSubview(plate, at: 0)
+            }
+            let diameter = min(prominentMicDiameter, size.width, size.height)
+            plate.layer.cornerRadius = diameter * 0.5
+            plate.backgroundColor = interfaceState.theme.chat.inputPanel.actionControlFillColor
+            transition.updateFrame(view: plate, frame: CGRect(x: (size.width - diameter) * 0.5, y: (size.height - diameter) * 0.5, width: diameter, height: diameter))
+            self.micButton.updateComposerIdleIconTint(interfaceState.theme.chat.inputPanel.actionControlForegroundColor)
+        } else if let plate = self.micPrimaryPlate {
+            plate.removeFromSuperview()
+            self.micPrimaryPlate = nil
+            self.micButton.updateComposerIdleIconTint(nil)
+        }
         
         transition.updatePosition(layer: self.micButton.layer, position: CGRect(origin: CGPoint(), size: size).center)
         transition.updateBounds(layer: self.micButton.layer, bounds: CGRect(origin: CGPoint(), size: size))

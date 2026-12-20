@@ -186,6 +186,7 @@ public final class ChatTextInputMediaRecordingButton: TGModernConversationInputM
     private let context: AccountContext
     private var theme: PresentationTheme
     private let useDarkTheme: Bool
+    private var composerIdleIconTint: UIColor?
     private let pause: Bool
     private let strings: PresentationStrings
     
@@ -452,7 +453,7 @@ public final class ChatTextInputMediaRecordingButton: TGModernConversationInputM
                 animationName = "anim_micToVideo"
         }
 
-        let animationTintColor = self.useDarkTheme ? .white : self.theme.chat.inputPanel.panelControlColor
+        let animationTintColor = self.useDarkTheme ? .white : (self.composerIdleIconTint ?? self.theme.chat.inputPanel.panelControlColor)
         let _ = self.animationView.update(
             transition: .immediate,
             component: AnyComponent(LottieComponent(
@@ -484,6 +485,13 @@ public final class ChatTextInputMediaRecordingButton: TGModernConversationInputM
         }
     }
     
+    /// Tint only the idle animated glyph; recording, lock, and gesture behavior are unaffected.
+    public func updateComposerIdleIconTint(_ color: UIColor?) {
+        guard self.composerIdleIconTint != color else { return }
+        self.composerIdleIconTint = color
+        self.updateAnimation(previousMode: self.mode)
+    }
+
     public func updateTheme(theme: PresentationTheme) {
         self.theme = theme
         

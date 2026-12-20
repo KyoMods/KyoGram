@@ -18,6 +18,11 @@ public struct PresentationConversationTextLayout {
 }
 
 public extension PresentationConversationStyle {
+    /// Visual size only; themed controls inherit Telegram's existing touch targets.
+    var idleComposerPrimaryDiameter: CGFloat? {
+        return self == .assistant ? 34.0 : nil
+    }
+
     func textLayout(incoming: Bool, width: CGFloat) -> PresentationConversationTextLayout? {
         guard width >= 240 else { return nil }
         switch self {

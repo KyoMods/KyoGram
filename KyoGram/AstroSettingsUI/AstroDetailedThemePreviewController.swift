@@ -417,8 +417,13 @@ private final class AstroDetailedThemeSampleNode: ListViewItemNode {
             if plusOutside {
                 self.addPlate.update(frame: addFrame, dark: item.dark, fill: inputFill, stroke: inputStroke, radius: addFrame.height / 2, useGlass: item.glassAllowed)
             }
-            self.trailingPlate.isHidden = ordinaryComposer
-            if !ordinaryComposer {
+            let primaryDiameter = ordinaryComposer ? item.style.idleComposerPrimaryDiameter : nil
+            self.trailingPlate.isHidden = ordinaryComposer && primaryDiameter == nil
+            if let primaryDiameter {
+                let primaryFrame = CGRect(x: trailingButtonFrame.midX - primaryDiameter / 2, y: trailingButtonFrame.midY - primaryDiameter / 2, width: primaryDiameter, height: primaryDiameter)
+                let fill = UIColor(rgb: theme.accent)
+                self.trailingPlate.update(frame: primaryFrame, dark: item.dark, fill: fill, stroke: fill, radius: primaryDiameter / 2, useGlass: false)
+            } else if !ordinaryComposer {
                 self.trailingPlate.update(frame: trailingButtonFrame, dark: item.dark, fill: inputFill, stroke: inputStroke, radius: trailingButtonFrame.height / 2, useGlass: item.glassAllowed)
             }
             self.composerLabel.frame = placeholderFrame
@@ -431,7 +436,7 @@ private final class AstroDetailedThemeSampleNode: ListViewItemNode {
             self.plus.tintColor = UIColor(rgb: theme.inputText)
             self.trailingAction.frame = microphoneFrame
             self.trailingAction.image = UIImage(systemName: "mic")
-            self.trailingAction.tintColor = inputInk
+            self.trailingAction.tintColor = primaryDiameter == nil ? inputInk : (item.dark ? .black : .white)
         })
     }
 }
