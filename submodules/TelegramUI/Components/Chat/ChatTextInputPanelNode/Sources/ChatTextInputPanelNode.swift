@@ -195,6 +195,8 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
     private let glassBackgroundContainer: GlassBackgroundContainerView
     private var conversationComposerGlass: GlassBackgroundView?
     private var conversationComposerWidthAdjustment: CGFloat = 0.0
+    private var usesMessagesSendGlyph = false
+    private var messagesSendGlyphTheme: PresentationTheme?
     
     public var textLockIconNode: ASImageNode?
     public var contextPlaceholderNode: TextNode?
@@ -2171,12 +2173,14 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
                     }
                     self.sendActionButtons.sendButtonHasApplyIcon = sendButtonHasApplyIcon
                     if self.sendActionButtons.sendButtonHasApplyIcon {
+                        self.messagesSendGlyphTheme = nil
                         self.sendActionButtons.sendButton.setImage(PresentationResourcesChat.chatInputPanelApplyIconImage(interfaceState.theme), for: [])
                     } else {
                         if isScheduledMessages {
+                            self.messagesSendGlyphTheme = nil
                             self.sendActionButtons.sendButton.setImage(PresentationResourcesChat.chatInputPanelScheduleButtonImage(interfaceState.theme), for: [])
                         } else {
-                            self.sendActionButtons.sendButton.setImage(PresentationResourcesChat.chatInputPanelSendIconImage(interfaceState.theme), for: [])
+                            self.updateNormalSendGlyph(theme: interfaceState.theme)
                         }
                     }
                 }
@@ -2456,6 +2460,11 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
 
         let hasConversationHull = conversationStyle != .native
         let hasUnifiedAttachment = conversationStyle == .assistant
+        self.usesMessagesSendGlyph = conversationStyle == .messages
+        if !self.sendActionButtons.animatingSendButton, !self.sendActionButtons.sendButtonHasApplyIcon, !isScheduledMessages,
+           self.messagesSendGlyphNeedsUpdate(theme: interfaceState.theme) {
+            self.updateNormalSendGlyph(theme: interfaceState.theme)
+        }
         if themeUpdated || isFirstTime || wasEditingMedia != isEditingMedia || hadMediaDraft != hasMediaDraft
             || hasConversationHull != (self.conversationComposerGlass != nil) {
             let image: UIImage?
@@ -4927,6 +4936,33 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         return self.chatInputTextNodeShouldReturn(modifierFlags: [])
     }
     
+    private func messagesSendGlyphNeedsUpdate(theme: PresentationTheme) -> Bool {
+        return self.usesMessagesSendGlyph ? self.messagesSendGlyphTheme !== theme : self.messagesSendGlyphTheme != nil
+    }
+
+    private func updateNormalSendGlyph(theme: PresentationTheme) {
+        let image: UIImage?
+        if self.usesMessagesSendGlyph {
+            self.messagesSendGlyphTheme = theme
+            let configuration = UIImage.SymbolConfiguration(pointSize: 15.0, weight: .semibold)
+            if let arrow = UIImage(systemName: "arrow.up", withConfiguration: configuration)?.withTintColor(theme.chat.inputPanel.actionControlForegroundColor, renderingMode: .alwaysOriginal) {
+                image = generateImage(CGSize(width: 34.0, height: 34.0), rotatedContext: { size, context in
+                    let bounds = CGRect(origin: .zero, size: size)
+                    context.clear(bounds)
+                    UIGraphicsPushContext(context)
+                    defer { UIGraphicsPopContext() }
+                    arrow.draw(in: arrow.size.centered(in: bounds))
+                })
+            } else {
+                image = nil
+            }
+        } else {
+            self.messagesSendGlyphTheme = nil
+            image = nil
+        }
+        self.sendActionButtons.sendButton.setImage(image ?? PresentationResourcesChat.chatInputPanelSendIconImage(theme), for: [])
+    }
+
     private func applyUpdateSendButtonIcon() {
         if let interfaceState = self.presentationInterfaceState {
             var sendButtonHasApplyIcon = interfaceState.interfaceState.editMessage != nil
@@ -4941,15 +4977,24 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
                 }
             }
             
-            if sendButtonHasApplyIcon != self.sendActionButtons.sendButtonHasApplyIcon {
+            let isScheduledMessages: Bool
+            if case .scheduledMessages = interfaceState.subject {
+                isScheduledMessages = true
+            } else {
+                isScheduledMessages = false
+            }
+            if sendButtonHasApplyIcon != self.sendActionButtons.sendButtonHasApplyIcon
+                || (!sendButtonHasApplyIcon && !isScheduledMessages && self.messagesSendGlyphNeedsUpdate(theme: interfaceState.theme)) {
                 self.sendActionButtons.sendButtonHasApplyIcon = sendButtonHasApplyIcon
                 if self.sendActionButtons.sendButtonHasApplyIcon {
+                    self.messagesSendGlyphTheme = nil
                     self.sendActionButtons.sendButton.setImage(PresentationResourcesChat.chatInputPanelApplyIconImage(interfaceState.theme), for: [])
                 } else {
                     if case .scheduledMessages = interfaceState.subject {
+                        self.messagesSendGlyphTheme = nil
                         self.sendActionButtons.sendButton.setImage(PresentationResourcesChat.chatInputPanelScheduleIconImage(interfaceState.theme), for: [])
                     } else {
-                        self.sendActionButtons.sendButton.setImage(PresentationResourcesChat.chatInputPanelSendIconImage(interfaceState.theme), for: [])
+                        self.updateNormalSendGlyph(theme: interfaceState.theme)
                     }
                 }
             }

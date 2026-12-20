@@ -89,8 +89,10 @@ public final class ChatNavigationBarTitleView: UIView, NavigationBarTitleView {
         NotificationCenter.default.removeObserver(self)
     }
 
-    @objc private func updateTransparency() {
-        self.update(transition: .immediate)
+    @objc private func updateTransparency(_ notification: Notification) {
+        DispatchQueue.main.async { [weak self] in
+            self?.update(transition: .immediate)
+        }
     }
     
     required public init?(coder: NSCoder) {
