@@ -1,0 +1,19 @@
+Solar Icon Set
+Original artwork by Damir Tuarshe / 480 Design.
+Licensed under Creative Commons Attribution 4.0 International (CC BY 4.0).
+License: https://creativecommons.org/licenses/by/4.0/
+Source: https://github.com/480-Design/Solar-Icon-Set/tree/44017167688b49109d88ae6a98979b23d8950db0/icons/SVG/Linear
+
+KyoGram uses the Linear variants listed below. Original SVG geometry was
+converted to template vector PDFs, sized to 24 pt and tinted by the app.
+
+appearance: Design, Tools/Palette.svg
+privacy: Essentional, UI/Ghost.svg
+profiles: Users/User Circle.svg
+tabs: Settings, Fine Tuning/Widget 5.svg
+folders: Folders/Folder.svg
+chatList: List/List.svg
+chats: Messages, Conversation/Dialog.svg
+media: Video, Audio, Sound/Gallery.svg
+tools: Settings, Fine Tuning/Settings.svg
+search: Search/Magnifer.svg

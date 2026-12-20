@@ -11,7 +11,11 @@ import SwiftSignalKit
 import TelegramPresentationData
 import TelegramUIPreferences
 
-public let astroSettingsTitle = "KyoGram Settings"
+public extension PresentationStrings {
+    var astroSettingsLanguageCode: String {
+        AstroSettingsLanguage.resolvedCode(primary: self.primaryComponent.languageCode, base: self.baseLanguageCode)
+    }
+}
 
 func astroSettingsSystemStyle() -> ItemListSystemStyle {
     return AstroSettings().classicSettingsAppearance ? .legacy : .glass
@@ -20,7 +24,7 @@ func astroSettingsSystemStyle() -> ItemListSystemStyle {
 extension AstroSettingsEntry: ItemListNodeEntry {
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
         let update = arguments as! (Int, Bool) -> Void
-        let russian = presentationData.strings.baseLanguageCode.hasPrefix("ru")
+        let russian = AstroSettingsLanguage(languageCode: presentationData.strings.astroSettingsLanguageCode).isRussian
         let title = self.label.display(russian)
         switch self {
         case .mediaSettings:
@@ -136,8 +140,6 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     let enabledMenuOptions = ValuePromise(chatOptions.enabledMenuOptions(accountId: chatAccountId), ignoreRepeated: true)
     let stickerSize = ValuePromise(chatOptions.stickerSize(accountId: chatAccountId), ignoreRepeated: true)
     let historyEnabled = ValuePromise(AstroLocalMessageHistory.shared.isEnabled(accountId: archiveAccountId), ignoreRepeated: true)
-    var openLocalHistory: (() -> Void)?
-    var openQuickReplies: (() -> Void)?
     let enabledChatOptions = ValuePromise(chatOptions.enabledOptions(accountId: chatAccountId), ignoreRepeated: true)
     let background = ValuePromise(settings.backgroundNotifications, ignoreRepeated: true)
     let extended = ValuePromise(settings.extendedBackgroundNotifications, ignoreRepeated: true)
@@ -146,166 +148,17 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
     let observedActivity = ValuePromise(settings.saveObservedActivity(accountId: context.account.peerId.toInt64()), ignoreRepeated: true)
     let readDates = ValuePromise(settings.saveReadDates(accountId: context.account.peerId.toInt64()), ignoreRepeated: true)
     let translationProvider = ValuePromise(settings.translationProvider, ignoreRepeated: true)
-    var openMediaSettings: (() -> Void)?
-    var openActivityPrivacy: (() -> Void)?
-    var openChatListPreferences: (() -> Void)?
-    var openProfilePreferences: (() -> Void)?
-    var openPowerPreferences: (() -> Void)?
-    var openLocalFolders: (() -> Void)?
-    var openPreviewCache: (() -> Void)?
-    var openChatEffects: (() -> Void)?
-    var openTouchSounds: (() -> Void)?
-    var openAppearancePresets: (() -> Void)?
-    var openAppearance: (() -> Void)?
     let botNoticeAccountId = context.account.peerId.toInt64()
     let botNotice = ValuePromise(AstroBotNoticePreferences.shared.isEnabled(accountId: botNoticeAccountId), ignoreRepeated: true)
     let classicAppearance = ValuePromise(settings.classicSettingsAppearance, ignoreRepeated: true)
     let showStoryRepost = ValuePromise(settings.showStoryRepostAction, ignoreRepeated: true)
-    var openLocalArchivePreview: (() -> Void)?
-    var openLocalSendActivity: (() -> Void)?
-    let update: (Int, Bool) -> Void = { item, value in
-        if item == 12 {
-            openMediaSettings?()
-        } else if item == 180 {
-            openActivityPrivacy?()
-        } else if item == 181 {
-            openLocalArchivePreview?()
-        } else if item == 182 {
-            openLocalSendActivity?()
-        } else if item == 546 {
-            openAppearance?()
-        } else if item == AstroSettingsEntry.touchSounds.stableId {
-            openTouchSounds?()
-        } else if item == 540 {
-            openChatEffects?()
-        } else if item == 541 {
-            openAppearancePresets?()
-        } else if item == 518 {
-            openPreviewCache?()
-        } else if item == 517 {
-            openLocalFolders?()
-        } else if item == 516 {
-            settings.showStoryRepostAction = value
-            showStoryRepost.set(value)
-        } else if item == 515 {
-            let _ = updateExperimentalUISettingsInteractively(accountManager: context.sharedContext.accountManager, { current in
-                var current = current
-                current.fakeGlass = value
-                return current
-            }).startStandalone()
-        } else if item == 514 {
-            settings.classicSettingsAppearance = value
-            classicAppearance.set(value)
-        } else if item == 513 {
-            AstroBotNoticePreferences.shared.setEnabled(value, accountId: botNoticeAccountId)
-            botNotice.set(value)
-        } else if item == 512 {
-            openPowerPreferences?()
-        } else if item == 511 {
-            openProfilePreferences?()
-        } else if item == 510 {
-            openChatListPreferences?()
-        } else if item == 519 {
-            AstroLocalMessageHistory.shared.setEnabled(value, accountId: archiveAccountId)
-            historyEnabled.set(value)
-        } else if item == 521 {
-            openLocalHistory?()
-        } else if item == 635 {
-            openQuickReplies?()
-        } else if let menuOption = AstroMessageMenuOption(rawValue: item) {
-            chatOptions.setMenuPreference(menuOption, enabled: value, accountId: chatAccountId)
-            enabledMenuOptions.set(chatOptions.enabledMenuOptions(accountId: chatAccountId))
-        } else if let choice = AstroMessageSwipeChoice(rawValue: item) {
-            chatOptions.setSwipeChoice(choice, accountId: chatAccountId)
-            swipeChoice.set(choice)
-        } else if let size = AstroStickerSize(rawValue: item) {
-            chatOptions.setStickerSize(size, accountId: chatAccountId)
-            stickerSize.set(size)
-        } else if let option = AstroChatOption(rawValue: item) {
-            chatOptions.set(option, enabled: value, accountId: chatAccountId)
-            enabledChatOptions.set(chatOptions.enabledOptions(accountId: chatAccountId))
-        } else if item == 1 {
-            settings.backgroundNotifications = value
-            background.set(value)
-        } else if item == 11 {
-            settings.setSaveReadDates(value, accountId: context.account.peerId.toInt64())
-            readDates.set(value)
-        } else if item == 10 {
-            settings.setSaveObservedActivity(value, accountId: context.account.peerId.toInt64())
-            observedActivity.set(value)
-        } else if item == 9 {
-            settings.disableStorySwipe = value
-            disableStorySwipe.set(value)
-        } else if item >= 6 {
-            let provider: AstroTranslationProvider = item == 6 ? .telegram : (item == 7 ? .google : .system)
-            settings.translationProvider = provider
-            translationProvider.set(provider)
-        } else if item == 5 {
-            settings.hideTabBar = value
-            hideTabBar.set(value)
-        } else if item == 3 || item == 4 {
-            let _ = updateExperimentalUISettingsInteractively(accountManager: context.sharedContext.accountManager, { current in
-                var current = current
-                if item == 3 {
-                    current.localTranscription = value
-                } else {
-                    current.foldersTabAtBottom = value
-                }
-                return current
-            }).startStandalone()
-        } else {
-            settings.extendedBackgroundNotifications = value
-            extended.set(value)
-            if #available(iOS 16.2, *) {
-                if value {
-                    ensureAstroLiveActivity()
-                } else {
-                    Task {
-                        for activity in Activity<AstroLiveActivity>.activities {
-                            await activity.end(nil, dismissalPolicy: .immediate)
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    var tapCount = 0
-    var openDevSettings: (() -> Void)?
-    let query = ValuePromise("", ignoreRepeated: true)
-    let expanded = ValuePromise<AstroSettingsGroup?>(nil, ignoreRepeated: true)
-    var endEditing: (() -> Void)?
-    let presented = ValuePromise(false, ignoreRepeated: true)
-    let heroMotion = combineLatest(
-        presented.get(),
-        context.sharedContext.applicationBindings.applicationInForeground,
-        context.sharedContext.applicationBindings.applicationIsActive,
-        context.sharedContext.appLockContext.isPasscodeLocked,
-        context.sharedContext.presentationData |> map { $0.reduceMotion } |> distinctUntilChanged
-    )
-    |> map { visible, foreground, active, locked, reduceMotion in visible && foreground && active && !locked && !reduceMotion }
-    |> distinctUntilChanged
-    let actions = AstroSettingsScreenActions(update: update, search: { query.set($0) }, expand: { expanded.set($0) }, endEditing: { endEditing?() }, heroMotion: heroMotion, tapHero: {
-        tapCount += 1
-        if tapCount == 10 {
-            tapCount = 0
-            openDevSettings?()
-        }
-    })
     let experimentalSettings = context.sharedContext.accountManager.sharedData(keys: [ApplicationSpecificSharedDataKeys.experimentalUISettings])
     |> map { data in
         data.entries[ApplicationSpecificSharedDataKeys.experimentalUISettings]?.get(ExperimentalUISettings.self) ?? .defaultSettings
     }
     let rows = combineLatest(context.sharedContext.presentationData, background.get(), extended.get(), experimentalSettings, hideTabBar.get(), translationProvider.get(), disableStorySwipe.get(), observedActivity.get(), readDates.get(), enabledChatOptions.get(), historyEnabled.get(), botNotice.get(), stickerSize.get(), classicAppearance.get(), showStoryRepost.get(), enabledMenuOptions.get(), swipeChoice.get())
-    |> map { presentationData, background, extended, experimentalSettings, hideTabBar, translationProvider, disableStorySwipe, observedActivity, readDates, enabledChatOptions, historyEnabled, botNotice, stickerSize, classicAppearance, showStoryRepost, enabledMenuOptions, swipeChoice -> (ItemListControllerState, ItemListPresentationData, [AstroSettingsEntry]) in
+    |> map { presentationData, background, extended, experimentalSettings, hideTabBar, translationProvider, disableStorySwipe, observedActivity, readDates, enabledChatOptions, historyEnabled, botNotice, stickerSize, classicAppearance, showStoryRepost, enabledMenuOptions, swipeChoice -> (ItemListPresentationData, [AstroSettingsEntry]) in
         let listPresentationData = ItemListPresentationData(presentationData)
-        let controllerState = ItemListControllerState(
-            presentationData: listPresentationData,
-            title: .text(presentationData.strings.baseLanguageCode.hasPrefix("ru") ? "Настройки KyoGram" : astroSettingsTitle),
-            leftNavigationButton: nil,
-            rightNavigationButton: nil,
-            backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back)
-        )
         var entries: [AstroSettingsEntry] = [.background(background), .backgroundDescription, .extended(extended), .extendedDescription, .localTranscription(experimentalSettings.localTranscription), .localTranscriptionDescription, .foldersAtBottom(experimentalSettings.foldersTabAtBottom), .hideTabBar(hideTabBar), .disableStorySwipe(disableStorySwipe), .translation(.telegram, translationProvider == .telegram), .translation(.google, translationProvider == .google)]
         if #available(iOS 18.0, *) {
             entries.append(.translation(.system, translationProvider == .system))
@@ -344,69 +197,177 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
         entries.append(contentsOf: AstroMessageMenuOption.allCases.map { .messageMenuOption($0, enabledMenuOptions.contains($0)) })
         entries.append(contentsOf: AstroMessageSwipeChoice.allCases.map { .messageSwipeChoice($0, $0 == swipeChoice) })
         entries.append(contentsOf: AstroStickerSize.allCases.map { .stickerSize($0, $0 == stickerSize) })
-        return (controllerState, listPresentationData, entries)
+        return (listPresentationData, entries)
     }
     let version = AstroSettingsSearch.versionLine(Bundle.main.infoDictionary)
-    let state = combineLatest(rows, query.get(), expanded.get(), astroSettingsContentSize())
-    |> deliverOnMainQueue
-    |> map { base, query, expanded, contentSize -> (ItemListControllerState, (ItemListNodeState, AstroSettingsScreenActions)) in
-        let entries = AstroSettingsScreenEntry.build(rows: base.2, query: query, expanded: expanded, version: version, contentSize: contentSize)
-        return (base.0, (ItemListNodeState(presentationData: base.1, entries: entries, style: .blocks, animateChanges: false), actions))
+
+    // Pages share the live setting values; each page presents from its own controller.
+    func makeController(for group: AstroSettingsGroup?) -> ViewController {
+        weak var owner: ItemListController?
+        func push(_ next: @autoclosure () -> ViewController) {
+            guard let owner else { return }
+            owner.view.endEditing(true)
+            owner.push(next())
+        }
+        let update: (Int, Bool) -> Void = { item, value in
+            if item == 12 {
+                push(astroMediaSettingsController(context: context))
+            } else if item == 180 {
+                push(astroPrivacySettingsController(context: context))
+            } else if item == 181 {
+                if let owner {
+                    owner.view.endEditing(true)
+                    astroPickLocalArchive(context: context, parent: owner)
+                }
+            } else if item == 182 {
+                push(astroLocalSendActivityController(context: context))
+            } else if item == 546 {
+                push(astroAppearancePreferencesController(context: context))
+            } else if item == AstroSettingsEntry.touchSounds.stableId {
+                push(astroTouchSoundController(context: context))
+            } else if item == 540 {
+                push(astroChatEffectsPreferencesController(context: context))
+            } else if item == 541 {
+                push(astroAppearancePresetController(context: context))
+            } else if item == 518 {
+                push(astroPreviewCachePreferencesController(context: context))
+            } else if item == 517 {
+                push(astroLocalFoldersController(context: context))
+            } else if item == 516 {
+                settings.showStoryRepostAction = value
+                showStoryRepost.set(value)
+            } else if item == 515 {
+                let _ = updateExperimentalUISettingsInteractively(accountManager: context.sharedContext.accountManager, { current in
+                    var current = current
+                    current.fakeGlass = value
+                    return current
+                }).startStandalone()
+            } else if item == 514 {
+                settings.classicSettingsAppearance = value
+                classicAppearance.set(value)
+            } else if item == 513 {
+                AstroBotNoticePreferences.shared.setEnabled(value, accountId: botNoticeAccountId)
+                botNotice.set(value)
+            } else if item == 512 {
+                push(astroPowerPreferencesController(context: context))
+            } else if item == 511 {
+                push(astroProfilePreferencesController(context: context))
+            } else if item == 510 {
+                push(astroChatListPreferencesController(context: context))
+            } else if item == 519 {
+                AstroLocalMessageHistory.shared.setEnabled(value, accountId: archiveAccountId)
+                historyEnabled.set(value)
+            } else if item == 521 {
+                push(astroLocalHistoryController(context: context))
+            } else if item == 635 {
+                push(astroQuickRepliesController(context: context))
+            } else if let menuOption = AstroMessageMenuOption(rawValue: item) {
+                chatOptions.setMenuPreference(menuOption, enabled: value, accountId: chatAccountId)
+                enabledMenuOptions.set(chatOptions.enabledMenuOptions(accountId: chatAccountId))
+            } else if let choice = AstroMessageSwipeChoice(rawValue: item) {
+                chatOptions.setSwipeChoice(choice, accountId: chatAccountId)
+                swipeChoice.set(choice)
+            } else if let size = AstroStickerSize(rawValue: item) {
+                chatOptions.setStickerSize(size, accountId: chatAccountId)
+                stickerSize.set(size)
+            } else if let option = AstroChatOption(rawValue: item) {
+                chatOptions.set(option, enabled: value, accountId: chatAccountId)
+                enabledChatOptions.set(chatOptions.enabledOptions(accountId: chatAccountId))
+            } else if item == 1 {
+                settings.backgroundNotifications = value
+                background.set(value)
+            } else if item == 11 {
+                settings.setSaveReadDates(value, accountId: context.account.peerId.toInt64())
+                readDates.set(value)
+            } else if item == 10 {
+                settings.setSaveObservedActivity(value, accountId: context.account.peerId.toInt64())
+                observedActivity.set(value)
+            } else if item == 9 {
+                settings.disableStorySwipe = value
+                disableStorySwipe.set(value)
+            } else if item >= 6 {
+                let provider: AstroTranslationProvider = item == 6 ? .telegram : (item == 7 ? .google : .system)
+                settings.translationProvider = provider
+                translationProvider.set(provider)
+            } else if item == 5 {
+                settings.hideTabBar = value
+                hideTabBar.set(value)
+            } else if item == 3 || item == 4 {
+                let _ = updateExperimentalUISettingsInteractively(accountManager: context.sharedContext.accountManager, { current in
+                    var current = current
+                    if item == 3 {
+                        current.localTranscription = value
+                    } else {
+                        current.foldersTabAtBottom = value
+                    }
+                    return current
+                }).startStandalone()
+            } else {
+                settings.extendedBackgroundNotifications = value
+                extended.set(value)
+                if #available(iOS 16.2, *) {
+                    if value {
+                        ensureAstroLiveActivity()
+                    } else {
+                        Task {
+                            for activity in Activity<AstroLiveActivity>.activities {
+                                await activity.end(nil, dismissalPolicy: .immediate)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        var tapCount = 0
+        let query = ValuePromise("", ignoreRepeated: true)
+        let presented = ValuePromise(false, ignoreRepeated: true)
+        let heroMotion = combineLatest(
+            presented.get(),
+            context.sharedContext.applicationBindings.applicationInForeground,
+            context.sharedContext.applicationBindings.applicationIsActive,
+            context.sharedContext.appLockContext.isPasscodeLocked,
+            context.sharedContext.presentationData |> map { $0.reduceMotion } |> distinctUntilChanged
+        )
+        |> map { visible, foreground, active, locked, reduceMotion in visible && foreground && active && !locked && !reduceMotion }
+        |> distinctUntilChanged
+        let actions = AstroSettingsScreenActions(update: update, search: { query.set($0) }, openGroup: { destination in
+            switch destination {
+            case .profiles: push(astroProfilePreferencesController(context: context))
+            case .folders: push(astroLocalFoldersController(context: context))
+            default: push(makeController(for: destination))
+            }
+        }, endEditing: { owner?.view.endEditing(true) }, heroMotion: heroMotion, tapHero: {
+            tapCount += 1
+            if tapCount == 10 {
+                tapCount = 0
+                push(astroDevSettingsController(context: context))
+            }
+        })
+        let state = combineLatest(rows, query.get(), astroSettingsContentSize())
+        |> deliverOnMainQueue
+        |> map { base, query, contentSize -> (ItemListControllerState, (ItemListNodeState, AstroSettingsScreenActions)) in
+            let (presentationData, availableRows) = base
+            let language = presentationData.strings.astroSettingsLanguageCode
+            let title = group?.title.display(AstroSettingsLanguage(languageCode: language).isRussian) ?? astroSettingsTitle(languageCode: language)
+            let controllerState = ItemListControllerState(
+                presentationData: presentationData,
+                title: .text(title),
+                leftNavigationButton: nil,
+                rightNavigationButton: nil,
+                backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back)
+            )
+            let entries = AstroSettingsScreenEntry.build(rows: availableRows, query: query, group: group, version: version, contentSize: contentSize)
+            return (controllerState, (ItemListNodeState(presentationData: presentationData, entries: entries, style: .blocks, animateChanges: false), actions))
+        }
+        let controller = ItemListController(context: context, state: state)
+        owner = controller
+        controller.didAppear = { _ in presented.set(true) }
+        controller.willDisappear = { _ in presented.set(false) }
+        return controller
     }
-    let controller = ItemListController(context: context, state: state)
-    controller.didAppear = { _ in presented.set(true) }
-    controller.willDisappear = { _ in presented.set(false) }
-    endEditing = { [weak controller] in controller?.view.endEditing(true) }
-    openMediaSettings = { [weak controller] in
-        controller?.push(astroMediaSettingsController(context: context))
-    }
-    openActivityPrivacy = { [weak controller] in
-        controller?.push(astroPrivacySettingsController(context: context))
-    }
-    openPowerPreferences = { [weak controller] in
-        controller?.push(astroPowerPreferencesController(context: context))
-    }
-    openAppearance = { [weak controller] in
-        controller?.push(astroAppearancePreferencesController(context: context))
-    }
-    openTouchSounds = { [weak controller] in
-        controller?.push(astroTouchSoundController(context: context))
-    }
-    openChatEffects = { [weak controller] in
-        controller?.push(astroChatEffectsPreferencesController(context: context))
-    }
-    openAppearancePresets = { [weak controller] in
-        controller?.push(astroAppearancePresetController(context: context))
-    }
-    openPreviewCache = { [weak controller] in
-        controller?.push(astroPreviewCachePreferencesController(context: context))
-    }
-    openLocalFolders = { [weak controller] in
-        controller?.push(astroLocalFoldersController(context: context))
-    }
-    openProfilePreferences = { [weak controller] in
-        controller?.push(astroProfilePreferencesController(context: context))
-    }
-    openChatListPreferences = { [weak controller] in
-        controller?.push(astroChatListPreferencesController(context: context))
-    }
-    openLocalHistory = { [weak controller] in
-        controller?.push(astroLocalHistoryController(context: context))
-    }
-    openLocalArchivePreview = { [weak controller] in
-        guard let controller else { return }
-        astroPickLocalArchive(context: context, parent: controller)
-    }
-    openQuickReplies = { [weak controller] in
-        controller?.push(astroQuickRepliesController(context: context))
-    }
-    openLocalSendActivity = { [weak controller] in
-        controller?.push(astroLocalSendActivityController(context: context))
-    }
-    openDevSettings = { [weak controller] in
-        controller?.push(astroDevSettingsController(context: context))
-    }
-    return controller
+
+    return makeController(for: nil)
 }
 
 private enum AstroDevEntry: ItemListNodeEntry {
@@ -420,14 +381,15 @@ private enum AstroDevEntry: ItemListNodeEntry {
     }
     static func <(lhs: Self, rhs: Self) -> Bool { return lhs.stableId < rhs.stableId }
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
+        let tr = AstroSettingsLanguage(languageCode: presentationData.strings.astroSettingsLanguageCode).text
         let select = arguments as! (AstroStorageModeRequest) -> Void
         switch self {
         case let .standalone(selected):
-            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Limited", style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { select(.standalone) })
+            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: tr("Limited", "Ограниченный режим"), style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { select(.standalone) })
         case let .shared(selected):
-            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Standalone", style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { select(.shared) })
+            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: tr("Standalone", "Автономный режим"), style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { select(.shared) })
         case .description:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("Each mode keeps a separate copy. Restart KyoGram to switch."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(tr("Each mode keeps a separate copy. Restart KyoGram to switch.", "В каждом режиме хранится отдельная копия данных. Чтобы переключиться, перезапустите KyoGram.")), sectionId: self.section)
         }
     }
 }
@@ -435,20 +397,23 @@ private enum AstroDevEntry: ItemListNodeEntry {
 private func astroDevSettingsController(context: AccountContext) -> ViewController {
     var present: ((ViewController) -> Void)?
     let select: (AstroStorageModeRequest) -> Void = { mode in
+        let strings = context.sharedContext.currentPresentationData.with { $0 }.strings
+        let tr = AstroSettingsLanguage(languageCode: strings.astroSettingsLanguageCode).text
         let settings = AstroSettings()
         settings.storageModeRequest = mode
         guard settings.synchronize() else {
-            present?(textAlertController(context: context, title: "Dev Settings", text: "The storage request could not be saved.", actions: [TextAlertAction(type: .defaultAction, title: "OK", action: {})]))
+            present?(textAlertController(context: context, title: tr("Dev Settings", "Настройки разработчика"), text: tr("The storage request could not be saved.", "Не удалось сохранить выбранный режим хранения."), actions: [TextAlertAction(type: .defaultAction, title: strings.Common_OK, action: {})]))
             return
         }
-        present?(textAlertController(context: context, title: "Dev Settings", text: "Restart KyoGram to apply.", actions: [TextAlertAction(type: .defaultAction, title: "OK", action: {})]))
+        present?(textAlertController(context: context, title: tr("Dev Settings", "Настройки разработчика"), text: tr("Restart KyoGram to apply.", "Перезапустите KyoGram, чтобы применить изменения."), actions: [TextAlertAction(type: .defaultAction, title: strings.Common_OK, action: {})]))
     }
     let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
     let currentMode = support.flatMap { try? AstroStartupStorage.currentMode(applicationSupportURL: $0) }
     let state = context.sharedContext.presentationData
     |> map { presentationData -> (ItemListControllerState, (ItemListNodeState, (AstroStorageModeRequest) -> Void)) in
         let listData = ItemListPresentationData(presentationData)
-        return (ItemListControllerState(presentationData: listData, title: .text("Dev Settings"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back)), (ItemListNodeState(presentationData: listData, entries: [AstroDevEntry.shared(currentMode == .shared), .standalone(currentMode == .standalone), .description], style: .blocks), select))
+        let tr = AstroSettingsLanguage(languageCode: presentationData.strings.astroSettingsLanguageCode).text
+        return (ItemListControllerState(presentationData: listData, title: .text(tr("Dev Settings", "Настройки разработчика")), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back)), (ItemListNodeState(presentationData: listData, entries: [AstroDevEntry.shared(currentMode == .shared), .standalone(currentMode == .standalone), .description], style: .blocks), select))
     }
     let controller = ItemListController(context: context, state: state)
     present = { [weak controller] alert in controller?.present(alert, in: .window(.root)) }

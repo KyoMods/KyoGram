@@ -26,12 +26,13 @@ private struct AppearancePresetEntry: ItemListNodeEntry {
     }
 }
 
-private func appearancePresetList(context: AccountContext, title: String, entries: [AppearancePresetEntry], action: @escaping (Int) -> Void) -> ItemListController {
+private func appearancePresetList(context: AccountContext, title: AstroSettingsLabel, entries: @escaping (AstroSettingsLanguage) -> [AppearancePresetEntry], action: @escaping (Int) -> Void) -> ItemListController {
     let state = context.sharedContext.presentationData
     |> map { presentation -> (ItemListControllerState, (ItemListNodeState, (Int) -> Void)) in
         let data = ItemListPresentationData(presentation)
-        return (ItemListControllerState(presentationData: data, title: .text(title), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentation.strings.Common_Back)),
-                (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), action))
+        let language = AstroSettingsLanguage(languageCode: presentation.strings.astroSettingsLanguageCode)
+        return (ItemListControllerState(presentationData: data, title: .text(title.display(language.isRussian)), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentation.strings.Common_Back)),
+                (ItemListNodeState(presentationData: data, entries: entries(language), style: .blocks), action))
     }
     return ItemListController(context: context, state: state)
 }
@@ -77,49 +78,55 @@ private final class AppearancePresetTemporaryFile {
 }
 
 private func appearancePresetPreview(context: AccountContext, preset: AstroAppearancePreset) -> ViewController {
-    let check: (AstroAppearancePreset.Toggle) -> String = { preset.isEnabled($0) ? "On" : "Off" }
-    let glass: String
-    switch preset.inlineGlass {
-    case .stock: glass = "Default Buttons"
-    case .system: glass = "System Glass Where Available"
-    case .tinted: glass = "Accent Tint and Blur"
+    let entries: (AstroSettingsLanguage) -> [AppearancePresetEntry] = { language in
+        let tr = language.text
+        let check: (AstroAppearancePreset.Toggle) -> String = { preset.isEnabled($0) ? tr("On", "Вкл.") : tr("Off", "Выкл.") }
+        let glass: String
+        switch preset.inlineGlass {
+        case .stock: glass = tr("Default Buttons", "Обычные кнопки")
+        case .system: glass = tr("System Glass Where Available", "Системный эффект стекла, если доступен")
+        case .tinted: glass = tr("Accent Tint and Blur", "Цветной фон с размытием")
+        }
+        let chatList = [
+            tr("CHAT LIST · ALL ACCOUNTS ON THIS DEVICE", "СПИСОК ЧАТОВ · ВСЕ АККАУНТЫ НА ЭТОМ УСТРОЙСТВЕ"),
+            tr("Shorter Folder Names", "Короткие названия папок") + ": " + check(.compactFolderTitles),
+            tr("Compact Chats", "Компактный список чатов") + ": " + check(.compactChatRows),
+            tr("One-Line Message Previews", "Текст сообщения в одну строку") + ": " + check(.singleLinePreviews)
+        ]
+        let effects = [
+            tr("CHAT EFFECTS · THIS ACCOUNT", "ЭФФЕКТЫ В ЧАТАХ · ЭТОТ АККАУНТ"),
+            tr("Message Bubble Glow", "Свечение вокруг сообщений") + ": " + check(.bubbleGlow),
+            tr("Turn Off Deletion Particles", "Отключить частицы при удалении") + ": " + check(.hideDeleteParticles),
+            tr("Text Send Landing Pulse", "Пружинящая анимация отправки") + ": " + check(.sendLandingPulse),
+            tr("Slide In New Message Text", "Плавное появление текста") + ": " + check(.risingMessageText),
+            tr("Wave Typing Indicator", "Волна в индикаторе набора") + ": " + check(.typingWave),
+            tr("Mini Avatars by Group Sender Names", "Мини-аватары рядом с именами в группах") + ": " + check(.authorMiniAvatar),
+            tr("Inline Message Buttons", "Кнопки в сообщениях") + ": " + glass
+        ]
+        return [
+            .init(stableId: 0, text: tr("Preview only. Nothing changes until you confirm. Only the settings listed here are replaced.", "Это предпросмотр. До подтверждения ничего не изменится. Будут заменены только перечисленные настройки.")),
+            .init(stableId: 1, text: chatList.joined(separator: "\n")),
+            .init(stableId: 2, text: effects.joined(separator: "\n")),
+            .init(stableId: 3, text: tr("Apply This Preset", "Применить этот набор"), isAction: true)
+        ]
     }
-    let entries: [AppearancePresetEntry] = [
-        .init(stableId: 0, text: "Preview only. Nothing changes until you confirm. Only the settings listed here are replaced."),
-        .init(stableId: 1, text: """
-        CHAT LIST · ALL ACCOUNTS ON THIS DEVICE
-        Shorter Folder Names: \(check(.compactFolderTitles))
-        Compact Chats: \(check(.compactChatRows))
-        One-Line Message Previews: \(check(.singleLinePreviews))
-        """),
-        .init(stableId: 2, text: """
-        CHAT EFFECTS · THIS ACCOUNT
-        Message Bubble Glow: \(check(.bubbleGlow))
-        Turn Off Deletion Particles: \(check(.hideDeleteParticles))
-        Text Send Landing Pulse: \(check(.sendLandingPulse))
-        Slide In New Message Text: \(check(.risingMessageText))
-        Wave Typing Indicator: \(check(.typingWave))
-        Mini Avatars by Group Sender Names: \(check(.authorMiniAvatar))
-        Inline Message Buttons: \(glass)
-        """),
-        .init(stableId: 3, text: "Apply This Preset", isAction: true)
-    ]
     var apply: (() -> Void)?
-    let controller = appearancePresetList(context: context, title: "Preview Appearance Preset", entries: entries, action: { _ in apply?() })
+    let controller = appearancePresetList(context: context, title: AstroSettingsLabel("Preview Appearance Preset", "Просмотр набора оформления"), entries: entries, action: { _ in apply?() })
     apply = { [weak controller] in
         guard let controller else { return }
         withCurrentAppearanceAccount(context: context, parent: controller) { controller in
             let strings = context.sharedContext.currentPresentationData.with { $0 }.strings
-            controller.present(textAlertController(context: context, title: "Apply Appearance Preset?", text: "This replaces three chat-list styles for all accounts on this device, and chat effects for this account only. Chats and other settings do not change.", actions: [
+            let tr = AstroSettingsLanguage(languageCode: strings.astroSettingsLanguageCode).text
+            controller.present(textAlertController(context: context, title: tr("Apply Appearance Preset?", "Применить набор оформления?"), text: tr("This replaces three chat-list styles for all accounts on this device, and chat effects for this account only. Chats and other settings do not change.", "Три настройки списка чатов изменятся для всех аккаунтов на устройстве, а эффекты в чатах — только для этого аккаунта. Чаты и остальные настройки не изменятся."), actions: [
                 TextAlertAction(type: .genericAction, title: strings.Common_Cancel, action: {}),
-                TextAlertAction(type: .defaultAction, title: "Apply Preset", action: { [weak controller] in
+                TextAlertAction(type: .defaultAction, title: tr("Apply Preset", "Применить набор"), action: { [weak controller] in
                     guard let controller else { return }
                     withCurrentAppearanceAccount(context: context, parent: controller) { controller in
                         preset.apply(accountRecordId: context.account.id.int64)
                         Queue.mainQueue().after(0.35, { [weak controller] in
                             guard let controller else { return }
                             withCurrentAppearanceAccount(context: context, parent: controller) { controller in
-                                showAppearancePresetAlert(context: context, parent: controller, title: "Appearance Preset Applied", text: "Reopen any chat that was already open to see its updated effects.")
+                                showAppearancePresetAlert(context: context, parent: controller, title: tr("Appearance Preset Applied", "Набор применён"), text: tr("Reopen any chat that was already open to see its updated effects.", "Чтобы увидеть новые эффекты, заново откройте чаты, которые уже были открыты."))
                             }
                         })
                     }
@@ -131,17 +138,22 @@ private func appearancePresetPreview(context: AccountContext, preset: AstroAppea
 }
 
 func astroAppearancePresetController(context: AccountContext) -> ViewController {
-    let entries: [AppearancePresetEntry] = [
-        .init(stableId: 0, text: "Save or open a KyoGram appearance preset using Files. It contains only chat-list styling for this device and chat effects for the current account, not chat contents, account information or privacy settings."),
-        .init(stableId: 1, text: "Export Appearance Preset…", isAction: true),
-        .init(stableId: 2, text: "Import Appearance Preset…", isAction: true)
-    ]
+    let entries: (AstroSettingsLanguage) -> [AppearancePresetEntry] = { language in
+        let tr = language.text
+        return [
+            .init(stableId: 0, text: tr("Save or open a KyoGram appearance preset using Files. It contains only chat-list styling for this device and chat effects for the current account, not chat contents, account information or privacy settings.", "Сохраните или откройте набор оформления KyoGram через «Файлы». В нём только вид списка чатов на этом устройстве и эффекты для текущего аккаунта. Сообщения, данные аккаунта и настройки приватности в набор не входят.")),
+            .init(stableId: 1, text: tr("Export Appearance Preset…", "Экспортировать набор…"), isAction: true),
+            .init(stableId: 2, text: tr("Import Appearance Preset…", "Импортировать набор…"), isAction: true)
+        ]
+    }
     var perform: ((Int) -> Void)?
-    let controller = appearancePresetList(context: context, title: "Appearance Presets", entries: entries, action: { perform?($0) })
+    let controller = appearancePresetList(context: context, title: AstroSettingsLabel("Appearance Presets", "Наборы оформления"), entries: entries, action: { perform?($0) })
     perform = { [weak controller] item in
         guard let controller else { return }
         withCurrentAppearanceAccount(context: context, parent: controller) { controller in
-            let theme = context.sharedContext.currentPresentationData.with { $0 }.theme
+            let presentation = context.sharedContext.currentPresentationData.with { $0 }
+            let theme = presentation.theme
+            let tr = AstroSettingsLanguage(languageCode: presentation.strings.astroSettingsLanguageCode).text
             if item == 1 {
                 do {
                     let preset = AstroAppearancePreset.capture(accountRecordId: context.account.id.int64)
@@ -151,7 +163,7 @@ func astroAppearancePresetController(context: AccountContext) -> ViewController 
                     })
                     controller.present(picker, in: .window(.root))
                 } catch {
-                    showAppearancePresetAlert(context: context, parent: controller, title: "Cannot Export Preset", text: "The temporary appearance preset could not be created.")
+                    showAppearancePresetAlert(context: context, parent: controller, title: tr("Cannot Export Preset", "Не удалось экспортировать набор"), text: tr("The temporary appearance preset could not be created.", "Не удалось создать временный файл набора."))
                 }
             } else if item == 2 {
                 let picker = legacyICloudFilePicker(theme: theme, documentTypes: ["public.plain-text"], completion: { [weak controller] urls in
@@ -171,7 +183,7 @@ func astroAppearancePresetController(context: AccountContext) -> ViewController 
                                 case let .success(preset):
                                     controller.push(appearancePresetPreview(context: context, preset: preset))
                                 case .failure:
-                                    showAppearancePresetAlert(context: context, parent: controller, title: "Cannot Open Preset", text: "Choose a KyoGram Appearance Preset version 1 (.txt, up to 2 KiB). No settings were changed.")
+                                    showAppearancePresetAlert(context: context, parent: controller, title: tr("Cannot Open Preset", "Не удалось открыть набор"), text: tr("Choose a KyoGram Appearance Preset version 1 (.txt, up to 2 KiB). No settings were changed.", "Выберите набор оформления KyoGram версии 1: файл .txt размером до 2 КиБ. Настройки не изменены."))
                                 }
                             }
                         })

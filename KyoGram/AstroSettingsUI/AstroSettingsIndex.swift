@@ -97,7 +97,7 @@ enum AstroSettingsEntry: Comparable {
 enum AstroSettingsScreenEntry: Comparable {
     case hero(version: String?, contentSize: String)
     case search(String)
-    case group(AstroSettingsGroup, expanded: Bool, card: Int32)
+    case group(AstroSettingsGroup, card: Int32)
     case resultHeading(AstroSettingsGroup)
     case setting(AstroSettingsEntry)
     case noMatches
@@ -107,7 +107,7 @@ enum AstroSettingsScreenEntry: Comparable {
         case .hero: return -1
         case .search: return -2
         case .noMatches: return -3
-        case let .group(group, _, _): return -10 - group.rawValue
+        case let .group(group, _): return -10 - group.rawValue
         case let .resultHeading(group): return -100 - group.rawValue
         case let .setting(row): return row.stableId
         }
@@ -117,7 +117,7 @@ enum AstroSettingsScreenEntry: Comparable {
         switch self {
         case .hero: return -2
         case .search: return -1
-        case let .group(_, _, card): return card
+        case let .group(_, card): return card
         case let .resultHeading(group): return Int32(group.rawValue + 10)
         case let .setting(row): return row.section
         case .noMatches: return 100
@@ -128,7 +128,7 @@ enum AstroSettingsScreenEntry: Comparable {
         switch self {
         case .hero: return (-2, 0)
         case .search: return (-1, 0)
-        case let .group(group, _, _): return (group.rawValue, -2)
+        case let .group(group, _): return (group.rawValue, -2)
         case let .resultHeading(group): return (group.rawValue, -1)
         case let .setting(row): return (row.group.rawValue, row.stableId)
         case .noMatches: return (Int.max, 0)
@@ -137,7 +137,10 @@ enum AstroSettingsScreenEntry: Comparable {
 
     static func < (lhs: Self, rhs: Self) -> Bool { lhs.order < rhs.order }
 
-    static func build(rows: [AstroSettingsEntry], query: String, expanded: AstroSettingsGroup?, version: String?, contentSize: String) -> [Self] {
+    static func build(rows: [AstroSettingsEntry], query: String, group destination: AstroSettingsGroup?, version: String?, contentSize: String) -> [Self] {
+        if let destination {
+            return rows.filter { $0.group == destination }.sorted().map(Self.setting)
+        }
         let search = AstroSettingsSearch(query)
         var entries: [Self] = []
         if search.isEmpty { entries.append(.hero(version: version, contentSize: contentSize)) }
@@ -147,15 +150,8 @@ enum AstroSettingsScreenEntry: Comparable {
             let groupRows = rows.filter { $0.group == group }.sorted()
             guard !groupRows.isEmpty else { continue }
             if search.isEmpty {
-                // Compact cards when closed; give an open category its own card.
-                let card: Int32
-                if expanded == group { card = Int32(group.rawValue + 10) }
-                else {
-                    let afterOpen = expanded.map { group.rawValue > $0.rawValue } ?? false
-                    card = (group.rawValue < 3 ? 0 : 2) + (afterOpen ? 1 : 0)
-                }
-                entries.append(.group(group, expanded: expanded == group, card: card))
-                if expanded == group { entries += groupRows.map(Self.setting) }
+                let card: Int32 = group.rawValue <= AstroSettingsGroup.folders.rawValue ? 0 : 1
+                entries.append(.group(group, card: card))
             } else {
                 var ids = Set<Int>()
                 for row in groupRows where !row.isFootnote {

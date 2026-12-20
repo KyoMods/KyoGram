@@ -21,25 +21,28 @@ private struct AstroArchivePreviewEntry: ItemListNodeEntry {
 }
 
 private func astroLocalArchivePreview(context: AccountContext, text: String) -> ViewController {
-    var entries = [AstroArchivePreviewEntry(stableId: 0, text: "Local preview. No archive messages are added to Telegram, and nothing is sent.")]
+    var entries: [AstroArchivePreviewEntry] = []
     var remaining = text[...]
     while !remaining.isEmpty {
         let part = remaining.prefix(2048)
-        entries.append(AstroArchivePreviewEntry(stableId: entries.count, text: String(part)))
+        entries.append(AstroArchivePreviewEntry(stableId: entries.count + 1, text: String(part)))
         remaining = remaining.dropFirst(part.count)
     }
     let finalEntries = entries
     let state = context.sharedContext.presentationData
     |> map { presentationData -> (ItemListControllerState, (ItemListNodeState, Bool)) in
         let data = ItemListPresentationData(presentationData)
-        let controller = ItemListControllerState(presentationData: data, title: .text("Local Archive Preview"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
-        return (controller, (ItemListNodeState(presentationData: data, entries: finalEntries, style: .blocks), true))
+        let tr = AstroSettingsLanguage(languageCode: presentationData.strings.astroSettingsLanguageCode).text
+        let notice = AstroArchivePreviewEntry(stableId: 0, text: tr("Local preview. No archive messages are added to Telegram, and nothing is sent.", "Это локальный просмотр. Сообщения из архива не добавляются в Telegram и никуда не отправляются."))
+        let controller = ItemListControllerState(presentationData: data, title: .text(tr("Local Archive Preview", "Просмотр локального архива")), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
+        return (controller, (ItemListNodeState(presentationData: data, entries: [notice] + finalEntries, style: .blocks), true))
     }
     return ItemListController(context: context, state: state)
 }
 
 func astroPickLocalArchive(context: AccountContext, parent: ViewController) {
     let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+    let tr = AstroSettingsLanguage(languageCode: presentationData.strings.astroSettingsLanguageCode).text
     let picker = legacyICloudFilePicker(theme: presentationData.theme, documentTypes: ["public.plain-text", "public.zip-archive"], completion: { [weak parent] urls in
         guard urls.count == 1, let url = urls.first, url.isFileURL, let parent else { return }
         DispatchQueue.global(qos: .userInitiated).async { [weak parent] in
@@ -80,7 +83,7 @@ func astroPickLocalArchive(context: AccountContext, parent: ViewController) {
                 case let .success(text):
                     parent.push(astroLocalArchivePreview(context: context, text: text))
                 case .failure:
-                    parent.present(textAlertController(context: context, title: "Cannot Open This Archive", text: "Choose a KyoGram message ZIP or a UTF-8 .txt file up to 64 KB. Other archive formats are not supported.", actions: [
+                    parent.present(textAlertController(context: context, title: tr("Cannot Open This Archive", "Не удалось открыть архив"), text: tr("Choose a KyoGram message ZIP or a UTF-8 .txt file up to 64 KB. Other archive formats are not supported.", "Выберите ZIP-архив сообщений KyoGram или текстовый файл .txt в кодировке UTF-8 размером до 64 КБ. Другие форматы не поддерживаются."), actions: [
                         TextAlertAction(type: .defaultAction, title: presentationData.strings.Common_OK, action: {})
                     ]), in: .window(.root))
                 }

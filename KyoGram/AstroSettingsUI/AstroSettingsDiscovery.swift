@@ -1,5 +1,35 @@
 import Foundation
 
+/// KyoGram's own settings copy follows Telegram's selected language, not the device region.
+struct AstroSettingsLanguage {
+    let isRussian: Bool
+
+    private static func family(_ code: String) -> String {
+        String(code.lowercased().prefix(while: { $0 != "-" && $0 != "_" }))
+    }
+
+    /// The base language can be different from the one selected in Telegram.
+    /// A named custom pack without RU/EN in its tag inherits its base pack.
+    static func resolvedCode(primary: String, base: String) -> String {
+        switch family(primary) {
+        case "ru", "en": return primary
+        default: return base
+        }
+    }
+
+    init(languageCode: String) {
+        self.isRussian = Self.family(languageCode) == "ru"
+    }
+
+    func text(_ english: String, _ russian: String) -> String {
+        self.isRussian ? russian : english
+    }
+}
+
+public func astroSettingsTitle(languageCode: String) -> String {
+    AstroSettingsLanguage(languageCode: languageCode).text("KyoGram Settings", "Настройки KyoGram")
+}
+
 struct AstroSettingsLabel {
     let english: String
     let russian: String
@@ -13,29 +43,22 @@ struct AstroSettingsLabel {
 }
 
 enum AstroSettingsGroup: Int, CaseIterable {
-    case appearance, privacy, chats, folders, media, tools
+    case appearance, privacy, profiles, tabs, folders, chatList, chats, media, tools
 
     var title: AstroSettingsLabel {
         switch self {
         case .appearance: return .init("Appearance", "Внешний вид")
-        case .privacy: return .init("Privacy & Activity", "Приватность и активность")
+        case .privacy: return .init("Ghost Mode & Privacy", "Режим призрака и приватность")
         case .chats: return .init("Messages & Gestures", "Сообщения и жесты")
-        case .folders: return .init("Chat List & Folders", "Список чатов и папки")
+        case .profiles: return .init("Profiles", "Профили")
+        case .tabs: return .init("Tabs", "Вкладки")
+        case .folders: return .init("Folders", "Папки")
+        case .chatList: return .init("Chat List", "Список чатов")
         case .media: return .init("Media & Calls", "Медиа и звонки")
         case .tools: return .init("Tools & System", "Инструменты и система")
         }
     }
 
-    var symbol: String {
-        switch self {
-        case .appearance: return "paintpalette.fill"
-        case .privacy: return "hand.raised.fill"
-        case .chats: return "bubble.left.and.bubble.right.fill"
-        case .folders: return "folder.fill"
-        case .media: return "play.rectangle.fill"
-        case .tools: return "slider.horizontal.3"
-        }
-    }
 }
 
 struct AstroSettingsSearch {

@@ -80,11 +80,13 @@ func astroLocalHistoryController(context: AccountContext) -> ViewController {
     let state = combineLatest(context.sharedContext.presentationData, verified)
     |> map { presentationData, archived -> (ItemListControllerState, (ItemListNodeState, Any)) in
         let presentation = ItemListPresentationData(presentationData)
-        let controller = ItemListControllerState(presentationData: presentation, title: .text("Local Message History"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
+        let tr = AstroSettingsLanguage(languageCode: presentationData.strings.astroSettingsLanguageCode).text
+        let controller = ItemListControllerState(presentationData: presentation, title: .text(tr("Local Message History", "Локальная история сообщений")), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
         var rows: [AstroHistoryViewerEntry] = []
         let records = archive.isEnabled(accountId: accountId) ? archived : []
         let fadeDeleted = AstroChatOptions().contains(.fadeDeletedHistory, accountId: context.account.peerId.toInt64())
         let dateFormat = DateFormatter()
+        dateFormat.locale = Locale(identifier: presentationData.strings.astroSettingsLanguageCode)
         dateFormat.dateStyle = .medium
         dateFormat.timeStyle = .short
         for kind in [AstroHistoryEntry.Kind.previousEdit, .deletedByYou, .deleted] {
@@ -93,9 +95,9 @@ func astroLocalHistoryController(context: AccountContext) -> ViewController {
             let section: ItemListSectionId
             let label: String
             switch kind {
-            case .previousEdit: (section, label) = (0, "Earlier edits")
-            case .deletedByYou: (section, label) = (1, "Deleted by you on this device")
-            case .deleted: (section, label) = (2, "Other deletions")
+            case .previousEdit: (section, label) = (0, tr("Earlier edits", "Предыдущие версии"))
+            case .deletedByYou: (section, label) = (1, tr("Deleted by you on this device", "Удалено вами на этом устройстве"))
+            case .deleted: (section, label) = (2, tr("Other deletions", "Другие удалённые сообщения"))
             }
             rows.append(AstroHistoryViewerEntry(stableId: rows.count, section: section, text: label, isFaded: false))
             for item in items {
@@ -104,7 +106,7 @@ func astroLocalHistoryController(context: AccountContext) -> ViewController {
             }
         }
         if rows.isEmpty {
-            rows.append(AstroHistoryViewerEntry(stableId: 0, section: 0, text: "No eligible message edits or deletions are saved on this device.", isFaded: true))
+            rows.append(AstroHistoryViewerEntry(stableId: 0, section: 0, text: tr("No eligible message edits or deletions are saved on this device.", "На этом устройстве нет сохранённых правок или удалённых сообщений."), isFaded: true))
         }
         let list = ItemListNodeState(presentationData: presentation, entries: rows, style: .blocks)
         return (controller, (list, context))

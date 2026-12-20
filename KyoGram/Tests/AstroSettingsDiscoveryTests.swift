@@ -3,6 +3,20 @@ import MergeLists
 import XCTest
 
 final class AstroSettingsDiscoveryTests: XCTestCase {
+    func testSettingsLanguageUsesTheAppsLanguageTag() {
+        XCTAssertEqual(AstroSettingsLanguage.resolvedCode(primary: "ru", base: "en"), "ru")
+        XCTAssertEqual(AstroSettingsLanguage.resolvedCode(primary: "en", base: "ru"), "en")
+        XCTAssertEqual(AstroSettingsLanguage.resolvedCode(primary: "custompack", base: "ru"), "ru")
+        for code in ["ru", "ru-RU", "RU_ru"] {
+            XCTAssertTrue(AstroSettingsLanguage(languageCode: code).isRussian)
+            XCTAssertEqual(astroSettingsTitle(languageCode: code), "Настройки KyoGram")
+        }
+        for code in ["en", "en-RU", "rust", ""] {
+            XCTAssertFalse(AstroSettingsLanguage(languageCode: code).isRussian)
+            XCTAssertEqual(astroSettingsTitle(languageCode: code), "KyoGram Settings")
+        }
+    }
+
     private let fixture: [AstroSettingsEntry] = [
         .background(false), .backgroundDescription, .extended(true), .extendedDescription,
         .localTranscription(false), .localTranscriptionDescription, .foldersAtBottom(false),
@@ -12,21 +26,21 @@ final class AstroSettingsDiscoveryTests: XCTestCase {
         .translation(.telegram, true), .translation(.google, false), .translation(.system, false), .translationDescription,
         .mediaSettings, .chatListPreferences, .profilePreferences, .powerPreferences, .botNotice(true),
         .classicAppearance(true), .disableNativeGlass(false), .showStoryRepost(false), .localFolders,
-        .previewCache, .chatEffects, .appearancePresets, .localAppearanceThemes
+        .previewCache, .chatEffects, .touchSounds, .appearancePresets, .localAppearanceThemes
     ] + AstroChatOption.allCases.map { .chatOption($0, false) }
       + AstroMessageSwipeChoice.allCases.map { .messageSwipeChoice($0, false) }
       + AstroMessageMenuOption.allCases.map { .messageMenuOption($0, false) }
       + AstroStickerSize.allCases.map { .stickerSize($0, false) }
 
     private func screen(_ query: String = "", _ group: AstroSettingsGroup? = nil, rows: [AstroSettingsEntry]? = nil) -> [AstroSettingsScreenEntry] {
-        AstroSettingsScreenEntry.build(rows: rows ?? fixture, query: query, expanded: group, version: "1.2 (8)", contentSize: "L")
+        AstroSettingsScreenEntry.build(rows: rows ?? fixture, query: query, group: group, version: "1.2 (8)", contentSize: "L")
     }
 
     private func rowIDs(_ screen: [AstroSettingsScreenEntry]) -> [Int] {
         screen.compactMap { if case let .setting(row) = $0 { return row.stableId }; return nil }
     }
 
-    func testEveryAvailableRowAppearsExactlyOnceAcrossTheSixGroups() {
+    func testEachSettingAppearsExactlyOnceAcrossTheCategoryPages() {
         let landing = screen()
         XCTAssertEqual(landing.count, 2 + AstroSettingsGroup.allCases.count)
         XCTAssertTrue(rowIDs(landing).isEmpty)
@@ -35,6 +49,7 @@ final class AstroSettingsDiscoveryTests: XCTestCase {
             let entries = screen("", group)
             XCTAssertEqual(entries, entries.sorted())
             XCTAssertEqual(Set(entries.map(\.stableId)).count, entries.count)
+            XCTAssertEqual(entries.count, rowIDs(entries).count, "A detail page contains only settings, not the landing or other categories")
             reached += rowIDs(entries)
         }
         XCTAssertEqual(reached.sorted(), fixture.map(\.stableId).sorted())
@@ -42,6 +57,15 @@ final class AstroSettingsDiscoveryTests: XCTestCase {
         XCTAssertTrue(rowIDs(screen("", .appearance)).contains(541))
         XCTAssertTrue(rowIDs(screen("", .appearance)).contains(546))
         XCTAssertEqual(rowIDs(screen("Темы KyoGram")), [546])
+    }
+
+    func testDirectDestinationsAndTabsRemainDiscoverable() {
+        XCTAssertEqual(rowIDs(screen("", .profiles)), [AstroSettingsEntry.profilePreferences.stableId])
+        XCTAssertEqual(rowIDs(screen("", .folders)), [AstroSettingsEntry.localFolders.stableId])
+        XCTAssertEqual(rowIDs(screen("", .tabs)), [AstroSettingsEntry.foldersAtBottom(false).stableId, AstroSettingsEntry.hideTabBar(false).stableId])
+        XCTAssertTrue(screen("профили").contains(.resultHeading(.profiles)))
+        XCTAssertTrue(screen("папки").contains(.resultHeading(.folders)))
+        XCTAssertTrue(screen("вкладки").contains(.resultHeading(.tabs)))
     }
 
     func testSearchUsesDisplayedTitlesBothLanguagesAndAllTerms() {
@@ -87,7 +111,7 @@ final class AstroSettingsDiscoveryTests: XCTestCase {
         XCTAssertFalse(rowIDs(screen("локальная история", rows: rows)).contains(521))
     }
 
-    func testFilteringAndExpandingKeepTheNativeListDiffApplicable() {
+    func testFilteringAndChangingPagesKeepTheNativeListDiffApplicable() {
         let pages = [screen(), screen("а"), screen("zzyy"), screen("quick"), screen("темы"), screen("", .appearance)] + AstroSettingsGroup.allCases.map { screen("", $0) }
         for left in pages {
             for right in pages {

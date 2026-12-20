@@ -4,9 +4,12 @@ extension AstroSettingsEntry {
     var group: AstroSettingsGroup {
         switch self {
         case .classicAppearance, .disableNativeGlass, .chatEffects, .appearancePresets, .localAppearanceThemes: return .appearance
-        case .observedActivity, .observedActivityDescription, .readDates, .readDatesDescription, .activityPrivacy, .profilePreferences, .localHistory, .localHistoryDescription, .localHistoryLink, .chatOption(.fadeDeletedHistory, _), .localSendActivity, .botNotice: return .privacy
+        case .observedActivity, .observedActivityDescription, .readDates, .readDatesDescription, .activityPrivacy, .localHistory, .localHistoryDescription, .localHistoryLink, .chatOption(.fadeDeletedHistory, _), .localSendActivity, .botNotice: return .privacy
         case .chatOption, .messageMenuOption, .messageSwipeChoice, .quickRepliesLink, .touchSounds: return .chats
-        case .foldersAtBottom, .hideTabBar, .disableStorySwipe, .chatListPreferences, .localFolders: return .folders
+        case .profilePreferences: return .profiles
+        case .foldersAtBottom, .hideTabBar: return .tabs
+        case .localFolders: return .folders
+        case .disableStorySwipe, .chatListPreferences: return .chatList
         case .stickerSize, .mediaSettings, .showStoryRepost, .localTranscription, .localTranscriptionDescription: return .media
         case .background, .backgroundDescription, .extended, .extendedDescription, .translation, .translationDescription, .localArchivePreview, .previewCache, .powerPreferences: return .tools
         }
@@ -37,6 +40,8 @@ extension AstroSettingsEntry {
     /// existing submenu, never a speculative destination or a device-wide index.
     var routeKeywords: AstroSettingsLabel? {
         switch self {
+        case .activityPrivacy:
+            return .init("activity privacy hide typing recording upload", "приватность активности скрыть печатает запись отправка")
         case .localAppearanceThemes:
             return .init("themes accents palette bubble corners sender colors", "темы палитра акцент цвета имён углы пузырей")
         case .appearancePresets:
@@ -61,14 +66,14 @@ extension AstroSettingsEntry {
     var label: AstroSettingsLabel {
         switch self {
         case .mediaSettings: return .init("Camera & Calls", "Камера и звонки")
-        case .activityPrivacy: return .init("Activity Privacy", "Приватность активности")
+        case .activityPrivacy: return .init("Ghost Mode", "Режим призрака")
         case .touchSounds: return .init("Touch Sounds", "Звуки нажатий")
         case .chatEffects: return .init("Chat Effects", "Эффекты в чатах")
         case .localAppearanceThemes: return .init("KyoGram Appearance", "Темы оформления KyoGram")
         case .appearancePresets: return .init("Appearance Presets", "Наборы оформления")
         case .previewCache: return .init("Automatic Preview Cache Cleanup", "Автоочистка кеша предпросмотра")
         case .localFolders: return .init("Local and Smart Folders", "Локальные и умные папки")
-        case .classicAppearance: return .init("Classic Astro Settings Appearance", "Классическое оформление настроек")
+        case .classicAppearance: return .init("Classic KyoGram Settings Appearance", "Классическое оформление настроек")
         case .disableNativeGlass: return .init("Use Classic Glass Instead of Liquid Glass", "Классическое стекло вместо Liquid Glass")
         case .showStoryRepost: return .init("Show Repost to Story in Share Sheet", "Репост в историю через меню «Поделиться»")
         case .botNotice: return .init("Warn on Opening Bot Chats", "Предупреждать при открытии чата с ботом")

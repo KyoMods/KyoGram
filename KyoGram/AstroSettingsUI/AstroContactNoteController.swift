@@ -9,7 +9,7 @@ import SwiftSignalKit
 import TelegramPresentationData
 
 private enum AstroContactNoteEntry: ItemListNodeEntry {
-    case editor(String)
+    case editor(String, placeholder: String)
     case explanation(String)
 
     var stableId: Int {
@@ -24,9 +24,9 @@ private enum AstroContactNoteEntry: ItemListNodeEntry {
 
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
         switch self {
-        case let .editor(current):
+        case let .editor(current, placeholder):
             let changed = arguments as! (String) -> Void
-            return ItemListMultilineInputItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), text: current, placeholder: "Private note", maxLength: ItemListMultilineInputItemTextLimit(value: AstroContactNotes.characterLimit, display: true), sectionId: self.section, style: .blocks, textUpdated: changed, shouldUpdateText: { $0.count <= AstroContactNotes.characterLimit })
+            return ItemListMultilineInputItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), text: current, placeholder: placeholder, maxLength: ItemListMultilineInputItemTextLimit(value: AstroContactNotes.characterLimit, display: true), sectionId: self.section, style: .blocks, textUpdated: changed, shouldUpdateText: { $0.count <= AstroContactNotes.characterLimit })
         case let .explanation(text):
             return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
         }
@@ -34,22 +34,24 @@ private enum AstroContactNoteEntry: ItemListNodeEntry {
 }
 
 public func astroContactNoteController(context: AccountContext, peerId: Int64) -> ViewController {
+    let tr = AstroSettingsLanguage(languageCode: context.sharedContext.currentPresentationData.with { $0.strings.astroSettingsLanguageCode }).text
     let store = AstroContactNotes()
     let accountId = context.account.id.int64
-    return astroLocalTextEditor(context: context, title: "Local Contact Note", initialText: store.note(accountId: accountId, peerId: peerId), explanation: "Saved only on this device for this account, not in Telegram. Clear the field and tap Done to remove the note.", saveError: "The local note could not be saved.", save: {
+    return astroLocalTextEditor(context: context, title: tr("Local Contact Note", "Личная заметка о контакте"), placeholder: tr("Private note", "Личная заметка"), initialText: store.note(accountId: accountId, peerId: peerId), explanation: tr("Saved only on this device for this account, not in Telegram. Clear the field and tap Done to remove the note.", "Заметка хранится только на этом устройстве для текущего аккаунта, а не в Telegram. Чтобы удалить её, очистите поле и нажмите «Готово»."), saveError: tr("The local note could not be saved.", "Не удалось сохранить заметку на устройстве."), save: {
         store.save($0, accountId: accountId, peerId: peerId)
     })
 }
 
 func astroQuickRepliesController(context: AccountContext) -> ViewController {
+    let tr = AstroSettingsLanguage(languageCode: context.sharedContext.currentPresentationData.with { $0.strings.astroSettingsLanguageCode }).text
     let store = AstroQuickReplies()
     let accountId = context.account.id.int64
-    return astroLocalTextEditor(context: context, title: "Quick Replies", initialText: store.editableText(accountId: accountId), explanation: "Write one phrase per line, up to 8 phrases. Stored on this device only. Choosing a phrase adds it to the draft; you decide whether to send.", saveError: "Use up to 8 phrases with at most 120 characters each.", save: {
+    return astroLocalTextEditor(context: context, title: tr("Quick Replies", "Быстрые ответы"), placeholder: tr("One phrase per line", "Одна фраза на строку"), initialText: store.editableText(accountId: accountId), explanation: tr("Write one phrase per line, up to 8 phrases. Stored on this device only. Choosing a phrase adds it to the draft; you decide whether to send.", "Введите до 8 фраз, каждую с новой строки. Они хранятся только на этом устройстве. Выбранная фраза добавится в черновик, а отправить её можно вручную."), saveError: tr("Use up to 8 phrases with at most 120 characters each.", "Можно добавить до 8 фраз, не более 120 символов в каждой."), save: {
         store.save($0, accountId: accountId)
     })
 }
 
-private func astroLocalTextEditor(context: AccountContext, title: String, initialText: String, explanation: String, saveError: String, save: @escaping (String) -> Bool) -> ViewController {
+private func astroLocalTextEditor(context: AccountContext, title: String, placeholder: String, initialText: String, explanation: String, saveError: String, save: @escaping (String) -> Bool) -> ViewController {
     var draft = initialText
     let text = ValuePromise(draft, ignoreRepeated: true)
     weak var controller: ItemListController?
@@ -71,7 +73,7 @@ private func astroLocalTextEditor(context: AccountContext, title: String, initia
             _ = (controller?.navigationController as? NavigationController)?.popViewController(animated: true)
         })
         let controllerState = ItemListControllerState(presentationData: presentation, title: .text(title), leftNavigationButton: nil, rightNavigationButton: done, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
-        let list = ItemListNodeState(presentationData: presentation, entries: [AstroContactNoteEntry.editor(value), .explanation(explanation)], style: .blocks)
+        let list = ItemListNodeState(presentationData: presentation, entries: [AstroContactNoteEntry.editor(value, placeholder: placeholder), .explanation(explanation)], style: .blocks)
         return (controllerState, (list, changed))
     }
     let result = ItemListController(context: context, state: state)

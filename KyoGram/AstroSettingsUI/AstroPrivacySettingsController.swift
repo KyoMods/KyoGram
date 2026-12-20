@@ -30,8 +30,9 @@ private struct AstroPrivacyEntry: ItemListNodeEntry {
             return ItemListTextItem(presentationData: presentationData, text: .plain(self.title), sectionId: self.section)
         }
         let actions = arguments as! AstroPrivacyActions
+        let tr = AstroSettingsLanguage(languageCode: presentationData.strings.astroSettingsLanguageCode).text
         if let editableText {
-            return ItemListSingleLineInputItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: NSAttributedString(string: ""), text: editableText, placeholder: "Words or phrases, separated by commas", type: .regular(capitalization: false, autocorrection: false), returnKeyType: .done, clearType: .always, maxLength: 1024, sectionId: self.section, textUpdated: actions.editStopWords, action: { actions.update(18, true) })
+            return ItemListSingleLineInputItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: NSAttributedString(string: ""), text: editableText, placeholder: tr("Words or phrases, separated by commas", "Слова или фразы через запятую"), type: .regular(capitalization: false, autocorrection: false), returnKeyType: .done, clearType: .always, maxLength: 1024, sectionId: self.section, textUpdated: actions.editStopWords, action: { actions.update(18, true) })
         }
         if self.stableId == 18 {
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: self.title, enabled: self.enabled, label: "", sectionId: self.section, style: .blocks, action: { actions.update(18, true) })
@@ -102,28 +103,29 @@ func astroPrivacySettingsController(context: AccountContext) -> ViewController {
     |> deliverOnMainQueue
     |> map { presentationData, _, hideRecipientAccount, stopWordDraft -> (ItemListControllerState, (ItemListNodeState, AstroPrivacyActions)) in
         let data = ItemListPresentationData(presentationData)
-        let controller = ItemListControllerState(presentationData: data, title: .text("Activity Privacy"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
+        let tr = AstroSettingsLanguage(languageCode: presentationData.strings.astroSettingsLanguageCode).text
+        let controller = ItemListControllerState(presentationData: data, title: .text(tr("Ghost Mode", "Режим призрака")), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
         let ghost = privacy.ghostMode
         let entries = [
-            AstroPrivacyEntry(stableId: 0, title: "These settings apply to this account on this app. They do not change message delivery. To exempt a private chat from Ghost Mode, use its chat-list menu. Individual switches still apply. A previously shared indicator may take a moment to disappear.", value: false, enabled: false),
-            AstroPrivacyEntry(stableId: 1, title: "Ghost Mode", value: ghost, enabled: true),
-            AstroPrivacyEntry(stableId: 2, title: "Hide Typing Indicator", value: ghost || privacy.suppressTyping, enabled: !ghost),
-            AstroPrivacyEntry(stableId: 3, title: "Hide Recording Indicator", value: ghost || privacy.suppressRecording, enabled: !ghost),
-            AstroPrivacyEntry(stableId: 4, title: "Hide Upload Indicator", value: ghost || privacy.suppressUploading, enabled: !ghost),
-            AstroPrivacyEntry(stableId: 5, title: "Keep Private Chats Unread by Default", value: !privacy.automaticallyReadsPrivateChats, enabled: !ghost),
-            AstroPrivacyEntry(stableId: 6, title: "Confirm “Mark Read Through Here”", value: privacy.confirmManualRead, enabled: true),
-            AstroPrivacyEntry(stableId: 7, title: "Use Mark Read Through Here in a private message’s menu to send a read receipt. This does not change secret chats, groups, chat-list swipe actions, or reads on other devices.", value: false, enabled: false),
-            AstroPrivacyEntry(stableId: 8, title: "Send Without Sound in Ghost Mode", value: privacy.silentSend == .ghostOnly, enabled: true),
-            AstroPrivacyEntry(stableId: 9, title: "Always Send Without Sound", value: privacy.silentSend == .always, enabled: true),
-            AstroPrivacyEntry(stableId: 10, title: "Sending without sound uses Telegram’s muted delivery in supported chats. Scheduling remains available from Telegram’s existing Send menu when the chat supports it.", value: false, enabled: false),
-            AstroPrivacyEntry(stableId: 11, title: "Hide My Number in Settings", value: privacy.hidePhoneInSettings, enabled: true),
-            AstroPrivacyEntry(stableId: 12, title: "Hide Account Name in New Notifications", value: hideRecipientAccount, enabled: true),
-            AstroPrivacyEntry(stableId: 13, title: "Mark Private Chats Read After Replying", value: privacy.markPrivateChatReadAfterReply, enabled: true),
-            AstroPrivacyEntry(stableId: 14, title: "Once Telegram delivers an ordinary reply, send a read receipt through the message you replied to. Scheduled replies and secret chats are unchanged.", value: false, enabled: false),
-            AstroPrivacyEntry(stableId: 15, title: "Warn Before HTTP Links and Mini Apps", value: privacy.requireWebWarnings, enabled: true),
-            AstroPrivacyEntry(stableId: 16, title: "Stop words hide matching incoming text in ordinary private chat history on this device. They do not delete messages or change search, notifications, or other devices. Reopen an existing chat after saving. Clear and save to turn filtering off.", value: false, enabled: false),
+            AstroPrivacyEntry(stableId: 0, title: tr("These settings apply to this account on this app. They do not change message delivery. To exempt a private chat from Ghost Mode, use its chat-list menu. Individual switches still apply. A previously shared indicator may take a moment to disappear.", "Настройки действуют только для этого аккаунта в KyoGram и не меняют доставку сообщений. Чтобы добавить личный чат в исключения режима призрака, откройте его меню в списке чатов. Отдельные настройки продолжат действовать. Уже показанный статус может исчезнуть не сразу."), value: false, enabled: false),
+            AstroPrivacyEntry(stableId: 1, title: tr("Ghost Mode", "Режим призрака"), value: ghost, enabled: true),
+            AstroPrivacyEntry(stableId: 2, title: tr("Hide Typing Indicator", "Скрывать статус «Печатает»"), value: ghost || privacy.suppressTyping, enabled: !ghost),
+            AstroPrivacyEntry(stableId: 3, title: tr("Hide Recording Indicator", "Скрывать статус записи"), value: ghost || privacy.suppressRecording, enabled: !ghost),
+            AstroPrivacyEntry(stableId: 4, title: tr("Hide Upload Indicator", "Скрывать статус отправки файлов"), value: ghost || privacy.suppressUploading, enabled: !ghost),
+            AstroPrivacyEntry(stableId: 5, title: tr("Keep Private Chats Unread by Default", "Оставлять личные чаты непрочитанными"), value: !privacy.automaticallyReadsPrivateChats, enabled: !ghost),
+            AstroPrivacyEntry(stableId: 6, title: tr("Confirm “Mark Read Through Here”", "Спрашивать перед отметкой «Прочитано до этого сообщения»"), value: privacy.confirmManualRead, enabled: true),
+            AstroPrivacyEntry(stableId: 7, title: tr("Use Mark Read Through Here in a private message’s menu to send a read receipt. This does not change secret chats, groups, chat-list swipe actions, or reads on other devices.", "Чтобы отправить отметку о прочтении, в меню сообщения в личном чате выберите «Прочитано до этого сообщения». Настройка не влияет на секретные чаты, группы, свайпы в списке чатов и прочтение на других устройствах."), value: false, enabled: false),
+            AstroPrivacyEntry(stableId: 8, title: tr("Send Without Sound in Ghost Mode", "Отправлять без звука в режиме призрака"), value: privacy.silentSend == .ghostOnly, enabled: true),
+            AstroPrivacyEntry(stableId: 9, title: tr("Always Send Without Sound", "Всегда отправлять без звука"), value: privacy.silentSend == .always, enabled: true),
+            AstroPrivacyEntry(stableId: 10, title: tr("Sending without sound uses Telegram’s muted delivery in supported chats. Scheduling remains available from Telegram’s existing Send menu when the chat supports it.", "Сообщения доставляются без звука в чатах, где Telegram это поддерживает. Там же в меню отправки можно запланировать сообщение."), value: false, enabled: false),
+            AstroPrivacyEntry(stableId: 11, title: tr("Hide My Number in Settings", "Скрывать мой номер в настройках"), value: privacy.hidePhoneInSettings, enabled: true),
+            AstroPrivacyEntry(stableId: 12, title: tr("Hide Account Name in New Notifications", "Скрывать имя аккаунта в новых уведомлениях"), value: hideRecipientAccount, enabled: true),
+            AstroPrivacyEntry(stableId: 13, title: tr("Mark Private Chats Read After Replying", "Отмечать личный чат прочитанным после ответа"), value: privacy.markPrivateChatReadAfterReply, enabled: true),
+            AstroPrivacyEntry(stableId: 14, title: tr("Once Telegram delivers an ordinary reply, send a read receipt through the message you replied to. Scheduled replies and secret chats are unchanged.", "Когда Telegram доставит ваш ответ, сообщения до того, на которое вы ответили, будут отмечены прочитанными. Это не касается отложенных ответов и секретных чатов."), value: false, enabled: false),
+            AstroPrivacyEntry(stableId: 15, title: tr("Warn Before HTTP Links and Mini Apps", "Предупреждать при открытии HTTP-ссылок и мини-приложений"), value: privacy.requireWebWarnings, enabled: true),
+            AstroPrivacyEntry(stableId: 16, title: tr("Stop words hide matching incoming text in ordinary private chat history on this device. They do not delete messages or change search, notifications, or other devices. Reopen an existing chat after saving. Clear and save to turn filtering off.", "Стоп-слова скрывают входящие сообщения с указанным текстом в обычных личных чатах на этом устройстве. Сообщения не удаляются, поиск и уведомления не меняются. После сохранения откройте чат заново. Чтобы отключить фильтр, очистите список и сохраните его."), value: false, enabled: false),
             AstroPrivacyEntry(stableId: 17, title: "", value: false, enabled: true, editableText: stopWordDraft),
-            AstroPrivacyEntry(stableId: 18, title: "Save Private Chat Stop Words", value: false, enabled: true)
+            AstroPrivacyEntry(stableId: 18, title: tr("Save Private Chat Stop Words", "Сохранить стоп-слова для личных чатов"), value: false, enabled: true)
         ]
         return (controller, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), actions))
     }

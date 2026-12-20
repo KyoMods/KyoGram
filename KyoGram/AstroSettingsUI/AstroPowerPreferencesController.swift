@@ -15,13 +15,14 @@ private struct AstroPowerOptionEntry: ItemListNodeEntry {
     static func < (lhs: Self, rhs: Self) -> Bool { return lhs.order < rhs.order }
 
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
+        let tr = AstroSettingsLanguage(languageCode: presentationData.strings.astroSettingsLanguageCode).text
         let set = arguments as! (AstroPowerOption, Bool) -> Void
         let title: String
         switch self.option {
-        case .cap60: title = "Limit UI Animations to 60 FPS"
-        case .thermalAdaptation: title = "Lower UI Animation Rate When Hot"
-        case .pauseBackgroundPreviewLoading: title = "Pause Story Preloading in the Background"
-        case .protectAtCriticalHeat: title = "Limit Animations and Preloads at Critical Heat"
+        case .cap60: title = tr("Limit UI Animations to 60 FPS", "Ограничить анимацию интерфейса до 60 кадр/с")
+        case .thermalAdaptation: title = tr("Lower UI Animation Rate When Hot", "Снижать частоту анимации при нагреве")
+        case .pauseBackgroundPreviewLoading: title = tr("Pause Story Preloading in the Background", "Приостанавливать предзагрузку историй в фоне")
+        case .protectAtCriticalHeat: title = tr("Limit Animations and Preloads at Critical Heat", "Ограничивать анимацию и предзагрузку при перегреве")
         }
         return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, value: self.value, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { set(self.option, $0) })
     }
@@ -38,10 +39,11 @@ func astroPowerPreferencesController(context: AccountContext) -> ViewController 
     let state = combineLatest(context.sharedContext.presentationData, snapshot.get())
     |> map { presentation, values -> (ItemListControllerState, (ItemListNodeState, (AstroPowerOption, Bool) -> Void)) in
         let data = ItemListPresentationData(presentation)
+        let tr = AstroSettingsLanguage(languageCode: presentation.strings.astroSettingsLanguageCode).text
         let entries = zip(options, values).enumerated().map { index, item in
             return AstroPowerOptionEntry(order: index, option: item.0, value: item.1)
         }
-        let controller = ItemListControllerState(presentationData: data, title: .text("Power and Animation"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentation.strings.Common_Back))
+        let controller = ItemListControllerState(presentationData: data, title: .text(tr("Power and Animation", "Энергосбережение и анимация")), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentation.strings.Common_Back))
         return (controller, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), set))
     }
     return ItemListController(context: context, state: state)

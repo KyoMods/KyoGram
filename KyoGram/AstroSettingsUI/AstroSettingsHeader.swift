@@ -138,7 +138,7 @@ private final class AstroSettingsHeroNode: ListViewItemNode {
             self.version.frame = versionFrame
             self.accessible.frame = CGRect(origin: .zero, size: size)
             self.accessible.accessibilityLabel = "KyoGram"
-            let prefix = item.data.strings.baseLanguageCode.hasPrefix("ru") ? "Версия" : "Version"
+            let prefix = AstroSettingsLanguage(languageCode: item.data.strings.astroSettingsLanguageCode).text("Version", "Версия")
             self.accessible.accessibilityValue = item.version.map { "\(prefix) \($0)" }
             self.accessible.accessibilityTraits = [.button, .header]
             self.accessible.activate = { item.tapped(); return true }

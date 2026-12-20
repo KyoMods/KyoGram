@@ -33,21 +33,26 @@ private enum AstroLocalSendActivityEntry: ItemListNodeEntry {
     static func < (lhs: Self, rhs: Self) -> Bool { lhs.stableId < rhs.stableId }
 
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
+        let tr = AstroSettingsLanguage(languageCode: presentationData.strings.astroSettingsLanguageCode).text
         let actions = arguments as! AstroLocalSendActivityActions
         switch self {
         case let .consent(enabled):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Keep Local Activity", value: enabled, sectionId: self.section, style: .blocks, updated: actions.setEnabled)
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: tr("Keep Local Activity", "Сохранять статистику на устройстве"), value: enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: actions.setEnabled)
         case .method:
-            return ItemListTextItem(presentationData: presentationData, text: .plain("An active day is a UTC send date for at least one of your ordinary texts confirmed on this device in a confirmed unprotected private chat. Only active days are kept for this account, without message text, contacts, message counts or history from other devices. Turning this off clears your stats."), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(tr("An active day is a UTC send date for at least one of your ordinary texts confirmed on this device in a confirmed unprotected private chat. Only active days are kept for this account, without message text, contacts, message counts or history from other devices. Turning this off clears your stats.", "Активным считается день по UTC, когда это устройство подтвердило отправку хотя бы одного вашего обычного текстового сообщения в незащищённом личном чате. Сохраняются только даты для этого аккаунта, без текстов, контактов, числа сообщений и истории с других устройств. При отключении статистика удалится.")), sectionId: self.section)
         case let .summary(summary):
-            let text = """
+            let text = tr("""
             Active days in the last 30 (including today): \(summary.activeDays)
             Current streak (days): \(summary.currentStreak)
             Longest streak in the last 30 days: \(summary.longestStreak)
-            """
+            """, """
+            Активных дней за последние 30, включая сегодня: \(summary.activeDays)
+            Текущая серия (дней): \(summary.currentStreak)
+            Самая длинная серия за последние 30 дней: \(summary.longestStreak)
+            """)
             return ItemListTextItem(presentationData: presentationData, text: .plain(text), sectionId: self.section)
         case .clear:
-            return ItemListActionItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: "Clear Local Activity", kind: .destructive, alignment: .natural, sectionId: self.section, style: .blocks, action: actions.clear)
+            return ItemListActionItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: tr("Clear Local Activity", "Очистить статистику"), kind: .destructive, alignment: .natural, sectionId: self.section, style: .blocks, action: actions.clear)
         }
     }
 }
@@ -77,9 +82,10 @@ func astroLocalSendActivityController(context: AccountContext) -> ViewController
         },
         clear: {
             let strings = context.sharedContext.currentPresentationData.with { $0 }.strings
-            present?(textAlertController(context: context, title: "Clear Local Activity?", text: "This clears the saved active days for this account on this device. It does not change any messages.", actions: [
+            let tr = AstroSettingsLanguage(languageCode: strings.astroSettingsLanguageCode).text
+            present?(textAlertController(context: context, title: tr("Clear Local Activity?", "Очистить статистику?"), text: tr("This clears the saved active days for this account on this device. It does not change any messages.", "Сохранённые дни активности этого аккаунта будут удалены с устройства. Сообщения останутся без изменений."), actions: [
                 TextAlertAction(type: .genericAction, title: strings.Common_Cancel, action: {}),
-                TextAlertAction(type: .destructiveAction, title: "Clear", action: {
+                TextAlertAction(type: .destructiveAction, title: tr("Clear", "Очистить"), action: {
                     let _ = astroClearLocalSendDays(account: context.account).startStandalone()
                 })
             ]))
@@ -89,7 +95,8 @@ func astroLocalSendActivityController(context: AccountContext) -> ViewController
     |> deliverOnMainQueue
     |> map { presentationData, days, _ -> (ItemListControllerState, (ItemListNodeState, AstroLocalSendActivityActions)) in
         let data = ItemListPresentationData(presentationData)
-        let controller = ItemListControllerState(presentationData: data, title: .text("My Local Activity"), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
+        let tr = AstroSettingsLanguage(languageCode: presentationData.strings.astroSettingsLanguageCode).text
+        let controller = ItemListControllerState(presentationData: data, title: .text(tr("My Local Activity", "Моя активность на устройстве")), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
         var entries: [AstroLocalSendActivityEntry] = [.consent(days != nil), .method]
         if let days {
             entries.append(.summary(days.summary(on: Date())))

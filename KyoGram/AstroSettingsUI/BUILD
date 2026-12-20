@@ -29,6 +29,7 @@ swift_library(
         "AstroSettingsIndex.swift",
         "AstroSettingsLabels.swift",
         "AstroSettingsScreen.swift",
+        "AstroSettingsSearchItem.swift",
     ],
     deps = [
         "//submodules/LegacyComponents:LegacyComponents",
@@ -39,6 +40,7 @@ swift_library(
         "//submodules/AsyncDisplayKit:AsyncDisplayKit",
         "//submodules/AccountContext",
         "//submodules/AlertUI",
+        "//submodules/AppBundle",
         "//submodules/AccountUtils",
         "//submodules/Display",
         "//submodules/ItemListUI",

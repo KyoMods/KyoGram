@@ -8,3 +8,6 @@ submodules/rlottie/rlottie/* linguist-vendored
 submodules/sqlcipher/* linguist-vendored
 submodules/Stripe/* linguist-vendored
 third-party/* linguist-vendored
+
+# PDF cross-reference records contain fixed-width trailing padding.
+submodules/TelegramUI/Images.xcassets/KyoSettings/**/*.pdf binary

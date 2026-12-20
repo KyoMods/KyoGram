@@ -139,16 +139,17 @@ private func astroFolderAuth(context: AccountContext, owner: AstroFolderListCont
 }
 
 private extension AstroSmartFolder {
-    var title: String {
+    func title(_ tr: (String, String) -> String) -> String {
         switch self {
-        case .unreadPrivate: return "Unread Private Chats"
-        case .mentions: return "Unread Mentions"
-        case .awaitingReply: return "Private Chats Awaiting Your Reply"
+        case .unreadPrivate: return tr("Unread Private Chats", "Непрочитанные личные чаты")
+        case .mentions: return tr("Unread Mentions", "Непрочитанные упоминания")
+        case .awaitingReply: return tr("Private Chats Awaiting Your Reply", "Личные чаты без вашего ответа")
         }
     }
 }
 
 func astroLocalFoldersController(context: AccountContext) -> ViewController {
+    let tr = AstroSettingsLanguage(languageCode: context.sharedContext.currentPresentationData.with { $0.strings.astroSettingsLanguageCode }).text
     let accountId = context.account.id.int64
     let store = AstroLocalFolders()
     let folders = ValuePromise(store.folders(accountId: accountId), ignoreRepeated: true)
@@ -166,12 +167,12 @@ func astroLocalFoldersController(context: AccountContext) -> ViewController {
         func add(_ title: String, _ kind: AstroFolderRow.Kind) {
             rows.append(AstroFolderRow(order: rows.count, title: title, kind: kind))
         }
-        add("Chats Across Accounts", .action("all-accounts", false))
-        for kind in AstroSmartFolder.allCases { add(kind.title, .action(kind.rawValue, false)) }
+        add(tr("Chats Across Accounts", "Чаты всех аккаунтов"), .action("all-accounts", false))
+        for kind in AstroSmartFolder.allCases { add(kind.title(tr), .action(kind.rawValue, false)) }
         for folder in folders { add(folder.title + (folder.requiresOwnerAuthentication ? "  🔒" : ""), .action(folder.id.uuidString, false)) }
-        add("New local folder name", .name(name))
-        add("Create Local Folder", .action("create", false))
-        add("Folders are only stored on this device. A folder lock protects that folder's view, not the chats elsewhere in Telegram.", .info(.localFolderGuidance))
+        add(tr("New local folder name", "Название новой папки"), .name(name))
+        add(tr("Create Local Folder", "Создать локальную папку"), .action("create", false))
+        add(tr("Folders are only stored on this device. A folder lock protects that folder's view, not the chats elsewhere in Telegram.", "Папки хранятся только на этом устройстве. Блокировка защищает саму папку, но не закрывает доступ к чатам в других разделах Telegram."), .info(.localFolderGuidance))
         return rows
     }
     let actions = AstroFolderActions(pick: { key in
@@ -199,7 +200,7 @@ func astroLocalFoldersController(context: AccountContext) -> ViewController {
         }
         guard let id = UUID(uuidString: key), let folder = latestFolders.first(where: { $0.id == id }) else { return }
         if folder.requiresOwnerAuthentication {
-            astroFolderAuth(context: context, owner: controller, reason: "Unlock this local chat folder.") { [weak controller] opened in
+            astroFolderAuth(context: context, owner: controller, reason: tr("Unlock this local chat folder.", "Разблокируйте эту папку с чатами.")) { [weak controller] opened in
                 guard opened, let controller, controller.view.window != nil,
                       controller.navigationController?.topViewController === controller,
                       let current = store.folders(accountId: accountId).first(where: { $0.id == id }) else { return }
@@ -212,12 +213,13 @@ func astroLocalFoldersController(context: AccountContext) -> ViewController {
         proposedName = value
         name.set(value)
     })
-    let controller = astroFolderPage(context: context, title: "Local and Smart Folders", rows: rows, actions: actions)
+    let controller = astroFolderPage(context: context, title: tr("Local and Smart Folders", "Локальные и умные папки"), rows: rows, actions: actions)
     owner = controller
     return controller
 }
 
 private func astroLocalFolderEditor(context: AccountContext, folder: AstroLocalFolder, store: AstroLocalFolders, refresh: @escaping ([AstroLocalFolder]) -> Void) -> ViewController {
+    let tr = AstroSettingsLanguage(languageCode: context.sharedContext.currentPresentationData.with { $0.strings.astroSettingsLanguageCode }).text
     let accountId = context.account.id.int64
     let state = ValuePromise(folder, ignoreRepeated: true)
     let nameDraft = ValuePromise(folder.title, ignoreRepeated: true)
@@ -248,18 +250,18 @@ private func astroLocalFolderEditor(context: AccountContext, folder: AstroLocalF
             func add(_ title: String, _ kind: AstroFolderRow.Kind) {
                 rows.append(AstroFolderRow(order: rows.count, title: title, kind: kind))
             }
-            add("Folder name", .name(draft))
+            add(tr("Folder name", "Название папки"), .name(draft))
             if !AstroLocalFolders.title(draft).isEmpty && AstroLocalFolders.title(draft) != folder.title {
-                add("Save Folder Name", .action("rename", false))
+                add(tr("Save Folder Name", "Сохранить название"), .action("rename", false))
             }
-            add("Add Chat", .action("add", false))
-            add(folder.requiresOwnerAuthentication ? "Turn Off Folder Lock" : "Protect Folder with Device Authentication", .action("lock", false))
+            add(tr("Add Chat", "Добавить чат"), .action("add", false))
+            add(folder.requiresOwnerAuthentication ? tr("Turn Off Folder Lock", "Отключить блокировку папки") : tr("Protect Folder with Device Authentication", "Включить блокировку папки"), .action("lock", false))
             for id in folder.peerIds {
                 let peer = names[id]
                 if let peer { add(peer.compactDisplayTitle, .action("open:\(id)", false)) }
-                add(peer.map { "Remove \($0.compactDisplayTitle) from Folder" } ?? "Remove Unavailable Chat", .action("remove:\(id)", true))
+                add(peer.map { tr("Remove \($0.compactDisplayTitle) from Folder", "Убрать «\($0.compactDisplayTitle)» из папки") } ?? tr("Remove Unavailable Chat", "Убрать недоступный чат"), .action("remove:\(id)", true))
             }
-            add("Delete Local Folder", .action("delete", true))
+            add(tr("Delete Local Folder", "Удалить локальную папку"), .action("delete", true))
             return rows
         }
     }
@@ -274,7 +276,7 @@ private func astroLocalFolderEditor(context: AccountContext, folder: AstroLocalF
             save(edited)
             nameDraft.set(title)
         } else if key == "add" {
-            let select = context.sharedContext.makePeerSelectionController(PeerSelectionControllerParams(context: context, filter: [.excludeSecretChats, .doNotSearchMessages], hasGlobalSearch: false, title: "Add Chat to Folder", excludedPeerIds: Set(current.peerIds.map { EnginePeer.Id($0) })))
+            let select = context.sharedContext.makePeerSelectionController(PeerSelectionControllerParams(context: context, filter: [.excludeSecretChats, .doNotSearchMessages], hasGlobalSearch: false, title: tr("Add Chat to Folder", "Добавить чат в папку"), excludedPeerIds: Set(current.peerIds.map { EnginePeer.Id($0) })))
             select.peerSelected = { [weak controller, weak select] peer, _ in
                 guard let controller, !controller.isExpired, UIApplication.shared.applicationState == .active,
                       let select, select.isViewLoaded, select.view.window != nil else { return }
@@ -286,7 +288,7 @@ private func astroLocalFolderEditor(context: AccountContext, folder: AstroLocalF
             }
             controller.push(select)
         } else if key == "lock" {
-            let reason = current.requiresOwnerAuthentication ? "Turn off the lock for this local folder." : "Protect this local folder with your device passcode or Face ID."
+            let reason = current.requiresOwnerAuthentication ? tr("Turn off the lock for this local folder.", "Подтвердите отключение блокировки папки.") : tr("Protect this local folder with your device passcode or Face ID.", "Подтвердите защиту папки код-паролем устройства или с помощью Face ID.")
             astroFolderAuth(context: context, owner: controller, reason: reason) { [weak controller] authenticated in
                 guard authenticated, let controller, controller.view.window != nil,
                       controller.navigationController?.topViewController === controller else { return }
@@ -296,9 +298,9 @@ private func astroLocalFolderEditor(context: AccountContext, folder: AstroLocalF
                 controller.dismiss()
             }
         } else if key == "delete" {
-            controller.present(textAlertController(context: context, title: "Delete Local Folder?", text: "Chats will not be deleted.", actions: [
-                TextAlertAction(type: .genericAction, title: "Cancel", action: {}),
-                TextAlertAction(type: .destructiveAction, title: "Delete Folder", action: { [weak controller] in
+            controller.present(textAlertController(context: context, title: tr("Delete Local Folder?", "Удалить локальную папку?"), text: tr("Chats will not be deleted.", "Сами чаты останутся."), actions: [
+                TextAlertAction(type: .genericAction, title: tr("Cancel", "Отмена"), action: {}),
+                TextAlertAction(type: .destructiveAction, title: tr("Delete Folder", "Удалить папку"), action: { [weak controller] in
                     guard let controller, controller.canActOnFolder else { return }
                     refresh(store.remove(current.id, accountId: accountId))
                     controller.dismiss()
@@ -317,7 +319,7 @@ private func astroLocalFolderEditor(context: AccountContext, folder: AstroLocalF
         nameDraft.set(text)
     })
 
-    let controller = astroFolderPage(context: context, title: "Local Folder", rows: rows, actions: actions)
+    let controller = astroFolderPage(context: context, title: tr("Local Folder", "Локальная папка"), rows: rows, actions: actions)
     owner = controller
     if folder.requiresOwnerAuthentication {
         controller.relockWhenBackgrounded()
@@ -326,6 +328,7 @@ private func astroLocalFolderEditor(context: AccountContext, folder: AstroLocalF
 }
 
 private func astroSmartFolderController(context: AccountContext, kind: AstroSmartFolder) -> ViewController {
+    let tr = AstroSettingsLanguage(languageCode: context.sharedContext.currentPresentationData.with { $0.strings.astroSettingsLanguageCode }).text
     weak var owner: AstroFolderListController?
     var peers: [String: EnginePeer] = [:]
     let rows = combineLatest(
@@ -349,15 +352,15 @@ private func astroSmartFolderController(context: AccountContext, kind: AstroSmar
             peers[key] = peer
             rows.append(AstroFolderRow(order: rows.count, title: peer.compactDisplayTitle, kind: .action(key, false)))
         }
-        if rows.isEmpty { rows.append(AstroFolderRow(order: 0, title: "No matching chats in the latest lists.", kind: .info(.noMatchingChats))) }
-        rows.append(AstroFolderRow(order: rows.count, title: "Uses the recent chats available in Chats and Archive.", kind: .info(.smartFolderGuidance)))
+        if rows.isEmpty { rows.append(AstroFolderRow(order: 0, title: tr("No matching chats in the latest lists.", "Среди недавних чатов нет подходящих."), kind: .info(.noMatchingChats))) }
+        rows.append(AstroFolderRow(order: rows.count, title: tr("Uses the recent chats available in Chats and Archive.", "Здесь учитываются недавние чаты из основного списка и архива."), kind: .info(.smartFolderGuidance)))
         return rows
     }
     let actions = AstroFolderActions(pick: { key in
         guard let controller = owner, let peer = peers[key] else { return }
         controller.push(context.sharedContext.makeChatController(context: context, chatLocation: .peer(id: peer.id), subject: nil, botStart: nil, mode: .standard(.default), params: nil))
     }, editName: { _ in })
-    let controller = astroFolderPage(context: context, title: kind.title, rows: rows, actions: actions)
+    let controller = astroFolderPage(context: context, title: kind.title(tr), rows: rows, actions: actions)
     owner = controller
     return controller
 }
@@ -369,6 +372,7 @@ private struct AstroAccountChatRow {
 }
 
 private func astroAllAccountsChatController(context: AccountContext) -> ViewController {
+    let tr = AstroSettingsLanguage(languageCode: context.sharedContext.currentPresentationData.with { $0.strings.astroSettingsLanguageCode }).text
     weak var owner: AstroFolderListController?
     var targets: [String: AstroAccountChatRow] = [:]
     let accountItems = activeAccountsAndPeers(context: context, includePrimary: true)
@@ -406,7 +410,7 @@ private func astroAllAccountsChatController(context: AccountContext) -> ViewCont
                 rows.append(AstroFolderRow(order: rows.count, title: item.peer.compactDisplayTitle, kind: .action(key, false)))
             }
         }
-        if rows.isEmpty { rows.append(AstroFolderRow(order: 0, title: "No recent chats across your accounts.", kind: .info(.noRecentAccounts))) }
+        if rows.isEmpty { rows.append(AstroFolderRow(order: 0, title: tr("No recent chats across your accounts.", "В ваших аккаунтах пока нет недавних чатов."), kind: .info(.noRecentAccounts))) }
         return rows
     }
     let actions = AstroFolderActions(pick: { key in
@@ -415,15 +419,15 @@ private func astroAllAccountsChatController(context: AccountContext) -> ViewCont
         if accountId == context.account.id {
             context.sharedContext.astroOpenChatInAccount(accountId: accountId, peerId: target.peer.id)
         } else {
-            controller.present(textAlertController(context: context, title: "Switch Account?", text: "Open \(target.peer.compactDisplayTitle) as \(target.accountName)?", actions: [
-                TextAlertAction(type: .genericAction, title: "Cancel", action: {}),
-                TextAlertAction(type: .defaultAction, title: "Switch and Open", action: {
+            controller.present(textAlertController(context: context, title: tr("Switch Account?", "Переключить аккаунт?"), text: tr("Open \(target.peer.compactDisplayTitle) as \(target.accountName)?", "Открыть чат «\(target.peer.compactDisplayTitle)» в аккаунте «\(target.accountName)»?"), actions: [
+                TextAlertAction(type: .genericAction, title: tr("Cancel", "Отмена"), action: {}),
+                TextAlertAction(type: .defaultAction, title: tr("Switch and Open", "Переключиться и открыть"), action: {
                     context.sharedContext.astroOpenChatInAccount(accountId: accountId, peerId: target.peer.id)
                 })
             ]), in: .window(.root))
         }
     }, editName: { _ in })
-    let controller = astroFolderPage(context: context, title: "Chats Across Accounts", rows: rows, actions: actions)
+    let controller = astroFolderPage(context: context, title: tr("Chats Across Accounts", "Чаты всех аккаунтов"), rows: rows, actions: actions)
     owner = controller
     return controller
 }
