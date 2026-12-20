@@ -1,0 +1,18 @@
+// KyoGram settings. Keys omitted here use the fallback language.
+
+"KyoGram.Settings.Appearance" = "Tampilan";
+"KyoGram.Settings.AppearancePresets" = "Prasetel Tampilan";
+"KyoGram.Settings.ChatEffects" = "Efek Obrolan";
+"KyoGram.Settings.ChatList" = "Daftar Obrolan";
+"KyoGram.Settings.Folders" = "Folder";
+"KyoGram.Settings.GhostModePrivacy" = "Mode Hantu dan Privasi";
+"KyoGram.Settings.KyogramAppearance" = "Tampilan KyoGram";
+"KyoGram.Settings.MediaCalls" = "Media dan Panggilan";
+"KyoGram.Settings.MessagesGestures" = "Pesan dan Gestur";
+"KyoGram.Settings.NoMatchesInThisMenuTry" = "Tidak ada hasil di menu ini. Coba kata lain.";
+"KyoGram.Settings.Profiles" = "Profil";
+"KyoGram.Settings.Tabs" = "Tab";
+"KyoGram.Settings.Title" = "Pengaturan KyoGram";
+"KyoGram.Settings.ToolsSystem" = "Alat dan Sistem";
+"KyoGram.Settings.TouchSounds" = "Suara Ketukan";
+"KyoGram.Settings.Version" = "Versi";

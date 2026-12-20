@@ -1,0 +1,18 @@
+// KyoGram settings. Keys omitted here use the fallback language.
+
+"KyoGram.Settings.Appearance" = "ظاهر";
+"KyoGram.Settings.AppearancePresets" = "پیش‌تنظیم‌های ظاهر";
+"KyoGram.Settings.ChatEffects" = "جلوه‌های گفتگو";
+"KyoGram.Settings.ChatList" = "فهرست گفتگوها";
+"KyoGram.Settings.Folders" = "پوشه‌ها";
+"KyoGram.Settings.GhostModePrivacy" = "حالت روح و حریم خصوصی";
+"KyoGram.Settings.KyogramAppearance" = "ظاهر KyoGram";
+"KyoGram.Settings.MediaCalls" = "رسانه و تماس‌ها";
+"KyoGram.Settings.MessagesGestures" = "پیام‌ها و حرکت‌های لمسی";
+"KyoGram.Settings.NoMatchesInThisMenuTry" = "در این منو نتیجه‌ای پیدا نشد. واژهٔ دیگری را امتحان کنید.";
+"KyoGram.Settings.Profiles" = "نمایه‌ها";
+"KyoGram.Settings.Tabs" = "زبانه‌ها";
+"KyoGram.Settings.Title" = "تنظیمات KyoGram";
+"KyoGram.Settings.ToolsSystem" = "ابزارها و سیستم";
+"KyoGram.Settings.TouchSounds" = "صداهای لمس";
+"KyoGram.Settings.Version" = "نسخه";

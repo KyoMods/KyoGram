@@ -1,0 +1,18 @@
+// KyoGram settings. Keys omitted here use the fallback language.
+
+"KyoGram.Settings.Appearance" = "Darstellung";
+"KyoGram.Settings.AppearancePresets" = "Darstellungsvorgaben";
+"KyoGram.Settings.ChatEffects" = "Chat-Effekte";
+"KyoGram.Settings.ChatList" = "Chatliste";
+"KyoGram.Settings.Folders" = "Ordner";
+"KyoGram.Settings.GhostModePrivacy" = "Geistermodus und Privatsphäre";
+"KyoGram.Settings.KyogramAppearance" = "KyoGram-Darstellung";
+"KyoGram.Settings.MediaCalls" = "Medien und Anrufe";
+"KyoGram.Settings.MessagesGestures" = "Nachrichten und Gesten";
+"KyoGram.Settings.NoMatchesInThisMenuTry" = "Keine Treffer in diesem Menü. Versuche es mit einem anderen Wort.";
+"KyoGram.Settings.Profiles" = "Profile";
+"KyoGram.Settings.Tabs" = "Tabs";
+"KyoGram.Settings.Title" = "KyoGram-Einstellungen";
+"KyoGram.Settings.ToolsSystem" = "Werkzeuge und System";
+"KyoGram.Settings.TouchSounds" = "Berührungstöne";
+"KyoGram.Settings.Version" = "Version";

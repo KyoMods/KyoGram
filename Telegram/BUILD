@@ -283,6 +283,12 @@ filegroup(
     ],
 )
 
+# Separate from generated Telegram keys and tied to the selected Telegram locale.
+filegroup(
+    name = "KyoGramStringResources",
+    srcs = glob(["Telegram-iOS/*.lproj/KyoGram.strings"]),
+)
+
 filegroup(
     name = "AppIntentVocabularyResources",
     srcs = glob([
@@ -1896,6 +1902,7 @@ ios_application(
     ],
     strings = [
         ":AppStringResources",
+        ":KyoGramStringResources",
     ],
     extensions = select({
         ":disableExtensionsSetting": [],

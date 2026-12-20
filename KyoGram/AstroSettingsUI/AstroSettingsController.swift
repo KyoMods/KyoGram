@@ -17,6 +17,19 @@ public extension PresentationStrings {
     }
 }
 
+extension AstroSettingsLanguage {
+    init(strings: PresentationStrings) {
+        self.init(languageCode: strings.astroSettingsLanguageCode, resolve: { key, english, russian, arguments in
+            strings.kyoText(key, english, russian, arguments: arguments)
+        })
+    }
+}
+
+/// KyoGram's own title follows the selected Telegram pack, including offline translations.
+public func astroSettingsTitle(strings: PresentationStrings) -> String {
+    astroSettingsTitle(language: AstroSettingsLanguage(strings: strings))
+}
+
 func astroSettingsSystemStyle() -> ItemListSystemStyle {
     return AstroSettings().classicSettingsAppearance ? .legacy : .glass
 }
@@ -24,8 +37,8 @@ func astroSettingsSystemStyle() -> ItemListSystemStyle {
 extension AstroSettingsEntry: ItemListNodeEntry {
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
         let update = arguments as! (Int, Bool) -> Void
-        let russian = AstroSettingsLanguage(languageCode: presentationData.strings.astroSettingsLanguageCode).isRussian
-        let title = self.label.display(russian)
+        let language = AstroSettingsLanguage(strings: presentationData.strings)
+        let title = self.label.display(language)
         switch self {
         case .mediaSettings:
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(12, true) })
@@ -44,9 +57,9 @@ extension AstroSettingsEntry: ItemListNodeEntry {
         case .localFolders:
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(517, true) })
         case let .classicAppearance(enabled):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, text: self.subtitle?.display(russian), value: enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { update(514, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, text: self.subtitle?.display(language), value: enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { update(514, $0) })
         case let .disableNativeGlass(enabled):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, text: self.subtitle?.display(russian), value: enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { update(515, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, text: self.subtitle?.display(language), value: enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { update(515, $0) })
         case let .showStoryRepost(enabled):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, value: enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { update(516, $0) })
         case let .botNotice(enabled):
@@ -348,8 +361,8 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
         |> deliverOnMainQueue
         |> map { base, query, contentSize -> (ItemListControllerState, (ItemListNodeState, AstroSettingsScreenActions)) in
             let (presentationData, availableRows) = base
-            let language = presentationData.strings.astroSettingsLanguageCode
-            let title = group?.title.display(AstroSettingsLanguage(languageCode: language).isRussian) ?? astroSettingsTitle(languageCode: language)
+            let language = AstroSettingsLanguage(strings: presentationData.strings)
+            let title = group?.title.display(language) ?? astroSettingsTitle(language: language)
             let controllerState = ItemListControllerState(
                 presentationData: presentationData,
                 title: .text(title),
@@ -357,7 +370,7 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
                 rightNavigationButton: nil,
                 backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back)
             )
-            let entries = AstroSettingsScreenEntry.build(rows: availableRows, query: query, group: group, version: version, contentSize: contentSize)
+            let entries = AstroSettingsScreenEntry.build(rows: availableRows, query: query, group: group, version: version, contentSize: contentSize, language: language)
             return (controllerState, (ItemListNodeState(presentationData: presentationData, entries: entries, style: .blocks, animateChanges: false), actions))
         }
         let controller = ItemListController(context: context, state: state)
@@ -381,15 +394,15 @@ private enum AstroDevEntry: ItemListNodeEntry {
     }
     static func <(lhs: Self, rhs: Self) -> Bool { return lhs.stableId < rhs.stableId }
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
-        let tr = AstroSettingsLanguage(languageCode: presentationData.strings.astroSettingsLanguageCode).text
+        let language = AstroSettingsLanguage(strings: presentationData.strings)
         let select = arguments as! (AstroStorageModeRequest) -> Void
         switch self {
         case let .standalone(selected):
-            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: tr("Limited", "Ограниченный режим"), style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { select(.standalone) })
+            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: language.text("Settings.Limited", "Limited", "Ограниченный режим"), style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { select(.standalone) })
         case let .shared(selected):
-            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: tr("Standalone", "Автономный режим"), style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { select(.shared) })
+            return ItemListCheckboxItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: language.text("Settings.Standalone", "Standalone", "Автономный режим"), style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { select(.shared) })
         case .description:
-            return ItemListTextItem(presentationData: presentationData, text: .plain(tr("Each mode keeps a separate copy. Restart KyoGram to switch.", "В каждом режиме хранится отдельная копия данных. Чтобы переключиться, перезапустите KyoGram.")), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(language.text("Settings.EachModeKeepsASeparateCopy", "Each mode keeps a separate copy. Restart KyoGram to switch.", "В каждом режиме хранится отдельная копия данных. Чтобы переключиться, перезапустите KyoGram.")), sectionId: self.section)
         }
     }
 }
@@ -398,22 +411,22 @@ private func astroDevSettingsController(context: AccountContext) -> ViewControll
     var present: ((ViewController) -> Void)?
     let select: (AstroStorageModeRequest) -> Void = { mode in
         let strings = context.sharedContext.currentPresentationData.with { $0 }.strings
-        let tr = AstroSettingsLanguage(languageCode: strings.astroSettingsLanguageCode).text
+        let language = AstroSettingsLanguage(strings: strings)
         let settings = AstroSettings()
         settings.storageModeRequest = mode
         guard settings.synchronize() else {
-            present?(textAlertController(context: context, title: tr("Dev Settings", "Настройки разработчика"), text: tr("The storage request could not be saved.", "Не удалось сохранить выбранный режим хранения."), actions: [TextAlertAction(type: .defaultAction, title: strings.Common_OK, action: {})]))
+            present?(textAlertController(context: context, title: language.text("Settings.DevSettings", "Dev Settings", "Настройки разработчика"), text: language.text("Settings.TheStorageRequestCouldNotBe", "The storage request could not be saved.", "Не удалось сохранить выбранный режим хранения."), actions: [TextAlertAction(type: .defaultAction, title: strings.Common_OK, action: {})]))
             return
         }
-        present?(textAlertController(context: context, title: tr("Dev Settings", "Настройки разработчика"), text: tr("Restart KyoGram to apply.", "Перезапустите KyoGram, чтобы применить изменения."), actions: [TextAlertAction(type: .defaultAction, title: strings.Common_OK, action: {})]))
+        present?(textAlertController(context: context, title: language.text("Settings.DevSettings", "Dev Settings", "Настройки разработчика"), text: language.text("Settings.RestartKyogramToApply", "Restart KyoGram to apply.", "Перезапустите KyoGram, чтобы применить изменения."), actions: [TextAlertAction(type: .defaultAction, title: strings.Common_OK, action: {})]))
     }
     let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
     let currentMode = support.flatMap { try? AstroStartupStorage.currentMode(applicationSupportURL: $0) }
     let state = context.sharedContext.presentationData
     |> map { presentationData -> (ItemListControllerState, (ItemListNodeState, (AstroStorageModeRequest) -> Void)) in
         let listData = ItemListPresentationData(presentationData)
-        let tr = AstroSettingsLanguage(languageCode: presentationData.strings.astroSettingsLanguageCode).text
-        return (ItemListControllerState(presentationData: listData, title: .text(tr("Dev Settings", "Настройки разработчика")), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back)), (ItemListNodeState(presentationData: listData, entries: [AstroDevEntry.shared(currentMode == .shared), .standalone(currentMode == .standalone), .description], style: .blocks), select))
+        let language = AstroSettingsLanguage(strings: presentationData.strings)
+        return (ItemListControllerState(presentationData: listData, title: .text(language.text("Settings.DevSettings", "Dev Settings", "Настройки разработчика")), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back)), (ItemListNodeState(presentationData: listData, entries: [AstroDevEntry.shared(currentMode == .shared), .standalone(currentMode == .standalone), .description], style: .blocks), select))
     }
     let controller = ItemListController(context: context, state: state)
     present = { [weak controller] alert in controller?.present(alert, in: .window(.root)) }

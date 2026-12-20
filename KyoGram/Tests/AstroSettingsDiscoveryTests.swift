@@ -78,6 +78,19 @@ final class AstroSettingsDiscoveryTests: XCTestCase {
         XCTAssertEqual(rowIDs(screen("  ")), [])
     }
 
+    func testLocalizedSearchResolvesTheSameKeysUsedForDisplay() {
+        let translations = ["Settings.QuickReplies": "Réponses rapides", "Settings.VideoMessageRecordingBitrate": "débit des messages vidéo"]
+        let language = AstroSettingsLanguage(languageCode: "fr", resolve: { key, english, _, _ in
+            translations[key] ?? english
+        })
+        let rows = AstroSettingsScreenEntry.build(rows: fixture, query: "reponses rapides", group: nil, version: nil, contentSize: "", language: language)
+        XCTAssertEqual(rowIDs(rows), [635])
+        let submenu = AstroSettingsScreenEntry.build(rows: fixture, query: "debit", group: nil, version: nil, contentSize: "", language: language)
+        XCTAssertEqual(rowIDs(submenu), [18])
+        let footnotes = AstroSettingsScreenEntry.build(rows: [.translation(.telegram, true), .translationDescription], query: "reponses rapides", group: nil, version: nil, contentSize: "", language: language)
+        XCTAssertEqual(footnotes, [.search("reponses rapides"), .noMatches])
+    }
+
     func testSearchCanFindRealSubmenuDestinationsWithoutInventingRoutes() {
         for term in ["theme", "themes", "темы"] {
             XCTAssertEqual(rowIDs(screen(term)), [546])

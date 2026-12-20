@@ -1,0 +1,18 @@
+// KyoGram settings. Keys omitted here use the fallback language.
+
+"KyoGram.Settings.Appearance" = "Выгляд";
+"KyoGram.Settings.AppearancePresets" = "Наборы афармлення";
+"KyoGram.Settings.ChatEffects" = "Эфекты ў чатах";
+"KyoGram.Settings.ChatList" = "Спіс чатаў";
+"KyoGram.Settings.Folders" = "Папкі";
+"KyoGram.Settings.GhostModePrivacy" = "Рэжым прывіда і прыватнасць";
+"KyoGram.Settings.KyogramAppearance" = "Выгляд KyoGram";
+"KyoGram.Settings.MediaCalls" = "Медыя і выклікі";
+"KyoGram.Settings.MessagesGestures" = "Паведамленні і жэсты";
+"KyoGram.Settings.NoMatchesInThisMenuTry" = "У гэтым меню нічога не знойдзена. Паспрабуйце іншае слова.";
+"KyoGram.Settings.Profiles" = "Профілі";
+"KyoGram.Settings.Tabs" = "Укладкі";
+"KyoGram.Settings.Title" = "Налады KyoGram";
+"KyoGram.Settings.ToolsSystem" = "Інструменты і сістэма";
+"KyoGram.Settings.TouchSounds" = "Гукі націсканняў";
+"KyoGram.Settings.Version" = "Версія";

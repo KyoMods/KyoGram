@@ -16,18 +16,18 @@ struct AstroSettingsScreenActions {
 extension AstroSettingsScreenEntry: ItemListNodeEntry {
     func item(presentationData data: ItemListPresentationData, arguments: Any) -> ListViewItem {
         let actions = arguments as! AstroSettingsScreenActions
-        let russian = AstroSettingsLanguage(languageCode: data.strings.astroSettingsLanguageCode).isRussian
+        let language = AstroSettingsLanguage(strings: data.strings)
         switch self {
         case let .hero(version, contentSize):
             return AstroSettingsHeroItem(data: data, version: version, contentSize: contentSize, section: self.section, motion: actions.heroMotion, tapped: actions.tapHero)
         case let .search(query):
             return AstroSettingsSearchItem(data: data, query: query, section: self.section, update: actions.search, submit: actions.endEditing)
         case let .group(group, _), let .resultHeading(group):
-            return ItemListDisclosureItem(presentationData: data, systemStyle: astroSettingsSystemStyle(), icon: AstroSettingsIcons.icon(group, color: data.theme.overallDarkAppearance ? .white : data.theme.list.itemPrimaryTextColor), title: group.title.display(russian), label: "", sectionId: self.section, style: .blocks, action: { actions.openGroup(group) })
+            return ItemListDisclosureItem(presentationData: data, systemStyle: astroSettingsSystemStyle(), icon: AstroSettingsIcons.icon(group, color: data.theme.overallDarkAppearance ? .white : data.theme.list.itemPrimaryTextColor), title: group.title.display(language), label: "", sectionId: self.section, style: .blocks, action: { actions.openGroup(group) })
         case let .setting(row):
             return row.item(presentationData: data, arguments: actions.update)
         case .noMatches:
-            return ItemListTextItem(presentationData: data, text: .plain(russian ? "В этом меню ничего не найдено. Попробуйте другое слово." : "No matches in this menu. Try another word."), sectionId: self.section, textSize: .larger, textAlignment: .center)
+            return ItemListTextItem(presentationData: data, text: .plain(language.text("Settings.NoMatchesInThisMenuTry", "No matches in this menu. Try another word.", "В этом меню ничего не найдено. Попробуйте другое слово.")), sectionId: self.section, textSize: .larger, textAlignment: .center)
         }
     }
 }

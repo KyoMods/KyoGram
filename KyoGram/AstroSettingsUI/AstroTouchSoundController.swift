@@ -129,21 +129,21 @@ private enum AstroTouchSoundEntry: ItemListNodeEntry {
     static func < (lhs: Self, rhs: Self) -> Bool { return lhs.stableId < rhs.stableId }
 
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
-        let tr = AstroSettingsLanguage(languageCode: presentationData.strings.astroSettingsLanguageCode).text
+        let language = AstroSettingsLanguage(strings: presentationData.strings)
         let actions = arguments as! AstroTouchSoundActions
         switch self {
         case let .choice(choice, current):
             let title: String
             switch choice {
-            case .off: title = tr(choice.title, "Выключено")
-            case .softClick: title = tr(choice.title, "Мягкий щелчок")
-            case .lowTap: title = tr(choice.title, "Глухой стук")
+            case .off: title = language.text("TouchSound.Off", "Off", "Выключено")
+            case .softClick: title = language.text("TouchSound.SoftClick", "Soft Click", "Мягкий щелчок")
+            case .lowTap: title = language.text("TouchSound.LowTap", "Low Tap", "Глухой стук")
             }
             return ItemListCheckboxItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, style: .right, checked: current, zeroSeparatorInsets: false, sectionId: self.section, action: { actions.setChoice(choice) })
         case .preview:
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: tr("Preview Selected Sound", "Прослушать выбранный звук"), label: "", sectionId: self.section, style: .blocks, action: actions.preview)
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: language.text("TouchSound.PreviewSelectedSound", "Preview Selected Sound", "Прослушать выбранный звук"), label: "", sectionId: self.section, style: .blocks, action: actions.preview)
         case .description:
-            return ItemListTextItem(presentationData: presentationData, text: .plain(tr("Plays when you confirm a local chat text-size or favorite-reaction change. Respects system sound settings and stays quiet during recording, media playback, or when an external audio output is in use.", "При смене размера текста или избранной реакции в чате прозвучит короткий сигнал. Громкость зависит от системных настроек. Во время записи, воспроизведения медиа или при подключённом внешнем аудиоустройстве звук не проигрывается.")), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(language.text("TouchSound.PlaysWhenYouConfirmALocal", "Plays when you confirm a local chat text-size or favorite-reaction change. Respects system sound settings and stays quiet during recording, media playback, or when an external audio output is in use.", "При смене размера текста или избранной реакции в чате прозвучит короткий сигнал. Громкость зависит от системных настроек. Во время записи, воспроизведения медиа или при подключённом внешнем аудиоустройстве звук не проигрывается.")), sectionId: self.section)
         }
     }
 }
@@ -163,12 +163,12 @@ func astroTouchSoundController(context: AccountContext) -> ViewController {
     let state = combineLatest(context.sharedContext.presentationData, choice.get())
     |> map { presentation, choice -> (ItemListControllerState, (ItemListNodeState, AstroTouchSoundActions)) in
         let data = ItemListPresentationData(presentation)
-        let tr = AstroSettingsLanguage(languageCode: presentation.strings.astroSettingsLanguageCode).text
+        let language = AstroSettingsLanguage(strings: presentation.strings)
         var entries = AstroTouchSoundChoice.allCases.map { AstroTouchSoundEntry.choice($0, $0 == choice) }
         if choice != .off { entries.append(.preview) }
         entries.append(.description)
         return (
-            ItemListControllerState(presentationData: data, title: .text(tr("Touch Sounds", "Звуки нажатий")), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentation.strings.Common_Back)),
+            ItemListControllerState(presentationData: data, title: .text(language.text("TouchSound.TouchSounds", "Touch Sounds", "Звуки нажатий")), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentation.strings.Common_Back)),
             (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), actions)
         )
     }

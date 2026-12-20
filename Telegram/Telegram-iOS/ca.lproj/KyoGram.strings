@@ -1,0 +1,18 @@
+// KyoGram settings. Keys omitted here use the fallback language.
+
+"KyoGram.Settings.Appearance" = "Aparença";
+"KyoGram.Settings.AppearancePresets" = "Predefinicions d'aparença";
+"KyoGram.Settings.ChatEffects" = "Efectes dels xats";
+"KyoGram.Settings.ChatList" = "Llista de xats";
+"KyoGram.Settings.Folders" = "Carpetes";
+"KyoGram.Settings.GhostModePrivacy" = "Mode fantasma i privadesa";
+"KyoGram.Settings.KyogramAppearance" = "Aparença de KyoGram";
+"KyoGram.Settings.MediaCalls" = "Multimèdia i trucades";
+"KyoGram.Settings.MessagesGestures" = "Missatges i gestos";
+"KyoGram.Settings.NoMatchesInThisMenuTry" = "No s'ha trobat cap coincidència en aquest menú. Prova una altra paraula.";
+"KyoGram.Settings.Profiles" = "Perfils";
+"KyoGram.Settings.Tabs" = "Pestanyes";
+"KyoGram.Settings.Title" = "Configuració de KyoGram";
+"KyoGram.Settings.ToolsSystem" = "Eines i sistema";
+"KyoGram.Settings.TouchSounds" = "Sons tàctils";
+"KyoGram.Settings.Version" = "Versió";

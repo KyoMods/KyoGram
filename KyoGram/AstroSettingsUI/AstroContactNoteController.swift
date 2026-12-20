@@ -34,19 +34,19 @@ private enum AstroContactNoteEntry: ItemListNodeEntry {
 }
 
 public func astroContactNoteController(context: AccountContext, peerId: Int64) -> ViewController {
-    let tr = AstroSettingsLanguage(languageCode: context.sharedContext.currentPresentationData.with { $0.strings.astroSettingsLanguageCode }).text
+    let language = context.sharedContext.currentPresentationData.with { AstroSettingsLanguage(strings: $0.strings) }
     let store = AstroContactNotes()
     let accountId = context.account.id.int64
-    return astroLocalTextEditor(context: context, title: tr("Local Contact Note", "Личная заметка о контакте"), placeholder: tr("Private note", "Личная заметка"), initialText: store.note(accountId: accountId, peerId: peerId), explanation: tr("Saved only on this device for this account, not in Telegram. Clear the field and tap Done to remove the note.", "Заметка хранится только на этом устройстве для текущего аккаунта, а не в Telegram. Чтобы удалить её, очистите поле и нажмите «Готово»."), saveError: tr("The local note could not be saved.", "Не удалось сохранить заметку на устройстве."), save: {
+    return astroLocalTextEditor(context: context, title: language.text("ContactNote.LocalContactNote", "Local Contact Note", "Личная заметка о контакте"), placeholder: language.text("ContactNote.PrivateNote", "Private note", "Личная заметка"), initialText: store.note(accountId: accountId, peerId: peerId), explanation: language.text("ContactNote.SavedOnlyOnThisDeviceFor", "Saved only on this device for this account, not in Telegram. Clear the field and tap Done to remove the note.", "Заметка хранится только на этом устройстве для текущего аккаунта, а не в Telegram. Чтобы удалить её, очистите поле и нажмите «Готово»."), saveError: language.text("ContactNote.TheLocalNoteCouldNotBe", "The local note could not be saved.", "Не удалось сохранить заметку на устройстве."), save: {
         store.save($0, accountId: accountId, peerId: peerId)
     })
 }
 
 func astroQuickRepliesController(context: AccountContext) -> ViewController {
-    let tr = AstroSettingsLanguage(languageCode: context.sharedContext.currentPresentationData.with { $0.strings.astroSettingsLanguageCode }).text
+    let language = context.sharedContext.currentPresentationData.with { AstroSettingsLanguage(strings: $0.strings) }
     let store = AstroQuickReplies()
     let accountId = context.account.id.int64
-    return astroLocalTextEditor(context: context, title: tr("Quick Replies", "Быстрые ответы"), placeholder: tr("One phrase per line", "Одна фраза на строку"), initialText: store.editableText(accountId: accountId), explanation: tr("Write one phrase per line, up to 8 phrases. Stored on this device only. Choosing a phrase adds it to the draft; you decide whether to send.", "Введите до 8 фраз, каждую с новой строки. Они хранятся только на этом устройстве. Выбранная фраза добавится в черновик, а отправить её можно вручную."), saveError: tr("Use up to 8 phrases with at most 120 characters each.", "Можно добавить до 8 фраз, не более 120 символов в каждой."), save: {
+    return astroLocalTextEditor(context: context, title: language.text("ContactNote.QuickReplies", "Quick Replies", "Быстрые ответы"), placeholder: language.text("ContactNote.OnePhrasePerLine", "One phrase per line", "Одна фраза на строку"), initialText: store.editableText(accountId: accountId), explanation: language.text("ContactNote.WriteOnePhrasePerLineUp", "Write one phrase per line, up to 8 phrases. Stored on this device only. Choosing a phrase adds it to the draft; you decide whether to send.", "Введите до 8 фраз, каждую с новой строки. Они хранятся только на этом устройстве. Выбранная фраза добавится в черновик, а отправить её можно вручную."), saveError: language.text("ContactNote.UseUpTo8PhrasesWith", "Use up to 8 phrases with at most 120 characters each.", "Можно добавить до 8 фраз, не более 120 символов в каждой."), save: {
         store.save($0, accountId: accountId)
     })
 }

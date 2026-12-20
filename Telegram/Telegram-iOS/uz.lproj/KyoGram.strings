@@ -1,0 +1,18 @@
+// KyoGram settings. Keys omitted here use the fallback language.
+
+"KyoGram.Settings.Appearance" = "Koʻrinish";
+"KyoGram.Settings.AppearancePresets" = "Tayyor koʻrinishlar";
+"KyoGram.Settings.ChatEffects" = "Chat effektlari";
+"KyoGram.Settings.ChatList" = "Chatlar roʻyxati";
+"KyoGram.Settings.Folders" = "Jildlar";
+"KyoGram.Settings.GhostModePrivacy" = "Arvoh rejimi va maxfiylik";
+"KyoGram.Settings.KyogramAppearance" = "KyoGram koʻrinishi";
+"KyoGram.Settings.MediaCalls" = "Media va qoʻngʻiroqlar";
+"KyoGram.Settings.MessagesGestures" = "Xabarlar va imo-ishoralar";
+"KyoGram.Settings.NoMatchesInThisMenuTry" = "Bu menyuda hech narsa topilmadi. Boshqa soʻzni sinab koʻring.";
+"KyoGram.Settings.Profiles" = "Profillar";
+"KyoGram.Settings.Tabs" = "Varaqlar";
+"KyoGram.Settings.Title" = "KyoGram sozlamalari";
+"KyoGram.Settings.ToolsSystem" = "Vositalar va tizim";
+"KyoGram.Settings.TouchSounds" = "Bosish tovushlari";
+"KyoGram.Settings.Version" = "Versiya";

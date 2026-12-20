@@ -12,7 +12,7 @@ import TelegramPresentationData
 
 private enum AstroDetailedThemePreviewEntry: ItemListNodeEntry {
     case description(String)
-    case sample(AstroDetailedTheme, style: PresentationConversationStyle, dark: Bool, languageCode: String, contentSize: String, glassAllowed: Bool)
+    case sample(AstroDetailedTheme, style: PresentationConversationStyle, dark: Bool, localizedStrings: PresentationStrings, contentSize: String, glassAllowed: Bool)
 
     var section: ItemListSectionId { Int32(stableId) }
 
@@ -29,8 +29,8 @@ private enum AstroDetailedThemePreviewEntry: ItemListNodeEntry {
         switch self {
         case let .description(text):
             return ItemListTextItem(presentationData: data, text: .plain(text), sectionId: section)
-        case let .sample(theme, style, dark, languageCode, contentSize, glassAllowed):
-            return AstroDetailedThemeSampleItem(data: data, theme: theme, style: style, dark: dark, languageCode: languageCode, contentSize: contentSize, glassAllowed: glassAllowed, section: section)
+        case let .sample(theme, style, dark, localizedStrings, contentSize, glassAllowed):
+            return AstroDetailedThemeSampleItem(data: data, theme: theme, style: style, dark: dark, localizedStrings: localizedStrings, contentSize: contentSize, glassAllowed: glassAllowed, section: section)
         }
     }
 }
@@ -54,27 +54,24 @@ func astroDetailedThemePreviewController(context: AccountContext, preset: AstroA
     let state = combineLatest(context.sharedContext.presentationData, astroSettingsContentSize(), astroDetailedPreviewGlassAllowed())
     |> map { presentation, contentSize, glassAllowed -> (ItemListControllerState, (ItemListNodeState, Void)) in
         let data = ItemListPresentationData(presentation)
-        let languageCode = presentation.strings.astroSettingsLanguageCode
-        let tr = AstroSettingsLanguage(languageCode: languageCode).text
+        let localizedStrings = presentation.strings
+        let language = AstroSettingsLanguage(strings: presentation.strings)
         let title: String
         let style: PresentationConversationStyle
         switch preset {
         case .iMessage: (title, style) = ("iMessage", .messages)
         case .chatGPT: (title, style) = ("ChatGPT", .assistant)
-        default: (title, style) = (tr("Theme Preview", "Предпросмотр темы"), .native)
+        default: (title, style) = (language.text("ThemePreview.ThemePreview", "Theme Preview", "Предпросмотр темы"), .native)
         }
 
-        let description = tr(
-            "Sample conversation. Nothing changes until you tap Apply. A chat's own theme or your appearance and accessibility settings can change its look.",
-            "Это пример переписки. До нажатия «Применить» ничего не изменится. Тема чата, ручные настройки оформления и параметры универсального доступа могут изменить его вид."
-        )
+        let description = language.text("ThemePreview.SampleConversationNothingChangesUntilYou", "Sample conversation. Nothing changes until you tap Apply. A chat's own theme or your appearance and accessibility settings can change its look.", "Это пример переписки. До нажатия «Применить» ничего не изменится. Тема чата, ручные настройки оформления и параметры универсального доступа могут изменить его вид.")
         var entries: [AstroDetailedThemePreviewEntry] = [.description(description)]
         for dark in [false, true] {
             if let theme = preset.detailedTheme(dark: dark) {
-                entries.append(.sample(theme, style: style, dark: dark, languageCode: languageCode, contentSize: contentSize, glassAllowed: glassAllowed))
+                entries.append(.sample(theme, style: style, dark: dark, localizedStrings: localizedStrings, contentSize: contentSize, glassAllowed: glassAllowed))
             }
         }
-        let button = ItemListNavigationButton(content: .text(tr("Apply", "Применить")), style: .bold, enabled: entries.count > 1, action: { submit?() })
+        let button = ItemListNavigationButton(content: .text(language.text("ThemePreview.Apply", "Apply", "Применить")), style: .bold, enabled: entries.count > 1, action: { submit?() })
         return (
             ItemListControllerState(presentationData: data, title: .text(title), leftNavigationButton: nil, rightNavigationButton: button, backNavigationButton: ItemListBackButton(title: presentation.strings.Common_Back)),
             (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), ())
@@ -104,12 +101,12 @@ private final class AstroDetailedThemeSampleItem: ListViewItem, ItemListItem {
     let requestsNoInset = true
     let approximateHeight: CGFloat = 324
 
-    init(data: ItemListPresentationData, theme: AstroDetailedTheme, style: PresentationConversationStyle, dark: Bool, languageCode: String, contentSize: String, glassAllowed: Bool, section: ItemListSectionId) {
+    init(data: ItemListPresentationData, theme: AstroDetailedTheme, style: PresentationConversationStyle, dark: Bool, localizedStrings: PresentationStrings, contentSize: String, glassAllowed: Bool, section: ItemListSectionId) {
         self.data = data
         self.theme = theme
         self.style = style
         self.dark = dark
-        self.language = AstroSettingsLanguage(languageCode: languageCode)
+        self.language = AstroSettingsLanguage(strings: localizedStrings)
         self.contentSize = contentSize
         self.glassAllowed = glassAllowed
         self.sectionId = section
@@ -248,7 +245,7 @@ private final class AstroDetailedThemeSampleNode: ListViewItemNode {
 
     func layout(_ item: AstroDetailedThemeSampleItem, params: ListViewItemLayoutParams) -> (ListViewItemNodeLayout, () -> Void) {
         let theme = item.theme
-        let tr = item.language.text
+        let language = item.language
         let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(rawValue: item.contentSize))
         let base = item.data.fontSize.itemListBaseFontSize
         func font(_ size: CGFloat, _ style: UIFont.TextStyle, _ weight: UIFont.Weight = .regular) -> UIFont {
@@ -267,7 +264,7 @@ private final class AstroDetailedThemeSampleNode: ListViewItemNode {
             ceil((text as NSString).size(withAttributes: [.font: font]).width)
         }
 
-        let mode = item.dark ? tr("Dark", "Тёмная") : tr("Light", "Светлая")
+        let mode = item.dark ? language.text("ThemePreview.Dark", "Dark", "Тёмная") : language.text("ThemePreview.Light", "Light", "Светлая")
         let width = min(520, max(1, params.width - params.leftInset - params.rightInset - 32))
         let x = params.leftInset + (params.width - params.leftInset - params.rightInset - width) / 2
         let headingFrame = CGRect(x: x, y: 8, width: width, height: textHeight(mode, font: headingFont, width: width))
@@ -279,20 +276,20 @@ private final class AstroDetailedThemeSampleNode: ListViewItemNode {
         let samples: [SampleMessage]
         if item.style == .assistant {
             samples = [
-                .init(text: tr("Ready for a walk?", "Пойдём гулять?"), time: "15:24", incoming: false, neighbors: .extracted, joinedAbove: false),
-                .init(text: tr("Yes! The rain has stopped. See you by the bridge.", "Да! Дождь уже закончился. Встретимся у моста."), time: "15:25", incoming: true, neighbors: .extracted, joinedAbove: false),
-                .init(text: tr("See you soon!", "До встречи!"), time: "15:25", incoming: false, neighbors: .extracted, joinedAbove: false)
+                .init(text: language.text("ThemePreview.ReadyForAWalk", "Ready for a walk?", "Пойдём гулять?"), time: "15:24", incoming: false, neighbors: .extracted, joinedAbove: false),
+                .init(text: language.text("ThemePreview.YesTheRainHasStoppedSee", "Yes! The rain has stopped. See you by the bridge.", "Да! Дождь уже закончился. Встретимся у моста."), time: "15:25", incoming: true, neighbors: .extracted, joinedAbove: false),
+                .init(text: language.text("ThemePreview.SeeYouSoon", "See you soon!", "До встречи!"), time: "15:25", incoming: false, neighbors: .extracted, joinedAbove: false)
             ]
         } else {
             samples = [
-                .init(text: tr("Ready for a walk?", "Пойдём гулять?"), time: "15:24", incoming: true, neighbors: .none, joinedAbove: false),
-                .init(text: tr("Yes! The rain has stopped.", "Да! Дождь уже закончился."), time: "15:25", incoming: false, neighbors: theme.corners.merge ? .top(side: false) : .none, joinedAbove: false),
-                .init(text: tr("See you by the bridge.", "Встретимся у моста."), time: "15:25", incoming: false, neighbors: theme.corners.merge ? .bottom : .none, joinedAbove: theme.corners.merge)
+                .init(text: language.text("ThemePreview.ReadyForAWalk", "Ready for a walk?", "Пойдём гулять?"), time: "15:24", incoming: true, neighbors: .none, joinedAbove: false),
+                .init(text: language.text("ThemePreview.YesTheRainHasStopped", "Yes! The rain has stopped.", "Да! Дождь уже закончился."), time: "15:25", incoming: false, neighbors: theme.corners.merge ? .top(side: false) : .none, joinedAbove: false),
+                .init(text: language.text("ThemePreview.SeeYouByTheBridge", "See you by the bridge.", "Встретимся у моста."), time: "15:25", incoming: false, neighbors: theme.corners.merge ? .bottom : .none, joinedAbove: theme.corners.merge)
             ]
         }
         let rowInset = min(12, width * 0.045)
-        let chatTitleText = tr("Alex", "Саша")
-        let chatStatusText = tr("Sample chat", "Пример чата")
+        let chatTitleText = language.text("ThemePreview.Alex", "Alex", "Саша")
+        let chatStatusText = language.text("ThemePreview.SampleChat", "Sample chat", "Пример чата")
         let titlePill = item.style == .messages
         let headerWidth = max(1, width - 2 * rowInset - (titlePill ? 80 : 44))
         let headerTitleWidth = min(max(1, headerWidth - (titlePill ? 28 : 0)), naturalWidth(chatTitleText, font: chatTitleFont) + 1)
@@ -330,7 +327,7 @@ private final class AstroDetailedThemeSampleNode: ListViewItemNode {
             y = frame.maxY
         }
 
-        let placeholder = tr("Message", "Сообщение")
+        let placeholder = language.text("ThemePreview.Message", "Message", "Сообщение")
         let ordinaryComposer = item.glassAllowed && params.width - params.leftInset - params.rightInset >= 320
         let plusOutside = item.style == .messages || !ordinaryComposer
         let outerInset = max(rowInset, 9)
@@ -400,7 +397,7 @@ private final class AstroDetailedThemeSampleNode: ListViewItemNode {
                 bubble.text.font = messageFont
                 bubble.text.textColor = UIColor(rgb: sample.incoming ? theme.incomingText : theme.outgoingText)
                 bubble.text.text = sample.text
-                let sender = sample.incoming ? tr("Received", "Входящее") : tr("Sent", "Исходящее")
+                let sender = sample.incoming ? language.text("ThemePreview.Received", "Received", "Входящее") : language.text("ThemePreview.Sent", "Sent", "Исходящее")
                 bubble.text.accessibilityLabel = "\(sender). \(sample.text), \(sample.time)"
                 bubble.time.frame = sampleLayout.timeFrame
                 bubble.time.font = timeFont
@@ -430,7 +427,7 @@ private final class AstroDetailedThemeSampleNode: ListViewItemNode {
             self.composerLabel.text = placeholder
             self.composerLabel.textColor = inputInk
             self.composerLabel.font = placeholderFont
-            self.composerLabel.accessibilityLabel = tr("Sample message field", "Пример поля ввода")
+            self.composerLabel.accessibilityLabel = language.text("ThemePreview.SampleMessageField", "Sample message field", "Пример поля ввода")
             self.plus.frame = plusFrame
             self.plus.image = UIImage(systemName: ordinaryComposer ? "plus" : "paperclip", withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .medium))
             self.plus.tintColor = UIColor(rgb: theme.inputText)

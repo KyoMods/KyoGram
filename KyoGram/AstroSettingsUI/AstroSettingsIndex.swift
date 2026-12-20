@@ -137,7 +137,7 @@ enum AstroSettingsScreenEntry: Comparable {
 
     static func < (lhs: Self, rhs: Self) -> Bool { lhs.order < rhs.order }
 
-    static func build(rows: [AstroSettingsEntry], query: String, group destination: AstroSettingsGroup?, version: String?, contentSize: String) -> [Self] {
+    static func build(rows: [AstroSettingsEntry], query: String, group destination: AstroSettingsGroup?, version: String?, contentSize: String, language: AstroSettingsLanguage? = nil) -> [Self] {
         if let destination {
             return rows.filter { $0.group == destination }.sorted().map(Self.setting)
         }
@@ -156,7 +156,7 @@ enum AstroSettingsScreenEntry: Comparable {
                 var ids = Set<Int>()
                 for row in groupRows where !row.isFootnote {
                     let labels = [row.label, group.title] + [row.subtitle, row.footnote?.label, row.routeKeywords].compactMap { $0 }
-                    if search.matches(labels) {
+                    if search.matches(labels, language: language) {
                         ids.insert(row.stableId)
                         if let footnote = row.footnote { ids.insert(footnote.stableId) }
                     }

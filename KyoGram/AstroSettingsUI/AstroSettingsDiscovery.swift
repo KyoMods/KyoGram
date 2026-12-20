@@ -2,14 +2,16 @@ import Foundation
 
 /// KyoGram's own settings copy follows Telegram's selected language, not the device region.
 struct AstroSettingsLanguage {
+    typealias Resolver = (String, String, String, [String]) -> String
     let isRussian: Bool
+    private let resolve: Resolver?
 
     private static func family(_ code: String) -> String {
         String(code.lowercased().prefix(while: { $0 != "-" && $0 != "_" }))
     }
 
     /// The base language can be different from the one selected in Telegram.
-    /// A named custom pack without RU/EN in its tag inherits its base pack.
+    /// Preserve the legacy RU/EN API for external users without PresentationStrings.
     static func resolvedCode(primary: String, base: String) -> String {
         switch family(primary) {
         case "ru", "en": return primary
@@ -17,29 +19,42 @@ struct AstroSettingsLanguage {
         }
     }
 
-    init(languageCode: String) {
+    init(languageCode: String, resolve: Resolver? = nil) {
         self.isRussian = Self.family(languageCode) == "ru"
+        self.resolve = resolve
     }
 
-    func text(_ english: String, _ russian: String) -> String {
-        self.isRussian ? russian : english
+    func text(_ key: String, _ english: String, _ russian: String, arguments: [String] = []) -> String {
+        if let resolve {
+            return resolve(key, english, russian, arguments)
+        }
+        // The resolver-free path is only for legacy title callers and host tests.
+        return self.isRussian ? russian : english
     }
 }
 
+private let astroSettingsTitleLabel = AstroSettingsLabel("Settings.Title", "KyoGram Settings", "Настройки KyoGram")
+
 public func astroSettingsTitle(languageCode: String) -> String {
-    AstroSettingsLanguage(languageCode: languageCode).text("KyoGram Settings", "Настройки KyoGram")
+    astroSettingsTitleLabel.display(AstroSettingsLanguage(languageCode: languageCode))
+}
+
+func astroSettingsTitle(language: AstroSettingsLanguage) -> String {
+    astroSettingsTitleLabel.display(language)
 }
 
 struct AstroSettingsLabel {
+    let key: String
     let english: String
     let russian: String
 
-    init(_ english: String, _ russian: String) {
+    init(_ key: String, _ english: String, _ russian: String) {
+        self.key = key
         self.english = english
         self.russian = russian
     }
 
-    func display(_ russian: Bool) -> String { russian ? self.russian : self.english }
+    func display(_ language: AstroSettingsLanguage) -> String { language.text(self.key, self.english, self.russian) }
 }
 
 enum AstroSettingsGroup: Int, CaseIterable {
@@ -47,15 +62,15 @@ enum AstroSettingsGroup: Int, CaseIterable {
 
     var title: AstroSettingsLabel {
         switch self {
-        case .appearance: return .init("Appearance", "Внешний вид")
-        case .privacy: return .init("Ghost Mode & Privacy", "Режим призрака и приватность")
-        case .chats: return .init("Messages & Gestures", "Сообщения и жесты")
-        case .profiles: return .init("Profiles", "Профили")
-        case .tabs: return .init("Tabs", "Вкладки")
-        case .folders: return .init("Folders", "Папки")
-        case .chatList: return .init("Chat List", "Список чатов")
-        case .media: return .init("Media & Calls", "Медиа и звонки")
-        case .tools: return .init("Tools & System", "Инструменты и система")
+        case .appearance: return .init("Settings.Appearance", "Appearance", "Внешний вид")
+        case .privacy: return .init("Settings.GhostModePrivacy", "Ghost Mode & Privacy", "Режим призрака и приватность")
+        case .chats: return .init("Settings.MessagesGestures", "Messages & Gestures", "Сообщения и жесты")
+        case .profiles: return .init("Settings.Profiles", "Profiles", "Профили")
+        case .tabs: return .init("Settings.Tabs", "Tabs", "Вкладки")
+        case .folders: return .init("Settings.Folders", "Folders", "Папки")
+        case .chatList: return .init("Settings.ChatList", "Chat List", "Список чатов")
+        case .media: return .init("Settings.MediaCalls", "Media & Calls", "Медиа и звонки")
+        case .tools: return .init("Settings.ToolsSystem", "Tools & System", "Инструменты и система")
         }
     }
 
@@ -69,8 +84,12 @@ struct AstroSettingsSearch {
         self.terms = Self.fold(query).split(whereSeparator: { $0.isWhitespace }).map(String.init)
     }
 
-    func matches(_ labels: [AstroSettingsLabel]) -> Bool {
-        let corpus = Self.fold(labels.flatMap { [$0.english, $0.russian] }.joined(separator: " "))
+    func matches(_ labels: [AstroSettingsLabel], language: AstroSettingsLanguage? = nil) -> Bool {
+        let corpus = Self.fold(labels.flatMap { label -> [String] in
+            var values = [label.english, label.russian]
+            if let language { values.append(label.display(language)) }
+            return values
+        }.joined(separator: " "))
         return self.terms.allSatisfy(corpus.contains)
     }
 
