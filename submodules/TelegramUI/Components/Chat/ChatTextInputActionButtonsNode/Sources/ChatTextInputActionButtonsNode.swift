@@ -383,7 +383,7 @@ public final class ChatTextInputActionButtonsNode: ASDisplayNode, ChatSendMessag
         let isRecording = interfaceState.inputTextPanelState.mediaRecordingState != nil
         self.micButtonBackgroundView.update(size: size, cornerRadius: size.height * 0.5, isDark:  interfaceState.theme.overallDarkAppearance, tintColor: defaultGlassTintColor, isInteractive: showsMicBackground, isVisible: !isRecording && showsMicBackground, transition: ComponentTransition(transition))
 
-        if !isRecording, !showsMicBackground, let prominentMicDiameter {
+        if !isRecording, !interfaceState.canStopIncomingStreamingMessage, !showsMicBackground, let prominentMicDiameter {
             let plate: UIView
             if let current = self.micPrimaryPlate {
                 plate = current
