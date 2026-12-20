@@ -481,3 +481,33 @@
 "KyoGram.Web.MiniApp.WarningTitle" = "فتح تطبيق مصغّر؟";
 "KyoGram.Widget.LiveActivity.BackgroundNotifications" = "إشعارات الخلفية";
 "KyoGram.Widget.LiveActivity.Banana" = "موزة";
+
+/* Camera, playback, profile and accessibility */
+"KyoGram.Chat.RecentPhoto.OpenFailed" = "تعذّر فتح الصورة المختارة.";
+"KyoGram.Chat.RoundCamera.Zoom" = "التقريب";
+"KyoGram.Chat.RoundStudio.Background.Black" = "سوداء";
+"KyoGram.Chat.RoundStudio.Background.Label" = "الخلفية";
+"KyoGram.Chat.RoundStudio.Background.White" = "بيضاء";
+"KyoGram.Chat.RoundStudio.CannotExport" = "تعذّر تصدير المقطع.";
+"KyoGram.Chat.RoundStudio.CannotOpen" = "تعذّر فتح المقطع. اختر فيديو غير محمي مدّته لا تزيد على 10 دقائق وحجمه لا يتجاوز 250 ميغابايت.";
+"KyoGram.Chat.RoundStudio.Frame.Black" = "أسود";
+"KyoGram.Chat.RoundStudio.Frame.Label" = "الإطار";
+"KyoGram.Chat.RoundStudio.Frame.None" = "بلا إطار";
+"KyoGram.Chat.RoundStudio.Frame.White" = "أبيض";
+"KyoGram.Chat.RoundStudio.HorizontalCrop" = "الاقتصاص الأفقي";
+"KyoGram.Chat.RoundStudio.Padding" = "الهامش الداخلي";
+"KyoGram.Chat.RoundStudio.PlayFromStart" = "التشغيل من البداية";
+"KyoGram.Chat.RoundStudio.Preparing" = "جارٍ تجهيز رسالة الفيديو…";
+"KyoGram.Chat.RoundStudio.Reading" = "جارٍ قراءة المقطع المختار…";
+"KyoGram.Chat.RoundStudio.SaveToFiles" = "حفظ في «الملفات»";
+"KyoGram.Chat.RoundStudio.SavedToFiles" = "تم الحفظ في «الملفات».";
+"KyoGram.Chat.RoundStudio.Send" = "إرسال رسالة فيديو";
+"KyoGram.Chat.RoundStudio.Title" = "رسالة فيديو";
+"KyoGram.Chat.RoundStudio.TrimEnd" = "نهاية القصّ";
+"KyoGram.Chat.RoundStudio.TrimStart" = "بداية القصّ";
+"KyoGram.Chat.RoundStudio.Unavailable" = "لم تعد رسائل الفيديو متاحة في هذه المحادثة.";
+"KyoGram.Chat.RoundStudio.VerticalCrop" = "الاقتصاص العمودي";
+"KyoGram.Chat.Transcription.AppleUnavailable" = "لا يتوفر التعرّف على الكلام من Apple لهذه الرسالة أو اللغة. تحقّق من إذن التعرّف على الكلام ولغة الجهاز.";
+"KyoGram.Music.Controls" = "التحكم في الموسيقى";
+"KyoGram.Music.PlayPause" = "تشغيل / إيقاف مؤقت";
+"KyoGram.Profile.Wall.Title" = "جدار الملف الشخصي";

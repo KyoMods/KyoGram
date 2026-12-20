@@ -479,3 +479,33 @@
 "KyoGram.Web.MiniApp.WarningTitle" = "Mini-App öffnen?";
 "KyoGram.Widget.LiveActivity.BackgroundNotifications" = "Hintergrundmitteilungen";
 "KyoGram.Widget.LiveActivity.Banana" = "Banane";
+
+/* Camera, playback, profile and accessibility */
+"KyoGram.Chat.RecentPhoto.OpenFailed" = "Das ausgewählte Foto konnte nicht geöffnet werden.";
+"KyoGram.Chat.RoundCamera.Zoom" = "Zoom";
+"KyoGram.Chat.RoundStudio.Background.Black" = "Schwarz";
+"KyoGram.Chat.RoundStudio.Background.Label" = "Hintergrund";
+"KyoGram.Chat.RoundStudio.Background.White" = "Weiß";
+"KyoGram.Chat.RoundStudio.CannotExport" = "Das Video konnte nicht exportiert werden.";
+"KyoGram.Chat.RoundStudio.CannotOpen" = "Dieses Video lässt sich nicht öffnen. Wähle ein ungeschütztes Video von höchstens 10 Minuten und 250 MB.";
+"KyoGram.Chat.RoundStudio.Frame.Black" = "Schwarz";
+"KyoGram.Chat.RoundStudio.Frame.Label" = "Rahmen";
+"KyoGram.Chat.RoundStudio.Frame.None" = "Kein Rahmen";
+"KyoGram.Chat.RoundStudio.Frame.White" = "Weiß";
+"KyoGram.Chat.RoundStudio.HorizontalCrop" = "Horizontaler Zuschnitt";
+"KyoGram.Chat.RoundStudio.Padding" = "Abstand";
+"KyoGram.Chat.RoundStudio.PlayFromStart" = "Von vorn abspielen";
+"KyoGram.Chat.RoundStudio.Preparing" = "Videonachricht wird vorbereitet …";
+"KyoGram.Chat.RoundStudio.Reading" = "Ausgewähltes Video wird geöffnet …";
+"KyoGram.Chat.RoundStudio.SaveToFiles" = "In „Dateien“ sichern";
+"KyoGram.Chat.RoundStudio.SavedToFiles" = "In „Dateien“ gesichert.";
+"KyoGram.Chat.RoundStudio.Send" = "Videonachricht senden";
+"KyoGram.Chat.RoundStudio.Title" = "Videonachricht";
+"KyoGram.Chat.RoundStudio.TrimEnd" = "Ende trimmen";
+"KyoGram.Chat.RoundStudio.TrimStart" = "Anfang trimmen";
+"KyoGram.Chat.RoundStudio.Unavailable" = "Videonachrichten sind in diesem Chat nicht mehr verfügbar.";
+"KyoGram.Chat.RoundStudio.VerticalCrop" = "Vertikaler Zuschnitt";
+"KyoGram.Chat.Transcription.AppleUnavailable" = "Die Apple-Spracherkennung ist für diese Nachricht oder Sprache nicht verfügbar. Prüfe die Berechtigung für die Spracherkennung und die Gerätesprache.";
+"KyoGram.Music.Controls" = "Musiksteuerung";
+"KyoGram.Music.PlayPause" = "Wiedergabe / Pause";
+"KyoGram.Profile.Wall.Title" = "Profil-Pinnwand";

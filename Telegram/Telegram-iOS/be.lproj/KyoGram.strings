@@ -479,3 +479,33 @@
 "KyoGram.Web.MiniApp.WarningTitle" = "Адкрыць міні-праграму?";
 "KyoGram.Widget.LiveActivity.BackgroundNotifications" = "Фонавыя апавяшчэнні";
 "KyoGram.Widget.LiveActivity.Banana" = "Банан";
+
+/* Camera, playback, profile and accessibility */
+"KyoGram.Chat.RecentPhoto.OpenFailed" = "Не ўдалося адкрыць абранае фота.";
+"KyoGram.Chat.RoundCamera.Zoom" = "Маштаб";
+"KyoGram.Chat.RoundStudio.Background.Black" = "Чорны";
+"KyoGram.Chat.RoundStudio.Background.Label" = "Фон";
+"KyoGram.Chat.RoundStudio.Background.White" = "Белы";
+"KyoGram.Chat.RoundStudio.CannotExport" = "Не ўдалося экспартаваць відэа.";
+"KyoGram.Chat.RoundStudio.CannotOpen" = "Гэта відэа нельга адкрыць. Абярыце неабароненае відэа да 10 хвілін і 250 МБ.";
+"KyoGram.Chat.RoundStudio.Frame.Black" = "Чорная";
+"KyoGram.Chat.RoundStudio.Frame.Label" = "Рамка";
+"KyoGram.Chat.RoundStudio.Frame.None" = "Без рамкі";
+"KyoGram.Chat.RoundStudio.Frame.White" = "Белая";
+"KyoGram.Chat.RoundStudio.HorizontalCrop" = "Гарызантальнае кадраванне";
+"KyoGram.Chat.RoundStudio.Padding" = "Водступ";
+"KyoGram.Chat.RoundStudio.PlayFromStart" = "Прайграць з пачатку";
+"KyoGram.Chat.RoundStudio.Preparing" = "Падрыхтоўка відэапаведамлення…";
+"KyoGram.Chat.RoundStudio.Reading" = "Адкрыццё абранага відэа…";
+"KyoGram.Chat.RoundStudio.SaveToFiles" = "Захаваць у «Файлы»";
+"KyoGram.Chat.RoundStudio.SavedToFiles" = "Захавана ў «Файлах».";
+"KyoGram.Chat.RoundStudio.Send" = "Адправіць відэапаведамленне";
+"KyoGram.Chat.RoundStudio.Title" = "Відэапаведамленне";
+"KyoGram.Chat.RoundStudio.TrimEnd" = "Абрэзаць канец";
+"KyoGram.Chat.RoundStudio.TrimStart" = "Абрэзаць пачатак";
+"KyoGram.Chat.RoundStudio.Unavailable" = "Відэапаведамленні больш недаступныя ў гэтым чаце.";
+"KyoGram.Chat.RoundStudio.VerticalCrop" = "Вертыкальнае кадраванне";
+"KyoGram.Chat.Transcription.AppleUnavailable" = "Распазнаванне маўлення Apple недаступнае для гэтага паведамлення або мовы. Праверце дазвол на распазнаванне маўлення і мову прылады.";
+"KyoGram.Music.Controls" = "Кіраванне музыкай";
+"KyoGram.Music.PlayPause" = "Прайграць / Прыпыніць";
+"KyoGram.Profile.Wall.Title" = "Сцяна профілю";

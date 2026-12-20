@@ -479,3 +479,33 @@
 "KyoGram.Web.MiniApp.WarningTitle" = "Buka Aplikasi Mini?";
 "KyoGram.Widget.LiveActivity.BackgroundNotifications" = "Pemberitahuan latar belakang";
 "KyoGram.Widget.LiveActivity.Banana" = "Pisang";
+
+/* Camera, playback, profile and accessibility */
+"KyoGram.Chat.RecentPhoto.OpenFailed" = "Foto yang dipilih tidak dapat dibuka.";
+"KyoGram.Chat.RoundCamera.Zoom" = "Zum";
+"KyoGram.Chat.RoundStudio.Background.Black" = "Hitam";
+"KyoGram.Chat.RoundStudio.Background.Label" = "Latar belakang";
+"KyoGram.Chat.RoundStudio.Background.White" = "Putih";
+"KyoGram.Chat.RoundStudio.CannotExport" = "Klip tidak dapat dieksport.";
+"KyoGram.Chat.RoundStudio.CannotOpen" = "Klip ini tidak dapat dibuka. Pilih video tanpa perlindungan dengan tempoh tidak melebihi 10 minit dan saiz tidak melebihi 250 MB.";
+"KyoGram.Chat.RoundStudio.Frame.Black" = "Hitam";
+"KyoGram.Chat.RoundStudio.Frame.Label" = "Bingkai";
+"KyoGram.Chat.RoundStudio.Frame.None" = "Tiada bingkai";
+"KyoGram.Chat.RoundStudio.Frame.White" = "Putih";
+"KyoGram.Chat.RoundStudio.HorizontalCrop" = "Pangkas mendatar";
+"KyoGram.Chat.RoundStudio.Padding" = "Jarak tepi";
+"KyoGram.Chat.RoundStudio.PlayFromStart" = "Main dari awal";
+"KyoGram.Chat.RoundStudio.Preparing" = "Menyediakan mesej video…";
+"KyoGram.Chat.RoundStudio.Reading" = "Membuka klip yang dipilih…";
+"KyoGram.Chat.RoundStudio.SaveToFiles" = "Simpan ke Fail";
+"KyoGram.Chat.RoundStudio.SavedToFiles" = "Disimpan ke Fail.";
+"KyoGram.Chat.RoundStudio.Send" = "Hantar mesej video";
+"KyoGram.Chat.RoundStudio.Title" = "Mesej video";
+"KyoGram.Chat.RoundStudio.TrimEnd" = "Akhir potongan";
+"KyoGram.Chat.RoundStudio.TrimStart" = "Mula potongan";
+"KyoGram.Chat.RoundStudio.Unavailable" = "Mesej video tidak lagi boleh dihantar dalam sembang ini.";
+"KyoGram.Chat.RoundStudio.VerticalCrop" = "Pangkas menegak";
+"KyoGram.Chat.Transcription.AppleUnavailable" = "Pengecaman pertuturan Apple tidak tersedia untuk mesej atau bahasa ini. Semak kebenaran pengecaman pertuturan dan bahasa peranti.";
+"KyoGram.Music.Controls" = "Kawalan Muzik";
+"KyoGram.Music.PlayPause" = "Main / Jeda";
+"KyoGram.Profile.Wall.Title" = "DINDING PROFIL";

@@ -479,3 +479,33 @@
 "KyoGram.Web.MiniApp.WarningTitle" = "Mini ilova ochilsinmi?";
 "KyoGram.Widget.LiveActivity.BackgroundNotifications" = "Fon bildirishnomalari";
 "KyoGram.Widget.LiveActivity.Banana" = "Banan";
+
+/* Camera, playback, profile and accessibility */
+"KyoGram.Chat.RecentPhoto.OpenFailed" = "Tanlangan fotoni ochib bo‘lmadi.";
+"KyoGram.Chat.RoundCamera.Zoom" = "Masshtab";
+"KyoGram.Chat.RoundStudio.Background.Black" = "Qora";
+"KyoGram.Chat.RoundStudio.Background.Label" = "Fon";
+"KyoGram.Chat.RoundStudio.Background.White" = "Oq";
+"KyoGram.Chat.RoundStudio.CannotExport" = "Klipni eksport qilib bo‘lmadi.";
+"KyoGram.Chat.RoundStudio.CannotOpen" = "Bu klipni ochib bo‘lmaydi. 10 daqiqa va 250 MB dan oshmaydigan himoyalanmagan video tanlang.";
+"KyoGram.Chat.RoundStudio.Frame.Black" = "Qora";
+"KyoGram.Chat.RoundStudio.Frame.Label" = "Ramka";
+"KyoGram.Chat.RoundStudio.Frame.None" = "Yo‘q";
+"KyoGram.Chat.RoundStudio.Frame.White" = "Oq";
+"KyoGram.Chat.RoundStudio.HorizontalCrop" = "Gorizontal qirqish";
+"KyoGram.Chat.RoundStudio.Padding" = "Chet bo‘shlig‘i";
+"KyoGram.Chat.RoundStudio.PlayFromStart" = "Boshidan ijro etish";
+"KyoGram.Chat.RoundStudio.Preparing" = "Video xabar tayyorlanmoqda…";
+"KyoGram.Chat.RoundStudio.Reading" = "Tanlangan klip o‘qilmoqda…";
+"KyoGram.Chat.RoundStudio.SaveToFiles" = "Fayllarga Saqlash";
+"KyoGram.Chat.RoundStudio.SavedToFiles" = "Fayllarga saqlandi.";
+"KyoGram.Chat.RoundStudio.Send" = "Video Xabarni Yuborish";
+"KyoGram.Chat.RoundStudio.Title" = "Video Xabar";
+"KyoGram.Chat.RoundStudio.TrimEnd" = "Qirqish oxiri";
+"KyoGram.Chat.RoundStudio.TrimStart" = "Qirqish boshi";
+"KyoGram.Chat.RoundStudio.Unavailable" = "Bu chatda endi video xabar yuborib bo‘lmaydi.";
+"KyoGram.Chat.RoundStudio.VerticalCrop" = "Vertikal qirqish";
+"KyoGram.Chat.Transcription.AppleUnavailable" = "Apple nutqni aniqlash funksiyasi bu xabar yoki til uchun ishlamaydi. Nutqni aniqlash ruxsatini va qurilma tilini tekshiring.";
+"KyoGram.Music.Controls" = "Musiqa Boshqaruvlari";
+"KyoGram.Music.PlayPause" = "Ijro Etish / To‘xtatib Turish";
+"KyoGram.Profile.Wall.Title" = "PROFIL DEVORI";

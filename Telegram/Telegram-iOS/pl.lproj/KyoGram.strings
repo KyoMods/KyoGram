@@ -479,3 +479,33 @@
 "KyoGram.Web.MiniApp.WarningTitle" = "Otworzyć miniaplikację?";
 "KyoGram.Widget.LiveActivity.BackgroundNotifications" = "Powiadomienia w tle";
 "KyoGram.Widget.LiveActivity.Banana" = "Banan";
+
+/* Camera, playback, profile and accessibility */
+"KyoGram.Chat.RecentPhoto.OpenFailed" = "Nie udało się otworzyć wybranego zdjęcia.";
+"KyoGram.Chat.RoundCamera.Zoom" = "Przybliżenie";
+"KyoGram.Chat.RoundStudio.Background.Black" = "Czarne";
+"KyoGram.Chat.RoundStudio.Background.Label" = "Tło";
+"KyoGram.Chat.RoundStudio.Background.White" = "Białe";
+"KyoGram.Chat.RoundStudio.CannotExport" = "Nie udało się wyeksportować filmu.";
+"KyoGram.Chat.RoundStudio.CannotOpen" = "Nie można otworzyć tego filmu. Wybierz niezabezpieczony film o długości do 10 minut i rozmiarze do 250 MB.";
+"KyoGram.Chat.RoundStudio.Frame.Black" = "Czarna";
+"KyoGram.Chat.RoundStudio.Frame.Label" = "Ramka";
+"KyoGram.Chat.RoundStudio.Frame.None" = "Brak ramki";
+"KyoGram.Chat.RoundStudio.Frame.White" = "Biała";
+"KyoGram.Chat.RoundStudio.HorizontalCrop" = "Kadrowanie w poziomie";
+"KyoGram.Chat.RoundStudio.Padding" = "Margines";
+"KyoGram.Chat.RoundStudio.PlayFromStart" = "Odtwórz od początku";
+"KyoGram.Chat.RoundStudio.Preparing" = "Przygotowywanie wiadomości wideo…";
+"KyoGram.Chat.RoundStudio.Reading" = "Otwieranie wybranego filmu…";
+"KyoGram.Chat.RoundStudio.SaveToFiles" = "Zapisz w Plikach";
+"KyoGram.Chat.RoundStudio.SavedToFiles" = "Zapisano w Plikach.";
+"KyoGram.Chat.RoundStudio.Send" = "Wyślij wiadomość wideo";
+"KyoGram.Chat.RoundStudio.Title" = "Wiadomość wideo";
+"KyoGram.Chat.RoundStudio.TrimEnd" = "Przytnij koniec";
+"KyoGram.Chat.RoundStudio.TrimStart" = "Przytnij początek";
+"KyoGram.Chat.RoundStudio.Unavailable" = "Wiadomości wideo nie są już dostępne w tym czacie.";
+"KyoGram.Chat.RoundStudio.VerticalCrop" = "Kadrowanie w pionie";
+"KyoGram.Chat.Transcription.AppleUnavailable" = "Rozpoznawanie mowy Apple jest niedostępne dla tej wiadomości lub języka. Sprawdź uprawnienie do rozpoznawania mowy i język urządzenia.";
+"KyoGram.Music.Controls" = "Sterowanie muzyką";
+"KyoGram.Music.PlayPause" = "Odtwórz / Wstrzymaj";
+"KyoGram.Profile.Wall.Title" = "Tablica profilu";

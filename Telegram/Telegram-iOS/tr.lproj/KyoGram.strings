@@ -479,3 +479,33 @@
 "KyoGram.Web.MiniApp.WarningTitle" = "Mini uygulama açılsın mı?";
 "KyoGram.Widget.LiveActivity.BackgroundNotifications" = "Arka plan bildirimleri";
 "KyoGram.Widget.LiveActivity.Banana" = "Muz";
+
+/* Camera, playback, profile and accessibility */
+"KyoGram.Chat.RecentPhoto.OpenFailed" = "Seçilen fotoğraf açılamadı.";
+"KyoGram.Chat.RoundCamera.Zoom" = "Yakınlaştırma";
+"KyoGram.Chat.RoundStudio.Background.Black" = "Siyah";
+"KyoGram.Chat.RoundStudio.Background.Label" = "Arka Plan";
+"KyoGram.Chat.RoundStudio.Background.White" = "Beyaz";
+"KyoGram.Chat.RoundStudio.CannotExport" = "Klip dışa aktarılamadı.";
+"KyoGram.Chat.RoundStudio.CannotOpen" = "Bu klip açılamıyor. Korumalı olmayan, en fazla 10 dakika ve 250 MB boyutunda bir video seçin.";
+"KyoGram.Chat.RoundStudio.Frame.Black" = "Siyah";
+"KyoGram.Chat.RoundStudio.Frame.Label" = "Çerçeve";
+"KyoGram.Chat.RoundStudio.Frame.None" = "Yok";
+"KyoGram.Chat.RoundStudio.Frame.White" = "Beyaz";
+"KyoGram.Chat.RoundStudio.HorizontalCrop" = "Yatay kırpma";
+"KyoGram.Chat.RoundStudio.Padding" = "Kenar boşluğu";
+"KyoGram.Chat.RoundStudio.PlayFromStart" = "Baştan oynat";
+"KyoGram.Chat.RoundStudio.Preparing" = "Görüntülü mesaj hazırlanıyor…";
+"KyoGram.Chat.RoundStudio.Reading" = "Seçilen klip okunuyor…";
+"KyoGram.Chat.RoundStudio.SaveToFiles" = "Dosyalar'a Kaydet";
+"KyoGram.Chat.RoundStudio.SavedToFiles" = "Dosyalar'a kaydedildi.";
+"KyoGram.Chat.RoundStudio.Send" = "Görüntülü Mesajı Gönder";
+"KyoGram.Chat.RoundStudio.Title" = "Görüntülü Mesaj";
+"KyoGram.Chat.RoundStudio.TrimEnd" = "Kırpma Bitişi";
+"KyoGram.Chat.RoundStudio.TrimStart" = "Kırpma Başlangıcı";
+"KyoGram.Chat.RoundStudio.Unavailable" = "Bu sohbette artık görüntülü mesaj gönderilemiyor.";
+"KyoGram.Chat.RoundStudio.VerticalCrop" = "Dikey kırpma";
+"KyoGram.Chat.Transcription.AppleUnavailable" = "Apple konuşma tanıma özelliği bu mesaj veya dil için kullanılamıyor. Konuşma tanıma iznini ve cihaz dilini kontrol edin.";
+"KyoGram.Music.Controls" = "Müzik Denetimleri";
+"KyoGram.Music.PlayPause" = "Oynat / Duraklat";
+"KyoGram.Profile.Wall.Title" = "PROFİL DUVARI";

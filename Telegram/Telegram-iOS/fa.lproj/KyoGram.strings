@@ -479,3 +479,33 @@
 "KyoGram.Web.MiniApp.WarningTitle" = "برنامهٔ کوچک باز شود؟";
 "KyoGram.Widget.LiveActivity.BackgroundNotifications" = "اعلان‌ها در پس‌زمینه";
 "KyoGram.Widget.LiveActivity.Banana" = "موز";
+
+/* Camera, playback, profile and accessibility */
+"KyoGram.Chat.RecentPhoto.OpenFailed" = "عکس انتخابی باز نشد.";
+"KyoGram.Chat.RoundCamera.Zoom" = "بزرگ‌نمایی";
+"KyoGram.Chat.RoundStudio.Background.Black" = "سیاه";
+"KyoGram.Chat.RoundStudio.Background.Label" = "پس‌زمینه";
+"KyoGram.Chat.RoundStudio.Background.White" = "سفید";
+"KyoGram.Chat.RoundStudio.CannotExport" = "برون‌بری کلیپ ممکن نبود.";
+"KyoGram.Chat.RoundStudio.CannotOpen" = "این کلیپ باز نمی‌شود. ویدیوی بدون محافظت با مدت حداکثر ۱۰ دقیقه و حجم حداکثر ۲۵۰ مگابایت انتخاب کنید.";
+"KyoGram.Chat.RoundStudio.Frame.Black" = "سیاه";
+"KyoGram.Chat.RoundStudio.Frame.Label" = "قاب";
+"KyoGram.Chat.RoundStudio.Frame.None" = "بدون قاب";
+"KyoGram.Chat.RoundStudio.Frame.White" = "سفید";
+"KyoGram.Chat.RoundStudio.HorizontalCrop" = "برش افقی";
+"KyoGram.Chat.RoundStudio.Padding" = "حاشیه";
+"KyoGram.Chat.RoundStudio.PlayFromStart" = "پخش از ابتدا";
+"KyoGram.Chat.RoundStudio.Preparing" = "در حال آماده‌سازی پیام ویدیویی…";
+"KyoGram.Chat.RoundStudio.Reading" = "در حال خواندن کلیپ انتخابی…";
+"KyoGram.Chat.RoundStudio.SaveToFiles" = "ذخیره در فایل‌ها";
+"KyoGram.Chat.RoundStudio.SavedToFiles" = "در فایل‌ها ذخیره شد.";
+"KyoGram.Chat.RoundStudio.Send" = "فرستادن پیام ویدیویی";
+"KyoGram.Chat.RoundStudio.Title" = "پیام ویدیویی";
+"KyoGram.Chat.RoundStudio.TrimEnd" = "برش انتها";
+"KyoGram.Chat.RoundStudio.TrimStart" = "برش ابتدا";
+"KyoGram.Chat.RoundStudio.Unavailable" = "پیام ویدیویی دیگر در این گفتگو دردسترس نیست.";
+"KyoGram.Chat.RoundStudio.VerticalCrop" = "برش عمودی";
+"KyoGram.Chat.Transcription.AppleUnavailable" = "تشخیص گفتار اپل برای این پیام یا زبان دردسترس نیست. مجوز تشخیص گفتار و زبان دستگاه را بررسی کنید.";
+"KyoGram.Music.Controls" = "کنترل‌های موسیقی";
+"KyoGram.Music.PlayPause" = "پخش / مکث";
+"KyoGram.Profile.Wall.Title" = "دیوار نمایه";

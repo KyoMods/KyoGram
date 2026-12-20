@@ -479,3 +479,33 @@
 "KyoGram.Web.MiniApp.WarningTitle" = "¿Abrir una miniaplicación?";
 "KyoGram.Widget.LiveActivity.BackgroundNotifications" = "Notificaciones en segundo plano";
 "KyoGram.Widget.LiveActivity.Banana" = "Plátano";
+
+/* Camera, playback, profile and accessibility */
+"KyoGram.Chat.RecentPhoto.OpenFailed" = "No se pudo abrir la foto seleccionada.";
+"KyoGram.Chat.RoundCamera.Zoom" = "Zoom";
+"KyoGram.Chat.RoundStudio.Background.Black" = "Negro";
+"KyoGram.Chat.RoundStudio.Background.Label" = "Fondo";
+"KyoGram.Chat.RoundStudio.Background.White" = "Blanco";
+"KyoGram.Chat.RoundStudio.CannotExport" = "No se pudo exportar el video.";
+"KyoGram.Chat.RoundStudio.CannotOpen" = "No se pudo abrir el video. Elige un video sin protección que no supere los 10 minutos ni los 250 MB.";
+"KyoGram.Chat.RoundStudio.Frame.Black" = "Negro";
+"KyoGram.Chat.RoundStudio.Frame.Label" = "Marco";
+"KyoGram.Chat.RoundStudio.Frame.None" = "Ninguno";
+"KyoGram.Chat.RoundStudio.Frame.White" = "Blanco";
+"KyoGram.Chat.RoundStudio.HorizontalCrop" = "Recorte horizontal";
+"KyoGram.Chat.RoundStudio.Padding" = "Margen";
+"KyoGram.Chat.RoundStudio.PlayFromStart" = "Reproducir desde el inicio";
+"KyoGram.Chat.RoundStudio.Preparing" = "Preparando el videomensaje…";
+"KyoGram.Chat.RoundStudio.Reading" = "Abriendo el video seleccionado…";
+"KyoGram.Chat.RoundStudio.SaveToFiles" = "Guardar en Archivos";
+"KyoGram.Chat.RoundStudio.SavedToFiles" = "Se guardó en Archivos.";
+"KyoGram.Chat.RoundStudio.Send" = "Enviar videomensaje";
+"KyoGram.Chat.RoundStudio.Title" = "Videomensaje";
+"KyoGram.Chat.RoundStudio.TrimEnd" = "Fin del recorte";
+"KyoGram.Chat.RoundStudio.TrimStart" = "Inicio del recorte";
+"KyoGram.Chat.RoundStudio.Unavailable" = "Ya no se pueden enviar videomensajes en este chat.";
+"KyoGram.Chat.RoundStudio.VerticalCrop" = "Recorte vertical";
+"KyoGram.Chat.Transcription.AppleUnavailable" = "El reconocimiento de voz de Apple no está disponible para este mensaje o idioma. Revisa el permiso de reconocimiento de voz y el idioma del dispositivo.";
+"KyoGram.Music.Controls" = "Controles de música";
+"KyoGram.Music.PlayPause" = "Reproducir / Pausar";
+"KyoGram.Profile.Wall.Title" = "MURO DEL PERFIL";

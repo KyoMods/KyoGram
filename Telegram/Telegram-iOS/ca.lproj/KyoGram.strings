@@ -479,3 +479,33 @@
 "KyoGram.Web.MiniApp.WarningTitle" = "Vols obrir una miniaplicació?";
 "KyoGram.Widget.LiveActivity.BackgroundNotifications" = "Notificacions en segon pla";
 "KyoGram.Widget.LiveActivity.Banana" = "Plàtan";
+
+/* Camera, playback, profile and accessibility */
+"KyoGram.Chat.RecentPhoto.OpenFailed" = "No s’ha pogut obrir la foto seleccionada.";
+"KyoGram.Chat.RoundCamera.Zoom" = "Zoom";
+"KyoGram.Chat.RoundStudio.Background.Black" = "Negre";
+"KyoGram.Chat.RoundStudio.Background.Label" = "Fons";
+"KyoGram.Chat.RoundStudio.Background.White" = "Blanc";
+"KyoGram.Chat.RoundStudio.CannotExport" = "No s’ha pogut exportar el vídeo.";
+"KyoGram.Chat.RoundStudio.CannotOpen" = "No s’ha pogut obrir el vídeo. Tria un vídeo no protegit de com a màxim 10 minuts i 250 MB.";
+"KyoGram.Chat.RoundStudio.Frame.Black" = "Negre";
+"KyoGram.Chat.RoundStudio.Frame.Label" = "Marc";
+"KyoGram.Chat.RoundStudio.Frame.None" = "Cap";
+"KyoGram.Chat.RoundStudio.Frame.White" = "Blanc";
+"KyoGram.Chat.RoundStudio.HorizontalCrop" = "Retall horitzontal";
+"KyoGram.Chat.RoundStudio.Padding" = "Marges";
+"KyoGram.Chat.RoundStudio.PlayFromStart" = "Reprodueix des del començament";
+"KyoGram.Chat.RoundStudio.Preparing" = "S’està preparant el missatge de vídeo…";
+"KyoGram.Chat.RoundStudio.Reading" = "S’està obrint el vídeo seleccionat…";
+"KyoGram.Chat.RoundStudio.SaveToFiles" = "Desa a Fitxers";
+"KyoGram.Chat.RoundStudio.SavedToFiles" = "S’ha desat a Fitxers.";
+"KyoGram.Chat.RoundStudio.Send" = "Envia el missatge de vídeo";
+"KyoGram.Chat.RoundStudio.Title" = "Missatge de vídeo";
+"KyoGram.Chat.RoundStudio.TrimEnd" = "Final del retall";
+"KyoGram.Chat.RoundStudio.TrimStart" = "Inici del retall";
+"KyoGram.Chat.RoundStudio.Unavailable" = "Ja no es poden enviar missatges de vídeo en aquest xat.";
+"KyoGram.Chat.RoundStudio.VerticalCrop" = "Retall vertical";
+"KyoGram.Chat.Transcription.AppleUnavailable" = "El reconeixement de veu d’Apple no està disponible per a aquest missatge o idioma. Comprova el permís per al reconeixement de veu i l’idioma del dispositiu.";
+"KyoGram.Music.Controls" = "Controls de música";
+"KyoGram.Music.PlayPause" = "Reprodueix / Pausa";
+"KyoGram.Profile.Wall.Title" = "MUR DEL PERFIL";

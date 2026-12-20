@@ -481,3 +481,33 @@
 "KyoGram.Web.MiniApp.WarningTitle" = "Відкрити мінізастосунок?";
 "KyoGram.Widget.LiveActivity.BackgroundNotifications" = "Фонові сповіщення";
 "KyoGram.Widget.LiveActivity.Banana" = "Банан";
+
+/* Camera, playback, profile and accessibility */
+"KyoGram.Chat.RecentPhoto.OpenFailed" = "Не вдалося відкрити вибране фото.";
+"KyoGram.Chat.RoundCamera.Zoom" = "Масштаб";
+"KyoGram.Chat.RoundStudio.Background.Black" = "Чорне";
+"KyoGram.Chat.RoundStudio.Background.Label" = "Тло";
+"KyoGram.Chat.RoundStudio.Background.White" = "Біле";
+"KyoGram.Chat.RoundStudio.CannotExport" = "Не вдалося експортувати відео.";
+"KyoGram.Chat.RoundStudio.CannotOpen" = "Не вдалося відкрити це відео. Виберіть незахищений відеофайл тривалістю до 10 хвилин і розміром до 250 МБ.";
+"KyoGram.Chat.RoundStudio.Frame.Black" = "Чорна";
+"KyoGram.Chat.RoundStudio.Frame.Label" = "Рамка";
+"KyoGram.Chat.RoundStudio.Frame.None" = "Немає";
+"KyoGram.Chat.RoundStudio.Frame.White" = "Біла";
+"KyoGram.Chat.RoundStudio.HorizontalCrop" = "Обрізання по горизонталі";
+"KyoGram.Chat.RoundStudio.Padding" = "Відступ";
+"KyoGram.Chat.RoundStudio.PlayFromStart" = "Відтворити з початку";
+"KyoGram.Chat.RoundStudio.Preparing" = "Підготовка відеоповідомлення…";
+"KyoGram.Chat.RoundStudio.Reading" = "Завантаження вибраного відео…";
+"KyoGram.Chat.RoundStudio.SaveToFiles" = "Зберегти у Файли";
+"KyoGram.Chat.RoundStudio.SavedToFiles" = "Збережено у Файли.";
+"KyoGram.Chat.RoundStudio.Send" = "Надіслати відеоповідомлення";
+"KyoGram.Chat.RoundStudio.Title" = "Відеоповідомлення";
+"KyoGram.Chat.RoundStudio.TrimEnd" = "Кінець обрізання";
+"KyoGram.Chat.RoundStudio.TrimStart" = "Початок обрізання";
+"KyoGram.Chat.RoundStudio.Unavailable" = "Відеоповідомлення більше не доступні в цьому чаті.";
+"KyoGram.Chat.RoundStudio.VerticalCrop" = "Обрізання по вертикалі";
+"KyoGram.Chat.Transcription.AppleUnavailable" = "Розпізнавання мовлення Apple недоступне для цього повідомлення або мови. Перевірте дозвіл на розпізнавання мовлення та мову пристрою.";
+"KyoGram.Music.Controls" = "Керування музикою";
+"KyoGram.Music.PlayPause" = "Відтворити / призупинити";
+"KyoGram.Profile.Wall.Title" = "СТІНА ПРОФІЛЮ";

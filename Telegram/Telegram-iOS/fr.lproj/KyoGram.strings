@@ -479,3 +479,33 @@
 "KyoGram.Web.MiniApp.WarningTitle" = "Ouvrir une mini-app ?";
 "KyoGram.Widget.LiveActivity.BackgroundNotifications" = "Notifications en arrière-plan";
 "KyoGram.Widget.LiveActivity.Banana" = "Banane";
+
+/* Camera, playback, profile and accessibility */
+"KyoGram.Chat.RecentPhoto.OpenFailed" = "Impossible d’ouvrir la photo sélectionnée.";
+"KyoGram.Chat.RoundCamera.Zoom" = "Zoom";
+"KyoGram.Chat.RoundStudio.Background.Black" = "Noir";
+"KyoGram.Chat.RoundStudio.Background.Label" = "Arrière-plan";
+"KyoGram.Chat.RoundStudio.Background.White" = "Blanc";
+"KyoGram.Chat.RoundStudio.CannotExport" = "Impossible d’exporter la vidéo.";
+"KyoGram.Chat.RoundStudio.CannotOpen" = "Impossible d’ouvrir cette vidéo. Choisissez une vidéo non protégée de 10 minutes et de 250 Mo maximum.";
+"KyoGram.Chat.RoundStudio.Frame.Black" = "Noir";
+"KyoGram.Chat.RoundStudio.Frame.Label" = "Cadre";
+"KyoGram.Chat.RoundStudio.Frame.None" = "Aucun";
+"KyoGram.Chat.RoundStudio.Frame.White" = "Blanc";
+"KyoGram.Chat.RoundStudio.HorizontalCrop" = "Recadrage horizontal";
+"KyoGram.Chat.RoundStudio.Padding" = "Marges";
+"KyoGram.Chat.RoundStudio.PlayFromStart" = "Lire depuis le début";
+"KyoGram.Chat.RoundStudio.Preparing" = "Préparation du message vidéo…";
+"KyoGram.Chat.RoundStudio.Reading" = "Lecture de la vidéo sélectionnée…";
+"KyoGram.Chat.RoundStudio.SaveToFiles" = "Enregistrer dans Fichiers";
+"KyoGram.Chat.RoundStudio.SavedToFiles" = "Enregistré dans Fichiers.";
+"KyoGram.Chat.RoundStudio.Send" = "Envoyer le message vidéo";
+"KyoGram.Chat.RoundStudio.Title" = "Message vidéo";
+"KyoGram.Chat.RoundStudio.TrimEnd" = "Rogner la fin";
+"KyoGram.Chat.RoundStudio.TrimStart" = "Rogner le début";
+"KyoGram.Chat.RoundStudio.Unavailable" = "Les messages vidéo ne sont plus disponibles dans cette discussion.";
+"KyoGram.Chat.RoundStudio.VerticalCrop" = "Recadrage vertical";
+"KyoGram.Chat.Transcription.AppleUnavailable" = "La reconnaissance vocale d’Apple n’est pas disponible pour ce message ou cette langue. Vérifiez l’autorisation d’utiliser la reconnaissance vocale et la langue de l’appareil.";
+"KyoGram.Music.Controls" = "Commandes de lecture audio";
+"KyoGram.Music.PlayPause" = "Lire / Mettre en pause";
+"KyoGram.Profile.Wall.Title" = "FIL DU PROFIL";

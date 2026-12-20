@@ -479,3 +479,33 @@
 "KyoGram.Web.MiniApp.WarningTitle" = "Mini-app openen?";
 "KyoGram.Widget.LiveActivity.BackgroundNotifications" = "Meldingen op de achtergrond";
 "KyoGram.Widget.LiveActivity.Banana" = "Banaan";
+
+/* Camera, playback, profile and accessibility */
+"KyoGram.Chat.RecentPhoto.OpenFailed" = "De geselecteerde foto kon niet worden geopend.";
+"KyoGram.Chat.RoundCamera.Zoom" = "Zoom";
+"KyoGram.Chat.RoundStudio.Background.Black" = "Zwart";
+"KyoGram.Chat.RoundStudio.Background.Label" = "Achtergrond";
+"KyoGram.Chat.RoundStudio.Background.White" = "Wit";
+"KyoGram.Chat.RoundStudio.CannotExport" = "De video kon niet worden geëxporteerd.";
+"KyoGram.Chat.RoundStudio.CannotOpen" = "Deze video kan niet worden geopend. Kies een onbeveiligde video van maximaal 10 minuten en 250 MB.";
+"KyoGram.Chat.RoundStudio.Frame.Black" = "Zwart";
+"KyoGram.Chat.RoundStudio.Frame.Label" = "Kader";
+"KyoGram.Chat.RoundStudio.Frame.None" = "Geen";
+"KyoGram.Chat.RoundStudio.Frame.White" = "Wit";
+"KyoGram.Chat.RoundStudio.HorizontalCrop" = "Horizontaal bijsnijden";
+"KyoGram.Chat.RoundStudio.Padding" = "Opvulling";
+"KyoGram.Chat.RoundStudio.PlayFromStart" = "Afspelen vanaf het begin";
+"KyoGram.Chat.RoundStudio.Preparing" = "Videobericht voorbereiden…";
+"KyoGram.Chat.RoundStudio.Reading" = "Geselecteerde video inlezen…";
+"KyoGram.Chat.RoundStudio.SaveToFiles" = "Bewaar in Bestanden";
+"KyoGram.Chat.RoundStudio.SavedToFiles" = "Opgeslagen in Bestanden.";
+"KyoGram.Chat.RoundStudio.Send" = "Videobericht versturen";
+"KyoGram.Chat.RoundStudio.Title" = "Videobericht";
+"KyoGram.Chat.RoundStudio.TrimEnd" = "Einde bijsnijden";
+"KyoGram.Chat.RoundStudio.TrimStart" = "Begin bijsnijden";
+"KyoGram.Chat.RoundStudio.Unavailable" = "Videoberichten zijn niet meer beschikbaar in deze chat.";
+"KyoGram.Chat.RoundStudio.VerticalCrop" = "Verticaal bijsnijden";
+"KyoGram.Chat.Transcription.AppleUnavailable" = "Apple-spraakherkenning is niet beschikbaar voor dit bericht of deze taal. Controleer de toestemming voor spraakherkenning en de taal van het apparaat.";
+"KyoGram.Music.Controls" = "Muziekbediening";
+"KyoGram.Music.PlayPause" = "Afspelen / Pauzeren";
+"KyoGram.Profile.Wall.Title" = "PROFIELWALL";
