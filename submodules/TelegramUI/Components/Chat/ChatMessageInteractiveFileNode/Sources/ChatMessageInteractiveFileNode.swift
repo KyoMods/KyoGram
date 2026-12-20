@@ -456,19 +456,68 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
         return true
     }
 
-    private func transcribe() {
-        guard self.arguments != nil, let context = self.context, let message = self.message else {
+    private static func canOfferTranscription(_ arguments: Arguments) -> Bool {
+        return (arguments.file.isVoice || arguments.file.isInstantVideo)
+            && !Namespaces.Message.allNonRegular.contains(arguments.message.id.namespace)
+            && arguments.message.minAutoremoveOrClearTimeout != viewOnceTimeout
+            && !arguments.presentationData.isPreview
+    }
+
+    // An explicit KyoGram voice-message preference. Secret chats keep upstream's local-only route.
+    private static func useAppleSpeech(_ arguments: Arguments) -> Bool {
+        return Self.canOfferTranscription(arguments)
+            && arguments.context.sharedContext.immediateExperimentalUISettings.localTranscription
+            && arguments.message.id.peerId.namespace != Namespaces.Peer.SecretChat
+            && arguments.file.isVoice
+            && !arguments.file.isInstantVideo
+    }
+
+    private static func appleSpeechFailureText(_ error: AppleAudioTranscriptionFailure, strings: PresentationStrings) -> String {
+        switch error {
+        case .permissionDenied:
+            return strings.kyoText("Chat.Transcription.SpeechDenied", "Allow speech recognition for KyoGram in iPhone Settings.", "Разрешите KyoGram доступ к распознаванию речи в настройках iPhone.")
+        case .restricted:
+            return strings.kyoText("Chat.Transcription.SpeechRestricted", "Speech recognition is restricted on this device.", "На этом устройстве распознавание речи ограничено.")
+        case .audioUnavailable:
+            return strings.kyoText("Chat.Transcription.AudioUnavailable", "Download the voice message and try again.", "Скачайте голосовое сообщение и попробуйте ещё раз.")
+        case .invalidAudio:
+            return strings.kyoText("Chat.Transcription.AudioInvalid", "This message has no readable audio track.", "В этом сообщении нет аудиодорожки, которую можно прочитать.")
+        case .temporarilyUnavailable:
+            return strings.kyoText("Chat.Transcription.AppleBusy", "Apple speech recognition is temporarily unavailable. Try again later.", "Распознавание речи Apple временно недоступно. Попробуйте позже.")
+        case let .unsupportedLanguage(language):
+            let locale = Locale(identifier: strings.baseLanguageCode)
+            if let name = locale.localizedString(forIdentifier: language), !name.isEmpty {
+                return strings.Message_AudioTranscription_ErrorLanguage(name).string
+            }
+            return strings.Message_AudioTranscription_ErrorLanguageUnknown
+        case .noSpeech:
+            return strings.Message_AudioTranscription_ErrorEmpty
+        case .recognitionFailed:
+            return strings.Message_AudioTranscription_ErrorOnDevice
+        }
+    }
+
+    private func transcribe(messageId: EngineMessage.Id) {
+        guard let arguments = self.arguments, let context = self.context, let message = self.message,
+              message.id == messageId, arguments.message.id == messageId, Self.canOfferTranscription(arguments) else {
             return
+        }
+        if messageId.peerId.namespace == Namespaces.Peer.SecretChat {
+            guard LocalMessageTranscription.isEnabled(context: context, peerId: messageId.peerId),
+                  LocalMessageTranscription.fitsOnDevice(EngineMessage(message)) else {
+                return
+            }
         }
         
         if !context.isPremium, case .inProgress = self.audioTranscriptionState {
             return
         }
         
+        let useApple = Self.useAppleSpeech(arguments)
         let transcriptionText = self.forcedAudioTranscriptionText ?? transcribedText(message: EngineMessage(message))
         // On the device (the speech settings, on by default without Premium) no trial is needed; the server's
         // transcription passes the trial check first (here, or before the device hands a message to the server).
-        if transcriptionText == nil && !LocalMessageTranscription.isEnabled(context: context, peerId: message.id.peerId) && !self.serverTranscriptionAllowed() {
+        if transcriptionText == nil && !useApple && !LocalMessageTranscription.isEnabled(context: context, peerId: message.id.peerId) && !self.serverTranscriptionAllowed() {
             return
         }
         
@@ -488,7 +537,7 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                 }
                 // Made the other way than the switch says now: made anew the new way (the guide of 2026-11-24, §8.3). Asked
                 // only when nothing starts anyway (the server's question shows Premium's tooltip).
-                if !shouldBeginTranscription, LocalMessageTranscription.makesAnew(EngineMessage(message), context: context, serverAllowed: self.serverTranscriptionAllowed()) {
+                if !shouldBeginTranscription, !useApple, LocalMessageTranscription.makesAnew(EngineMessage(message), context: context, serverAllowed: self.serverTranscriptionAllowed()) {
                     shouldBeginTranscription = true
                 }
             } else {
@@ -501,7 +550,7 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                 self.audioTranscriptionState = .inProgress
                 self.requestUpdateLayout(true)
                 
-                if LocalMessageTranscription.isEnabled(context: context, peerId: message.id.peerId) {
+                if !useApple && LocalMessageTranscription.isEnabled(context: context, peerId: message.id.peerId) {
                     // On the device with tinyasr, never the server (the user, 2026-11-24; a secret chat always): a message the device doesn't
                     // write keeps why, which the bubble says. The job outlives this node.
                     self.transcribeDisposable = (LocalMessageTranscription.shared.transcribe(context: context, message: EngineMessage(message))
@@ -519,63 +568,45 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                             strongSelf.requestUpdateLayout(true)
                         }
                     })
-                } else if context.sharedContext.immediateExperimentalUISettings.localTranscription {
-                    let appLocale = context.sharedContext.currentPresentationData.with { $0 }.strings.baseLanguageCode
-                    
-                    let signal: Signal<LocallyTranscribedAudio?, NoError> = context.engine.data.get(TelegramEngine.EngineData.Item.Messages.Message(id: message.id))
-                    |> mapToSignal { message -> Signal<String?, NoError> in
-                        guard let message = message else {
-                            return .single(nil)
+                } else if useApple {
+                    let file = arguments.file
+                    let strings = context.sharedContext.currentPresentationData.with { $0 }.strings
+                    let appLocale = strings.primaryComponent.languageCode
+                    let baseLocale = strings.baseLanguageCode
+                    let signal = context.engine.resources.data(id: EngineMediaResource.Id(file.resource.id))
+                    |> take(1)
+                    |> mapToSignal { data -> Signal<AppleAudioTranscriptionResult, NoError> in
+                        guard data.isComplete else { return .single(.failure(.audioUnavailable)) }
+                        let temporary = EngineTempBox.shared.tempFile(fileName: "audio.m4a")
+                        return convertOpusToAAC(sourcePath: data.path, allocateTempFile: { temporary.path })
+                        |> mapToSignal { path -> Signal<AppleAudioTranscriptionResult, NoError> in
+                            guard let path else { return .single(.failure(.invalidAudio)) }
+                            return transcribeAudio(path: path, appLocale: appLocale, baseLocale: baseLocale)
                         }
-                        guard let file = message.media.first(where: { $0 is TelegramMediaFile }) as? TelegramMediaFile else {
-                            return .single(nil)
-                        }
-                        return context.engine.resources.data(id: EngineMediaResource.Id(file.resource.id))
-                        |> take(1)
-                        |> mapToSignal { data -> Signal<String?, NoError> in
-                            if !data.isComplete {
-                                return .single(nil)
-                            }
-                            return .single(data.path)
-                        }
+                        |> afterDisposed { EngineTempBox.shared.dispose(temporary) }
                     }
-                    |> mapToSignal { result -> Signal<String?, NoError> in
-                        guard let result = result else {
-                            return .single(nil)
+                    // A cache miss can complete synchronously. Install the holder first so retry still works.
+                    let holder = MetaDisposable()
+                    self.transcribeDisposable = holder
+                    holder.set((signal |> deliverOnMainQueue).startStrict(next: { [weak self] result in
+                        switch result {
+                        case let .success(text):
+                            let _ = context.engine.messages.storeLocallyTranscribedAudio(messageId: message.id, text: text, isFinal: true, error: nil).startStandalone()
+                        case let .failure(error):
+                            guard let self, self.message?.id == message.id, let arguments = self.arguments else { return }
+                            self.audioTranscriptionState = .collapsed
+                            self.requestUpdateLayout(true)
+                            let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+                            let text = Self.appleSpeechFailureText(error, strings: presentationData.strings)
+                            arguments.controllerInteraction.presentControllerInCurrent(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: text, timeout: nil, customUndoText: nil), action: { _ in return false }), nil)
                         }
-                        return convertOpusToAAC(sourcePath: result, allocateTempFile: {
-                            return EngineTempBox.shared.tempFile(fileName: "audio.m4a").path
-                        })
-                    }
-                    |> mapToSignal { result -> Signal<LocallyTranscribedAudio?, NoError> in
-                        guard let result = result else {
-                            return .single(nil)
+                    }, completed: { [weak self, weak holder] in
+                        guard let self, let holder else { return }
+                        if let current = self.transcribeDisposable as? MetaDisposable, current === holder {
+                            self.transcribeDisposable = nil
                         }
-                        return transcribeAudio(path: result, appLocale: appLocale)
-                    }
-                    
-                    self.transcribeDisposable = (signal
-                    |> deliverOnMainQueue).startStrict(next: { [weak self] result in
-                        guard let strongSelf = self, let arguments = strongSelf.arguments else {
-                            return
-                        }
-                        
-                        if let result = result {
-                            let _ = arguments.context.engine.messages.storeLocallyTranscribedAudio(messageId: arguments.message.id, text: result.text, isFinal: result.isFinal, error: nil).startStandalone()
-                        } else {
-                            strongSelf.audioTranscriptionState = .collapsed
-                            strongSelf.requestUpdateLayout(true)
-                            // KYOGRAM: Explain unavailable or failed Apple recognition.
-                            let presentationData = arguments.context.sharedContext.currentPresentationData.with { $0 }
-                            arguments.controllerInteraction.presentControllerInCurrent(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: presentationData.strings.kyoText("Chat.Transcription.AppleUnavailable", "Apple speech recognition is unavailable for this message or language. Check speech recognition permission and the device language.", "Распознавание речи Apple недоступно для этого сообщения или языка. Проверьте разрешение на распознавание речи и язык устройства."), timeout: nil, customUndoText: nil), action: { _ in return false }), nil)
-                        }
-                    }, completed: { [weak self] in
-                        guard let strongSelf = self else {
-                            return
-                        }
-                        strongSelf.transcribeDisposable?.dispose()
-                        strongSelf.transcribeDisposable = nil
-                    })
+                        holder.dispose()
+                    }))
                 } else {
                     LocalMessageTranscription.forgetOnDevice(context: context, messageId: message.id)
                     self.transcribeDisposable = (context.engine.messages.transcribeAudio(messageId: message.id)
@@ -875,15 +906,14 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                 var updatedAudioTranscriptionState: AudioTranscriptionButtonComponent.TranscriptionState?
                 
                 var displayTranscribe = false
-                if Namespaces.Message.allNonRegular.contains(arguments.message.id.namespace) {
-                    displayTranscribe = false
-                } else if !isViewOnceMessage && !arguments.presentationData.isPreview {
+                let useApple = Self.useAppleSpeech(arguments)
+                if Self.canOfferTranscription(arguments) {
                     let premiumConfiguration = PremiumConfiguration.with(appConfiguration: arguments.context.currentAppConfiguration.with { $0 })
                     if arguments.message.id.peerId.namespace == Namespaces.Peer.SecretChat {
                         // A secret chat's are transcribed on the device only, and offered only where it can (the guide of
                         // 2026-11-24, §8.3; before, never offered).
                         displayTranscribe = LocalMessageTranscription.isEnabled(context: arguments.context, peerId: arguments.message.id.peerId) && LocalMessageTranscription.fitsOnDevice(EngineMessage(arguments.message))
-                    } else if arguments.associatedData.isPremium || arguments.associatedData.alwaysDisplayTranscribeButton.providedByGroupBoost {
+                    } else if useApple || arguments.associatedData.isPremium || arguments.associatedData.alwaysDisplayTranscribeButton.providedByGroupBoost {
                         displayTranscribe = true
                     } else if LocalMessageTranscription.isEnabled(context: arguments.context, peerId: arguments.message.id.peerId) {
                         // Transcribed on the device: offered without Premium.
@@ -915,7 +945,11 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                 }
                 
                 let currentTime = Int32(Date().timeIntervalSince1970)
-                if LocalMessageTranscription.isLockedByTrialCooldown(context: arguments.context, message: EngineMessage(arguments.message), hasText: transcribedText != nil, cooldownUntil: arguments.associatedData.audioTranscriptionTrial.cooldownUntilTime, now: currentTime) {
+                if useApple {
+                    if case .locked = audioTranscriptionState {
+                        updatedAudioTranscriptionState = .collapsed
+                    }
+                } else if LocalMessageTranscription.isLockedByTrialCooldown(context: arguments.context, message: EngineMessage(arguments.message), hasText: transcribedText != nil, cooldownUntil: arguments.associatedData.audioTranscriptionTrial.cooldownUntilTime, now: currentTime) {
                     updatedAudioTranscriptionState = .locked
                 }
                 
@@ -1518,7 +1552,7 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                                                 guard let strongSelf = self else {
                                                     return
                                                 }
-                                                strongSelf.transcribe()
+                                                strongSelf.transcribe(messageId: arguments.message.id)
                                             }
                                         )),
                                         environment: {},

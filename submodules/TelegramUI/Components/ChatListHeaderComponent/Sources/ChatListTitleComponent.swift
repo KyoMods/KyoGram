@@ -21,15 +21,17 @@ final class ChatListTitleComponent: Component {
     let theme: PresentationTheme
     let strings: PresentationStrings
     let title: NetworkStatusTitle
+    let centerTitleBetweenButtons: Bool
     let sideContentFraction: CGFloat
     let openStatusSetup: (UIView) -> Void
     let toggleIsLocked: () -> Void
 
-    init(context: AccountContext, theme: PresentationTheme, strings: PresentationStrings, title: NetworkStatusTitle, sideContentFraction: CGFloat, openStatusSetup: @escaping (UIView) -> Void, toggleIsLocked: @escaping () -> Void) {
+    init(context: AccountContext, theme: PresentationTheme, strings: PresentationStrings, title: NetworkStatusTitle, centerTitleBetweenButtons: Bool, sideContentFraction: CGFloat, openStatusSetup: @escaping (UIView) -> Void, toggleIsLocked: @escaping () -> Void) {
         self.context = context
         self.theme = theme
         self.strings = strings
         self.title = title
+        self.centerTitleBetweenButtons = centerTitleBetweenButtons
         self.sideContentFraction = sideContentFraction
         self.openStatusSetup = openStatusSetup
         self.toggleIsLocked = toggleIsLocked
@@ -45,7 +47,7 @@ final class ChatListTitleComponent: Component {
         if lhs.strings !== rhs.strings {
             return false
         }
-        if lhs.title != rhs.title {
+        if lhs.title != rhs.title || lhs.centerTitleBetweenButtons != rhs.centerTitleBetweenButtons {
             return false
         }
         if lhs.sideContentFraction != rhs.sideContentFraction {
@@ -89,7 +91,7 @@ final class ChatListTitleComponent: Component {
             titleView.strings = component.strings
             titleView.setTitle(component.title, animated: false)
             let titleContentRect = titleView.updateLayoutInternal(size: availableSize, maxContentWidth: StoryPeerListTitleLayout.availableContentWidth(minX: minTitleX, maxX: maxTitleX), transition: transition.containedViewLayoutTransition)
-            let centerContentOffsetX = StoryPeerListTitleLayout.contentOrigin(naturalOrigin: titleContentRect.minX, contentWidth: titleContentRect.width, minX: minTitleX, maxX: maxTitleX) - titleContentRect.minX
+            let centerContentOffsetX = StoryPeerListTitleLayout.contentOrigin(naturalOrigin: titleContentRect.minX, contentWidth: titleContentRect.width, minX: minTitleX, maxX: maxTitleX, centerBetweenButtons: component.centerTitleBetweenButtons) - titleContentRect.minX
 
             titleView.openStatusSetup = { [weak self] sourceView in
                 guard let self else {

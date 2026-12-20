@@ -57,6 +57,20 @@ struct ChatTopVisibleMessageRange: Equatable {
 
 private let historyMessageCount: Int = 44
 
+/// Re-evaluate the open history without changing the engine or the user's Telegram settings.
+private func astroHistoryOption(_ option: AstroChatOption, accountId: Int64) -> Signal<Bool, NoError> {
+    return Signal<Bool, NoError> { subscriber in
+        let publish = { subscriber.putNext(AstroChatOptions().contains(option, accountId: accountId)) }
+        let observer = NotificationCenter.default.addObserver(forName: AstroChatOptions.optionDidChange, object: nil, queue: .main) { notification in
+            if AstroChatOptions.changed(option, accountId: accountId, in: notification) { publish() }
+        }
+        publish()
+        return ActionDisposable { NotificationCenter.default.removeObserver(observer) }
+    }
+    |> runOn(.mainQueue())
+    |> distinctUntilChanged
+}
+
 enum ChatHistoryViewScrollPosition {
     case unread(index: MessageIndex)
     case positionRestoration(index: MessageIndex, relativeOffset: CGFloat)
@@ -1119,10 +1133,9 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         
         self.prefetchManager = InChatPrefetchManager(context: context)
         
-        let visibleAdsContext = AstroChatOptions().contains(.hideSponsoredMessages, accountId: context.account.peerId.toInt64()) ? nil : adMessagesContext
-        self.adMessagesContext = visibleAdsContext
+        self.adMessagesContext = adMessagesContext
         var adMessages: Signal<(interPostInterval: Int32?, messages: [Message], startDelay: Int32?, betweenDelay: Int32?), NoError>
-        if case .bubbles = mode, let adMessagesContext = visibleAdsContext {
+        if case .bubbles = mode, let adMessagesContext {
             let peerId = adMessagesContext.peerId
             if peerId.namespace == Namespaces.Peer.CloudUser {
                 adMessages = .single((nil, [], nil, nil))
@@ -1209,6 +1222,13 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                     }
                 } else {
                     adMessages = adMessagesContext.state
+                }
+                // This stream contains Telegram's own sponsored/recommended cards only.
+                // Keep ordinary channel posts (including author-written advertising) intact.
+                let stockAds = adMessages
+                adMessages = astroHistoryOption(.hideSponsoredMessages, accountId: context.account.peerId.toInt64())
+                |> mapToSignal { hidden in
+                    hidden ? .single((nil, [], nil, nil)) : stockAds
                 }
             }
         } else {
@@ -1672,6 +1692,12 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                 
                 self.allAdMessages = (messages.first, [], 0)
             } else {
+                // Drop buffered/interleaved cards too. Otherwise the next scroll can
+                // insert a previously queued ad after switching to an empty stream.
+                self.pendingDynamicAdMessages.removeAll()
+                self.pendingDynamicAdMessageInterval = nil
+                self.remainingDynamicAdMessageInterval = nil
+                self.remainingDynamicAdMessageDistance = nil
                 var adPeerName: String?
                 if let adAttribute = messages.first?.adAttribute, let parsedUrl = parseAdUrl(sharedContext: self.context.sharedContext, context: self.context, url: adAttribute.url), case let .peer(reference, _) = parsedUrl, case let .name(peerName) = reference {
                     adPeerName = peerName
@@ -3053,6 +3079,13 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
             rowAppearance = .single(nil)
         }
 
+        let wideChannelPosts: Signal<Bool, NoError>
+        if case .bubbles = self.mode, case let .peer(peerId) = self.chatLocation, peerId.namespace == Namespaces.Peer.CloudChannel {
+            wideChannelPosts = astroHistoryOption(.wideChannelPosts, accountId: account.peerId.toInt64())
+        } else {
+            wideChannelPosts = .single(false)
+        }
+        var previousWideChannelPosts: Bool?
         var previousRowAppearance: AstroChatEffectsPreferences.RowAppearance?
         var didSetPresentationData = false
         self.presentationDataDisposable = (combineLatest(queue: .mainQueue(),
@@ -3060,9 +3093,10 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
             appConfiguration |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_beginPresentationDataManagement_appConfiguration"),
             deviceTextScale,
             accessibilitySize,
-            rowAppearance
+            combineLatest(rowAppearance, wideChannelPosts)
         )
-        |> deliverOnMainQueue).startStrict(next: { [weak self] presentationData, appConfiguration, scopedScale, accessibilitySize, rowAppearance in
+        |> deliverOnMainQueue).startStrict(next: { [weak self] presentationData, appConfiguration, scopedScale, accessibilitySize, appearance in
+            let (rowAppearance, wideChannelPosts) = appearance
             if let strongSelf = self {
                 let previousTheme = strongSelf.currentPresentationData.theme.theme
                 let previousFontSize = strongSelf.currentPresentationData.fontSize
@@ -3082,7 +3116,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                 }
 
                 let current = strongSelf.currentPresentationData
-                if !didSetPresentationData || previousRowAppearance != rowAppearance ||
+                if !didSetPresentationData || previousRowAppearance != rowAppearance || previousWideChannelPosts != wideChannelPosts ||
                     previousTheme !== presentationData.theme || previousStrings !== presentationData.strings ||
                     previousWallpaper != presentationData.chatWallpaper || previousAnimatedEmojiScale != animatedEmojiConfig.scale ||
                     previousFontSize != resolvedFont || current.dateTimeFormat != presentationData.dateTimeFormat ||
@@ -3090,6 +3124,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                     current.chatBubbleCorners != presentationData.chatBubbleCorners {
                     didSetPresentationData = true
                     previousRowAppearance = rowAppearance
+                    previousWideChannelPosts = wideChannelPosts
                     
                     let themeData = ChatPresentationThemeData(theme: presentationData.theme, wallpaper: presentationData.chatWallpaper)
                     let chatPresentationData = ChatPresentationData(theme: themeData, fontSize: resolvedFont, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameDisplayOrder: presentationData.nameDisplayOrder, disableAnimations: true, largeEmoji: presentationData.largeEmoji, chatBubbleCorners: presentationData.chatBubbleCorners, animatedEmojiScale: animatedEmojiConfig.scale)
@@ -3513,6 +3548,8 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
     }
     
     func markAdAsSeen(opaqueId: Data) {
+        // A visibility callback can arrive from a row that was just removed.
+        guard !AstroChatOptions().contains(.hideSponsoredMessages, accountId: self.context.account.peerId.toInt64()) else { return }
         for i in 0 ..< self.pendingDynamicAdMessages.count {
             if let pendingAttribute = self.pendingDynamicAdMessages[i].adAttribute, pendingAttribute.opaqueId == opaqueId {
                 self.pendingDynamicAdMessages.remove(at: i)

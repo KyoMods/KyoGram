@@ -1,9 +1,12 @@
 # Device touch sounds
 
 KyoGram Settings → Touch Sounds is off by default. Choose Soft Click or
-Low Tap, then use Preview Selected Sound. The same sound confirms successful
-device-only text-size and favorite-reaction choices. It does not accompany
-message sending, received content, gestures, typing, or any separate haptic.
+Low Tap to hear it immediately, or use Preview Selected Sound. Direct taps on a
+chat row in either chat-list implementation, KyoGram settings categories and
+their main options also play the selected sound, as do local text-size and
+favorite-reaction choices. Incoming content, notification-driven navigation,
+scrolling, typing and sending messages don't trigger a click. Rapid taps are
+throttled and stale callbacks do not replay clicks later.
 
 Both tones are synthesized locally as short linear PCM WAV files, registered
 as UI sounds using Apple's
@@ -14,7 +17,7 @@ skips when the app or account is not active and unlocked, the managed audio sess
 (including CallKit) or other audio is active, or the route is not the built-in
 speaker. Enabling or previewing a sound requests no permissions.
 
-Device verification: check preview and saving a chat setting with the ringer
-on; repeat with Silent Mode, while recording or playing a voice note, with
+Device verification: select a sound, open a settings section and tap a chat in
+both chat lists with the ringer on; repeat with Silent Mode, while recording or playing a voice note, with
 headphones connected, and after switching accounts. Record physical playback
 and Silent Mode behavior separately from PCM-format validation.

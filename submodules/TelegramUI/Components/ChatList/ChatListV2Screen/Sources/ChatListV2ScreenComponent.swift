@@ -107,10 +107,10 @@ final class ChatListV2ScreenShared {
     }
 
     /// A theme, strings or list font change: every page's rows (`ChatListControllerImpl.updateThemeAndStrings`).
-    func updatePresentationData(_ presentationData: ChatListPresentationData) {
+    func updatePresentationData(_ presentationData: ChatListPresentationData, closeRevealedOptions: Bool) {
         self.presentationData = presentationData
         for data in self.allPageData {
-            data.updatePresentationData(presentationData)
+            data.updatePresentationData(presentationData, closeRevealedOptions: closeRevealedOptions)
         }
     }
 

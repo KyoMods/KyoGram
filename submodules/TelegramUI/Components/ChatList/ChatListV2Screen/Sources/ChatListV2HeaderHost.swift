@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings
 import UIKit
 import Display
 import ComponentFlow
@@ -103,11 +104,20 @@ final class ChatListV2HeaderHost {
         } else {
             title = strings.DialogList_Title
         }
+        let centerTitleBetweenButtons: Bool
+        if let screen = self.model?.screen, case .chatList(.root) = screen.location,
+           !screen.previewing, !screen.isSideList, !screen.shared.currentPageData.interactionHost.currentState.editing,
+           self.activeSearch == nil {
+            centerTitleBetweenButtons = AstroSettings().hideTabBar
+        } else {
+            centerTitleBetweenButtons = false
+        }
         let content = ChatListHeaderComponent.Content(
             title: title,
             titleComponent: self.model?.chatTitleComponent.flatMap { AnyComponent<Empty>($0) },
             // A forum titles itself with its title component (the model's `chatListTitle` is nil there).
             chatListTitle: self.model?.chatTitleComponent != nil ? nil : (self.model?.chatListTitle ?? NetworkStatusTitle(text: title, activity: false, hasProxy: false, connectsViaProxy: false, isPasscodeSet: false, isManuallyLocked: false, peerStatus: nil)),
+            centerTitleBetweenButtons: centerTitleBetweenButtons,
             leftButton: self.model?.leftButton,
             rightButtons: self.model?.rightButtons ?? [],
             backPressed: self.previousItemPresent() ? { [weak self] in

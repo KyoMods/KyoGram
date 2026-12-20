@@ -73,6 +73,13 @@ public enum AstroSavedForwardOptions: Int, CaseIterable {
 
 /// Device-local presentation preferences, scoped to the currently selected Telegram account.
 public struct AstroChatOptions {
+    public static let optionDidChange = Notification.Name("KyoGram.ChatOptions.didChange")
+
+    public static func changed(_ option: AstroChatOption, accountId: Int64, in notification: Notification) -> Bool {
+        notification.name == optionDidChange && notification.userInfo?["accountId"] as? Int64 == accountId
+            && notification.userInfo?["option"] as? Int == option.rawValue
+    }
+
     private let defaults: UserDefaults
 
     public init(defaults: UserDefaults = .standard) {
@@ -89,11 +96,22 @@ public struct AstroChatOptions {
 
     public func set(_ option: AstroChatOption, enabled: Bool, accountId: Int64) {
         let key = self.key(option, accountId: accountId)
+        guard defaults.bool(forKey: key) != enabled else { return }
         if enabled {
             self.defaults.set(true, forKey: key)
         } else {
             self.defaults.removeObject(forKey: key)
         }
+        NotificationCenter.default.post(name: Self.optionDidChange, object: nil,
+            userInfo: ["accountId": accountId, "option": option.rawValue])
+    }
+
+    /// Width inside a regular broadcast post. The caller has already subtracted safe-area insets.
+    /// The stock share/comments control is 30pt wide and sits 8pt beyond the bubble.
+    public static func channelPostContentWidth(safeWidth: CGFloat, edgeInset: CGFloat, contentInsets: CGFloat,
+        avatarInset: CGFloat, selectionInset: CGFloat, deliveryInset: CGFloat, hasSideControl: Bool) -> CGFloat {
+        max(0, floor(safeWidth - 2 * edgeInset - contentInsets - avatarInset - selectionInset
+            - deliveryInset - (hasSideControl ? 38 : 0)))
     }
 
     public func enabledOptions(accountId: Int64) -> Set<AstroChatOption> {
@@ -144,5 +162,22 @@ public struct AstroChatOptions {
 
     public func permitsNextUnreadNavigation(isTopic: Bool, accountId: Int64) -> Bool {
         return !self.contains(isTopic ? .disableNextTopic : .disableNextChannel, accountId: accountId)
+    }
+}
+
+/// Presentation-only helpers. Callers must still enforce message ownership and content protection.
+public enum AstroMessageMenuPreview {
+    public static func textJSON(_ text: String) -> String? {
+        guard !text.isEmpty else { return nil }
+        // Keep the alert readable. Do not serialize a Message, identifiers or timestamps.
+        let prefix = text.prefix(200)
+        let sample = String(prefix) + (prefix.endIndex == text.endIndex ? "" : "…")
+        guard let data = try? JSONSerialization.data(withJSONObject: ["text": sample], options: [.prettyPrinted]) else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    public static func canShowPollCounts(isPublic: Bool, hasVotes: Bool, isClosed: Bool, hiddenUntilClose: Bool, isCreator: Bool, hasVisibleSelectedCount: Bool) -> Bool {
+        guard isPublic && hasVotes else { return false }
+        return isClosed || (!hiddenUntilClose && (isCreator || hasVisibleSelectedCount))
     }
 }

@@ -1659,6 +1659,7 @@ public protocol SharedAccountContext: AnyObject {
     func openRequestedPeerSelection(context: AccountContext, botId: EnginePeer.Id?, botName: String, peerType: ReplyMarkupButtonRequestPeerType, maxQuantity: Int32, push: @escaping (ViewController) -> Void, present: @escaping (ViewController) -> Void, completion: @escaping ([EnginePeer.Id]) -> Void)
     func makeChatRecentActionsController(context: AccountContext, peer: EnginePeer, adminPeerId: EnginePeer.Id?, starsState: StarsRevenueStats?) -> ViewController
     func makePrivacyAndSecurityController(context: AccountContext) -> ViewController
+    func makeLastSeenPrivacyController(context: AccountContext) -> ViewController
     func makeBioPrivacyController(context: AccountContext, settings: Promise<AccountPrivacySettings?>, present: @escaping (ViewController) -> Void)
     func makeBirthdayPrivacyController(context: AccountContext, settings: Promise<AccountPrivacySettings?>, openedFromBirthdayScreen: Bool, present: @escaping (ViewController) -> Void)
     func makeSetupTwoFactorAuthController(context: AccountContext) -> ViewController
@@ -1910,7 +1911,7 @@ public protocol SharedAccountContext: AnyObject {
     var hasGroupCallOnScreen: Signal<Bool, NoError> { get }
     var currentGroupCallController: ViewController? { get }
         
-    func astroOpenChatInAccount(accountId: AccountRecordId, peerId: EnginePeer.Id)
+    func astroOpenFolderChat(from context: AccountContext, source: ViewController, accountId: AccountRecordId, peer: EnginePeer)
     func switchToAccount(id: AccountRecordId, fromSettingsController settingsController: ViewController?, withChatListController chatListController: ViewController?)
     func beginNewAuth(testingEnvironment: Bool)
 }
@@ -2470,6 +2471,10 @@ public extension SharedAccountContext {
 }
 
 public extension SharedAccountContext {
+    func makeLastSeenPrivacyController(context: AccountContext) -> ViewController {
+        return self.makePrivacyAndSecurityController(context: context)
+    }
+
     func makeNewContactScreen(context: AccountContext, peer: EnginePeer?, firstName: String?, lastName: String?, phoneNumber: String?, shareViaException: Bool, completion: @escaping (EnginePeer?, DeviceContactStableId?, DeviceContactExtendedData?) -> Void) -> ViewController {
         return self.makeNewContactScreen(context: context, peer: peer, firstName: firstName, lastName: lastName, phoneNumber: phoneNumber, shareViaException: shareViaException, contactData: nil, completion: completion)
     }
@@ -2488,6 +2493,11 @@ public extension SharedAccountContext {
     func pushPeerInfoController(context: AccountContext, updatedPresentationData: (initial: PresentationData, signal: Signal<PresentationData, NoError>)? = nil, peer: EnginePeer, mode: PeerInfoControllerMode = .generic, avatarInitiallyExpanded: Bool = false, fromChat: Bool = false, source: ViewController? = nil, push: @escaping (ViewController) -> Void) {
         self.pushPeerInfoController(context: context, updatedPresentationData: updatedPresentationData, peer: peer, mode: mode, avatarInitiallyExpanded: avatarInitiallyExpanded, fromChat: fromChat, requestsContext: nil, source: source, push: push)
     }
+}
+
+public extension SharedAccountContext {
+    // Preview/test hosts do not own an authorized application root or switch accounts.
+    func astroOpenFolderChat(from context: AccountContext, source: ViewController, accountId: AccountRecordId, peer: EnginePeer) {}
 }
 
 public extension SharedAccountContext {

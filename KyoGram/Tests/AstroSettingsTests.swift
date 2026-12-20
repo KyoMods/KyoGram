@@ -681,6 +681,65 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertNil(AstroChatListReadingFooter.layout(nativeBodyHeight: .infinity, visibleContentBottom: 50.0, timeHeight: 14.0, nativeAccessoryHeight: 24.0, fontSize: 17.0))
     }
 
+    func testChatRowSwipePolicyRoundTrip() throws {
+        let suite = "KyoGram.ChatRowSwipe.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let settings = AstroChatListPreferences(defaults: defaults)
+        func policy() -> AstroChatListSwipePolicy {
+            return AstroChatListPreferences(defaults: defaults).appearance.swipePolicy
+        }
+        XCTAssertEqual(policy(), .standard)
+        XCTAssertTrue(policy().allows(isDelete: true))
+        settings[.hideDeleteSwipe] = true
+        XCTAssertEqual(policy(), .withoutDelete)
+        XCTAssertFalse(policy().allows(isDelete: true))
+        XCTAssertTrue(policy().allows(isDelete: false))
+        settings[.disableSwipes] = true
+        XCTAssertEqual(policy(), .disabled)
+        XCTAssertFalse(policy().allows(isDelete: true))
+        XCTAssertFalse(policy().allows(isDelete: false))
+        settings[.disableSwipes] = false
+        XCTAssertEqual(policy(), .withoutDelete)
+        settings[.hideDeleteSwipe] = false
+        XCTAssertEqual(policy(), .standard)
+    }
+
+    func testAstroChatRowPreviewLimitsAndAuthorFormatting() {
+        for allowsSecond in [false, true] {
+            XCTAssertEqual(AstroChatListRowSizing.previewLines(singleLine: true, expanded: true, nativeAllowsSecondLine: allowsSecond), 1)
+            XCTAssertEqual(AstroChatListRowSizing.previewLines(singleLine: true, expanded: false, nativeAllowsSecondLine: allowsSecond), 1)
+            XCTAssertEqual(AstroChatListRowSizing.previewLines(singleLine: false, expanded: true, nativeAllowsSecondLine: allowsSecond), 3)
+            XCTAssertEqual(AstroChatListRowSizing.previewLines(singleLine: false, expanded: false, nativeAllowsSecondLine: allowsSecond), allowsSecond ? 2 : 1)
+        }
+        let role = NSAttributedString.Key("role")
+        let author = NSAttributedString(string: "Sender", attributes: [role: "author"])
+        let preview = NSAttributedString(string: "message", attributes: [role: "spoiler"])
+        let result = AstroChatListRowSizing.inlinePreview(author: author, preview: preview)
+        XCTAssertEqual(result.string, "Sender: message")
+        XCTAssertEqual(result.attribute(role, at: 6, effectiveRange: nil) as? String, "author")
+        XCTAssertEqual(result.attribute(role, at: 8, effectiveRange: nil) as? String, "spoiler")
+        XCTAssertEqual(AstroChatListRowSizing.inlinePreview(author: author, preview: nil).string, "Sender")
+        XCTAssertEqual(AstroChatListRowSizing.inlinePreview(author: NSAttributedString(string: ""), preview: preview).string, "message")
+    }
+
+    func testAstroChatRowFitsItsMeasuredTextAndOnlyMovesDateOnCollision() {
+        let fit = AstroChatListRowSizing.needsDateFooter
+        XCTAssertFalse(fit(1, 120.0, 120.0))
+        XCTAssertTrue(fit(1, 121.0, 120.0))
+        XCTAssertTrue(fit(2, 180.0, 120.0))
+        XCTAssertTrue(fit(3, 180.0, 120.0))
+        let height = AstroChatListRowSizing.bodyHeight
+        // Measured text, not the selected maximum: a single-line reply only needs the avatar height.
+        XCTAssertEqual(height(43.0, 60.0, 6.0, 0.0), 72.0)
+        XCTAssertEqual(height(43.0, 47.0, 4.0, 0.0), 55.0)
+        XCTAssertEqual(height(83.0, 60.0, 6.0, 0.0), 89.0)
+        // Larger system fonts or an actual badge/button must not be clipped.
+        XCTAssertEqual(height(139.0, 60.0, 9.0, 0.0), 148.0)
+        XCTAssertEqual(height(43.0, 47.0, 4.0, 78.0), 78.0)
+        XCTAssertEqual(height(20.0, 25.0, 4.0, 0.0), 44.0)
+    }
+
     func testAstroChatListPreferencesPersistAndScopeRememberedFolderByAccount() throws {
         let suite = "AstroChatListTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

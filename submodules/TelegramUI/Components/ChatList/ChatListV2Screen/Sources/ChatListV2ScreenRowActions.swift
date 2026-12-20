@@ -48,6 +48,7 @@ extension ChatListV2Screen {
                     return
                 }
                 
+                self.didTapChatRow?()
                 let subject: ChatControllerSubject? = nil
                 
                 var forumSourcePeer: Signal<EnginePeer?, NoError> = .single(nil)

@@ -1948,11 +1948,20 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         
         var allowFullWidth = false
         let chatLocationPeerId: PeerId = item.chatLocation.peerId ?? item.content.firstMessage.id.peerId
-        if case .peer = item.chatLocation, item.associatedData.subject == nil,
-           let channel = firstMessage.peers[chatLocationPeerId] as? TelegramChannel, case .broadcast = channel.info,
-           AstroChatOptions().contains(.wideChannelPosts, accountId: item.context.account.peerId.toInt64()) {
-            allowFullWidth = true
+        let isWideChannelPost: Bool
+        switch item.associatedData.subject {
+        case .none, .message:
+            if case .peer = item.chatLocation, !isPreview, !bubbleStyle.isBubbleless, !isEphemeralMessage,
+               firstMessage.adAttribute == nil, !firstMessage.media.contains(where: { $0 is TelegramMediaAction }),
+               firstMessage.id.peerId == chatLocationPeerId, let channel = firstMessage.peers[chatLocationPeerId] as? TelegramChannel, case .broadcast = channel.info {
+                isWideChannelPost = AstroChatOptions().contains(.wideChannelPosts, accountId: item.context.account.peerId.toInt64())
+            } else {
+                isWideChannelPost = false
+            }
+        default:
+            isWideChannelPost = false
         }
+        if isWideChannelPost { allowFullWidth = true }
         
         /*let isInlinePage = false
         for attribute in item.message.attributes {
@@ -2342,6 +2351,13 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             maximumContentWidth -= 10.0
         }
         
+        if isWideChannelPost && !isUnsupportedContent {
+            maximumContentWidth = AstroChatOptions.channelPostContentWidth(safeWidth: baseWidth, edgeInset: layoutConstants.bubble.edgeInset,
+                contentInsets: layoutConstants.bubble.contentInsets.left + layoutConstants.bubble.contentInsets.right,
+                avatarInset: avatarInset, selectionInset: item.content.isInSelection ? max(0, chatMessageSelectionContentOffset(incoming: incoming, bubbleMode: item.presentationData.chatBubbleCorners.bubbleMode)) : 0,
+                deliveryInset: deliveryFailedInset, hasSideControl: (needsShareButton || needsSummarizeButton) && !isSidePanelOpen)
+        }
+
         // Without a bubble the content sits on the text column. In selection mode the column makes room for the
         // checkmark, from the item's own selection state, so entering selection lays it out once.
         let bubblelessColumn: (originX: CGFloat, width: CGFloat)?
@@ -4048,6 +4064,13 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             }
         }
         
+        // A higher maximum alone leaves short text bubbles shrink-wrapped. Commit the
+        // width before finalizing text, comment footers, reaction and inline-button frames.
+        // Fixed-size media/albums keep the constraint returned by their native layout.
+        if isWideChannelPost, !hideBackground, !hasInstantVideo, !isUnsupportedContent, case .none = alignment {
+            maxContentWidth = max(maxContentWidth, maximumNodeWidth)
+        }
+
         if bubbleStyle == .bubblelessCard && !item.content.firstMessage.media.contains(where: { $0 is TelegramMediaAction }) {
             // Without bubbles a card is the column's width, so a poll or a checklist lines up with text and media on its
             // edge; a call card (the one card with an action) is as wide as its line, and a giveaway keeps its own width.

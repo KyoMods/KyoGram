@@ -2082,13 +2082,21 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         }).start()
     }
     
-    public func astroOpenChatInAccount(accountId: AccountRecordId, peerId: EnginePeer.Id) {
+    public func astroOpenFolderChat(from context: AccountContext, source: ViewController, accountId: AccountRecordId, peer: EnginePeer) {
         let _ = (combineLatest(self.appLockContext.isPasscodeLocked, self.activeAccountContexts)
         |> take(1)
-        |> deliverOnMainQueue).startStandalone(next: { isLocked, accounts in
-            guard !isLocked, accounts.accounts.contains(where: { $0.0 == accountId }),
-                  let appDelegate = UIApplication.shared.delegate as? AppDelegate else { return }
-            appDelegate.openKyoChatWhenReady(accountId: accountId, peerId: peerId)
+        |> deliverOnMainQueue).startStandalone(next: { [weak source] isLocked, accounts in
+            guard !isLocked, UIApplication.shared.applicationState == .active, accounts.currentAuth == nil,
+                  accounts.primary === context, accounts.accounts.contains(where: { $0.0 == accountId }),
+                  let source, source.isViewLoaded, source.view.window != nil,
+                  let navigation = source.navigationController as? NavigationController,
+                  navigation.topViewController === source else { return }
+            if case .secretChat = peer { return }
+            if context.account.id == accountId {
+                self.navigateToChatController(NavigateToChatControllerParams(navigationController: navigation, context: context, chatLocation: .peer(peer), keepStack: .always, useExisting: false, showsUnreadChatsBackBadge: false))
+            } else if let appDelegate = UIApplication.shared.delegate as? AppDelegate {
+                appDelegate.switchToKyoFolderChat(from: context, accountId: accountId, peerId: peer.id)
+            }
         })
     }
 
@@ -2819,10 +2827,17 @@ public final class SharedAccountContextImpl: SharedAccountContext {
 
     public func makeChatListController(context: AccountContext, location: ChatListControllerLocation, controlsHistoryPreload: Bool, hideNetworkActivityStatus: Bool, previewing: Bool, enableDebugActions: Bool, isSideList: Bool) -> ChatListController {
         // The process's decision, never the passed context's configuration: a temporary context's is the default.
-        if self.chatListV2Enabled == true {
-            return ChatListV2Screen(context: context, location: location, controlsHistoryPreload: controlsHistoryPreload, hideNetworkActivityStatus: hideNetworkActivityStatus, previewing: previewing, enableDebugActions: enableDebugActions, isSideList: isSideList)
+        let didTapChatRow: () -> Void = { [weak context] in
+            if let context { astroPlayConfiguredTouchSound(context: context) }
         }
-        return ChatListControllerImpl(context: context, location: location, controlsHistoryPreload: controlsHistoryPreload, hideNetworkActivityStatus: hideNetworkActivityStatus, previewing: previewing, enableDebugActions: enableDebugActions, isSideList: isSideList)
+        if self.chatListV2Enabled == true {
+            let controller = ChatListV2Screen(context: context, location: location, controlsHistoryPreload: controlsHistoryPreload, hideNetworkActivityStatus: hideNetworkActivityStatus, previewing: previewing, enableDebugActions: enableDebugActions, isSideList: isSideList)
+            controller.didTapChatRow = didTapChatRow
+            return controller
+        }
+        let controller = ChatListControllerImpl(context: context, location: location, controlsHistoryPreload: controlsHistoryPreload, hideNetworkActivityStatus: hideNetworkActivityStatus, previewing: previewing, enableDebugActions: enableDebugActions, isSideList: isSideList)
+        controller.didTapChatRow = didTapChatRow
+        return controller
     }
     
     public func makePeerSelectionController(_ params: PeerSelectionControllerParams) -> PeerSelectionController {
@@ -3428,6 +3443,10 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     
     public func makePrivacyAndSecurityController(context: AccountContext) -> ViewController {
         return SettingsUI.makePrivacyAndSecurityController(context: context)
+    }
+
+    public func makeLastSeenPrivacyController(context: AccountContext) -> ViewController {
+        return SettingsUI.privacyAndSecurityController(context: context, focusOnItemTag: .lastSeen)
     }
 
     public func makeBioPrivacyController(context: AccountContext, settings: Promise<AccountPrivacySettings?>, present: @escaping (ViewController) -> Void) {

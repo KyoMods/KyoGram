@@ -3,6 +3,20 @@ import CoreGraphics
 
 /// The chat list header's collapsed content (stories or spinner, then the title) between the bar's buttons.
 final class StoryPeerListTitleLayoutTests: XCTestCase {
+    func testHiddenTabBarTitleBalancesTheMeasuredGapInBothDirections() {
+        let row: CGFloat = 390.0
+        for (minX, maxX) in [(76.0, 229.0), (161.0, 314.0), (66.0, 346.0), (44.0, 210.0)] as [(CGFloat, CGFloat)] {
+            for width: CGFloat in [30.0, 48.0, 93.0, maxX - minX - 8.0] {
+                let x = StoryPeerListTitleLayout.contentOrigin(containerWidth: row, contentWidth: width, minX: minX, maxX: maxX, centerBetweenButtons: true)
+                XCTAssertEqual(x - minX, maxX - (x + width), accuracy: 0.001)
+                XCTAssertEqual(StoryPeerListTitleLayout.expandedTitleOrigin(containerWidth: row, titleWidth: width, minX: minX, maxX: maxX, centerBetweenButtons: true), x)
+                XCTAssertEqual(StoryPeerListTitleLayout.contentOrigin(naturalOrigin: 170.0, contentWidth: width, minX: minX, maxX: maxX, centerBetweenButtons: true), x)
+            }
+        }
+        // Enough room to centre a short title on the screen: keep upstream placement with the bar showing.
+        XCTAssertEqual(StoryPeerListTitleLayout.contentOrigin(containerWidth: row, contentWidth: 30, minX: 76, maxX: 260), 180)
+    }
+
     func testCollapsedAvatarsFitAWindowControlsAndActionsBand() {
         for (width, expected) in [(52, 3), (51, 2), (38, 2), (37, 1), (24, 1), (0, 1)] {
             XCTAssertEqual(StoryPeerListTitleLayout.collapsedAvatarCount(itemCount: 3, availableWidth: CGFloat(width), itemWidth: 24.0, itemDistance: 14.0), expected)

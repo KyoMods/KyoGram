@@ -42,6 +42,7 @@ swift_library(
         "//KyoGram/Tests:__pkg__",
         "//submodules/TelegramUI/Components/VideoMessageCameraScreen:__pkg__",
         "//submodules/ChatListUI:__pkg__",
+        "//submodules/TelegramUI/Components/ChatList/ChatListV2Screen:__pkg__",
         "//submodules/SettingsUI:__pkg__",
         "//submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode:__pkg__",
         "//submodules/Display:__pkg__",

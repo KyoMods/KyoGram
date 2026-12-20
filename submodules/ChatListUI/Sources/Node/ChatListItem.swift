@@ -826,6 +826,7 @@ enum RevealOptionKey: Int32 {
     case open
     case close
     case edit
+    case removeFromCommunity
 }
 
 /// `tintsText`: an icon drawn in one colour of alpha `sourceAlpha`, as white at full alpha (its coverage kept), for a
@@ -4199,6 +4200,26 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 authorTopicArrowColor = theme.messageTextColor
             }
 
+            // Both native lists reuse these rows for special surfaces (pickers, topics, search).
+            // Leave their distinct author/topic controls and heights alone.
+            let isOrdinaryListRow: Bool
+            if item.presentationData.astroReadingLayoutAvailable, !item.interaction.isSideListMode, item.peerSelection == nil,
+               !isSearching, !displayAsMessage, !item.useCommunityViewLayout, !item.interaction.isInlineMode,
+               item.interaction.inlineNavigationLocation == nil, !item.editing, !item.hiddenOffset,
+               promoInfo == nil, forumThread == nil, topForumTopicItems.isEmpty, itemTags.isEmpty, forumThreads.isEmpty,
+               case .chatList = item.index, case let .peer(peerData) = item.content, peerData.customMessageListData == nil {
+                isOrdinaryListRow = true
+            } else {
+                isOrdinaryListRow = false
+            }
+            let usesSingleLine = isOrdinaryListRow && item.presentationData.astroAppearance.compactPreview
+            let usesReadingLayout = isOrdinaryListRow && item.presentationData.astroAppearance.readingRows
+                && AstroChatListReadingFooter.canUse(contentWidth: rawContentWidth, timeWidth: dateLayout.size.width, nativeStatusWidth: statusWidth)
+            if usesSingleLine, let author = effectiveAuthorTitle {
+                textAttributedString = AstroChatListRowSizing.inlinePreview(author: author, preview: textAttributedString)
+                effectiveAuthorTitle = nil
+            }
+
             let (authorLayout, authorApply) = authorLayout(item.context, rawContentWidth - badgeSize, item.presentationData.theme, effectiveAuthorTitle, forumThreads, authorTopicArrowColor)
             
             var textBottomRightCutout: CGFloat = 0.0
@@ -4232,7 +4253,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             let textArguments = TextNodeLayoutArguments(
                 attributedString: tintedText.text,
                 backgroundColor: nil,
-                maximumNumberOfLines: (!item.presentationData.astroAppearance.compactPreview && authorAttributedString == nil && itemTags.isEmpty && forumThread == nil && topForumTopicItems.isEmpty) ? 2 : 1,
+                maximumNumberOfLines: AstroChatListRowSizing.previewLines(singleLine: item.presentationData.astroAppearance.compactPreview, expanded: usesReadingLayout, nativeAllowsSecondLine: authorAttributedString == nil && itemTags.isEmpty && forumThread == nil && topForumTopicItems.isEmpty),
                 truncationType: .end,
                 constrainedSize: CGSize(width: textMaxWidth, height: .greatestFiniteMagnitude),
                 alignment: .natural,
@@ -4243,28 +4264,12 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             let (textLayout, textApply) = textLayout(textArguments)
             let textTwinApply = item.tintsText && textLayout.hasEmojiContent ? makeTextTwinLayout(TextNodeTint.twinArguments(textArguments)).1 : nil
             
-            // Search and recipient pickers share this item class, but only real
-            // chat-list controllers opt into the reading layout during construction.
-            let usesReadingLayout: Bool
-            if item.presentationData.astroReadingLayoutAvailable, item.presentationData.astroAppearance.readingRows,
-               !item.interaction.isSideListMode, item.peerSelection == nil,
-               !isSearching, !displayAsMessage, !item.useCommunityViewLayout, !item.interaction.isInlineMode,
-               item.interaction.inlineNavigationLocation == nil, !item.editing, !item.hiddenOffset,
-               promoInfo == nil, forumThread == nil, topForumTopicItems.isEmpty, itemTags.isEmpty,
-               actionButtonTitleNodeLayoutAndApply == nil,
-               case .chatList = item.index, case let .peer(peerData) = item.content, peerData.customMessageListData == nil {
-                usesReadingLayout = AstroChatListReadingFooter.canUse(contentWidth: rawContentWidth, timeWidth: dateLayout.size.width, nativeStatusWidth: statusWidth)
-            } else {
-                usesReadingLayout = false
-            }
-
             let maxTitleLines: Int
             switch item.index {
             case .forum:
                 maxTitleLines = 2
             case .chatList:
-                // Keep the native single-line icon placement for names with badges.
-                maxTitleLines = usesReadingLayout && titleIconsWidth.isZero && titleBadgeText == nil ? 2 : 1
+                maxTitleLines = usesReadingLayout ? AstroChatListRowSizing.expandedLineLimit : 1
             }
             
             var titleLeftCutout: CGFloat = 0.0
@@ -4276,9 +4281,11 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 titleAttributedString = NSAttributedString(string: " ", font: titleFont, textColor: theme.titleColor)
             }
                         
-            var titleRectWidth = usesReadingLayout
-                ? (rawContentWidth - 10.0 - titleIconsWidth - titleLeftOffset)
-                : (rawContentWidth - dateLayout.size.width - 10.0 - statusWidth - titleIconsWidth - titleLeftOffset)
+            let dateColumnWidth = dateLayout.size.width + statusWidth
+            // Bot actions occupy the trailing column: keep the time above their button.
+            let canMoveDate = usesReadingLayout && actionButtonTitleNodeLayoutAndApply == nil
+            let trailingTitleInset = canMoveDate ? 0.0 : (usesReadingLayout ? max(dateColumnWidth, badgeSize) : dateColumnWidth)
+            var titleRectWidth = max(1.0, rawContentWidth - 10.0 - titleIconsWidth - titleLeftOffset - trailingTitleInset)
             var titleCutout: TextNodeCutout?
             if !titleLeftCutout.isZero {
                 titleCutout = TextNodeCutout(topLeft: CGSize(width: titleLeftCutout, height: 10.0), topRight: nil, bottomRight: nil)
@@ -4298,6 +4305,11 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             let tintedTitle = TextNodeTint.white(titleAttributedString, enabled: item.tintsText)
             let titleArguments = TextNodeLayoutArguments(attributedString: tintedTitle.text, backgroundColor: nil, maximumNumberOfLines: maxTitleLines, truncationType: .end, constrainedSize: CGSize(width: titleRectWidth, height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: titleCutout, insets: UIEdgeInsets())
             let (titleLayout, titleApply) = titleLayout(titleArguments)
+            let dateNeedsFooter = canMoveDate && AstroChatListRowSizing.needsDateFooter(
+                titleLineCount: titleLayout.numberOfLines,
+                measuredTitleWidth: titleLayout.size.width,
+                widthBesideDate: titleRectWidth - dateColumnWidth
+            )
             let titleTwinApply = item.tintsText && titleLayout.hasEmojiContent ? makeTitleTwinLayout(TextNodeTint.twinArguments(titleArguments)).1 : nil
         
             var inputActivitiesSize: CGSize?
@@ -4334,6 +4346,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 }
             }
 
+            let swipePolicy = item.presentationData.astroAppearance.swipePolicy
+            let rowSwipesEnabled = item.interaction.inlineNavigationLocation == nil && swipePolicy != .disabled
             var peerRevealOptions: [ItemListRevealOption]
             var peerLeftRevealOptions: [ItemListRevealOption]
             switch item.content {
@@ -4369,7 +4383,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         }
                     }
                     
-                    if let enabledContextActions = item.enabledContextActions {
+                    if rowSwipesEnabled, let enabledContextActions = item.enabledContextActions {
                         switch enabledContextActions {
                         case .auto:
                             if case .forum = item.chatListLocation {
@@ -4458,7 +4472,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                             if actions.contains(.delete) {
                                 peerRevealOptions.append(ItemListRevealOption(key: RevealOptionKey.delete.rawValue, title: item.presentationData.strings.Common_Delete, icon: deleteIcon, color: item.presentationData.theme.list.itemDisclosureActions.destructive.fillColor, iconColor: item.presentationData.theme.list.itemDisclosureActions.destructive.foregroundColor, textColor: item.presentationData.theme.chatList.dateTextColor, isDestructive: true))
                             } else if actions.contains(.remove) {
-                                peerRevealOptions.append(ItemListRevealOption(key: RevealOptionKey.delete.rawValue, title: item.presentationData.strings.ChatList_Remove, icon: deleteIcon, color: item.presentationData.theme.list.itemDisclosureActions.destructive.fillColor, iconColor: item.presentationData.theme.list.itemDisclosureActions.destructive.foregroundColor, textColor: item.presentationData.theme.chatList.dateTextColor, isDestructive: true))
+                                peerRevealOptions.append(ItemListRevealOption(key: RevealOptionKey.removeFromCommunity.rawValue, title: item.presentationData.strings.ChatList_Remove, icon: deleteIcon, color: item.presentationData.theme.list.itemDisclosureActions.destructive.fillColor, iconColor: item.presentationData.theme.list.itemDisclosureActions.destructive.foregroundColor, textColor: item.presentationData.theme.chatList.dateTextColor, isDestructive: true))
                             }
                         }
                     } else {
@@ -4466,14 +4480,11 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         peerLeftRevealOptions = []
                     }
                 case .groupReference:
-                    peerRevealOptions = groupReferenceRevealOptions(strings: item.presentationData.strings, theme: item.presentationData.theme, isEditing: item.editing, hiddenByDefault: groupHiddenByDefault)
+                    peerRevealOptions = rowSwipesEnabled ? groupReferenceRevealOptions(strings: item.presentationData.strings, theme: item.presentationData.theme, isEditing: item.editing, hiddenByDefault: groupHiddenByDefault) : []
                     peerLeftRevealOptions = []
             }
             
-            if item.interaction.inlineNavigationLocation != nil || item.presentationData.astroAppearance.disableSwipes {
-                peerRevealOptions = []
-                peerLeftRevealOptions = []
-            } else if item.presentationData.astroAppearance.hideDeleteSwipe {
+            if swipePolicy == .withoutDelete {
                 peerRevealOptions.removeAll { $0.key == RevealOptionKey.delete.rawValue }
                 peerLeftRevealOptions.removeAll { $0.key == RevealOptionKey.delete.rawValue }
             }
@@ -4509,17 +4520,46 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         
             // A side-list row centers its title and preview between the paddings.
             let sideListContentOffset: CGFloat = (item.isSideListCompactPeerRow || (item.interaction.isSideListMode && item.interaction.isInlineMode)) ? 4.0 : 0.0
-            let nativeBodyHeight = itemHeight
             let bodyY = layoutOffset + sideListContentOffset + floor(item.presentationData.fontSize.itemListBaseFontSize * 8.0 / 17.0)
+            let bodyAuthorY = bodyY + titleLayout.size.height - 2.0
+            let previewY = bodyAuthorY + (authorLayout.height.isZero ? 0.0 : authorLayout.height - 3.0)
+            let previewBottom = max(previewY + textLayout.size.height, bodyAuthorY + authorLayout.height)
+            let typingBottom = bodyAuthorY + (inputActivitiesSize?.height ?? 0.0) + UIScreenPixel
+            // The input activity node returns its 40 pt constraint even when it is hidden.
+            // Hidden typing must not reserve those 40 pt in every chat.
+            let showsInputActivities = inputActivities?.contains(where: {
+                switch $0.1 {
+                case .speakingInGroupCall, .seeingEmojiInteraction:
+                    return false
+                default:
+                    return true
+                }
+            }) ?? false
+            let visibleContentBottom = max(bodyY + titleLayout.size.height, showsInputActivities ? typingBottom : previewBottom)
+            let rightAccessoryVerticalOffset = floorToScreenPixels(-4.0 * min(1.0, item.presentationData.fontSize.itemListBaseFontSize / 17.0))
+            if usesReadingLayout || usesSingleLine {
+                let fontScale = item.presentationData.fontSize.itemListBaseFontSize / 17.0
+                let pad = max(4.0, ceil((astroCompactRows ? 4.0 : 6.0) * fontScale))
+                var accessoryMinHeight: CGFloat = 0.0
+                let badgeHeight = max(badgeLayout.width > 0.0 ? badgeLayout.height : 0.0, mentionBadgeLayout.width > 0.0 ? mentionBadgeLayout.height : 0.0, currentPinnedIconImage?.size.height ?? 0.0)
+                if badgeHeight > 0.0 {
+                    // Badges are positioned relative to rawContentRect.maxY. Keep their tops
+                    // below the last title line (and the date when it stays in the heading).
+                    let headingHeight = max(titleLayout.size.height, dateNeedsFooter ? 0.0 : dateLayout.size.height + 2.0)
+                    accessoryMinHeight = headingHeight + 2.0 + badgeHeight + 21.0 - rightAccessoryVerticalOffset
+                }
+                if let (button, _) = actionButtonTitleNodeLayoutAndApply {
+                    let buttonHeight = button.size.height + floor(5.0 * fontScale) + floor(4.0 * fontScale)
+                    accessoryMinHeight = max(accessoryMinHeight, bodyY + 2.0 + dateLayout.size.height + floor(4.0 * fontScale) + 4.0 + buttonHeight + pad)
+                }
+                itemHeight = AstroChatListRowSizing.bodyHeight(contentBottom: visibleContentBottom, avatarDiameter: avatarDiameter, verticalPadding: pad, accessoriesMinHeight: accessoryMinHeight)
+            }
+            let nativeBodyHeight = itemHeight
             let rawContentRect = CGRect(origin: CGPoint(x: 2.0, y: bodyY), size: CGSize(width: rawContentWidth, height: nativeBodyHeight - 12.0 - 9.0))
             let readingFooter: AstroChatListReadingFooter?
-            if usesReadingLayout {
-                let bodyAuthorY = bodyY + titleLayout.size.height - 2.0
-                let previewY = bodyAuthorY + (authorLayout.height.isZero ? 0.0 : authorLayout.height - 3.0)
-                let previewBottom = max(previewY + textLayout.size.height, bodyAuthorY + authorLayout.height)
-                let typingBottom = bodyAuthorY + (inputActivitiesSize?.height ?? 0.0) + UIScreenPixel
+            if dateNeedsFooter {
                 let accessoryHeight = max(dateIconImage?.size.height ?? 0.0, statusWidth > 0.0 ? 24.0 : 0.0)
-                readingFooter = AstroChatListReadingFooter.layout(nativeBodyHeight: nativeBodyHeight, visibleContentBottom: max(previewBottom, typingBottom), timeHeight: dateLayout.size.height, nativeAccessoryHeight: accessoryHeight, fontSize: item.presentationData.fontSize.itemListBaseFontSize)
+                readingFooter = AstroChatListReadingFooter.layout(nativeBodyHeight: nativeBodyHeight, visibleContentBottom: visibleContentBottom, timeHeight: dateLayout.size.height, nativeAccessoryHeight: accessoryHeight, fontSize: item.presentationData.fontSize.itemListBaseFontSize)
                 if let readingFooter {
                     itemHeight = readingFooter.rowHeight
                 }
@@ -5132,7 +5172,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     }
                     strongSelf.statusNode.applyTint(item.tintsText && statusIsChecks ? item.presentationData.theme.chatList.checkmarkColor : nil, transition: tintTransition)
                     
-                    let rightAccessoryVerticalOffset: CGFloat = floorToScreenPixels(-4.0 * min(1.0, item.presentationData.fontSize.itemListBaseFontSize / 17.0))
                     var nextBadgeX: CGFloat = contentRect.maxX
                     if let _ = currentBadgeBackgroundImage {
                         let badgeFrame = CGRect(x: nextBadgeX - badgeLayout.width, y: contentRect.maxY - badgeLayout.height + rightAccessoryVerticalOffset, width: badgeLayout.width, height: badgeLayout.height)
@@ -5267,7 +5306,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                             strongSelf.secretIconNode = iconNode
                         }
                         iconNode.image = currentSecretIconImage
-                        transition.updateFrame(node: iconNode, frame: CGRect(origin: CGPoint(x: contentRect.origin.x + titleLeftOffset, y: contentRect.origin.y + floor((titleLayout.size.height - currentSecretIconImage.size.height) / 2.0)), size: currentSecretIconImage.size))
+                        transition.updateFrame(node: iconNode, frame: CGRect(origin: CGPoint(x: contentRect.origin.x + titleLeftOffset, y: contentRect.origin.y + floor(((titleLayout.linesRects().first?.height ?? titleLayout.size.height) - currentSecretIconImage.size.height) / 2.0)), size: currentSecretIconImage.size))
                         titleOffset += currentSecretIconImage.size.width + 3.0
                     } else if let secretIconNode = strongSelf.secretIconNode {
                         strongSelf.secretIconNode = nil
@@ -5545,16 +5584,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     }
                     
                     var animateInputActivitiesFrame = false
-                    let inputActivities = inputActivities?.filter({
-                        switch $0.1 {
-                            case .speakingInGroupCall, .seeingEmojiInteraction:
-                                return false
-                            default:
-                                return true
-                        }
-                    })
-                    
-                    if let inputActivities = inputActivities, !inputActivities.isEmpty {
+                    if showsInputActivities {
                         if strongSelf.inputActivitiesNode.supernode == nil {
                             strongSelf.mainContentContainerNode.addSubnode(strongSelf.inputActivitiesNode)
                         } else {
@@ -5924,7 +5954,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                             nextTitleIconOrigin -= 7.0
                         }
                         nextTitleIconOrigin += 7.0
-                        let titleBadgeFrame = CGRect(origin: CGPoint(x: nextTitleIconOrigin, y: titleFrame.minY + floor((titleFrame.height - titleBadgeLayout.size.height) * 0.5)), size: titleBadgeLayout.size)
+                        let titleBadgeFrame = CGRect(origin: CGPoint(x: nextTitleIconOrigin, y: titleFrame.maxY - floor((lastLineRect.height + titleBadgeLayout.size.height) * 0.5)), size: titleBadgeLayout.size)
                         nextTitleIconOrigin += titleBadgeLayout.size.width + 4.0
                         transition.updateFrame(node: titleBadgeNode, frame: titleBadgeFrame)
                         
@@ -6322,6 +6352,14 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             return
         }
         
+        // Layout is asynchronous. A long drag or a cached VoiceOver action can finish
+        // after another screen has switched the policy but before the row is rebound.
+        guard AstroChatListPreferences().appearance.swipePolicy.allows(isDelete: option.key == RevealOptionKey.delete.rawValue) else {
+            self.setRevealOptionsOpened(false, animated: false)
+            self.revealOptionsInteractivelyClosed()
+            return
+        }
+
         var close = true
         if case let .chatList(index) = item.index {
             switch option.key {
@@ -6351,7 +6389,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             case RevealOptionKey.unmute.rawValue:
                 item.interaction.setPeerMuted(index.messageIndex.id.peerId, false)
                 close = false
-            case RevealOptionKey.delete.rawValue:
+            case RevealOptionKey.delete.rawValue, RevealOptionKey.removeFromCommunity.rawValue:
                 var joined = false
                 if case let .peer(peerData) = item.content, let message = peerData.messages.first {
                     for media in message.media {

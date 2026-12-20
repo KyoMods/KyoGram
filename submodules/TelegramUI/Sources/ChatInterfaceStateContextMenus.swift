@@ -473,11 +473,13 @@ private func ephemeralReplacementContextMenuItems(chatPresentationInterfaceState
                 })))
             }
 
-            actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ContextMenuReport, icon: { theme in
-                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Report"), color: theme.contextMenu.primaryColor)
-            }, action: { controller, _ in
-                interfaceInteraction.reportMessages([replacementMessage], controller)
-            })))
+            if !AstroChatOptions().menuPreference(.hideReport, accountId: context.account.peerId.toInt64()) {
+                actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ContextMenuReport, icon: { theme in
+                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Report"), color: theme.contextMenu.primaryColor)
+                }, action: { controller, _ in
+                    interfaceInteraction.reportMessages([replacementMessage], controller)
+                })))
+            }
         }
 
         let subtitleFont = Font.regular(presentationData.listsFontSize.baseDisplaySize * 13.0 / 17.0)
@@ -1276,8 +1278,12 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             })))
         }
 
-        if messages.count == 1, data.canReply, canSendMessagesToChat(chatPresentationInterfaceState),
-           chatPresentationInterfaceState.interfaceState.editMessage == nil {
+        // Inserts into the current composer, not a quoted reply; the reply action's
+        // availability (for example on a thread root) is unrelated.
+        if messages.count == 1, !isEmbeddedMode, !isPinnedMessages, !isScheduled,
+           chatPresentationInterfaceState.presentationReady, !chatPresentationInterfaceState.isNotAccessible,
+           message.id.peerId == chatPresentationInterfaceState.chatLocation.peerId,
+           canSendMessagesToChat(chatPresentationInterfaceState), chatPresentationInterfaceState.interfaceState.editMessage == nil {
             let phrases = AstroQuickReplies().phrases(accountId: context.account.id.int64)
             if !phrases.isEmpty {
                 actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.kyoText("Chat.SavedPhrases.Insert", "Insert Saved Phrase", "Вставить сохранённую фразу"), icon: { _ in nil }, action: { controller, _ in
@@ -1478,24 +1484,37 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             })))
         }
         if messages.count == 1, astroMenuOptions.contains(.showLimitedJSON), !isCopyProtected,
-           message.id.peerId.namespace != Namespaces.Peer.SecretChat, astroHistoryAllowsText(message) {
-            actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.kyoText("Chat.Message.CopyTextJSON", "Copy Text Message JSON", "Скопировать текст сообщения в JSON"), icon: { theme in
-                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Copy"), color: theme.actionSheet.primaryTextColor)
-            }, action: { _, dismiss in
-                let payload: [String: Any] = ["id": message.id.id, "date_unixtime": message.timestamp, "text": message.text]
-                if let json = try? JSONSerialization.data(withJSONObject: payload, options: [.prettyPrinted, .sortedKeys]),
-                   let text = String(data: json, encoding: .utf8) {
-                    UIPasteboard.general.setItems([["public.utf8-plain-text": text]], options: [.localOnly: true])
+           !chatPresentationInterfaceState.myCopyProtectionEnabled, !message.flags.contains(.Incoming),
+           message.author?.id == context.account.peerId, message.forwardInfo == nil, !message.isEphemeral,
+           message.id.peerId.namespace != Namespaces.Peer.SecretChat, astroHistoryAllowsText(message),
+           let preview = AstroMessageMenuPreview.textJSON(message.text) {
+            let title = chatPresentationInterfaceState.strings.kyoText("Chat.Message.PreviewTextJSON", "Preview Text as JSON", "Посмотреть текст в JSON")
+            actions.append(.action(ContextMenuActionItem(text: title, icon: { theme in
+                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Info"), color: theme.actionSheet.primaryTextColor)
+            }, action: { controller, dismiss in
+                let show = {
+                    controllerInteraction.presentController(textAlertController(context: context, title: title, text: preview, actions: [
+                        TextAlertAction(type: .defaultAction, title: chatPresentationInterfaceState.strings.Common_OK, action: {})
+                    ]), nil)
                 }
-                dismiss(.default)
+                if let controller {
+                    controller.dismiss(completion: show)
+                } else {
+                    dismiss(.default)
+                    show()
+                }
             })))
         }
+        // Only aggregate counts already visible for this public poll; no fetch, vote or identity lookup.
         if messages.count == 1, astroOptions.contains(.pollResultPreview, accountId: astroAccountId), !isCopyProtected,
-           message.id.namespace == Namespaces.Message.Cloud, message.id.peerId.namespace != Namespaces.Peer.SecretChat,
-           !message.containsSecretMedia, message.restrictedContentAttribute == nil,
+           !chatPresentationInterfaceState.myCopyProtectionEnabled, message.id.namespace == Namespaces.Message.Cloud,
+           message.id.peerId.namespace != Namespaces.Peer.SecretChat, !message.containsSecretMedia, !message.isEphemeral,
+           message.restrictedContentAttribute == nil,
            let poll = message.media.first(where: { $0 is TelegramMediaPoll }) as? TelegramMediaPoll,
-           poll.pollId.namespace == Namespaces.Media.CloudPoll, poll.results.totalVoters != nil,
-           let votes = poll.results.voters, poll.isClosed || (!poll.hideResultsUntilClose && votes.contains(where: { $0.selected })) {
+           poll.pollId.namespace == Namespaces.Media.CloudPoll, let votes = poll.results.voters,
+           AstroMessageMenuPreview.canShowPollCounts(isPublic: poll.publicity == .public, hasVotes: (poll.results.totalVoters ?? 0) > 0,
+               isClosed: poll.isClosed, hiddenUntilClose: poll.hideResultsUntilClose, isCreator: poll.isCreator,
+               hasVisibleSelectedCount: votes.contains(where: { $0.selected && $0.count != nil })) {
             let counts = poll.options.compactMap { option -> String? in
                 guard let count = votes.first(where: { $0.opaqueIdentifier == option.opaqueIdentifier })?.count else { return nil }
                 return "\(option.text): \(count)"

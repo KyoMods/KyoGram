@@ -31,14 +31,9 @@ private final class AstroPreparedTouchSound {
             EngineTempBox.shared.dispose(file)
             return nil
         }
-        // This is a UI sound, not an alert or media playback. Fail closed if iOS
-        // does not accept the setting that respects its Sound Effects preference.
-        var isUISound: UInt32 = 1
-        guard AudioServicesSetProperty(kAudioServicesPropertyIsUISound, UInt32(MemoryLayout<SystemSoundID>.size), &soundId, UInt32(MemoryLayout<UInt32>.size), &isUISound) == noErr else {
-            AudioServicesDisposeSystemSoundID(soundId)
-            EngineTempBox.shared.dispose(file)
-            return nil
-        }
+        // A newly created ID defaults to kAudioServicesPropertyIsUISound = 1:
+        // it obeys Sound Effects without forcing playback or needing a writable
+        // AudioServices property on this OS.
         self.id = soundId
         self.file = file
     }
@@ -54,12 +49,10 @@ private final class AstroPreparedTouchSound {
 private final class AstroTouchSoundPlayer {
     static let shared = AstroTouchSoundPlayer()
     private var prepared: [AstroTouchSoundChoice: AstroPreparedTouchSound] = [:]
-    private var lastPlayed: TimeInterval = 0
+    private var gate = AstroTouchSoundGate()
 
-    func play(_ choice: AstroTouchSoundChoice) {
+    func play(_ choice: AstroTouchSoundChoice, requestedAt: TimeInterval) {
         guard Thread.isMainThread, choice != .off, UIApplication.shared.applicationState == .active else { return }
-        let time = ProcessInfo.processInfo.systemUptime
-        guard time - self.lastPlayed >= 0.18 else { return }
 
         let session = AVAudioSession.sharedInstance()
         func outputIsSuitable() -> Bool {
@@ -77,7 +70,7 @@ private final class AstroTouchSoundPlayer {
             sound = newSound
         }
         guard outputIsSuitable(), UIApplication.shared.applicationState == .active else { return }
-        self.lastPlayed = time
+        guard self.gate.admit(requestedAt: requestedAt, now: ProcessInfo.processInfo.systemUptime) else { return }
         AudioServicesPlaySystemSound(sound.id)
     }
 }
@@ -97,13 +90,16 @@ private func astroWithActiveTouchSoundAccount(context: AccountContext, needsIdle
     })
 }
 
-/// Call only after a successful explicit device-only control tap.
+/// Call for explicit UI actions only, never for scrolling, loading, text input, or incoming activity.
 public func astroPlayConfiguredTouchSound(context: AccountContext) {
     let accountId = context.account.id.int64
     let preferences = AstroTouchSoundPreferences()
-    guard preferences.choice(accountId: accountId) != .off else { return }
+    let selected = preferences.choice(accountId: accountId)
+    guard selected != .off else { return }
+    let requestedAt = ProcessInfo.processInfo.systemUptime
     astroWithActiveTouchSoundAccount(context: context, needsIdleAudio: true) {
-        AstroTouchSoundPlayer.shared.play(preferences.choice(accountId: accountId))
+        guard preferences.choice(accountId: accountId) == selected else { return }
+        AstroTouchSoundPlayer.shared.play(selected, requestedAt: requestedAt)
     }
 }
 
@@ -143,7 +139,7 @@ private enum AstroTouchSoundEntry: ItemListNodeEntry {
         case .preview:
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: language.text("TouchSound.PreviewSelectedSound", "Preview Selected Sound", "Прослушать выбранный звук"), label: "", sectionId: self.section, style: .blocks, action: actions.preview)
         case .description:
-            return ItemListTextItem(presentationData: presentationData, text: .plain(language.text("TouchSound.PlaysWhenYouConfirmALocal", "Plays when you confirm a local chat text-size or favorite-reaction change. Respects system sound settings and stays quiet during recording, media playback, or when an external audio output is in use.", "При смене размера текста или избранной реакции в чате прозвучит короткий сигнал. Громкость зависит от системных настроек. Во время записи, воспроизведения медиа или при подключённом внешнем аудиоустройстве звук не проигрывается.")), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(language.text("TouchSound.TapFeedbackDescription", "Plays when you open a chat from the list, tap KyoGram settings, or change chat text size or favorite reactions. Respects system sound settings; silent during calls, recording, and playback.", "Звук при открытии чата из списка, нажатии настроек KyoGram, смене размера текста или избранной реакции. Учитывает системные настройки звука; не играет во время звонка, записи или воспроизведения.")), sectionId: self.section)
         }
     }
 }
@@ -156,6 +152,7 @@ func astroTouchSoundController(context: AccountContext) -> ViewController {
         astroWithActiveTouchSoundAccount(context: context) {
             preferences.set(value, accountId: accountId)
             choice.set(value)
+            astroPlayConfiguredTouchSound(context: context)
         }
     }, preview: {
         astroPlayConfiguredTouchSound(context: context)

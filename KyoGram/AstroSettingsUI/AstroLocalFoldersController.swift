@@ -371,6 +371,13 @@ private struct AstroAccountChatRow {
     let peer: EnginePeer
 }
 
+/// Account switches replace the entire Telegram root. Recreate only this public
+/// settings breadcrumb from the newly active context, never controllers or
+/// authentication state from the previous account.
+public func astroAllAccountsFolderPath(context: AccountContext) -> [ViewController] {
+    return [astroSettingsController(context: context), astroLocalFoldersController(context: context), astroAllAccountsChatController(context: context)]
+}
+
 private func astroAllAccountsChatController(context: AccountContext) -> ViewController {
     let language = context.sharedContext.currentPresentationData.with { AstroSettingsLanguage(strings: $0.strings) }
     weak var owner: AstroFolderListController?
@@ -416,14 +423,18 @@ private func astroAllAccountsChatController(context: AccountContext) -> ViewCont
     let actions = AstroFolderActions(pick: { key in
         guard let controller = owner, controller.canActOnFolder, let target = targets[key] else { return }
         let accountId = target.account.account.id
+        let peerId = target.peer.id
+        let open: () -> Void = { [weak controller] in
+            guard let controller, controller.canActOnFolder, controller.navigationController?.topViewController === controller,
+                  let row = targets[key], row.account.account.id == accountId, row.peer.id == peerId else { return }
+            context.sharedContext.astroOpenFolderChat(from: context, source: controller, accountId: accountId, peer: row.peer)
+        }
         if accountId == context.account.id {
-            context.sharedContext.astroOpenChatInAccount(accountId: accountId, peerId: target.peer.id)
+            open()
         } else {
             controller.present(textAlertController(context: context, title: language.text("Folders.SwitchAccount", "Switch Account?", "Переключить аккаунт?"), text: language.text("Folders.Open0As1", "Open {0} as {1}?", "Открыть чат «{0}» в аккаунте «{1}»?", arguments: [target.peer.compactDisplayTitle, target.accountName]), actions: [
                 TextAlertAction(type: .genericAction, title: language.text("Folders.Cancel", "Cancel", "Отмена"), action: {}),
-                TextAlertAction(type: .defaultAction, title: language.text("Folders.SwitchAndOpen", "Switch and Open", "Переключиться и открыть"), action: {
-                    context.sharedContext.astroOpenChatInAccount(accountId: accountId, peerId: target.peer.id)
-                })
+                TextAlertAction(type: .defaultAction, title: language.text("Folders.SwitchAndOpen", "Switch and Open", "Переключиться и открыть"), action: open)
             ]), in: .window(.root))
         }
     }, editName: { _ in })

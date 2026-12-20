@@ -3,6 +3,44 @@ import Foundation
 import XCTest
 
 final class AstroChatOptionsTests: XCTestCase {
+    func testWideChannelPostKeepsEdgesSideControlAndSelectionInsideSafeColumn() {
+        for width: CGFloat in [1, 320, 393, 820] {
+            for sideControl in [false, true] {
+                for selection: CGFloat in [0, 42] {
+                    let inset: CGFloat = 5, padding: CGFloat = 12, avatar: CGFloat = 32
+                    let content = AstroChatOptions.channelPostContentWidth(safeWidth: width, edgeInset: inset,
+                        contentInsets: padding, avatarInset: avatar, selectionInset: selection,
+                        deliveryInset: 0, hasSideControl: sideControl)
+                    let reserved = 2 * inset + padding + avatar + selection + (sideControl ? 38 : 0)
+                    XCTAssertEqual(content, max(0, width - reserved))
+                    if content > 0 { XCTAssertEqual(content + reserved, width) }
+                }
+            }
+        }
+    }
+
+    func testLiveChannelOptionOnlyNotifiesForActualChangesOnMatchingAccountAndOption() throws {
+        let suite = "KyoGram.channel.test.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let options = AstroChatOptions(defaults: defaults)
+        let received = expectation(description: "one enable, one disable")
+        received.expectedFulfillmentCount = 2
+        received.assertForOverFulfill = true
+        let observer = NotificationCenter.default.addObserver(forName: AstroChatOptions.optionDidChange, object: nil, queue: nil) { notification in
+            if AstroChatOptions.changed(.hideSubscriberChannelButton, accountId: 42, in: notification) {
+                received.fulfill()
+            }
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        options.set(.hideSubscriberChannelButton, enabled: true, accountId: 42)
+        options.set(.hideSubscriberChannelButton, enabled: true, accountId: 42)
+        options.set(.hideSubscriberChannelButton, enabled: true, accountId: 99)
+        options.set(.wideChannelPosts, enabled: true, accountId: 42)
+        options.set(.hideSubscriberChannelButton, enabled: false, accountId: 42)
+        wait(for: [received], timeout: 1)
+    }
+
     func testRememberedForwardOptionsRemainLocalAndCannotApplyUnsupportedChoices() throws {
         let suite = "AstroChatOptionsTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
@@ -32,6 +70,39 @@ final class AstroChatOptionsTests: XCTestCase {
         XCTAssertEqual(options.enabledOptions(accountId: 20), [.exactViewCounts])
         options.set(.timestampSeconds, enabled: false, accountId: 10)
         XCTAssertTrue(options.enabledOptions(accountId: 10).isEmpty)
+    }
+
+    func testTextJSONShowsOnlyEscapedBoundedText() throws {
+        XCTAssertNil(AstroMessageMenuPreview.textJSON(""))
+        let text = "a\"\n🪐" + String(repeating: "я", count: 210)
+        let json = try XCTUnwrap(AstroMessageMenuPreview.textJSON(text))
+        let object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: String])
+        XCTAssertEqual(object, ["text": String(text.prefix(200)) + "…"])
+    }
+
+    func testPollPreviewMirrorsAlreadyVisiblePublicCountsOnly() {
+        for isPublic in [false, true] {
+            for hasVotes in [false, true] {
+                for closed in [false, true] {
+                    for hidden in [false, true] {
+                        for creator in [false, true] {
+                            for selected in [false, true] {
+                                let actual = AstroMessageMenuPreview.canShowPollCounts(isPublic: isPublic, hasVotes: hasVotes, isClosed: closed, hiddenUntilClose: hidden, isCreator: creator, hasVisibleSelectedCount: selected)
+                                if !isPublic || !hasVotes {
+                                    XCTAssertFalse(actual)
+                                } else if closed {
+                                    XCTAssertTrue(actual)
+                                } else if hidden {
+                                    XCTAssertFalse(actual)
+                                } else {
+                                    XCTAssertEqual(actual, creator || selected)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     func testSwipeDefaultsToReplyAndCanBeSetPerAccount() throws {

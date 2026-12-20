@@ -16,6 +16,16 @@ final class AstroTouchSoundsTests: XCTestCase {
         XCTAssertEqual(settings.choice(accountId: 7), .off)
     }
 
+    func testDelayedAccountCallbacksAndRapidTapsDoNotPlayQueuedClicks() {
+        var gate = AstroTouchSoundGate()
+        XCTAssertTrue(gate.admit(requestedAt: 0.02, now: 0.03))
+        XCTAssertFalse(gate.admit(requestedAt: 0.08, now: 0.10))
+        XCTAssertTrue(gate.admit(requestedAt: 0.20, now: 0.22))
+        XCTAssertFalse(gate.admit(requestedAt: 0.30, now: 1.00))
+        XCTAssertFalse(gate.admit(requestedAt: 1.10, now: 1.00))
+        XCTAssertTrue(gate.admit(requestedAt: 1.00, now: 1.00))
+    }
+
     func testTwoDistinctQuietWavesDecodeAsShortMonoPcm() throws {
         XCTAssertNil(AstroTouchSoundChoice.off.waveData())
         let click = try XCTUnwrap(AstroTouchSoundChoice.softClick.waveData())

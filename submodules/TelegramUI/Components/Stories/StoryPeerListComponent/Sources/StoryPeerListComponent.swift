@@ -51,6 +51,7 @@ public final class StoryPeerListComponent: Component {
     public let titlePeerStatus: PeerStatus?
     public let minTitleX: CGFloat
     public let maxTitleX: CGFloat
+    public let centerTitleBetweenButtons: Bool
     public let useHiddenList: Bool
     public let storySubscriptions: EngineStorySubscriptions?
     public let collapseFraction: CGFloat
@@ -75,6 +76,7 @@ public final class StoryPeerListComponent: Component {
         titlePeerStatus: PeerStatus?,
         minTitleX: CGFloat,
         maxTitleX: CGFloat,
+        centerTitleBetweenButtons: Bool = false,
         useHiddenList: Bool,
         storySubscriptions: EngineStorySubscriptions?,
         collapseFraction: CGFloat,
@@ -98,6 +100,7 @@ public final class StoryPeerListComponent: Component {
         self.titlePeerStatus = titlePeerStatus
         self.minTitleX = minTitleX
         self.maxTitleX = maxTitleX
+        self.centerTitleBetweenButtons = centerTitleBetweenButtons
         self.useHiddenList = useHiddenList
         self.storySubscriptions = storySubscriptions
         self.collapseFraction = collapseFraction
@@ -141,7 +144,7 @@ public final class StoryPeerListComponent: Component {
         if lhs.minTitleX != rhs.minTitleX {
             return false
         }
-        if lhs.maxTitleX != rhs.maxTitleX {
+        if lhs.maxTitleX != rhs.maxTitleX || lhs.centerTitleBetweenButtons != rhs.centerTitleBetweenButtons {
             return false
         }
         if lhs.useHiddenList != rhs.useHiddenList {
@@ -990,12 +993,15 @@ public final class StoryPeerListComponent: Component {
             
             var collapsedContentOrigin: CGFloat
             
-            let centralContentWidth: CGFloat = collapsedContentWidth + titleContentSpacing + collapsedState.titleWidth
+            let hasAvatarsOrUsesStockSpacing = collapsedItemCount > 0.0 || !component.centerTitleBetweenButtons
+            let visibleTitleSpacing = hasAvatarsOrUsesStockSpacing ? titleContentSpacing : titleContentSpacing * collapsedState.activityFraction
+            let targetTitleSpacing = hasAvatarsOrUsesStockSpacing ? titleContentSpacing : titleContentSpacing * targetActivityFraction
+            let centralContentWidth: CGFloat = collapsedContentWidth + visibleTitleSpacing + collapsedState.titleWidth
             
             // Too narrow a header for all of it (a narrow phone, a long title) goes without the title's text, keeping the
             // stories, the spinner, the lock and the status; the expanded stories leave the title alone on its row, where it
             // fits. Decided from where the layout is headed, so an animation in progress does not flip it midway.
-            let targetCentralContentWidth = activityCollapsedContentWidth * targetActivityFraction + targetCollapsedContentWidth * (1.0 - targetActivityFraction) + titleContentSpacing + realTitleContentWidth
+            let targetCentralContentWidth = activityCollapsedContentWidth * targetActivityFraction + targetCollapsedContentWidth * (1.0 - targetActivityFraction) + targetTitleSpacing + realTitleContentWidth
             let showsTitleText = StoryPeerListTitleLayout.showsTitleText(contentWidth: targetCentralContentWidth, minX: component.minTitleX, maxX: component.maxTitleX)
             #if targetEnvironment(macCatalyst)
             component.externalState.collapsedWidth = targetCentralContentWidth - (showsTitleText ? 0.0 : titleSize.width)
@@ -1005,7 +1011,7 @@ public final class StoryPeerListComponent: Component {
             let titleWidth = collapsedState.titleWidth - hiddenTitleWidth
             let placedContentWidth = centralContentWidth - hiddenTitleWidth
             self.titleOriginWidths = (itemLayout.containerSize.width, placedContentWidth, titleWidth)
-            collapsedContentOrigin = StoryPeerListTitleLayout.contentOrigin(containerWidth: itemLayout.containerSize.width, contentWidth: placedContentWidth, minX: component.minTitleX, maxX: component.maxTitleX) + (self.titleOriginOffsetCurve?.value(at: CACurrentMediaTime()) ?? 0.0)
+            collapsedContentOrigin = StoryPeerListTitleLayout.contentOrigin(containerWidth: itemLayout.containerSize.width, contentWidth: placedContentWidth, minX: component.minTitleX, maxX: component.maxTitleX, centerBetweenButtons: component.centerTitleBetweenButtons) + (self.titleOriginOffsetCurve?.value(at: CACurrentMediaTime()) ?? 0.0)
             
             let collapsedContentOriginOffset: CGFloat = 0.0
             collapsedContentOrigin -= collapsedContentOriginOffset
@@ -1488,7 +1494,7 @@ public final class StoryPeerListComponent: Component {
             
             let defaultCollapsedTitleOffset: CGFloat = 0.0
             
-            let targetCollapsedTitleOffset: CGFloat = collapsedContentOrigin + collapsedContentOriginOffset + collapsedContentWidth + titleContentSpacing
+            let targetCollapsedTitleOffset: CGFloat = collapsedContentOrigin + collapsedContentOriginOffset + collapsedContentWidth + visibleTitleSpacing
             
             let collapsedTitleOffset = targetCollapsedTitleOffset - defaultCollapsedTitleOffset
             
@@ -1498,7 +1504,7 @@ public final class StoryPeerListComponent: Component {
             if self.sortedItems.isEmpty {
                 titleContentOffset = collapsedTitleOffset
             } else {
-                let expandedTitleOrigin = StoryPeerListTitleLayout.expandedTitleOrigin(containerWidth: itemLayout.containerSize.width, titleWidth: titleWidth, minX: component.minTitleX, maxX: component.maxTitleX) + (self.expandedTitleOriginOffsetCurve?.value(at: CACurrentMediaTime()) ?? 0.0)
+                let expandedTitleOrigin = StoryPeerListTitleLayout.expandedTitleOrigin(containerWidth: itemLayout.containerSize.width, titleWidth: titleWidth, minX: component.minTitleX, maxX: component.maxTitleX, centerBetweenButtons: component.centerTitleBetweenButtons) + (self.expandedTitleOriginOffsetCurve?.value(at: CACurrentMediaTime()) ?? 0.0)
                 titleContentOffset = titleMinContentOffset.interpolate(to: expandedTitleOrigin, amount: min(1.0, collapsedState.maxFraction) * (1.0 - collapsedState.activityFraction))
                 titleContentOffset += -expandBoundsFraction * 4.0
             }
@@ -1700,21 +1706,21 @@ public final class StoryPeerListComponent: Component {
             let animationHint = transition.userData(AnimationHint.self)
 
             let now = CACurrentMediaTime()
-            if let previousComponent = self.component, previousComponent.minTitleX != component.minTitleX || previousComponent.maxTitleX != component.maxTitleX {
+            if let previousComponent = self.component, previousComponent.minTitleX != component.minTitleX || previousComponent.maxTitleX != component.maxTitleX || previousComponent.centerTitleBetweenButtons != component.centerTitleBetweenButtons {
                 if case let .curve(duration, _) = incomingAnimation, duration > 0.0, !(animationHint?.disableAnimations ?? false), let widths = self.titleOriginWidths {
                     // Where the content stands now, against where the new band places it. Only the content's actual
                     // movement springs: a band change that does not move it (content centred far from both sides)
                     // starts nothing.
                     self.titleOriginOffsetCurve = View.bandChangeCurve(
-                        from: StoryPeerListTitleLayout.contentOrigin(containerWidth: widths.container, contentWidth: widths.content, minX: previousComponent.minTitleX, maxX: previousComponent.maxTitleX),
-                        to: StoryPeerListTitleLayout.contentOrigin(containerWidth: widths.container, contentWidth: widths.content, minX: component.minTitleX, maxX: component.maxTitleX),
+                        from: StoryPeerListTitleLayout.contentOrigin(containerWidth: widths.container, contentWidth: widths.content, minX: previousComponent.minTitleX, maxX: previousComponent.maxTitleX, centerBetweenButtons: previousComponent.centerTitleBetweenButtons),
+                        to: StoryPeerListTitleLayout.contentOrigin(containerWidth: widths.container, contentWidth: widths.content, minX: component.minTitleX, maxX: component.maxTitleX, centerBetweenButtons: component.centerTitleBetweenButtons),
                         current: self.titleOriginOffsetCurve,
                         now: now,
                         duration: duration
                     )
                     self.expandedTitleOriginOffsetCurve = View.bandChangeCurve(
-                        from: StoryPeerListTitleLayout.expandedTitleOrigin(containerWidth: widths.container, titleWidth: widths.expandedTitle, minX: previousComponent.minTitleX, maxX: previousComponent.maxTitleX),
-                        to: StoryPeerListTitleLayout.expandedTitleOrigin(containerWidth: widths.container, titleWidth: widths.expandedTitle, minX: component.minTitleX, maxX: component.maxTitleX),
+                        from: StoryPeerListTitleLayout.expandedTitleOrigin(containerWidth: widths.container, titleWidth: widths.expandedTitle, minX: previousComponent.minTitleX, maxX: previousComponent.maxTitleX, centerBetweenButtons: previousComponent.centerTitleBetweenButtons),
+                        to: StoryPeerListTitleLayout.expandedTitleOrigin(containerWidth: widths.container, titleWidth: widths.expandedTitle, minX: component.minTitleX, maxX: component.maxTitleX, centerBetweenButtons: component.centerTitleBetweenButtons),
                         current: self.expandedTitleOriginOffsetCurve,
                         now: now,
                         duration: duration

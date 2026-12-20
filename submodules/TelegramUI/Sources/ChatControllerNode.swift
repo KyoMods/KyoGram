@@ -237,6 +237,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
     let contentDimNode: ASDisplayNode
     let backgroundNode: WallpaperBackgroundNode
     private var astroWallpaperDecoration: AstroChatWallpaperDecoration?
+    private var astroChannelFooterObserver: NSObjectProtocol?
     /// False for a wallpaper its host owns (`ChatExternalWallpaper`, a profile's chat tabs): the chat only reads it
     /// (bubble and service backgrounds, content stats) and never inserts, lays out, retints, fades or animates it.
     private let ownsBackgroundNode: Bool
@@ -1080,6 +1081,11 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         
         super.init()
 
+        self.astroChannelFooterObserver = NotificationCenter.default.addObserver(forName: AstroChatOptions.optionDidChange, object: nil, queue: .main) { [weak self] notification in
+            guard let self, AstroChatOptions.changed(.hideSubscriberChannelButton, accountId: self.context.account.peerId.toInt64(), in: notification) else { return }
+            self.requestLayout(.immediate)
+        }
+
         getContentAreaInScreenSpaceImpl = { [weak self] in
             guard let strongSelf = self else {
                 return CGRect()
@@ -1344,6 +1350,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
     }
     
     deinit {
+        if let astroChannelFooterObserver { NotificationCenter.default.removeObserver(astroChannelFooterObserver) }
         self.companionSettingsDisposable?.dispose()
         self.interactiveEmojisDisposable?.dispose()
         self.openStickersDisposable?.dispose()
@@ -1412,7 +1419,9 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
     private func updateIsEmpty(_ emptyType: ChatHistoryNodeLoadState.EmptyType?, wasLoading: Bool, animated: Bool) {
         self.emptyType = emptyType
         if let emptyType = emptyType, self.emptyNode == nil {
-            let emptyNode = ChatEmptyNode(context: self.context, interaction: self.interfaceInteraction)
+            let emptyNode = ChatEmptyNode(context: self.context, interaction: self.interfaceInteraction, refreshGreeting: { [weak self] in
+                self?.requestLayout(.immediate)
+            })
             emptyNode.isHidden = self.restrictedNode != nil
             self.emptyNode = emptyNode
             

@@ -88,6 +88,7 @@ private enum PrivacyAndSecuritySection: Int32 {
 }
 
 public enum PrivacyAndSecurityEntryTag: ItemListItemTag {
+    case lastSeen
     case accountTimeout
     case messageAutoremoveTimeout
     case autoArchive
@@ -449,7 +450,7 @@ private enum PrivacyAndSecurityEntry: ItemListNodeEntry {
             case let .lastSeenPrivacy(_, text, value):
                 return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: text, label: value, sectionId: self.section, style: .blocks, action: {
                     arguments.openLastSeenPrivacy()
-                })
+                }, tag: PrivacyAndSecurityEntryTag.lastSeen)
             case let .profilePhotoPrivacy(_, text, value):
                 return ItemListDisclosureItem(presentationData: presentationData, systemStyle: .glass, title: text, label: value, sectionId: self.section, style: .blocks, action: {
                     arguments.openProfilePhotoPrivacy()

@@ -16,6 +16,8 @@ public final class ChatListHeaderComponent: Component {
         public let title: String
         public let titleComponent: AnyComponent<Empty>?
         public let chatListTitle: NetworkStatusTitle?
+        /// The root header with the tab bar hidden uses the middle of the free space, not the screen.
+        public let centerTitleBetweenButtons: Bool
         public let leftButton: NavigationBarComponent.Button?
         public let rightButtons: [NavigationBarComponent.Button]
         public let backPressed: (() -> Void)?
@@ -26,6 +28,7 @@ public final class ChatListHeaderComponent: Component {
             title: String,
             titleComponent: AnyComponent<Empty>?,
             chatListTitle: NetworkStatusTitle?,
+            centerTitleBetweenButtons: Bool = false,
             leftButton: NavigationBarComponent.Button?,
             rightButtons: [NavigationBarComponent.Button],
             backPressed: (() -> Void)?,
@@ -34,6 +37,7 @@ public final class ChatListHeaderComponent: Component {
             self.title = title
             self.titleComponent = titleComponent
             self.chatListTitle = chatListTitle
+            self.centerTitleBetweenButtons = centerTitleBetweenButtons
             self.leftButton = leftButton
             self.rightButtons = rightButtons
             self.backPressed = backPressed
@@ -47,7 +51,7 @@ public final class ChatListHeaderComponent: Component {
             if lhs.titleComponent != rhs.titleComponent {
                 return false
             }
-            if lhs.chatListTitle != rhs.chatListTitle {
+            if lhs.chatListTitle != rhs.chatListTitle || lhs.centerTitleBetweenButtons != rhs.centerTitleBetweenButtons {
                 return false
             }
             if lhs.leftButton != rhs.leftButton {
@@ -368,6 +372,7 @@ public final class ChatListHeaderComponent: Component {
                     theme: component.theme,
                     strings: component.strings,
                     title: chatListTitle,
+                    centerTitleBetweenButtons: content.centerTitleBetweenButtons,
                     sideContentFraction: isSecondary ? 0.0 : (1.0 - component.storiesFraction),
                     openStatusSetup: component.openStatusSetup,
                     toggleIsLocked: component.toggleIsLocked
@@ -499,6 +504,7 @@ public final class ChatListHeaderComponent: Component {
                         titlePeerStatus: primaryTitlePeerStatus,
                         minTitleX: navigationBarView.primaryCenterContentInsets.left,
                         maxTitleX: centeredContentFrame.width - navigationBarView.primaryCenterContentInsets.right,
+                        centerTitleBetweenButtons: component.primaryContent?.centerTitleBetweenButtons ?? false,
                         useHiddenList: component.storiesIncludeHidden,
                         storySubscriptions: storySubscriptions,
                         collapseFraction: 1.0 - component.storiesFraction,

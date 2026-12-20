@@ -375,7 +375,10 @@ func inputPanelForChatPresentationIntefaceState(_ chatPresentationInterfaceState
                 if chatPresentationInterfaceState.interfaceState.editMessage != nil, channel.hasPermission(.editAllMessages) {
                     displayInputTextPanel = true
                 } else if !channel.hasPermission(.sendSomething) || !isMember {
-                    if isMember, AstroChatOptions().contains(.hideSubscriberChannelButton, accountId: context.account.peerId.toInt64()) {
+                    // Only the bottom reader bar in the channel itself. In a linked discussion
+                    // isMember can also mean "allowed to reply without joining".
+                    if case .peer = chatPresentationInterfaceState.chatLocation, channel.participationStatus == .member,
+                       AstroChatOptions().contains(.hideSubscriberChannelButton, accountId: context.account.peerId.toInt64()) {
                         return (nil, nil)
                     }
                     if let currentPanel = (currentPanel as? ChatChannelSubscriberInputPanelNode) ?? (currentSecondaryPanel as? ChatChannelSubscriberInputPanelNode) {

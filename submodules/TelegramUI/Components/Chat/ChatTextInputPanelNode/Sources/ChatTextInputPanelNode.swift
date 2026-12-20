@@ -347,6 +347,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
     // The agent composer (a chat with a bot from `agent_bot_ids`): one container holding the text and, below it, a
     // row with the attachment button, the model and speed chips, the emoji button and the mic/send button.
     private var isAgentLayout = false
+    private var kyoReclaimsRecorderSlot = false
     /// The agent composer without text and without focus is one row: the attachment button, the placeholder, the emoji
     /// button and the mic. The model and effort row comes with focus or text.
     private var isAgentCollapsed = false
@@ -1266,6 +1267,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         self.currentEmojiSuggestion?.disposable.dispose()
         NotificationCenter.default.removeObserver(self, name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
         NotificationCenter.default.removeObserver(self, name: UIAccessibility.darkerSystemColorsStatusDidChangeNotification, object: nil)
+        NotificationCenter.default.removeObserver(self, name: AstroChatOptions.optionDidChange, object: nil)
     }
     
     override public func didExitHierarchy() {
@@ -1278,6 +1280,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         super.didLoad()
         NotificationCenter.default.addObserver(self, selector: #selector(self.conversationComposerAccessibilityChanged), name: UIAccessibility.reduceTransparencyStatusDidChangeNotification, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(self.conversationComposerAccessibilityChanged), name: UIAccessibility.darkerSystemColorsStatusDidChangeNotification, object: nil)
+        NotificationCenter.default.addObserver(self, selector: #selector(self.kyoComposerOptionChanged), name: AstroChatOptions.optionDidChange, object: nil)
         
         let emptyAreaTapRecognizer = UITapGestureRecognizer(target: self, action: #selector(self.emptyAreaTap(_:)))
         emptyAreaTapRecognizer.delegate = self
@@ -1328,6 +1331,16 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         }
     }
     
+    @objc private func kyoComposerOptionChanged(_ notification: Notification) {
+        guard let option = notification.userInfo?["option"] as? Int,
+              option == AstroChatOption.hideRecordingButton.rawValue || option == AstroChatOption.hideSendAsButton.rawValue,
+              let accountId = notification.userInfo?["accountId"] as? Int64 else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.context?.account.peerId.toInt64() == accountId else { return }
+            self.requestLayout()
+        }
+    }
+
     public func loadTextInputNodeIfNeeded() {
         if self.richTextInputNode == nil {
             self.loadTextInputNode(useNative: self.alwaysUseNativeInput)
@@ -2918,6 +2931,21 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         
         // The themed hull changes only the ordinary composer. Keep recording, paid sends,
         // restricted peers and special layouts on exactly their native rendering paths.
+        let mediaKeyboard: Bool
+        if case .media = interfaceState.inputMode {
+            mediaKeyboard = true
+        } else {
+            mediaKeyboard = false
+        }
+        let sendButtonIsLaidOut = inputHasText || hasMediaDraft || hasForward || isEditingMedia
+        self.kyoReclaimsRecorderSlot = KyoComposerControls.reclaimsRecorderSlot(
+            hideRecorder: self.astroHidesRecordingButton,
+            recording: isRecording,
+            mediaKeyboard: mediaKeyboard || isMediaInputExpanded,
+            stopStreaming: interfaceState.canStopIncomingStreamingMessage,
+            anotherAction: sendButtonIsLaidOut || self.keepSendButtonEnabled || self.extendedSearchLayout || hasSlowmodeButton || self.customRightAction != nil || self.customSecondaryRightAction != nil
+        )
+
         let ordinaryConversation: Bool
         switch interfaceState.subject {
         case nil, .message?:
@@ -3059,7 +3087,6 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         self.mediaActionButtons.micButton.updateMode(mode: interfaceState.interfaceState.mediaRecordingMode, animated: transition.isAnimated)
         
         // The layout below reserves the send slot and scales the send button in on exactly this condition.
-        let sendButtonIsLaidOut = inputHasText || hasMediaDraft || hasForward || isEditingMedia
         self.updateActionButtons(hasText: inputHasText, sendButtonIsLaidOut: sendButtonIsLaidOut, transition: transition)
         
         var mediaActionButtonsSize = CGSize(width: 40.0, height: 40.0)
@@ -3209,7 +3236,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
             } else if let liveMicrophoneButtonSize {
                 textFieldInsets.right = 14.0 + liveMicrophoneButtonSize.width + 6.0 + liveMicrophoneButtonSize.width
             } else {
-                textFieldInsets.right = 54.0
+                textFieldInsets.right = KyoComposerControls.fieldTrailingInset(ordinaryMargin: textFieldInsets.right, reclaimRecorderSlot: self.kyoReclaimsRecorderSlot)
             }
         }
         if mediaRecordingState != nil {
@@ -3976,7 +4003,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
             let firstButtonWidth = self.accessoryItemButtons.last?.1.buttonWidth ?? 0.0
             let rowMidY = isAgentCollapsed ? textInputContainerBackgroundFrame.height * 0.5 : textInputContainerBackgroundFrame.height - self.agentToolbarHeight * 0.5
             // The emoji button stands 7pt from the send capsule, or, closer, from the mic's narrower glyph.
-            let emojiCenterInset: CGFloat = sendButtonIsLaidOut ? 68.5 : 61.0
+            let emojiCenterInset: CGFloat = sendButtonIsLaidOut ? 68.5 : (self.kyoReclaimsRecorderSlot ? 23.0 : 61.0)
             nextButtonTopRight = CGPoint(x: textInputContainerBackgroundFrame.width - emojiCenterInset + firstButtonWidth * 0.5, y: floor(rowMidY - minimalInputHeight * 0.5))
         } else if self.extendedSearchLayout {
             nextButtonTopRight.x -= 46.0
@@ -4152,7 +4179,8 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         self.sendAsAvatarNode.updateSize(size: sendAsButtonFrame.size)
         ComponentTransition(transition).setPosition(view: self.sendAsCloseIconView, position: CGRect(origin: CGPoint(), size: sendAsButtonFrame.size).center)
         ComponentTransition(transition).setBounds(view: self.sendAsCloseIconView, bounds: CGRect(origin: CGPoint(), size: sendAsButtonFrame.size))
-        self.sendAsAvatarButtonNode.isUserInteractionEnabled = hasSendAsButton
+        self.sendAsAvatarButtonNode.isUserInteractionEnabled = sendAsAvatarButtonAlpha > 0.0
+        self.sendAsAvatarButtonNode.view.accessibilityElementsHidden = sendAsAvatarButtonAlpha == 0.0
         
         if interfaceState.showSendAsPeers {
             transition.updateTransformScale(layer: self.sendAsCloseIconView.layer, scale: 1.0)
@@ -4196,7 +4224,9 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         // Recording or collapsed, there is no row and the mic stays at the container's right end, centred in what is left.
         let agentRowMidY = (isRecording || isAgentCollapsed) ? textInputContainerBackgroundFrame.midY : textInputContainerBackgroundFrame.maxY - self.agentToolbarHeight * 0.5
         var mediaActionButtonsFrame = CGRect(origin: CGPoint(x: textInputContainerBackgroundFrame.maxX + 6.0, y: textInputContainerBackgroundFrame.maxY - mediaActionButtonsSize.height), size: mediaActionButtonsSize)
-        let mediaActionButtonsHidden = inputHasText || self.extendedSearchLayout || hasMediaDraft || interfaceState.interfaceState.forwardMessageIds != nil || hasSlowmodeButton || isEditingMedia
+        let mediaActionButtonsHidden = self.kyoReclaimsRecorderSlot || sendButtonIsLaidOut || self.extendedSearchLayout || hasSlowmodeButton
+        self.mediaActionButtons.isUserInteractionEnabled = !self.kyoReclaimsRecorderSlot
+        self.mediaActionButtons.view.accessibilityElementsHidden = self.kyoReclaimsRecorderSlot
         if isAgentLayout {
             mediaActionButtonsFrame.origin = CGPoint(x: textInputContainerBackgroundFrame.maxX - 25.0 - mediaActionButtonsSize.width * 0.5, y: floor(agentRowMidY - mediaActionButtonsSize.height * 0.5))
         } else if mediaActionButtonsHidden {
@@ -4342,7 +4372,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
                 })
             }
         } else {
-            self.mediaActionButtons.isAccessibilityElement = true
+            self.mediaActionButtons.isAccessibilityElement = !mediaActionButtonsHidden
             if let mediaRecordingAccessibilityArea = self.mediaRecordingAccessibilityArea {
                 self.mediaRecordingAccessibilityArea = nil
                 mediaRecordingAccessibilityArea.removeFromSupernode()
@@ -6860,9 +6890,30 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
     
     private func astroDisplaysSendAsButton(interfaceState: ChatPresentationInterfaceState) -> Bool {
         guard let choices = interfaceState.sendAsPeers, let fallback = choices.first, interfaceState.editMessageState == nil else { return false }
-        let activePeer = choices.first(where: { $0.peer.id == interfaceState.currentSendAsPeerId })?.peer.id ?? fallback.peer.id
-        guard let context = self.context, activePeer == context.account.peerId else { return true }
-        return !AstroChatOptions().contains(.hideSendAsButton, accountId: context.account.peerId.toInt64())
+        guard let context = self.context, let peer = interfaceState.renderedPeer?.chatMainPeer,
+              AstroChatOptions().contains(.hideSendAsButton, accountId: context.account.peerId.toInt64()) else { return true }
+
+        // A broadcast, a direct-messages forum or an anonymous admin can legitimately
+        // need to choose a posting role, even if the cached avatar looks personal.
+        var needsRoleChoice = false
+        if let channel = peer as? TelegramChannel {
+            switch channel.info {
+            case .broadcast:
+                needsRoleChoice = true
+            case .group:
+                needsRoleChoice = channel.isMonoForum || channel.hasPermission(.canBeAnonymous)
+            }
+        } else if !(peer is TelegramGroup) {
+            // A custom composer (e.g. stories) may provide its own account switcher.
+            needsRoleChoice = true
+        }
+        let accountId = context.account.peerId
+        return !KyoComposerControls.hidesPersonalSender(
+            accountIsAvailable: choices.contains(where: { $0.peer.id == accountId }),
+            selectedIsAccount: interfaceState.currentSendAsPeerId.map { $0 == accountId },
+            defaultLooksPersonal: fallback.peer.id == accountId,
+            preserveRoleChoice: needsRoleChoice || interfaceState.showSendAsPeers
+        )
     }
 
     private var astroHidesRecordingButton: Bool {
@@ -6880,7 +6931,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
             return
         }
         
-        if let sendAsPeers = presentationInterfaceState.sendAsPeers, !sendAsPeers.isEmpty {
+        if self.astroDisplaysSendAsButton(interfaceState: presentationInterfaceState) {
             self.interfaceInteraction?.updateShowSendAsPeers { value in
                 return !value
             }
@@ -6903,8 +6954,8 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
     /// The agent layout's text has the whole row except the expand button's corner, when there is one.
     private var agentTextRightReserve: CGFloat {
         if self.isAgentCollapsed {
-            // The emoji button and the mic share the text's row.
-            return 80.0
+            // Keep space only for emoji when there is no trailing action.
+            return self.kyoReclaimsRecorderSlot ? 42.0 : 80.0
         }
         return self.isExpandInputAvailable(self.presentationInterfaceState) ? 44.0 : 0.0
     }
@@ -7569,7 +7620,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
     }
     
     public func frameForInputActionButton() -> CGRect? {
-        if !self.mediaActionButtons.alpha.isZero && self.mediaActionButtons.frame.minX < self.bounds.width {
+        if !self.kyoReclaimsRecorderSlot && !self.mediaActionButtons.alpha.isZero && self.mediaActionButtons.frame.minX < self.bounds.width {
             return self.view.convert(self.mediaActionButtons.frame, from: self.mediaActionButtons.view.superview).insetBy(dx: 0.0, dy: -4.0).offsetBy(dx: -3.0, dy: 0.0)
         }
         return nil

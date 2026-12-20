@@ -82,7 +82,10 @@ public func navigateToChatControllerImpl(_ params: NavigateToChatControllerParam
         }
         
         if case let .peer(peer) = params.chatLocation, case let .channel(channel) = peer, channel.flags.contains(.isForum), !viewForumAsMessages {
+            // A caller asking for a fresh route must keep its own Back destination,
+            // even if an older forum list for the same peer is lower on the stack.
             for controller in params.navigationController.viewControllers.reversed() {
+                guard params.useExisting else { break }
                 var chatListController: ChatListController?
                 if let controller = controller as? ChatListController {
                     chatListController = controller

@@ -6,12 +6,59 @@ public enum AstroChatListOption: String, CaseIterable {
     case searchClockAndWeek, readingRows
 }
 
+/// Applies only to a row's reveal controls, not long press, navigation or folder paging.
+public enum AstroChatListSwipePolicy: Equatable {
+    case standard, withoutDelete, disabled
+
+    public func allows(isDelete: Bool) -> Bool {
+        switch self {
+        case .standard: return true
+        case .withoutDelete: return !isDelete
+        case .disabled: return false
+        }
+    }
+}
+
 public struct AstroChatListAppearance: Equatable {
     public let compactRows: Bool
     public let compactPreview: Bool
     public let disableSwipes: Bool
     public let hideDeleteSwipe: Bool
     public let readingRows: Bool
+
+    public var swipePolicy: AstroChatListSwipePolicy {
+        return self.disableSwipes ? .disabled : (self.hideDeleteSwipe ? .withoutDelete : .standard)
+    }
+}
+
+/// Limits are caps; only the native text nodes' measured heights contribute to the row.
+public enum AstroChatListRowSizing {
+    public static let expandedLineLimit = 3
+
+    public static func previewLines(singleLine: Bool, expanded: Bool, nativeAllowsSecondLine: Bool) -> Int {
+        if singleLine { return 1 }
+        if expanded { return expandedLineLimit }
+        return nativeAllowsSecondLine ? 2 : 1
+    }
+
+    /// Keep a group's sender or a colored draft marker without consuming a second line.
+    /// Appending attributed runs retains spoilers, custom emoji, and the sender's styling.
+    public static func inlinePreview(author: NSAttributedString, preview: NSAttributedString?) -> NSAttributedString {
+        guard author.length > 0 else { return preview ?? author }
+        guard let preview, preview.length > 0 else { return author }
+        let result = NSMutableAttributedString(attributedString: author)
+        result.append(NSAttributedString(string: ": ", attributes: author.attributes(at: author.length - 1, effectiveRange: nil)))
+        result.append(preview)
+        return result
+    }
+
+    public static func needsDateFooter(titleLineCount: Int, measuredTitleWidth: CGFloat, widthBesideDate: CGFloat) -> Bool {
+        return titleLineCount > 1 || measuredTitleWidth > widthBesideDate
+    }
+
+    public static func bodyHeight(contentBottom: CGFloat, avatarDiameter: CGFloat, verticalPadding: CGFloat, accessoriesMinHeight: CGFloat) -> CGFloat {
+        return ceil(max(44.0, contentBottom + verticalPadding, avatarDiameter + 2.0 * verticalPadding, accessoriesMinHeight))
+    }
 }
 
 /// The native body keeps its existing content, badges, avatar and intrinsic font.

@@ -85,7 +85,7 @@ extension AstroSettingsEntry: ItemListNodeEntry {
         case .localHistoryLink:
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(521, true) })
         case let .chatOption(option, enabled):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, value: enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { update(option.rawValue, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, text: self.subtitle?.display(language), value: enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { update(option.rawValue, $0) })
         case .localArchivePreview:
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(181, true) })
         case .localSendActivity:
@@ -223,6 +223,7 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
             owner.push(next())
         }
         let update: (Int, Bool) -> Void = { item, value in
+            astroPlayConfiguredTouchSound(context: context)
             if item == 12 {
                 push(astroMediaSettingsController(context: context))
             } else if item == 180 {
@@ -345,6 +346,7 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
         |> map { visible, foreground, active, locked, reduceMotion in visible && foreground && active && !locked && !reduceMotion }
         |> distinctUntilChanged
         let actions = AstroSettingsScreenActions(update: update, search: { query.set($0) }, openGroup: { destination in
+            astroPlayConfiguredTouchSound(context: context)
             switch destination {
             case .profiles: push(astroProfilePreferencesController(context: context))
             case .folders: push(astroLocalFoldersController(context: context))

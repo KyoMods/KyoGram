@@ -485,9 +485,12 @@ final class ChatListV2PageData {
         self.disposable?.dispose()
     }
 
-    func updatePresentationData(_ presentationData: ChatListPresentationData) {
+    func updatePresentationData(_ presentationData: ChatListPresentationData, closeRevealedOptions: Bool) {
         self.interactionHost.updateState { state in
             var state = state
+            if closeRevealedOptions {
+                state.peerIdWithRevealedOptions = nil
+            }
             state.presentationData = presentationData
             return state
         }

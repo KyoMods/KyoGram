@@ -12,6 +12,12 @@ public final class ChatListPresentationData {
     public let nameSortOrder: PresentationPersonNameOrder
     public let nameDisplayOrder: PresentationPersonNameOrder
     public let disableAnimations: Bool
+    public static let astroAppearanceDidChange = AstroChatListPreferences.didChange
+
+    public var hasCurrentAstroAppearance: Bool {
+        return self.astroAppearance == AstroChatListPreferences().appearance
+    }
+
     let astroAppearance: AstroChatListAppearance
     let astroReadingLayoutAvailable: Bool
     

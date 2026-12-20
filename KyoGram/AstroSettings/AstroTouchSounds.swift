@@ -53,6 +53,21 @@ public enum AstroTouchSoundChoice: Int, CaseIterable {
     }
 }
 
+/// Only dispatch UI feedback for a recent physical action. Application/account
+/// and audio-session guards can complete asynchronously, after the next tap.
+public struct AstroTouchSoundGate {
+    private var lastPlayed: TimeInterval?
+
+    public init() {}
+
+    public mutating func admit(requestedAt: TimeInterval, now: TimeInterval) -> Bool {
+        guard requestedAt <= now, now - requestedAt <= 0.35 else { return false }
+        if let lastPlayed, now - lastPlayed < 0.18 { return false }
+        self.lastPlayed = now
+        return true
+    }
+}
+
 public struct AstroTouchSoundPreferences {
     private let defaults: UserDefaults
 

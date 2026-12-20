@@ -155,6 +155,8 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
     private var didAppear = false
     private var dismissSearchOnDisappear = false
     public var onDidAppear: (() -> Void)?
+    /// User-selected row feedback is provided by the app, not by navigation or preloading.
+    public var didTapChatRow: (() -> Void)?
     public var interceptPeerSelection: ((EnginePeer.Id, Int64?, EngineMessage.Id?) -> Bool)?
     /// The user confirmed removing a sub-chat from this list (its parent, its thread); the removal itself waits for
     /// its Undo toast.
@@ -642,6 +644,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
         self.astroChatListPreferencesObserver = NotificationCenter.default.addObserver(forName: AstroChatListPreferences.didChange, object: nil, queue: .main) { [weak self] _ in
             guard let self else { return }
             self.chatListDisplayNode.mainContainerNode.refreshAstroChatListAppearance()
+            self.chatListDisplayNode.inlineStackContainerNode?.refreshAstroChatListAppearance()
             if case .chatList(.root) = self.location {
                 self.reloadFilters()
             }
@@ -1269,6 +1272,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
                     return
                 }
                 
+                self.didTapChatRow?()
                 let subject: ChatControllerSubject? = nil
                 
                 var forumSourcePeer: Signal<EnginePeer?, NoError> = .single(nil)
@@ -2838,7 +2842,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
         }
     }
     
-    func updateHeaderContent() -> (primaryContent: ChatListHeaderComponent.Content?, secondaryContent: ChatListHeaderComponent.Content?) {
+    func updateHeaderContent(centerTitleBetweenButtons: Bool = false) -> (primaryContent: ChatListHeaderComponent.Content?, secondaryContent: ChatListHeaderComponent.Content?) {
         var primaryContent: ChatListHeaderComponent.Content?
         if let primaryContext = self.primaryContext {
             var displayBackButton: Bool = false
@@ -2849,6 +2853,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
                 title: self.plainTitle,
                 titleComponent: primaryContext.chatTitleComponent.flatMap { AnyComponent<Empty>($0) },
                 chatListTitle: primaryContext.chatListTitle,
+                centerTitleBetweenButtons: centerTitleBetweenButtons,
                 leftButton: primaryContext.leftButton,
                 rightButtons: primaryContext.rightButtons,
                 backPressed: displayBackButton ? { [weak self] in

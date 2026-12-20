@@ -55,6 +55,7 @@ import WalletContext
 import WalletSendScreen
 import PasscodeCore
 import AstroSettings
+import AstroSettingsUI
 import Security
 import LiquidGlassShapes
 import MTProtoRustEngine
@@ -378,6 +379,20 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
     
     private let logoutDisposable = MetaDisposable()
     
+    // A folder selection is a one-shot, foreground-only intent. No old account
+    // controllers, peer objects or unlocked folder state cross the switch.
+    private struct PendingFolderChat {
+        let token = UUID()
+        let accountId: AccountRecordId
+        let peerId: EnginePeer.Id
+        static let lifetime: TimeInterval = 15.0
+        let expiresAt = ProcessInfo.processInfo.systemUptime + PendingFolderChat.lifetime
+        let lookup = MetaDisposable()
+    }
+    private var pendingFolderChat: PendingFolderChat? {
+        didSet { oldValue?.lookup.dispose() }
+    }
+
     private let openNotificationSettingsWhenReadyDisposable = MetaDisposable()
     private let openChatWhenReadyDisposable = MetaDisposable()
     private var openChatWhenReadyChatReadHold: NotificationOpenChatReadHold?
@@ -1755,6 +1770,9 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             }
             self.crashReportPromptDisposable.set(nil)
             self.contextValue = context
+            if let route = self.pendingFolderChat, context?.context.account.id != route.accountId {
+                self.pendingFolderChat = nil
+            }
             if let context = context {
                 setupLegacyComponents(context: context.context)
                 let isReady = context.isReady.get()
@@ -1770,6 +1788,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
 
                     self.mainWindow.debugAction = nil
                     self.mainWindow.viewController = context.rootController
+                    self.finishKyoFolderSwitch(in: context)
                     self.astroPresentStandaloneStorageNoticeIfNeeded(strings: context.context.sharedContext.currentPresentationData.with { $0.strings })
                     
                     #if DEBUG
@@ -2420,6 +2439,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
     }
 
     func handleWillResignActive() {
+        self.pendingFolderChat = nil
         self.isActiveValue = false
         self.isActivePromise.set(false)
         self.clearNotificationsManager?.commitNow()
@@ -3425,13 +3445,46 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         }))
     }
     
-    func openKyoChatWhenReady(accountId: AccountRecordId?, peerId: PeerId) {
-        self.openChatWhenReady(accountId: accountId, peerId: peerId, threadId: nil, storyId: nil)
+    func switchToKyoFolderChat(from source: AccountContext, accountId: AccountRecordId, peerId: EnginePeer.Id) {
+        guard self.contextValue?.context === source, source.account.id != accountId, self.isActiveValue else { return }
+        let route = PendingFolderChat(accountId: accountId, peerId: peerId)
+        self.pendingFolderChat = route
+        // Also release a stalled switch/peer lookup if none of its signals ever emits.
+        let token = route.token
+        Queue.mainQueue().after(PendingFolderChat.lifetime) { [weak self] in
+            guard let self, self.pendingFolderChat?.token == token else { return }
+            self.pendingFolderChat = nil
+        }
+        source.sharedContext.switchToAccount(id: accountId, fromSettingsController: nil, withChatListController: nil)
+    }
+
+    private func finishKyoFolderSwitch(in app: AuthorizedApplicationContext) {
+        guard let route = self.pendingFolderChat, route.accountId == app.context.account.id else { return }
+        // Read this peer in the destination account after its authorized root is ready.
+        let context = app.context
+        route.lookup.set((combineLatest(context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: route.peerId)),
+                               context.sharedContext.appLockContext.isPasscodeLocked, context.sharedContext.activeAccountContexts)
+        |> take(1)
+        |> deliverOnMainQueue).start(next: { [weak self, weak app] peer, locked, accounts in
+            guard let self, self.pendingFolderChat?.token == route.token else { return }
+            self.pendingFolderChat = nil
+            guard let app, self.contextValue === app, self.mainWindow.viewController === app.rootController,
+                  self.isActiveValue, UIApplication.shared.applicationState == .active, !locked, accounts.currentAuth == nil,
+                  accounts.primary === context, ProcessInfo.processInfo.systemUptime <= route.expiresAt,
+                  let peer, peer.id == route.peerId, let tabs = app.rootController.rootTabController,
+                  app.rootController.viewControllers.count == 1, app.rootController.topViewController === tabs else { return }
+            if case .secretChat = peer { return }
+            let root = app.rootController
+            root.openSettings(edit: false)
+            root.setViewControllers([tabs] + astroAllAccountsFolderPath(context: context), animated: false)
+            context.sharedContext.navigateToChatController(NavigateToChatControllerParams(navigationController: root, context: context, chatLocation: .peer(peer), keepStack: .always, useExisting: false, showsUnreadChatsBackBadge: false))
+        }))
     }
 
     /// `chatReadHold` ends once the chats it holds have left the screen, once the open lands on one of them or opens
     /// nothing, or once this open is superseded by another.
     private func openChatWhenReady(accountId: AccountRecordId?, peerId: PeerId, threadId: Int64?, messageId: MessageId? = nil, activateInput: Bool = false, storyId: StoryId?, openAppIfAny: Bool = false, alwaysKeepMessageId: Bool = false, chatReadHold: NotificationOpenChatReadHold? = nil) {
+        self.pendingFolderChat = nil
         if let messageId, messageId.namespace == Namespaces.Message.Cloud,
            peerId == PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(777000)) {
             // This route opens after a download and does not report: the chats on screen leaving it, the timeout or the next

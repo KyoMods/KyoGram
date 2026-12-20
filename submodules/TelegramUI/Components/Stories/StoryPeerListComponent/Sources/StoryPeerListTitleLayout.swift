@@ -15,18 +15,21 @@ public enum StoryPeerListTitleLayout {
     static let balanceRamp: CGFloat = 20.0
 
     /// The content's left edge in a row of `containerWidth`, the band between the buttons running from `minX` to `maxX`.
-    static func contentOrigin(containerWidth: CGFloat, contentWidth: CGFloat, minX: CGFloat, maxX: CGFloat) -> CGFloat {
-        return StoryPeerListTitleLayout.contentOrigin(naturalOrigin: (containerWidth - contentWidth) * 0.5, contentWidth: contentWidth, minX: minX, maxX: maxX)
+    static func contentOrigin(containerWidth: CGFloat, contentWidth: CGFloat, minX: CGFloat, maxX: CGFloat, centerBetweenButtons: Bool = false) -> CGFloat {
+        return StoryPeerListTitleLayout.contentOrigin(naturalOrigin: (containerWidth - contentWidth) * 0.5, contentWidth: contentWidth, minX: minX, maxX: maxX, centerBetweenButtons: centerBetweenButtons)
     }
 
     /// The content's left edge when it would stand at `naturalOrigin` centred: content whose own middle is not the row's
     /// (a centred title with an emoji status after it) keeps that place while it is more than `balanceRamp` from either
     /// side.
-    public static func contentOrigin(naturalOrigin: CGFloat, contentWidth: CGFloat, minX: CGFloat, maxX: CGFloat) -> CGFloat {
+    public static func contentOrigin(naturalOrigin: CGFloat, contentWidth: CGFloat, minX: CGFloat, maxX: CGFloat, centerBetweenButtons: Bool = false) -> CGFloat {
         let lowerBound = minX + StoryPeerListTitleLayout.leadingMargin
         let upperBound = maxX - StoryPeerListTitleLayout.trailingMargin
         let centred = naturalOrigin
         let balanced = (lowerBound + upperBound - contentWidth) * 0.5
+        if centerBetweenButtons {
+            return balanced
+        }
         let closestGap = min(centred - lowerBound, upperBound - (centred + contentWidth))
         let x = max(0.0, min(1.0, 1.0 - closestGap / StoryPeerListTitleLayout.balanceRamp))
         let fraction = x * x * (3.0 - 2.0 * x)
@@ -36,8 +39,8 @@ public enum StoryPeerListTitleLayout {
     /// The title's left edge (with its lock and status) when the stories are expanded and it is alone on its row: placed
     /// between the buttons like the collapsed content, so a band the right buttons narrow (a proxy) does not put the
     /// title under them. Where it is clear of both sides this is the row's centre.
-    static func expandedTitleOrigin(containerWidth: CGFloat, titleWidth: CGFloat, minX: CGFloat, maxX: CGFloat) -> CGFloat {
-        return StoryPeerListTitleLayout.contentOrigin(containerWidth: containerWidth, contentWidth: titleWidth, minX: minX, maxX: maxX)
+    static func expandedTitleOrigin(containerWidth: CGFloat, titleWidth: CGFloat, minX: CGFloat, maxX: CGFloat, centerBetweenButtons: Bool = false) -> CGFloat {
+        return StoryPeerListTitleLayout.contentOrigin(containerWidth: containerWidth, contentWidth: titleWidth, minX: minX, maxX: maxX, centerBetweenButtons: centerBetweenButtons)
     }
 
     /// Whether the title's text fits, given the content's width with it.

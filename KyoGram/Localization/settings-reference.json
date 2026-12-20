@@ -648,7 +648,7 @@
     "en": "Chat List and Stories",
     "ru": "Список чатов и истории",
     "sources": [
-      "AstroChatListPreferencesController.swift:59"
+      "AstroChatListPreferencesController.swift:69"
     ]
   },
   "ChatList.ClockAndWeekUnderSearch": {
@@ -694,10 +694,10 @@
     ]
   },
   "ChatList.MovesTheTimeAndDeliveryStatus": {
-    "en": "Moves the time and delivery status below the preview to leave more room for names. Search, chat pickers, and special rows keep the standard layout.",
-    "ru": "Время и статус доставки отображаются под текстом сообщения. В поиске, при выборе чата и в служебных строках сохраняется обычный вид.",
+    "en": "Chat names and message previews use up to three lines each, depending on length. One-line previews still take priority.",
+    "ru": "Названия чатов и текст сообщений занимают до трёх строк каждое, в зависимости от длины текста. Настройка превью в одну строку имеет приоритет.",
     "sources": [
-      "AstroChatListPreferencesController.swift:35"
+      "AstroChatListPreferencesController.swift:38"
     ]
   },
   "ChatList.OneLineMessagePreviews": {
@@ -705,6 +705,13 @@
     "ru": "Текст сообщения в одну строку",
     "sources": [
       "AstroChatListPreferencesController.swift:27"
+    ]
+  },
+  "ChatList.OneLineOverridesExpandedRows": {
+    "en": "Shows the message text on one line in the chat list, even in the expanded layout.",
+    "ru": "В списке чатов текст сообщения занимает одну строку даже в расширенном виде.",
+    "sources": [
+      "AstroChatListPreferencesController.swift:40"
     ]
   },
   "ChatList.ReadingLayoutForChats": {
@@ -726,6 +733,13 @@
     "ru": "Убрать удаление из действий по свайпу",
     "sources": [
       "AstroChatListPreferencesController.swift:29"
+    ]
+  },
+  "ChatList.RowSwipesDoNotAffectNavigation": {
+    "en": "Turns off actions on chat rows. Switching folders and swiping back still work.",
+    "ru": "Отключает действия при свайпе по строке чата. Переключение папок и свайп назад остаются.",
+    "sources": [
+      "AstroChatListPreferencesController.swift:42"
     ]
   },
   "ChatList.ShorterFolderNames": {
@@ -785,8 +799,8 @@
     ]
   },
   "ContactNote.WriteOnePhrasePerLineUp": {
-    "en": "Write one phrase per line, up to 8 phrases. Stored on this device only. Choosing a phrase adds it to the draft; you decide whether to send.",
-    "ru": "Введите до 8 фраз, каждую с новой строки. Они хранятся только на этом устройстве. Выбранная фраза добавится в черновик, а отправить её можно вручную.",
+    "en": "Save up to 8 phrases, one per line. In a chat, touch and hold a message, then choose Insert Saved Phrase. It appears in the text field; you decide whether to send.",
+    "ru": "Сохраните до 8 фраз, каждую с новой строки. В чате зажмите сообщение и выберите «Вставить сохранённую фразу». Она появится в поле ввода. Отправляете её вы.",
     "sources": [
       "AstroContactNoteController.swift:49"
     ]
@@ -810,7 +824,7 @@
     "ru": "Отмена",
     "sources": [
       "AstroLocalFoldersController.swift:302",
-      "AstroLocalFoldersController.swift:423"
+      "AstroLocalFoldersController.swift:436"
     ]
   },
   "Folders.ChatsAcrossAccounts": {
@@ -818,7 +832,7 @@
     "ru": "Чаты всех аккаунтов",
     "sources": [
       "AstroLocalFoldersController.swift:170",
-      "AstroLocalFoldersController.swift:430"
+      "AstroLocalFoldersController.swift:441"
     ]
   },
   "Folders.ChatsWillNotBeDeleted": {
@@ -902,14 +916,14 @@
     "en": "No recent chats across your accounts.",
     "ru": "В ваших аккаунтах пока нет недавних чатов.",
     "sources": [
-      "AstroLocalFoldersController.swift:413"
+      "AstroLocalFoldersController.swift:420"
     ]
   },
   "Folders.Open0As1": {
     "en": "Open {0} as {1}?",
     "ru": "Открыть чат «{0}» в аккаунте «{1}»?",
     "sources": [
-      "AstroLocalFoldersController.swift:422"
+      "AstroLocalFoldersController.swift:435"
     ]
   },
   "Folders.PrivateChatsAwaitingYourReply": {
@@ -958,14 +972,14 @@
     "en": "Switch Account?",
     "ru": "Переключить аккаунт?",
     "sources": [
-      "AstroLocalFoldersController.swift:422"
+      "AstroLocalFoldersController.swift:435"
     ]
   },
   "Folders.SwitchAndOpen": {
     "en": "Switch and Open",
     "ru": "Переключиться и открыть",
     "sources": [
-      "AstroLocalFoldersController.swift:424"
+      "AstroLocalFoldersController.swift:437"
     ]
   },
   "Folders.TurnOffFolderLock": {
@@ -1544,134 +1558,134 @@
     "en": "Always Send Without Sound",
     "ru": "Всегда отправлять без звука",
     "sources": [
-      "AstroPrivacySettingsController.swift:119"
+      "AstroPrivacySettingsController.swift:128"
     ]
   },
   "Privacy.ConfirmMarkReadThroughHere": {
     "en": "Confirm “Mark this and earlier messages as read”",
     "ru": "Спрашивать перед отметкой «Отметить это и предыдущие как прочитанные»",
     "sources": [
-      "AstroPrivacySettingsController.swift:116"
+      "AstroPrivacySettingsController.swift:125"
     ]
   },
   "Privacy.GhostMode": {
     "en": "Ghost Mode",
     "ru": "Режим призрака",
     "sources": [
-      "AstroPrivacySettingsController.swift:107",
-      "AstroPrivacySettingsController.swift:111"
+      "AstroPrivacySettingsController.swift:116",
+      "AstroPrivacySettingsController.swift:120"
     ]
   },
   "Privacy.HideAccountNameInNewNotifications": {
     "en": "Hide Account Name in New Notifications",
     "ru": "Скрывать имя аккаунта в новых уведомлениях",
     "sources": [
-      "AstroPrivacySettingsController.swift:122"
+      "AstroPrivacySettingsController.swift:131"
     ]
   },
   "Privacy.HideMyNumberInSettings": {
     "en": "Hide My Number in Settings",
     "ru": "Скрывать мой номер в настройках",
     "sources": [
-      "AstroPrivacySettingsController.swift:121"
+      "AstroPrivacySettingsController.swift:130"
     ]
   },
   "Privacy.HideRecordingIndicator": {
     "en": "Hide Recording Indicator",
     "ru": "Скрывать статус записи",
     "sources": [
-      "AstroPrivacySettingsController.swift:113"
+      "AstroPrivacySettingsController.swift:122"
     ]
   },
   "Privacy.HideTypingIndicator": {
     "en": "Hide Typing Indicator",
     "ru": "Скрывать статус «Печатает»",
     "sources": [
-      "AstroPrivacySettingsController.swift:112"
+      "AstroPrivacySettingsController.swift:121"
     ]
   },
   "Privacy.HideUploadIndicator": {
     "en": "Hide Upload Indicator",
     "ru": "Скрывать статус отправки файлов",
     "sources": [
-      "AstroPrivacySettingsController.swift:114"
+      "AstroPrivacySettingsController.swift:123"
     ]
   },
   "Privacy.KeepPrivateChatsUnreadByDefault": {
     "en": "Keep Private Chats Unread by Default",
     "ru": "Оставлять личные чаты непрочитанными",
     "sources": [
-      "AstroPrivacySettingsController.swift:115"
+      "AstroPrivacySettingsController.swift:124"
     ]
   },
   "Privacy.MarkPrivateChatsReadAfterReplying": {
     "en": "Mark Private Chats Read After Replying",
     "ru": "Отмечать личный чат прочитанным после ответа",
     "sources": [
-      "AstroPrivacySettingsController.swift:123"
+      "AstroPrivacySettingsController.swift:132"
     ]
   },
   "Privacy.OnceTelegramDeliversAnOrdinaryReply": {
     "en": "Once Telegram delivers an ordinary reply, send a read receipt through the message you replied to. Scheduled replies and secret chats are unchanged.",
     "ru": "Когда Telegram доставит ваш ответ, сообщения до того, на которое вы ответили, будут отмечены прочитанными. Это не касается отложенных ответов и секретных чатов.",
     "sources": [
-      "AstroPrivacySettingsController.swift:124"
+      "AstroPrivacySettingsController.swift:133"
     ]
   },
   "Privacy.SavePrivateChatStopWords": {
     "en": "Save Private Chat Stop Words",
     "ru": "Сохранить стоп-слова для личных чатов",
     "sources": [
-      "AstroPrivacySettingsController.swift:128"
+      "AstroPrivacySettingsController.swift:137"
     ]
   },
   "Privacy.SendWithoutSoundInGhostMode": {
     "en": "Send Without Sound in Ghost Mode",
     "ru": "Отправлять без звука в режиме призрака",
     "sources": [
-      "AstroPrivacySettingsController.swift:118"
+      "AstroPrivacySettingsController.swift:127"
     ]
   },
   "Privacy.SendingWithoutSoundUsesTelegramS": {
     "en": "Sending without sound uses Telegram’s muted delivery in supported chats. Scheduling remains available from Telegram’s existing Send menu when the chat supports it.",
     "ru": "Сообщения доставляются без звука в чатах, где Telegram это поддерживает. Там же в меню отправки можно запланировать сообщение.",
     "sources": [
-      "AstroPrivacySettingsController.swift:120"
+      "AstroPrivacySettingsController.swift:129"
     ]
   },
   "Privacy.StopWordsHideMatchingIncomingText": {
     "en": "Stop words hide matching incoming text in ordinary private chat history on this device. They do not delete messages or change search, notifications, or other devices. Reopen an existing chat after saving. Clear and save to turn filtering off.",
     "ru": "Стоп-слова скрывают входящие сообщения с указанным текстом в обычных личных чатах на этом устройстве. Сообщения не удаляются, поиск и уведомления не меняются. После сохранения откройте чат заново. Чтобы отключить фильтр, очистите список и сохраните его.",
     "sources": [
-      "AstroPrivacySettingsController.swift:126"
+      "AstroPrivacySettingsController.swift:135"
     ]
   },
   "Privacy.TheseSettingsApplyToThisAccount": {
     "en": "These settings apply to this account on this app. They do not change message delivery. To exempt a private chat from Ghost Mode, use its chat-list menu. Individual switches still apply. A previously shared indicator may take a moment to disappear.",
     "ru": "Настройки действуют только для этого аккаунта в KyoGram и не меняют доставку сообщений. Чтобы добавить личный чат в исключения режима призрака, откройте его меню в списке чатов. Отдельные настройки продолжат действовать. Уже показанный статус может исчезнуть не сразу.",
     "sources": [
-      "AstroPrivacySettingsController.swift:110"
+      "AstroPrivacySettingsController.swift:119"
     ]
   },
   "Privacy.UseMarkReadThroughHereIn": {
     "en": "Use Mark this and earlier messages as read in a private message’s menu to send a read receipt. This does not change secret chats, groups, chat-list swipe actions, or reads on other devices.",
     "ru": "Чтобы отправить отметку о прочтении, в меню сообщения в личном чате выберите «Отметить это и предыдущие как прочитанные». Настройка не влияет на секретные чаты, группы, свайпы в списке чатов и прочтение на других устройствах.",
     "sources": [
-      "AstroPrivacySettingsController.swift:117"
+      "AstroPrivacySettingsController.swift:126"
     ]
   },
   "Privacy.WarnBeforeHttpLinksAndMini": {
     "en": "Warn Before HTTP Links and Mini Apps",
     "ru": "Предупреждать при открытии HTTP-ссылок и мини-приложений",
     "sources": [
-      "AstroPrivacySettingsController.swift:125"
+      "AstroPrivacySettingsController.swift:134"
     ]
   },
   "Privacy.WordsOrPhrasesSeparatedByCommas": {
     "en": "Words or phrases, separated by commas",
     "ru": "Слова или фразы через запятую",
     "sources": [
-      "AstroPrivacySettingsController.swift:35"
+      "AstroPrivacySettingsController.swift:38"
     ]
   },
   "Profile.AccentRingOnYourProfilePhoto": {
@@ -1881,49 +1895,49 @@
     "en": "Appearance Presets",
     "ru": "Наборы оформления",
     "sources": [
-      "AstroSettingsLabels.swift:73"
+      "AstroSettingsLabels.swift:77"
     ]
   },
-  "Settings.AppleMayReceiveSelectedVoiceMessages": {
-    "en": "Apple may receive selected voice messages to transcribe them.",
-    "ru": "Для расшифровки выбранные голосовые сообщения могут передаваться Apple.",
+  "Settings.AppleVoiceOnDeviceDescription": {
+    "en": "Transcribes downloaded voice messages on this device using the app language. Audio is not sent to Apple.",
+    "ru": "Расшифровывает скачанные голосовые сообщения на устройстве, на языке приложения. Аудио не отправляется Apple.",
     "sources": [
-      "AstroSettingsLabels.swift:133"
+      "AstroSettingsLabels.swift:137"
     ]
   },
   "Settings.AppleVoiceTranscription": {
     "en": "Apple Voice Transcription",
     "ru": "Расшифровка голосовых через Apple",
     "sources": [
-      "AstroSettingsLabels.swift:132"
+      "AstroSettingsLabels.swift:136"
     ]
   },
   "Settings.AutomaticPreviewCacheCleanup": {
     "en": "Automatic Preview Cache Cleanup",
     "ru": "Автоочистка кеша предпросмотра",
     "sources": [
-      "AstroSettingsLabels.swift:74"
+      "AstroSettingsLabels.swift:78"
     ]
   },
   "Settings.BackgroundNotifications": {
     "en": "Background Notifications",
     "ru": "Фоновые уведомления",
     "sources": [
-      "AstroSettingsLabels.swift:128"
+      "AstroSettingsLabels.swift:132"
     ]
   },
   "Settings.CameraCalls": {
     "en": "Camera & Calls",
     "ru": "Камера и звонки",
     "sources": [
-      "AstroSettingsLabels.swift:68"
+      "AstroSettingsLabels.swift:72"
     ]
   },
   "Settings.ChatEffects": {
     "en": "Chat Effects",
     "ru": "Эффекты в чатах",
     "sources": [
-      "AstroSettingsLabels.swift:71"
+      "AstroSettingsLabels.swift:75"
     ]
   },
   "Settings.ChatList": {
@@ -1937,100 +1951,100 @@
     "en": "Chat List and Stories",
     "ru": "Список чатов и истории",
     "sources": [
-      "AstroSettingsLabels.swift:82"
+      "AstroSettingsLabels.swift:86"
     ]
   },
   "Settings.ClassicKyogramSettingsAppearance": {
     "en": "Classic KyoGram Settings Appearance",
     "ru": "Классическое оформление настроек",
     "sources": [
-      "AstroSettingsLabels.swift:76"
+      "AstroSettingsLabels.swift:80"
     ]
   },
   "Settings.CompactStickers": {
     "en": "Compact Stickers",
     "ru": "Компактные стикеры",
     "sources": [
-      "AstroSettingsLabels.swift:95"
+      "AstroSettingsLabels.swift:99"
     ]
   },
   "Settings.ConfirmBeforeSendingGifs": {
     "en": "Confirm Before Sending GIFs",
     "ru": "Подтверждать отправку GIF",
     "sources": [
-      "AstroSettingsLabels.swift:105"
+      "AstroSettingsLabels.swift:109"
     ]
   },
   "Settings.ConfirmBeforeSendingStickers": {
     "en": "Confirm Before Sending Stickers",
     "ru": "Подтверждать отправку стикеров",
     "sources": [
-      "AstroSettingsLabels.swift:104"
+      "AstroSettingsLabels.swift:108"
     ]
   },
   "Settings.DevSettings": {
     "en": "Dev Settings",
     "ru": "Настройки разработчика",
     "sources": [
-      "AstroSettingsController.swift:418",
-      "AstroSettingsController.swift:421",
-      "AstroSettingsController.swift:429"
+      "AstroSettingsController.swift:420",
+      "AstroSettingsController.swift:423",
+      "AstroSettingsController.swift:431"
     ]
   },
   "Settings.DimDeletedTextInLocalHistory": {
     "en": "Dim Deleted Text in Local History",
     "ru": "Приглушать удалённый текст в локальной истории",
     "sources": [
-      "AstroSettingsLabels.swift:102"
+      "AstroSettingsLabels.swift:106"
     ]
   },
   "Settings.DisableSwipeToOpenStoryCamera": {
     "en": "Disable Swipe to Open Story Camera",
     "ru": "Отключить открытие камеры историй свайпом",
     "sources": [
-      "AstroSettingsLabels.swift:136"
+      "AstroSettingsLabels.swift:140"
     ]
   },
   "Settings.DonTSwipeToTheNext": {
     "en": "Don't Swipe to the Next Channel",
     "ru": "Не переходить свайпом к следующему каналу",
     "sources": [
-      "AstroSettingsLabels.swift:114"
+      "AstroSettingsLabels.swift:118"
     ]
   },
   "Settings.DonTSwipeToTheNext2": {
     "en": "Don't Swipe to the Next Topic",
     "ru": "Не переходить свайпом к следующей теме",
     "sources": [
-      "AstroSettingsLabels.swift:115"
+      "AstroSettingsLabels.swift:119"
     ]
   },
   "Settings.DoubleTapMyTextMessagesTo": {
     "en": "Double-Tap My Text Messages to Edit",
     "ru": "Двойное касание для правки своих сообщений",
     "sources": [
-      "AstroSettingsLabels.swift:108"
+      "AstroSettingsLabels.swift:112"
     ]
   },
   "Settings.EachModeKeepsASeparateCopy": {
     "en": "Each mode keeps a separate copy. Restart KyoGram to switch.",
     "ru": "В каждом режиме хранится отдельная копия данных. Чтобы переключиться, перезапустите KyoGram.",
     "sources": [
-      "AstroSettingsController.swift:405"
+      "AstroSettingsController.swift:407"
     ]
   },
   "Settings.ExpandChannelPostsToAvailableWidth": {
     "en": "Expand Channel Posts to Available Width",
     "ru": "Развернуть публикации канала на всю ширину",
     "sources": [
-      "AstroSettingsLabels.swift:112"
+      "AstroSettingsLabels.swift:116"
     ]
   },
   "Settings.ExtendedBackgroundActivity": {
     "en": "Extended Background Activity",
     "ru": "Продлённая фоновая активность",
     "sources": [
-      "AstroSettingsLabels.swift:130"
+      "AstroSettingsLabels.swift:134"
     ]
   },
   "Settings.Folders": {
@@ -2044,14 +2058,14 @@
     "en": "Folders at Bottom",
     "ru": "Папки внизу",
     "sources": [
-      "AstroSettingsLabels.swift:134"
+      "AstroSettingsLabels.swift:138"
     ]
   },
   "Settings.GhostMode": {
     "en": "Ghost Mode",
     "ru": "Режим призрака",
     "sources": [
-      "AstroSettingsLabels.swift:69"
+      "AstroSettingsLabels.swift:73"
     ]
   },
   "Settings.GhostModePrivacy": {
@@ -2065,56 +2079,56 @@
     "en": "Hide Bottom Navigation",
     "ru": "Скрыть нижнюю навигацию",
     "sources": [
-      "AstroSettingsLabels.swift:135"
+      "AstroSettingsLabels.swift:139"
     ]
   },
   "Settings.HideChannelSubscriberBar": {
     "en": "Hide Channel Subscriber Bar",
-    "ru": "Скрыть панель подписчика канала",
+    "ru": "Скрыть панель подписчиков канала",
     "sources": [
-      "AstroSettingsLabels.swift:113"
+      "AstroSettingsLabels.swift:117"
     ]
   },
   "Settings.HideGreetingStickers": {
     "en": "Hide Greeting Stickers",
     "ru": "Скрыть приветственные стикеры",
     "sources": [
-      "AstroSettingsLabels.swift:106"
+      "AstroSettingsLabels.swift:110"
     ]
   },
   "Settings.HideReactionChipsOnMessages": {
     "en": "Hide Reaction Chips on Messages",
     "ru": "Скрыть реакции на сообщениях",
     "sources": [
-      "AstroSettingsLabels.swift:109"
+      "AstroSettingsLabels.swift:113"
     ]
   },
   "Settings.HideSendAsForMyAccount": {
     "en": "Hide Send As for My Account",
     "ru": "Скрыть выбор отправителя",
     "sources": [
-      "AstroSettingsLabels.swift:111"
+      "AstroSettingsLabels.swift:115"
     ]
   },
   "Settings.HideSponsoredMessages": {
     "en": "Hide Sponsored Messages",
     "ru": "Скрыть спонсорские сообщения",
     "sources": [
-      "AstroSettingsLabels.swift:107"
+      "AstroSettingsLabels.swift:111"
     ]
   },
   "Settings.HideTheRecordingButton": {
     "en": "Hide the Recording Button",
     "ru": "Скрыть кнопку записи",
     "sources": [
-      "AstroSettingsLabels.swift:110"
+      "AstroSettingsLabels.swift:114"
     ]
   },
   "Settings.HideTheTimeOnStickers": {
     "en": "Hide the Time on Stickers",
     "ru": "Скрыть время на стикерах",
     "sources": [
-      "AstroSettingsLabels.swift:117"
+      "AstroSettingsLabels.swift:121"
     ]
   },
   "Settings.ImportExportTransfer": {
@@ -2128,14 +2142,14 @@
     "en": "Keep Local Message History",
     "ru": "Хранить историю сообщений на устройстве",
     "sources": [
-      "AstroSettingsLabels.swift:98"
+      "AstroSettingsLabels.swift:102"
     ]
   },
   "Settings.KeepRecentEditsAndDeletionsOf": {
     "en": "Keep recent edits and deletions of ordinary text already visible on this device. No protected chats or media. Limited to 7 days and 128 entries; disabling clears this account's archive.",
     "ru": "Хранит правки и удаления обычного текста, уже виденного на устройстве. Защищённые чаты и медиа не сохраняются. Лимит: 7 дней и 128 записей. Выключение удалит архив этого аккаунта.",
     "sources": [
-      "AstroSettingsLabels.swift:99"
+      "AstroSettingsLabels.swift:103"
     ]
   },
   "Settings.KyogramAppearance": {
@@ -2143,35 +2157,35 @@
     "ru": "Темы оформления KyoGram",
     "sources": [
       "AstroAppearancePreferencesController.swift:166",
-      "AstroSettingsLabels.swift:72"
+      "AstroSettingsLabels.swift:76"
     ]
   },
   "Settings.LargeStickers": {
     "en": "Large Stickers",
     "ru": "Крупные стикеры",
     "sources": [
-      "AstroSettingsLabels.swift:97"
+      "AstroSettingsLabels.swift:101"
     ]
   },
   "Settings.Limited": {
     "en": "Limited",
     "ru": "Ограниченный режим",
     "sources": [
-      "AstroSettingsController.swift:401"
+      "AstroSettingsController.swift:403"
     ]
   },
   "Settings.LocalAndSmartFolders": {
     "en": "Local and Smart Folders",
     "ru": "Локальные и умные папки",
     "sources": [
-      "AstroSettingsLabels.swift:75"
+      "AstroSettingsLabels.swift:79"
     ]
   },
   "Settings.LocalMessageHistory": {
     "en": "Local Message History",
     "ru": "Локальная история сообщений",
     "sources": [
-      "AstroSettingsLabels.swift:101"
+      "AstroSettingsLabels.swift:105"
     ]
   },
   "Settings.MediaCalls": {
@@ -2185,49 +2199,49 @@
     "en": "Message Menu: Hide Block Author",
     "ru": "Меню сообщения: скрыть блокировку автора",
     "sources": [
-      "AstroSettingsLabels.swift:91"
+      "AstroSettingsLabels.swift:95"
     ]
   },
   "Settings.MessageMenuHidePinAndUnpin": {
     "en": "Message Menu: Hide Pin and Unpin",
     "ru": "Меню сообщения: скрыть закрепление и открепление",
     "sources": [
-      "AstroSettingsLabels.swift:89"
+      "AstroSettingsLabels.swift:93"
     ]
   },
   "Settings.MessageMenuHideReply": {
     "en": "Message Menu: Hide Reply",
     "ru": "Меню сообщения: скрыть ответ",
     "sources": [
-      "AstroSettingsLabels.swift:88"
+      "AstroSettingsLabels.swift:92"
     ]
   },
   "Settings.MessageMenuHideReport": {
     "en": "Message Menu: Hide Report",
     "ru": "Меню сообщения: скрыть жалобу",
     "sources": [
-      "AstroSettingsLabels.swift:90"
+      "AstroSettingsLabels.swift:94"
     ]
   },
   "Settings.MessageMenuHideSaveToFiles": {
     "en": "Message Menu: Hide Save to Files",
     "ru": "Меню сообщения: скрыть сохранение в Файлы",
     "sources": [
-      "AstroSettingsLabels.swift:92"
+      "AstroSettingsLabels.swift:96"
     ]
   },
   "Settings.MessageMenuHideThread": {
     "en": "Message Menu: Hide Thread",
     "ru": "Меню сообщения: скрыть переход в ветку",
     "sources": [
-      "AstroSettingsLabels.swift:93"
+      "AstroSettingsLabels.swift:97"
     ]
   },
   "Settings.MessageMenuOfferLimitedTextJson": {
-    "en": "Message Menu: Offer Limited Text JSON",
-    "ru": "Меню сообщения: показать сокращённый JSON текста",
+    "en": "Message Menu: Preview My Text as JSON",
+    "ru": "Меню сообщения: посмотреть свой текст в JSON",
     "sources": [
-      "AstroSettingsLabels.swift:94"
+      "AstroSettingsLabels.swift:98"
     ]
   },
   "Settings.MessagesGestures": {
@@ -2241,7 +2255,7 @@
     "en": "My Local Activity",
     "ru": "Моя активность на устройстве",
     "sources": [
-      "AstroSettingsLabels.swift:123"
+      "AstroSettingsLabels.swift:127"
     ]
   },
   "Settings.NoMatchesInThisMenuTry": {
@@ -2252,45 +2266,52 @@
     ]
   },
   "Settings.OfferPreviewOfAvailablePollResults": {
-    "en": "Offer Preview of Available Poll Results",
-    "ru": "Предпросмотр доступных результатов опроса",
+    "en": "Show Results Preview in Poll Menu",
+    "ru": "Показывать результаты в меню опроса",
     "sources": [
-      "AstroSettingsLabels.swift:121"
+      "AstroSettingsLabels.swift:125"
     ]
   },
   "Settings.OfferRepeatTextInTheMessage": {
     "en": "Offer Repeat Text in the Message Menu",
     "ru": "Повтор текста через меню сообщения",
     "sources": [
-      "AstroSettingsLabels.swift:103"
+      "AstroSettingsLabels.swift:107"
     ]
   },
   "Settings.OpenLocalArchivePreview": {
     "en": "Open Local Archive Preview",
     "ru": "Открыть локальный архив для просмотра",
     "sources": [
-      "AstroSettingsLabels.swift:122"
+      "AstroSettingsLabels.swift:126"
     ]
   },
   "Settings.OpenTheEmojiTabByDefault": {
     "en": "Open the Emoji Tab by Default",
     "ru": "Открывать вкладку эмодзи по умолчанию",
     "sources": [
-      "AstroSettingsLabels.swift:118"
+      "AstroSettingsLabels.swift:122"
     ]
   },
   "Settings.PlaysSilentAudioInTheBackground": {
     "en": "Plays silent audio in the background and shows a Live Activity. May increase battery use and interfere with audio. Requires Background Notifications.",
     "ru": "Беззвучное аудио и Live Activity поддерживают работу в фоне. Может увеличивать расход заряда и мешать воспроизведению. Требуются фоновые уведомления.",
     "sources": [
-      "AstroSettingsLabels.swift:131"
+      "AstroSettingsLabels.swift:135"
+    ]
+  },
+  "Settings.PollResultsAlreadyVisible": {
+    "en": "Touch and hold a poll to preview results already visible to you. It does not show hidden results.",
+    "ru": "Зажмите опрос, чтобы посмотреть уже доступные результаты. Скрытые результаты не отображаются.",
+    "sources": [
+      "AstroSettingsLabels.swift:63"
     ]
   },
   "Settings.PowerAndAnimation": {
     "en": "Power and Animation",
     "ru": "Энергосбережение и анимация",
     "sources": [
-      "AstroSettingsLabels.swift:80"
+      "AstroSettingsLabels.swift:84"
     ]
   },
   "Settings.ProfileCardV2AvatarLayoutFloating": {
@@ -2304,7 +2325,7 @@
     "en": "Profile Information",
     "ru": "Информация профиля",
     "sources": [
-      "AstroSettingsLabels.swift:81"
+      "AstroSettingsLabels.swift:85"
     ]
   },
   "Settings.Profiles": {
@@ -2318,140 +2339,161 @@
     "en": "Put Standard Emoji First",
     "ru": "Сначала показывать стандартные эмодзи",
     "sources": [
-      "AstroSettingsLabels.swift:119"
+      "AstroSettingsLabels.swift:123"
     ]
   },
   "Settings.QuickReplies": {
     "en": "Quick Replies",
     "ru": "Быстрые ответы",
     "sources": [
-      "AstroSettingsLabels.swift:100"
+      "AstroSettingsLabels.swift:104"
     ]
   },
   "Settings.ReceiveNotificationsInTheBackgroundWhen": {
     "en": "Receive notifications in the background when standard push notifications are unavailable. Delivery depends on iOS limitations.",
     "ru": "Получать уведомления в фоне, если обычные push-уведомления недоступны. Доставка зависит от ограничений iOS.",
     "sources": [
-      "AstroSettingsLabels.swift:129"
+      "AstroSettingsLabels.swift:133"
     ]
   },
   "Settings.RememberExactReadDatesForThis": {
     "en": "Remember exact read dates for this account returned by Telegram when you view message details. Dates unavailable from Telegram cannot be recovered.",
     "ru": "Сохраняет точные даты прочтения, полученные от Telegram при просмотре сведений о сообщении. Недоступные даты восстановить нельзя.",
     "sources": [
-      "AstroSettingsLabels.swift:127"
+      "AstroSettingsLabels.swift:131"
     ]
   },
   "Settings.RememberWhenAPersonWasObserved": {
     "en": "Remember when a person was observed online on this account. A ~ marks an approximate time. Telegram may not provide an online status.",
     "ru": "Запоминает, когда аккаунт видел человека в сети. Знак ~ означает примерное время. Telegram может не предоставлять статус.",
     "sources": [
-      "AstroSettingsLabels.swift:125"
+      "AstroSettingsLabels.swift:129"
     ]
   },
   "Settings.ReopenScreensOrRestartTheApp": {
     "en": "Reopen screens or restart the app to refresh existing controls.",
     "ru": "Откройте экраны заново или перезапустите приложение, чтобы обновить оформление.",
     "sources": [
-      "AstroSettingsLabels.swift:61"
+      "AstroSettingsLabels.swift:65"
     ]
   },
   "Settings.ReopenSettingsToApplyItsClassic": {
     "en": "Reopen settings to apply its classic controls.",
     "ru": "Откройте настройки заново, чтобы применить оформление.",
     "sources": [
-      "AstroSettingsLabels.swift:60"
+      "AstroSettingsLabels.swift:64"
     ]
   },
   "Settings.RestartKyogramToApply": {
     "en": "Restart KyoGram to apply.",
     "ru": "Перезапустите KyoGram, чтобы применить изменения.",
     "sources": [
-      "AstroSettingsController.swift:421"
+      "AstroSettingsController.swift:423"
     ]
   },
   "Settings.SaveObservedActivity": {
     "en": "Save Observed Activity",
     "ru": "Сохранять замеченную активность",
     "sources": [
-      "AstroSettingsLabels.swift:124"
+      "AstroSettingsLabels.swift:128"
     ]
   },
   "Settings.SaveReadDates": {
     "en": "Save Read Dates",
     "ru": "Сохранять даты прочтения",
     "sources": [
-      "AstroSettingsLabels.swift:126"
+      "AstroSettingsLabels.swift:130"
+    ]
+  },
+  "Settings.SendAsButtonForPersonalIdentity": {
+    "en": "Hides the button when you are sending as yourself. It stays visible when another identity is selected.",
+    "ru": "Скрывает кнопку «Отправить от имени», если вы пишете от себя. Если выбран другой отправитель, кнопка остаётся.",
+    "sources": [
+      "AstroSettingsLabels.swift:62"
     ]
   },
   "Settings.ShowExactPostViewCounts": {
     "en": "Show Exact Post View Counts",
     "ru": "Показывать точное число просмотров",
     "sources": [
-      "AstroSettingsLabels.swift:120"
+      "AstroSettingsLabels.swift:124"
     ]
   },
   "Settings.ShowRepostToStoryInShare": {
     "en": "Show Repost to Story in Share Sheet",
     "ru": "Репост в историю через меню «Поделиться»",
     "sources": [
-      "AstroSettingsLabels.swift:78"
+      "AstroSettingsLabels.swift:82"
     ]
   },
   "Settings.ShowSecondsInMessageTimes": {
     "en": "Show Seconds in Message Times",
     "ru": "Показывать секунды во времени сообщения",
     "sources": [
-      "AstroSettingsLabels.swift:116"
+      "AstroSettingsLabels.swift:120"
+    ]
+  },
+  "Settings.SponsoredMessageCardsOnly": {
+    "en": "Hides cards marked as sponsored by Telegram. Ads posted as ordinary messages are unchanged.",
+    "ru": "Скрывает карточки, которые сам Telegram пометил как спонсорские. Реклама в обычных постах остаётся.",
+    "sources": [
+      "AstroSettingsLabels.swift:60"
     ]
   },
   "Settings.Standalone": {
     "en": "Standalone",
     "ru": "Автономный режим",
     "sources": [
-      "AstroSettingsController.swift:403"
+      "AstroSettingsController.swift:405"
     ]
   },
   "Settings.StandardStickerSize": {
     "en": "Standard Sticker Size",
     "ru": "Стандартный размер стикеров",
     "sources": [
-      "AstroSettingsLabels.swift:96"
+      "AstroSettingsLabels.swift:100"
+    ]
+  },
+  "Settings.SubscriberBarNotSubscriberCount": {
+    "en": "Hides the bottom bar in channels you follow, not the subscriber count in the header.",
+    "ru": "Скрывает нижнюю панель в каналах, на которые вы подписаны. Счётчик подписчиков в шапке не меняется.",
+    "sources": [
+      "AstroSettingsLabels.swift:61"
     ]
   },
   "Settings.SwipeAMessageBubbleOff": {
     "en": "Swipe a Message Bubble: Off",
     "ru": "Свайп по сообщению: выключить",
     "sources": [
-      "AstroSettingsLabels.swift:84"
+      "AstroSettingsLabels.swift:88"
     ]
   },
   "Settings.SwipeAMessageBubbleReply": {
     "en": "Swipe a Message Bubble: Reply",
     "ru": "Свайп по сообщению: ответить",
     "sources": [
-      "AstroSettingsLabels.swift:83"
+      "AstroSettingsLabels.swift:87"
     ]
   },
   "Settings.SwipeAMessageBubbleSelect": {
     "en": "Swipe a Message Bubble: Select",
     "ru": "Свайп по сообщению: выбрать",
     "sources": [
-      "AstroSettingsLabels.swift:85"
+      "AstroSettingsLabels.swift:89"
     ]
   },
   "Settings.SwipeAMessageBubbleShowMenu": {
     "en": "Swipe a Message Bubble: Show Menu",
     "ru": "Свайп по сообщению: открыть меню",
     "sources": [
-      "AstroSettingsLabels.swift:86"
+      "AstroSettingsLabels.swift:90"
     ]
   },
   "Settings.SwipeAMessageBubbleThumbsUp": {
     "en": "Swipe a Message Bubble: Thumbs Up",
     "ru": "Свайп по сообщению: поставить 👍",
     "sources": [
-      "AstroSettingsLabels.swift:87"
+      "AstroSettingsLabels.swift:91"
     ]
   },
   "Settings.Tabs": {
@@ -2465,14 +2507,14 @@
     "en": "Telegram and Google receive the text you choose to translate. System translation depends on iOS and language availability.",
     "ru": "Telegram и Google получают текст, который вы выбрали для перевода. Системный перевод зависит от iOS и доступности языка.",
     "sources": [
-      "AstroSettingsLabels.swift:140"
+      "AstroSettingsLabels.swift:144"
     ]
   },
   "Settings.TheStorageRequestCouldNotBe": {
     "en": "The storage request could not be saved.",
     "ru": "Не удалось сохранить выбранный режим хранения.",
     "sources": [
-      "AstroSettingsController.swift:418"
+      "AstroSettingsController.swift:420"
     ]
   },
   "Settings.ThemesAccentsPaletteBubbleCornersSender": {
@@ -2500,35 +2542,35 @@
     "en": "Touch Sounds",
     "ru": "Звуки нажатий",
     "sources": [
-      "AstroSettingsLabels.swift:70"
+      "AstroSettingsLabels.swift:74"
     ]
   },
   "Settings.TranslateWithGoogle": {
     "en": "Translate with Google",
     "ru": "Перевод через Google",
     "sources": [
-      "AstroSettingsLabels.swift:138"
+      "AstroSettingsLabels.swift:142"
     ]
   },
   "Settings.TranslateWithIos": {
     "en": "Translate with iOS",
     "ru": "Перевод средствами iOS",
     "sources": [
-      "AstroSettingsLabels.swift:139"
+      "AstroSettingsLabels.swift:143"
     ]
   },
   "Settings.TranslateWithTelegram": {
     "en": "Translate with Telegram",
     "ru": "Перевод через Telegram",
     "sources": [
-      "AstroSettingsLabels.swift:137"
+      "AstroSettingsLabels.swift:141"
     ]
   },
   "Settings.UseClassicGlassInsteadOfLiquid": {
     "en": "Use Classic Glass Instead of Liquid Glass",
     "ru": "Классическое стекло вместо Liquid Glass",
     "sources": [
-      "AstroSettingsLabels.swift:77"
+      "AstroSettingsLabels.swift:81"
     ]
   },
   "Settings.Version": {
@@ -2549,7 +2591,7 @@
     "en": "Warn on Opening Bot Chats",
     "ru": "Предупреждать при открытии чата с ботом",
     "sources": [
-      "AstroSettingsLabels.swift:79"
+      "AstroSettingsLabels.swift:83"
     ]
   },
   "ThemePreview.Alex": {
@@ -2669,42 +2711,42 @@
     "en": "Low Tap",
     "ru": "Глухой стук",
     "sources": [
-      "AstroTouchSoundController.swift:140"
+      "AstroTouchSoundController.swift:136"
     ]
   },
   "TouchSound.Off": {
     "en": "Off",
     "ru": "Выключено",
     "sources": [
-      "AstroTouchSoundController.swift:138"
-    ]
-  },
-  "TouchSound.PlaysWhenYouConfirmALocal": {
-    "en": "Plays when you confirm a local chat text-size or favorite-reaction change. Respects system sound settings and stays quiet during recording, media playback, or when an external audio output is in use.",
-    "ru": "При смене размера текста или избранной реакции в чате прозвучит короткий сигнал. Громкость зависит от системных настроек. Во время записи, воспроизведения медиа или при подключённом внешнем аудиоустройстве звук не проигрывается.",
-    "sources": [
-      "AstroTouchSoundController.swift:146"
+      "AstroTouchSoundController.swift:134"
     ]
   },
   "TouchSound.PreviewSelectedSound": {
     "en": "Preview Selected Sound",
     "ru": "Прослушать выбранный звук",
     "sources": [
-      "AstroTouchSoundController.swift:144"
+      "AstroTouchSoundController.swift:140"
     ]
   },
   "TouchSound.SoftClick": {
     "en": "Soft Click",
     "ru": "Мягкий щелчок",
     "sources": [
-      "AstroTouchSoundController.swift:139"
+      "AstroTouchSoundController.swift:135"
+    ]
+  },
+  "TouchSound.TapFeedbackDescription": {
+    "en": "Plays when you open a chat from the list, tap KyoGram settings, or change chat text size or favorite reactions. Respects system sound settings; silent during calls, recording, and playback.",
+    "ru": "Звук при открытии чата из списка, нажатии настроек KyoGram, смене размера текста или избранной реакции. Учитывает системные настройки звука; не играет во время звонка, записи или воспроизведения.",
+    "sources": [
+      "AstroTouchSoundController.swift:142"
     ]
   },
   "TouchSound.TouchSounds": {
     "en": "Touch Sounds",
     "ru": "Звуки нажатий",
     "sources": [
-      "AstroTouchSoundController.swift:171"
+      "AstroTouchSoundController.swift:168"
     ]
   }
 }

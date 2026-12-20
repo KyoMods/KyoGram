@@ -149,10 +149,10 @@ public final class ChatEmptyNodeGreetingChatContent: ASDisplayNode, ChatEmptyNod
     }
     
     @objc private func stickerTapGesture(_ gestureRecognizer: UITapGestureRecognizer) {
-        guard let stickerItem = self.stickerItem else {
-            return
-        }
-        let _ = self.interaction?.sendSticker(.standalone(media: stickerItem.stickerItem.file._parse()), false, self.view, self.stickerNode.bounds, nil, [])
+        // A setting can change between touch-down and the next layout.
+        guard gestureRecognizer.state == .ended, let stickerItem = self.stickerItem, let interaction = self.interaction,
+              !AstroChatOptions().contains(.hideGreetingSticker, accountId: self.context.account.peerId.toInt64()) else { return }
+        let _ = interaction.sendSticker(.standalone(media: stickerItem.stickerItem.file._parse()), false, self.view, self.stickerNode.bounds, nil, [])
     }
     
     public func updateLayout(interfaceState: ChatPresentationInterfaceState, subject: ChatEmptyNode.Subject, size: CGSize, leftInset: CGFloat, rightInset: CGFloat, transition: ContainedViewLayoutTransition) -> CGSize {
@@ -1584,7 +1584,9 @@ public final class ChatEmptyNode: ASDisplayNode {
     private var content: (ChatEmptyNodeContentType, ASDisplayNode & ChatEmptyNodeContent)?
     private var attachedDescriptionNode: EmptyAttachedDescriptionNode?
     
-    public init(context: AccountContext, interaction: ChatPanelInterfaceInteraction?) {
+    private var greetingObserver: NSObjectProtocol?
+
+    public init(context: AccountContext, interaction: ChatPanelInterfaceInteraction?, refreshGreeting: (() -> Void)? = nil) {
         self.context = context
         self.interaction = interaction
         
@@ -1595,6 +1597,17 @@ public final class ChatEmptyNode: ASDisplayNode {
         self.isUserInteractionEnabled = false
         
         self.addSubnode(self.backgroundNode)
+        if let refreshGreeting {
+            let accountId = context.account.peerId.toInt64()
+            self.greetingObserver = NotificationCenter.default.addObserver(forName: AstroChatOptions.optionDidChange, object: nil, queue: .main) { notification in
+                guard AstroChatOptions.changed(.hideGreetingSticker, accountId: accountId, in: notification) else { return }
+                refreshGreeting()
+            }
+        }
+    }
+
+    deinit {
+        if let greetingObserver { NotificationCenter.default.removeObserver(greetingObserver) }
     }
     
     override public func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
@@ -1685,9 +1698,6 @@ public final class ChatEmptyNode: ASDisplayNode {
                             contentType = .regular
                         } else {
                             contentType = .greeting
-                            if interfaceState.businessIntro != nil {
-                                displayAttachedDescription = true
-                            }
                         }
                     }
                 } else if let channel = peer as? TelegramChannel, channel.isMonoForum {
@@ -1704,9 +1714,22 @@ public final class ChatEmptyNode: ASDisplayNode {
             }
         }
       
-        if case .greeting = contentType, interfaceState.businessIntro == nil,
-           AstroChatOptions().contains(.hideGreetingSticker, accountId: self.context.account.peerId.toInt64()) {
-            contentType = .regular
+        if case .greeting = contentType {
+            let surface: ChatEmptyGreetingSurface
+            if case .emptyChat(.customGreeting) = subject {
+                surface = .editorPreview
+            } else {
+                surface = interfaceState.businessIntro == nil ? .conversation : .businessConversation
+            }
+            let presentation = surface.presentation(hideInChats: AstroChatOptions().contains(.hideGreetingSticker, accountId: self.context.account.peerId.toInt64()))
+            displayAttachedDescription = presentation.attribution
+            if !presentation.card {
+                if let stars = interfaceState.sendPaidMessageStars {
+                    contentType = .starsRequired(stars.value)
+                } else {
+                    contentType = .regular
+                }
+            }
         }
 
         var updateGreetingSticker = false

@@ -19,7 +19,10 @@ private struct AstroPrivacyEntry: ItemListNodeEntry {
     let enabled: Bool
     var editableText: String? = nil
 
-    var section: ItemListSectionId { return self.stableId >= 16 ? 1 : 0 }
+    var section: ItemListSectionId {
+        if self.stableId == 19 { return 2 }
+        return self.stableId >= 16 ? 1 : 0
+    }
 
     static func < (lhs: Self, rhs: Self) -> Bool {
         return lhs.stableId < rhs.stableId
@@ -36,6 +39,9 @@ private struct AstroPrivacyEntry: ItemListNodeEntry {
         }
         if self.stableId == 18 {
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: self.title, enabled: self.enabled, label: "", sectionId: self.section, style: .blocks, action: { actions.update(18, true) })
+        }
+        if self.stableId == 19 {
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: self.title, label: "Telegram", sectionId: self.section, style: .blocks, action: { actions.update(19, true) })
         }
         return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: self.title, value: self.value, enabled: self.enabled, sectionId: self.section, style: .blocks, updated: { actions.update(self.stableId, $0) })
     }
@@ -61,6 +67,7 @@ func astroPrivacySettingsController(context: AccountContext) -> ViewController {
         stopWordDraft = value
         stopWords.set(value)
     }
+    weak var owner: ItemListController?
     let update: (Int, Bool) -> Void = { item, value in
         switch item {
         case 1:
@@ -94,6 +101,8 @@ func astroPrivacySettingsController(context: AccountContext) -> ViewController {
         case 18:
             privacy.setPrivateChatStopWords(stopWordDraft)
             editStopWords(privacy.privateChatStopWords.joined(separator: ", "))
+        case 19:
+            owner?.push(context.sharedContext.makeLastSeenPrivacyController(context: context))
         default:
             break
         }
@@ -125,9 +134,12 @@ func astroPrivacySettingsController(context: AccountContext) -> ViewController {
             AstroPrivacyEntry(stableId: 15, title: language.text("Privacy.WarnBeforeHttpLinksAndMini", "Warn Before HTTP Links and Mini Apps", "Предупреждать при открытии HTTP-ссылок и мини-приложений"), value: privacy.requireWebWarnings, enabled: true),
             AstroPrivacyEntry(stableId: 16, title: language.text("Privacy.StopWordsHideMatchingIncomingText", "Stop words hide matching incoming text in ordinary private chat history on this device. They do not delete messages or change search, notifications, or other devices. Reopen an existing chat after saving. Clear and save to turn filtering off.", "Стоп-слова скрывают входящие сообщения с указанным текстом в обычных личных чатах на этом устройстве. Сообщения не удаляются, поиск и уведомления не меняются. После сохранения откройте чат заново. Чтобы отключить фильтр, очистите список и сохраните его."), value: false, enabled: false),
             AstroPrivacyEntry(stableId: 17, title: "", value: false, enabled: true, editableText: stopWordDraft),
-            AstroPrivacyEntry(stableId: 18, title: language.text("Privacy.SavePrivateChatStopWords", "Save Private Chat Stop Words", "Сохранить стоп-слова для личных чатов"), value: false, enabled: true)
+            AstroPrivacyEntry(stableId: 18, title: language.text("Privacy.SavePrivateChatStopWords", "Save Private Chat Stop Words", "Сохранить стоп-слова для личных чатов"), value: false, enabled: true),
+            AstroPrivacyEntry(stableId: 19, title: presentationData.strings.PrivacySettings_LastSeen, value: false, enabled: true)
         ]
         return (controller, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), actions))
     }
-    return ItemListController(context: context, state: state)
+    let controller = ItemListController(context: context, state: state)
+    owner = controller
+    return controller
 }

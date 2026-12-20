@@ -32,7 +32,17 @@ private struct AstroChatListPreferenceEntry: ItemListNodeEntry {
         case .searchClockAndWeek: title = language.text("ChatList.ClockAndWeekUnderSearch", "Clock and Week Under Search", "Часы и неделя под строкой поиска")
         case .readingRows: title = language.text("ChatList.ReadingLayoutForChats", "Reading Layout for Chats", "Больше места для названий чатов")
         }
-        let text = self.option == .readingRows ? language.text("ChatList.MovesTheTimeAndDeliveryStatus", "Moves the time and delivery status below the preview to leave more room for names. Search, chat pickers, and special rows keep the standard layout.", "Время и статус доставки отображаются под текстом сообщения. В поиске, при выборе чата и в служебных строках сохраняется обычный вид.") : nil
+        let text: String?
+        switch self.option {
+        case .readingRows:
+            text = language.text("ChatList.MovesTheTimeAndDeliveryStatus", "Chat names and message previews use up to three lines each, depending on length. One-line previews still take priority.", "Названия чатов и текст сообщений занимают до трёх строк каждое, в зависимости от длины текста. Настройка превью в одну строку имеет приоритет.")
+        case .compactPreview:
+            text = language.text("ChatList.OneLineOverridesExpandedRows", "Shows the message text on one line in the chat list, even in the expanded layout.", "В списке чатов текст сообщения занимает одну строку даже в расширенном виде.")
+        case .disableSwipes:
+            text = language.text("ChatList.RowSwipesDoNotAffectNavigation", "Turns off actions on chat rows. Switching folders and swiping back still work.", "Отключает действия при свайпе по строке чата. Переключение папок и свайп назад остаются.")
+        default:
+            text = nil
+        }
         return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, text: text, value: self.value, enabled: self.enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { set(self.option, $0) })
     }
 }

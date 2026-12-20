@@ -32,6 +32,8 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
     public let isSideList: Bool
     private let controlsHistoryPreload: Bool
 
+    /// User-selected row feedback is provided by the app, not by navigation or preloading.
+    public var didTapChatRow: (() -> Void)?
     public var interceptPeerSelection: ((EnginePeer.Id, Int64?, EngineMessage.Id?) -> Bool)?
     public var sideListMoreAction: ((UIView, ContextGesture?) -> Void)?
     public var subChatRemovalConfirmed: ((EnginePeer.Id, Int64) -> Void)?
@@ -110,6 +112,7 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
     private weak var sideListExpandedProfile: ViewController?
 
     private var presentationDataDisposable: Disposable?
+    private var astroAppearanceObserver: NSObjectProtocol?
     private var appliedPresentationData: PresentationData?
 
     /// The appearance prompts' once-only state (`ChatListV2ScreenLifecycle.swift`).
@@ -187,10 +190,19 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
         self.isSideList = isSideList
 
         let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+        let rootReadingLayout: Bool
+        if case .chatList = location {
+            rootReadingLayout = !previewing && !isSideList
+        } else {
+            rootReadingLayout = false
+        }
+        func rowPresentation(_ presentationData: PresentationData, readingLayout: Bool) -> ChatListPresentationData {
+            return ChatListPresentationData(theme: presentationData.theme, fontSize: presentationData.listsFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameSortOrder: presentationData.nameSortOrder, nameDisplayOrder: presentationData.nameDisplayOrder, disableAnimations: true, astroReadingLayoutAvailable: readingLayout)
+        }
         let shared = ChatListV2ScreenShared(
             context: context,
             location: location,
-            presentationData: ChatListPresentationData(theme: presentationData.theme, fontSize: presentationData.listsFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameSortOrder: presentationData.nameSortOrder, nameDisplayOrder: presentationData.nameDisplayOrder, disableAnimations: true),
+            presentationData: rowPresentation(presentationData, readingLayout: rootReadingLayout),
             isSideList: isSideList
         )
         self.shared = shared
@@ -232,7 +244,24 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
         // before it is ready) and the first story subscriptions (`setupStories`, CLC:1979-2167).
         // A theme, strings or list text change reaches every page's rows (CLC:535-548; the old screen reacts to the
         // theme and the strings, which a font size or date format change also replaces here).
+        let updateRows: (PresentationData, Bool) -> Void = { [weak self] data, closeRevealedOptions in
+            guard let self else { return }
+            self.shared.updatePresentationData(rowPresentation(data, readingLayout: rootReadingLayout), closeRevealedOptions: closeRevealedOptions)
+            if self.inlineData != nil || self.pendingInlineData != nil {
+                let inlinePresentation = rowPresentation(data, readingLayout: false)
+                self.inlineData?.updatePresentationData(inlinePresentation, closeRevealedOptions: closeRevealedOptions)
+                if let pendingInlineData = self.pendingInlineData, pendingInlineData !== self.inlineData {
+                    pendingInlineData.updatePresentationData(inlinePresentation, closeRevealedOptions: closeRevealedOptions)
+                }
+            }
+        }
         self.appliedPresentationData = presentationData
+        // The Kyo switches do not emit a Telegram theme/language signal. Refresh cached
+        // folder pages as well as the visible one, and close a reveal made under the old policy.
+        self.astroAppearanceObserver = NotificationCenter.default.addObserver(forName: ChatListPresentationData.astroAppearanceDidChange, object: nil, queue: .main) { [weak self] _ in
+            guard let self, !self.shared.presentationData.hasCurrentAstroAppearance, let data = self.appliedPresentationData else { return }
+            updateRows(data, true)
+        }
         self.presentationDataDisposable = (context.sharedContext.presentationData
         |> deliverOnMainQueue).startStrict(next: { [weak self] presentationData in
             guard let self else {
@@ -242,12 +271,7 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
                 return
             }
             self.appliedPresentationData = presentationData
-            let listPresentationData = ChatListPresentationData(theme: presentationData.theme, fontSize: presentationData.listsFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameSortOrder: presentationData.nameSortOrder, nameDisplayOrder: presentationData.nameDisplayOrder, disableAnimations: true)
-            self.shared.updatePresentationData(listPresentationData)
-            self.inlineData?.updatePresentationData(listPresentationData)
-            if let pendingInlineData = self.pendingInlineData, pendingInlineData !== self.inlineData {
-                pendingInlineData.updatePresentationData(listPresentationData)
-            }
+            updateRows(presentationData, false)
             self.componentView?.updatePresentationData(presentationData)
             // The tab's title and its animation (CLC:790-801).
             if !self.previewing, case .chatList(groupId: .root) = self.location {
@@ -352,6 +376,9 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
     }
 
     deinit {
+        if let astroAppearanceObserver = self.astroAppearanceObserver {
+            NotificationCenter.default.removeObserver(astroAppearanceObserver)
+        }
         self.presentationDataDisposable?.dispose()
         self.sideListTopicIconsDisposable.dispose()
         self.storySubscriptionsDisposable?.dispose()

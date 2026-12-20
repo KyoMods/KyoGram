@@ -57,6 +57,10 @@ extension AstroSettingsEntry {
 
     var subtitle: AstroSettingsLabel? {
         switch self {
+        case .chatOption(.hideSponsoredMessages, _): return .init("Settings.SponsoredMessageCardsOnly", "Hides cards marked as sponsored by Telegram. Ads posted as ordinary messages are unchanged.", "Скрывает карточки, которые сам Telegram пометил как спонсорские. Реклама в обычных постах остаётся.")
+        case .chatOption(.hideSubscriberChannelButton, _): return .init("Settings.SubscriberBarNotSubscriberCount", "Hides the bottom bar in channels you follow, not the subscriber count in the header.", "Скрывает нижнюю панель в каналах, на которые вы подписаны. Счётчик подписчиков в шапке не меняется.")
+        case .chatOption(.hideSendAsButton, _): return .init("Settings.SendAsButtonForPersonalIdentity", "Hides the button when you are sending as yourself. It stays visible when another identity is selected.", "Скрывает кнопку «Отправить от имени», если вы пишете от себя. Если выбран другой отправитель, кнопка остаётся.")
+        case .chatOption(.pollResultPreview, _): return .init("Settings.PollResultsAlreadyVisible", "Touch and hold a poll to preview results already visible to you. It does not show hidden results.", "Зажмите опрос, чтобы посмотреть уже доступные результаты. Скрытые результаты не отображаются.")
         case .classicAppearance: return .init("Settings.ReopenSettingsToApplyItsClassic", "Reopen settings to apply its classic controls.", "Откройте настройки заново, чтобы применить оформление.")
         case .disableNativeGlass: return .init("Settings.ReopenScreensOrRestartTheApp", "Reopen screens or restart the app to refresh existing controls.", "Откройте экраны заново или перезапустите приложение, чтобы обновить оформление.")
         default: return nil
@@ -91,7 +95,7 @@ extension AstroSettingsEntry {
         case .messageMenuOption(.hideAuthorBlock, _): return .init("Settings.MessageMenuHideBlockAuthor", "Message Menu: Hide Block Author", "Меню сообщения: скрыть блокировку автора")
         case .messageMenuOption(.hideSaveToFiles, _): return .init("Settings.MessageMenuHideSaveToFiles", "Message Menu: Hide Save to Files", "Меню сообщения: скрыть сохранение в Файлы")
         case .messageMenuOption(.hideThread, _): return .init("Settings.MessageMenuHideThread", "Message Menu: Hide Thread", "Меню сообщения: скрыть переход в ветку")
-        case .messageMenuOption(.showLimitedJSON, _): return .init("Settings.MessageMenuOfferLimitedTextJson", "Message Menu: Offer Limited Text JSON", "Меню сообщения: показать сокращённый JSON текста")
+        case .messageMenuOption(.showLimitedJSON, _): return .init("Settings.MessageMenuOfferLimitedTextJson", "Message Menu: Preview My Text as JSON", "Меню сообщения: посмотреть свой текст в JSON")
         case .stickerSize(.compact, _): return .init("Settings.CompactStickers", "Compact Stickers", "Компактные стикеры")
         case .stickerSize(.regular, _): return .init("Settings.StandardStickerSize", "Standard Sticker Size", "Стандартный размер стикеров")
         case .stickerSize(.large, _): return .init("Settings.LargeStickers", "Large Stickers", "Крупные стикеры")
@@ -110,7 +114,7 @@ extension AstroSettingsEntry {
         case .chatOption(.hideRecordingButton, _): return .init("Settings.HideTheRecordingButton", "Hide the Recording Button", "Скрыть кнопку записи")
         case .chatOption(.hideSendAsButton, _): return .init("Settings.HideSendAsForMyAccount", "Hide Send As for My Account", "Скрыть выбор отправителя")
         case .chatOption(.wideChannelPosts, _): return .init("Settings.ExpandChannelPostsToAvailableWidth", "Expand Channel Posts to Available Width", "Развернуть публикации канала на всю ширину")
-        case .chatOption(.hideSubscriberChannelButton, _): return .init("Settings.HideChannelSubscriberBar", "Hide Channel Subscriber Bar", "Скрыть панель подписчика канала")
+        case .chatOption(.hideSubscriberChannelButton, _): return .init("Settings.HideChannelSubscriberBar", "Hide Channel Subscriber Bar", "Скрыть панель подписчиков канала")
         case .chatOption(.disableNextChannel, _): return .init("Settings.DonTSwipeToTheNext", "Don't Swipe to the Next Channel", "Не переходить свайпом к следующему каналу")
         case .chatOption(.disableNextTopic, _): return .init("Settings.DonTSwipeToTheNext2", "Don't Swipe to the Next Topic", "Не переходить свайпом к следующей теме")
         case .chatOption(.timestampSeconds, _): return .init("Settings.ShowSecondsInMessageTimes", "Show Seconds in Message Times", "Показывать секунды во времени сообщения")
@@ -118,7 +122,7 @@ extension AstroSettingsEntry {
         case .chatOption(.defaultEmojiTab, _): return .init("Settings.OpenTheEmojiTabByDefault", "Open the Emoji Tab by Default", "Открывать вкладку эмодзи по умолчанию")
         case .chatOption(.unicodeEmojiFirst, _): return .init("Settings.PutStandardEmojiFirst", "Put Standard Emoji First", "Сначала показывать стандартные эмодзи")
         case .chatOption(.exactViewCounts, _): return .init("Settings.ShowExactPostViewCounts", "Show Exact Post View Counts", "Показывать точное число просмотров")
-        case .chatOption(.pollResultPreview, _): return .init("Settings.OfferPreviewOfAvailablePollResults", "Offer Preview of Available Poll Results", "Предпросмотр доступных результатов опроса")
+        case .chatOption(.pollResultPreview, _): return .init("Settings.OfferPreviewOfAvailablePollResults", "Show Results Preview in Poll Menu", "Показывать результаты в меню опроса")
         case .localArchivePreview: return .init("Settings.OpenLocalArchivePreview", "Open Local Archive Preview", "Открыть локальный архив для просмотра")
         case .localSendActivity: return .init("Settings.MyLocalActivity", "My Local Activity", "Моя активность на устройстве")
         case .observedActivity: return .init("Settings.SaveObservedActivity", "Save Observed Activity", "Сохранять замеченную активность")
@@ -130,7 +134,7 @@ extension AstroSettingsEntry {
         case .extended: return .init("Settings.ExtendedBackgroundActivity", "Extended Background Activity", "Продлённая фоновая активность")
         case .extendedDescription: return .init("Settings.PlaysSilentAudioInTheBackground", "Plays silent audio in the background and shows a Live Activity. May increase battery use and interfere with audio. Requires Background Notifications.", "Беззвучное аудио и Live Activity поддерживают работу в фоне. Может увеличивать расход заряда и мешать воспроизведению. Требуются фоновые уведомления.")
         case .localTranscription: return .init("Settings.AppleVoiceTranscription", "Apple Voice Transcription", "Расшифровка голосовых через Apple")
-        case .localTranscriptionDescription: return .init("Settings.AppleMayReceiveSelectedVoiceMessages", "Apple may receive selected voice messages to transcribe them.", "Для расшифровки выбранные голосовые сообщения могут передаваться Apple.")
+        case .localTranscriptionDescription: return .init("Settings.AppleVoiceOnDeviceDescription", "Transcribes downloaded voice messages on this device using the app language. Audio is not sent to Apple.", "Расшифровывает скачанные голосовые сообщения на устройстве, на языке приложения. Аудио не отправляется Apple.")
         case .foldersAtBottom: return .init("Settings.FoldersAtBottom", "Folders at Bottom", "Папки внизу")
         case .hideTabBar: return .init("Settings.HideBottomNavigation", "Hide Bottom Navigation", "Скрыть нижнюю навигацию")
         case .disableStorySwipe: return .init("Settings.DisableSwipeToOpenStoryCamera", "Disable Swipe to Open Story Camera", "Отключить открытие камеры историй свайпом")

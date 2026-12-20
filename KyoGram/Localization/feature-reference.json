@@ -151,7 +151,7 @@
     "en": "Export My Text…",
     "ru": "Экспортировать мой текст…",
     "sources": [
-      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1032"
+      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1034"
     ]
   },
   "Chat.Export.OwnSelection": {
@@ -238,53 +238,53 @@
       "submodules/TelegramUI/Sources/Chat/ChatMessageActionOptions.swift:312"
     ]
   },
-  "Chat.Message.CopyTextJSON": {
-    "en": "Copy Text Message JSON",
-    "ru": "Скопировать текст сообщения в JSON",
+  "Chat.Message.PreviewTextJSON": {
+    "en": "Preview Text as JSON",
+    "ru": "Посмотреть текст в JSON",
     "sources": [
-      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1482"
+      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1491"
     ]
   },
   "Chat.Message.RepeatText": {
     "en": "Repeat Text in Composer",
     "ru": "Добавить текст в черновик",
     "sources": [
-      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1468"
+      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1474"
     ]
   },
   "Chat.Poll.PreviewResults": {
     "en": "Preview Poll Results",
     "ru": "Посмотреть результаты опроса",
     "sources": [
-      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1504"
+      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1523"
     ]
   },
   "Chat.ReadReceipt.ConfirmBody": {
     "en": "Messages through this point will be marked read on Telegram.",
     "ru": "В Telegram это и все предыдущие сообщения будут отмечены как прочитанные.",
     "sources": [
-      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1012"
+      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1014"
     ]
   },
   "Chat.ReadReceipt.ConfirmTitle": {
     "en": "Send Read Receipt?",
     "ru": "Отправить отметку о прочтении?",
     "sources": [
-      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1011"
+      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1013"
     ]
   },
   "Chat.ReadReceipt.Mark": {
     "en": "Mark Read",
     "ru": "Отметить прочитанным",
     "sources": [
-      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1015"
+      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1017"
     ]
   },
   "Chat.ReadReceipt.MarkThrough": {
     "en": "Mark this and earlier messages as read",
     "ru": "Отметить это и предыдущие как прочитанные",
     "sources": [
-      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1002"
+      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1004"
     ]
   },
   "Chat.RecentPhoto.Choose": {
@@ -508,7 +508,7 @@
     "en": "Insert Saved Phrase",
     "ru": "Вставить сохранённую фразу",
     "sources": [
-      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1283"
+      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1289"
     ]
   },
   "Chat.Send.Action": {
@@ -582,11 +582,39 @@
       "submodules/TelegramUI/Sources/AstroChatTextScaleMenu.swift:32"
     ]
   },
-  "Chat.Transcription.AppleUnavailable": {
-    "en": "Apple speech recognition is unavailable for this message or language. Check speech recognition permission and the device language.",
-    "ru": "Распознавание речи Apple недоступно для этого сообщения или языка. Проверьте разрешение на распознавание речи и язык устройства.",
+  "Chat.Transcription.AppleBusy": {
+    "en": "Apple speech recognition is temporarily unavailable. Try again later.",
+    "ru": "Распознавание речи Apple временно недоступно. Попробуйте позже.",
     "sources": [
-      "submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift:570"
+      "submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift:486"
+    ]
+  },
+  "Chat.Transcription.AudioInvalid": {
+    "en": "This message has no readable audio track.",
+    "ru": "В этом сообщении нет аудиодорожки, которую можно прочитать.",
+    "sources": [
+      "submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift:484"
+    ]
+  },
+  "Chat.Transcription.AudioUnavailable": {
+    "en": "Download the voice message and try again.",
+    "ru": "Скачайте голосовое сообщение и попробуйте ещё раз.",
+    "sources": [
+      "submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift:482"
+    ]
+  },
+  "Chat.Transcription.SpeechDenied": {
+    "en": "Allow speech recognition for KyoGram in iPhone Settings.",
+    "ru": "Разрешите KyoGram доступ к распознаванию речи в настройках iPhone.",
+    "sources": [
+      "submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift:478"
+    ]
+  },
+  "Chat.Transcription.SpeechRestricted": {
+    "en": "Speech recognition is restricted on this device.",
+    "ru": "На этом устройстве распознавание речи ограничено.",
+    "sources": [
+      "submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift:480"
     ]
   },
   "ChatList.DevicePin.Clear": {
@@ -656,21 +684,21 @@
     "en": "Open this story now?",
     "ru": "Вы хотите посмотреть эту историю?",
     "sources": [
-      "submodules/ChatListUI/Sources/ChatListController.swift:4397"
+      "submodules/ChatListUI/Sources/ChatListController.swift:4402"
     ]
   },
   "ChatList.StoryConfirmation.Open": {
     "en": "Open",
     "ru": "Открыть",
     "sources": [
-      "submodules/ChatListUI/Sources/ChatListController.swift:4399"
+      "submodules/ChatListUI/Sources/ChatListController.swift:4404"
     ]
   },
   "ChatList.StoryConfirmation.Title": {
     "en": "Open Story?",
     "ru": "Открыть историю?",
     "sources": [
-      "submodules/ChatListUI/Sources/ChatListController.swift:4396"
+      "submodules/ChatListUI/Sources/ChatListController.swift:4401"
     ]
   },
   "Gallery.AirPlay.Play": {
@@ -705,14 +733,14 @@
     "en": "Disable Ghost Mode",
     "ru": "Выключить режим призрака",
     "sources": [
-      "submodules/ChatListUI/Sources/ChatListController.swift:6834"
+      "submodules/ChatListUI/Sources/ChatListController.swift:6839"
     ]
   },
   "Privacy.GhostMode.Enable": {
     "en": "Enable Ghost Mode",
     "ru": "Включить режим призрака",
     "sources": [
-      "submodules/ChatListUI/Sources/ChatListController.swift:6833"
+      "submodules/ChatListUI/Sources/ChatListController.swift:6838"
     ]
   },
   "Privacy.GhostMode.RemoveException": {
@@ -775,63 +803,63 @@
     "en": "The app identity or private storage directory is unavailable.",
     "ru": "Не удалось получить идентификатор приложения или открыть его личное хранилище.",
     "sources": [
-      "submodules/TelegramUI/Sources/AppDelegate.swift:704"
+      "submodules/TelegramUI/Sources/AppDelegate.swift:719"
     ]
   },
   "Startup.Storage.Continue": {
     "en": "Continue",
     "ru": "Продолжить",
     "sources": [
-      "submodules/TelegramUI/Sources/AppDelegate.swift:434"
+      "submodules/TelegramUI/Sources/AppDelegate.swift:449"
     ]
   },
   "Startup.Storage.DataDirectoryUnavailable": {
     "en": "The Telegram data directory could not be opened. Existing data was not reset.\n{0}",
     "ru": "Не удалось открыть папку данных Telegram. Сохранённые данные не были сброшены.\n{0}",
     "sources": [
-      "submodules/TelegramUI/Sources/AppDelegate.swift:937"
+      "submodules/TelegramUI/Sources/AppDelegate.swift:952"
     ]
   },
   "Startup.Storage.KeyMissing": {
     "en": "The account database exists but its encryption key is missing. Existing data was not reset.",
     "ru": "База данных аккаунта существует, но её ключ шифрования отсутствует. Сохранённые данные не были сброшены.",
     "sources": [
-      "submodules/TelegramUI/Sources/AppDelegate.swift:962"
+      "submodules/TelegramUI/Sources/AppDelegate.swift:977"
     ]
   },
   "Startup.Storage.KeyUnreadable": {
     "en": "The existing database encryption key is unreadable or damaged. Existing data was not reset.",
     "ru": "Не удалось прочитать ключ шифрования базы данных, возможно, он повреждён. Сохранённые данные не были сброшены.",
     "sources": [
-      "submodules/TelegramUI/Sources/AppDelegate.swift:947"
+      "submodules/TelegramUI/Sources/AppDelegate.swift:962"
     ]
   },
   "Startup.Storage.KeyUnsaved": {
     "en": "The database encryption key could not be persisted. Existing data was not reset.",
     "ru": "Не удалось сохранить ключ шифрования базы данных. Сохранённые данные не были сброшены.",
     "sources": [
-      "submodules/TelegramUI/Sources/AppDelegate.swift:971"
+      "submodules/TelegramUI/Sources/AppDelegate.swift:986"
     ]
   },
   "Startup.Storage.LimitedMessage": {
     "en": "The shared App Group is unavailable. KyoGram is running in Limited mode and stores its data in its private app container. Existing App Group data is left untouched and is not copied. Sharing, widgets, Siri, notifications, and background transfers that require the App Group are unavailable in this mode.",
     "ru": "Общее хранилище приложений недоступно. KyoGram работает в ограниченном режиме и хранит данные отдельно. Ранее сохранённые общие данные не меняются и не копируются. Отправка файлов из других приложений, виджеты, Siri, уведомления и фоновые передачи, которым нужно общее хранилище, в этом режиме недоступны.",
     "sources": [
-      "submodules/TelegramUI/Sources/AppDelegate.swift:432"
+      "submodules/TelegramUI/Sources/AppDelegate.swift:447"
     ]
   },
   "Startup.Storage.ProtectedUnavailable": {
     "en": "Protected storage could not be initialized. No database or encryption key was reset.\n{0}",
     "ru": "Не удалось подготовить защищённое хранилище. База данных и ключ шифрования не были сброшены.\n{0}",
     "sources": [
-      "submodules/TelegramUI/Sources/AppDelegate.swift:763"
+      "submodules/TelegramUI/Sources/AppDelegate.swift:778"
     ]
   },
   "Startup.Storage.SharedStatusUnavailable": {
     "en": "Shared storage status could not be updated. Existing data was not reset.\n{0}",
     "ru": "Не удалось обновить состояние общего хранилища. Сохранённые данные не были сброшены.\n{0}",
     "sources": [
-      "submodules/TelegramUI/Sources/AppDelegate.swift:779"
+      "submodules/TelegramUI/Sources/AppDelegate.swift:794"
     ]
   },
   "Startup.StorageFailure": {
