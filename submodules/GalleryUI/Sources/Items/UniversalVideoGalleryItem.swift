@@ -3580,7 +3580,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                   let item = self.item else { return }
             self.astroAirPlayTask = nil
             self.videoNode?.pause()
-            item.present(AstroLocalAirPlayController(asset: asset, startTime: self.playerStatusValue?.timestamp ?? 0.0), nil)
+            item.present(AstroLocalAirPlayController(asset: asset, startTime: self.playerStatusValue?.timestamp ?? 0.0, doneTitle: self.presentationData.strings.Common_Done), nil)
         }
     }
 
@@ -3740,7 +3740,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                 }
             } else {
                 if #available(iOS 15.0, *), strongSelf.astroLocalAirPlayURL() != nil {
-                    items.append(.action(ContextMenuActionItem(text: "Play with AirPlay", icon: { theme in
+                    items.append(.action(ContextMenuActionItem(text: strongSelf.presentationData.strings.kyoText("Gallery.AirPlay.Play", "Play with AirPlay", "Воспроизвести через AirPlay"), icon: { theme in
                         return generateTintedImage(image: UIImage(systemName: "airplay.video"), color: theme.actionSheet.primaryTextColor)
                     }, action: { [weak self] controller, _ in
                         controller?.dismiss(result: .default, completion: {

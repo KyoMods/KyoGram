@@ -575,6 +575,7 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
             if let strongSelf = self {
                 let previousTheme = strongSelf.presentationData.theme
                 strongSelf.presentationData = presentationData
+                strongSelf.astroWeekWidget?.update(theme: presentationData.theme, languageCode: presentationData.strings.primaryComponent.languageCode)
 
                 if previousTheme !== presentationData.theme {
                     strongSelf.updateTheme(theme: presentationData.theme)
@@ -884,7 +885,7 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
                 self.astroWeekWidget = widget
                 self.view.addSubview(widget)
             }
-            widget.update(theme: self.presentationData.theme)
+            widget.update(theme: self.presentationData.theme, languageCode: self.presentationData.strings.primaryComponent.languageCode)
             let sideInset = max(layout.safeInsets.left, layout.safeInsets.right) + 12
             transition.updateFrame(view: widget, frame: CGRect(x: sideInset, y: topInset, width: max(0, layout.size.width - 2 * sideInset), height: AstroSearchWeekWidget.height))
             topInset += AstroSearchWeekWidget.height + 4

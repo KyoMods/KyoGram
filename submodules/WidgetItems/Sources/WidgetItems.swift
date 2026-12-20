@@ -304,6 +304,11 @@ public struct WidgetPresentationData: Codable, Equatable {
     public var generalLockedText: String
     
     public var chatSavedMessages: String
+
+    // Optional so an existing widget presentation file still decodes. Older
+    // widgets ignore these two string keys when the app has been upgraded.
+    public var kyoActivityCaption: String?
+    public var kyoActivityArtworkLabel: String?
     
     public init(
         widgetChatsGalleryTitle: String,
@@ -327,7 +332,9 @@ public struct WidgetPresentationData: Codable, Equatable {
         autodeleteTimerRemoved: String,
         generalLockedTitle: String,
         generalLockedText: String,
-        chatSavedMessages: String
+        chatSavedMessages: String,
+        kyoActivityCaption: String? = nil,
+        kyoActivityArtworkLabel: String? = nil
     ) {
         self.widgetChatsGalleryTitle = widgetChatsGalleryTitle
         self.widgetChatsGalleryDescription = widgetChatsGalleryDescription
@@ -351,6 +358,8 @@ public struct WidgetPresentationData: Codable, Equatable {
         self.generalLockedTitle = generalLockedTitle
         self.generalLockedText = generalLockedText
         self.chatSavedMessages = chatSavedMessages
+        self.kyoActivityCaption = kyoActivityCaption
+        self.kyoActivityArtworkLabel = kyoActivityArtworkLabel
     }
     
     public static func getForExtension() -> WidgetPresentationData {

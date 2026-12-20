@@ -10,6 +10,7 @@ final class AstroSearchWeekWidget: UIView {
     private let dayLabels = (0..<7).map { _ in UILabel() }
     private var timer: Timer?
     private var theme: PresentationTheme? = nil
+    private var locale: Locale?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -47,11 +48,12 @@ final class AstroSearchWeekWidget: UIView {
         self.timer?.invalidate()
     }
 
-    func update(theme: PresentationTheme) {
-        if self.theme !== theme {
-            self.theme = theme
-            self.refresh()
-        }
+    func update(theme: PresentationTheme, languageCode: String) {
+        let locale = Locale(identifier: languageCode)
+        guard self.theme !== theme || self.locale != locale else { return }
+        self.theme = theme
+        self.locale = locale
+        self.refresh()
     }
 
     override func layoutSubviews() {
@@ -65,11 +67,12 @@ final class AstroSearchWeekWidget: UIView {
     }
 
     private func refresh() {
-        guard let theme = self.theme else { return }
+        guard let theme = self.theme, let locale = self.locale else { return }
         let now = Date()
         let calendar = Calendar.autoupdatingCurrent
         let dates = AstroSearchWeek.days(containing: now, calendar: calendar)
         let date = DateFormatter()
+        date.locale = locale
         date.calendar = calendar
         date.timeZone = calendar.timeZone
         date.setLocalizedDateFormatFromTemplate("EEEEdMMM")
@@ -82,12 +85,13 @@ final class AstroSearchWeekWidget: UIView {
         self.topLabel.text = "\(time.string(from: now))  ·  \(date.string(from: now))"
         if dates.count == 7 {
             let number = DateFormatter()
+            number.locale = locale
             number.calendar = calendar
             number.timeZone = calendar.timeZone
             number.setLocalizedDateFormatFromTemplate("d")
+            let symbols = (date.veryShortStandaloneWeekdaySymbols as [String]?) ?? calendar.veryShortStandaloneWeekdaySymbols
             for (day, label) in zip(dates, self.dayLabels) {
                 let weekday = calendar.component(.weekday, from: day.date)
-                let symbols = calendar.veryShortStandaloneWeekdaySymbols
                 let short = symbols.indices.contains(weekday - 1) ? symbols[weekday - 1] : ""
                 label.text = "\(short) \(number.string(from: day.date))"
                 label.accessibilityLabel = date.string(from: day.date)

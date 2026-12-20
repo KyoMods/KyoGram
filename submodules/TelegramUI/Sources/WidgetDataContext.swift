@@ -260,6 +260,11 @@ final class WidgetDataContext {
         
         self.widgetPresentationDataDisposable = (presentationData
         |> map { presentationData -> WidgetPresentationData in
+            let strings = presentationData.strings
+            let defaultCaption = "Background notifications"
+            let defaultArtworkLabel = "Banana"
+            let caption = strings.kyoText("Widget.LiveActivity.BackgroundNotifications", defaultCaption, "Фоновые уведомления")
+            let artworkLabel = strings.kyoText("Widget.LiveActivity.Banana", defaultArtworkLabel, "Банан")
             return WidgetPresentationData(
                 widgetChatsGalleryTitle: presentationData.strings.Widget_ChatsGalleryTitle,
                 widgetChatsGalleryDescription: presentationData.strings.Widget_ChatsGalleryDescription,
@@ -282,7 +287,9 @@ final class WidgetDataContext {
                 autodeleteTimerRemoved: presentationData.strings.Widget_MessageAutoremoveTimerRemoved,
                 generalLockedTitle: presentationData.strings.Intents_ErrorLockedTitle,
                 generalLockedText: presentationData.strings.Intents_ErrorLockedText,
-                chatSavedMessages: presentationData.strings.DialogList_SavedMessages
+                chatSavedMessages: presentationData.strings.DialogList_SavedMessages,
+                kyoActivityCaption: caption == defaultCaption ? nil : caption,
+                kyoActivityArtworkLabel: artworkLabel == defaultArtworkLabel ? nil : artworkLabel
             )
         }
         |> distinctUntilChanged).startStrict(next: { value in

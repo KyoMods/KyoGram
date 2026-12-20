@@ -4469,9 +4469,12 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             open()
             return
         }
-        self.present(textAlertController(context: self.context, title: "Open Story?", text: "Open this story now?", actions: [
-            TextAlertAction(type: .genericAction, title: self.presentationData.strings.Common_Cancel, action: {}),
-            TextAlertAction(type: .defaultAction, title: "Open", action: open)
+        let strings = self.presentationData.strings
+        self.present(textAlertController(context: self.context,
+            title: strings.kyoText("ChatList.StoryConfirmation.Title", "Open Story?", "Открыть историю?"),
+            text: strings.kyoText("ChatList.StoryConfirmation.Description", "Open this story now?", "Вы хотите посмотреть эту историю?"), actions: [
+            TextAlertAction(type: .genericAction, title: strings.Common_Cancel, action: {}),
+            TextAlertAction(type: .defaultAction, title: strings.kyoText("ChatList.StoryConfirmation.Open", "Open", "Открыть"), action: open)
         ]), in: .window(.root))
     }
 
@@ -6434,7 +6437,11 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController 
             var items: [ContextMenuItem] = []
             let astroPrivacy = AstroPrivacySettings(accountId: strongSelf.context.account.peerId.toInt64())
             let nextGhostMode = !astroPrivacy.ghostMode
-            items.append(.action(ContextMenuActionItem(text: nextGhostMode ? "Enable Ghost Mode" : "Disable Ghost Mode", icon: { _ in nil }, action: { _, done in
+            let strings = strongSelf.presentationData.strings
+            let ghostModeTitle = nextGhostMode
+                ? strings.kyoText("Privacy.GhostMode.Enable", "Enable Ghost Mode", "Включить режим призрака")
+                : strings.kyoText("Privacy.GhostMode.Disable", "Disable Ghost Mode", "Выключить режим призрака")
+            items.append(.action(ContextMenuActionItem(text: ghostModeTitle, icon: { _ in nil }, action: { _, done in
                 astroPrivacy.ghostMode = nextGhostMode
                 done(.default)
             })))

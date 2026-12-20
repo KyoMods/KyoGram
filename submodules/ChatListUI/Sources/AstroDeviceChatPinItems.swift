@@ -7,6 +7,7 @@ import Postbox
 import PresentationDataUtils
 import SwiftSignalKit
 import TelegramCore
+import TelegramPresentationData
 import UndoUI
 
 private func astroEligibleDevicePinIndex(_ transaction: Transaction, peerId: PeerId) -> ChatListIndex? {
@@ -80,9 +81,12 @@ func astroDeviceChatPinMenuItems(context: AccountContext, peer: EnginePeer, isSe
     let pins = store.peerIds(accountId: accountId)
     let id = peer.id.toInt64()
     let isPinned = pins.contains(id)
+    let strings = context.sharedContext.currentPresentationData.with { $0.strings }
     var items: [ContextMenuItem] = []
     if !isServerPinned || isPinned {
-        items.append(.action(ContextMenuActionItem(text: isPinned ? "Unpin on This Device" : "Pin on This Device", icon: { _ in nil }, action: { [weak parentController] controller, dismiss in
+        items.append(.action(ContextMenuActionItem(text: isPinned
+            ? strings.kyoText("ChatList.DevicePin.Unpin", "Unpin on This Device", "Открепить на этом устройстве")
+            : strings.kyoText("ChatList.DevicePin.Pin", "Pin on This Device", "Закрепить на этом устройстве"), icon: { _ in nil }, action: { [weak parentController] controller, dismiss in
             let apply = {
                 guard let parentController else { return }
                 if isPinned {
@@ -96,13 +100,15 @@ func astroDeviceChatPinMenuItems(context: AccountContext, peer: EnginePeer, isSe
                 |> deliverOnMainQueue).startStandalone(next: { [weak parentController] canPin in
                     guard let parentController else { return }
                     let result: AstroDeviceChatPins.Result = canPin ? store.setPinned(true, peerId: id, accountId: accountId) : .unavailable
+                    let presentationData = context.sharedContext.currentPresentationData.with { $0 }
+                    let strings = presentationData.strings
                     let text: String
                     switch result {
-                    case .saved: text = "Pinned only on this device."
-                    case .limitReached: text = "Device pin limit reached. Unpin another chat first."
-                    case .unavailable: text = "This chat can’t be pinned on this device."
+                    case .saved: text = strings.kyoText("ChatList.DevicePin.Saved", "Pinned only on this device.", "Чат закреплён только на этом устройстве.")
+                    case .limitReached: text = strings.kyoText("ChatList.DevicePin.LimitReached", "Device pin limit reached. Unpin another chat first.", "Достигнут лимит закреплений на устройстве. Сначала открепите другой чат.")
+                    case .unavailable: text = strings.kyoText("ChatList.DevicePin.Unavailable", "This chat can’t be pinned on this device.", "Этот чат нельзя закрепить на данном устройстве.")
                     }
-                    parentController.present(UndoOverlayController(presentationData: context.sharedContext.currentPresentationData.with { $0 }, content: .info(title: nil, text: text, timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
+                    parentController.present(UndoOverlayController(presentationData: presentationData, content: .info(title: nil, text: text, timeout: nil, customUndoText: nil), elevatedLayout: false, action: { _ in return false }), in: .current)
                 })
             }
             if let controller {
@@ -114,13 +120,16 @@ func astroDeviceChatPinMenuItems(context: AccountContext, peer: EnginePeer, isSe
         })))
     }
     if !pins.isEmpty {
-        items.append(.action(ContextMenuActionItem(text: "Clear Device Pins…", icon: { _ in nil }, action: { [weak parentController] controller, _ in
+        items.append(.action(ContextMenuActionItem(text: strings.kyoText("ChatList.DevicePin.ClearMenu", "Clear Device Pins…", "Снять локальные закрепления…"), icon: { _ in nil }, action: { [weak parentController] controller, _ in
             controller?.dismiss(completion: {
                 guard let parentController else { return }
                 let strings = context.sharedContext.currentPresentationData.with { $0.strings }
-                parentController.present(textAlertController(context: context, title: "Clear All Device Pins?", text: "This clears only the local shortcuts for this Telegram account. Synced Telegram pins stay as they are.", actions: [
+                parentController.present(textAlertController(context: context,
+                    title: strings.kyoText("ChatList.DevicePin.ClearTitle", "Clear All Device Pins?", "Снять все локальные закрепления?"),
+                    text: strings.kyoText("ChatList.DevicePin.ClearDescription", "This clears only the local shortcuts for this Telegram account. Synced Telegram pins stay as they are.", "Будут сняты только закрепления этого аккаунта на текущем устройстве. Закрепления, которые синхронизирует Telegram, не изменятся."),
+                    actions: [
                     TextAlertAction(type: .genericAction, title: strings.Common_Cancel, action: {}),
-                    TextAlertAction(type: .destructiveAction, title: "Clear Device Pins", action: {
+                    TextAlertAction(type: .destructiveAction, title: strings.kyoText("ChatList.DevicePin.Clear", "Clear Device Pins", "Снять закрепления"), action: {
                         _ = store.clear(accountId: accountId)
                     })
                 ]), in: .window(.root))

@@ -8,8 +8,10 @@ final class AstroLocalAirPlayController: ViewController {
     private let nativeController = AVPlayerViewController()
     private let doneButton = UIButton(type: .system)
     private let player: AVPlayer
+    private let doneTitle: String
 
-    init(asset: AVAsset, startTime: Double) {
+    init(asset: AVAsset, startTime: Double, doneTitle: String) {
+        self.doneTitle = doneTitle
         self.player = AVPlayer(playerItem: AVPlayerItem(asset: asset))
         super.init(navigationBarPresentationData: nil)
         self.navigationPresentation = .flatModal
@@ -31,7 +33,7 @@ final class AstroLocalAirPlayController: ViewController {
         self.addChild(self.nativeController)
         self.view.addSubview(self.nativeController.view)
         self.nativeController.didMove(toParent: self)
-        self.doneButton.setTitle("Done", for: .normal)
+        self.doneButton.setTitle(self.doneTitle, for: .normal)
         self.doneButton.tintColor = .white
         self.doneButton.backgroundColor = UIColor.black.withAlphaComponent(0.7)
         self.doneButton.layer.cornerRadius = 12.0

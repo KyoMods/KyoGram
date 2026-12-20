@@ -375,7 +375,9 @@ func chatContextMenuItems(context: AccountContext, peerId: EnginePeer.Id, promoI
                                 let privacy = AstroPrivacySettings(accountId: context.account.peerId.toInt64())
                                 let isException = privacy.hasGhostException(peerId: peerId.toInt64())
                                 if privacy.ghostMode || isException {
-                                    let title = isException ? "Remove Ghost Exception" : "Exclude Chat from Ghost Mode"
+                                    let title = isException
+                                        ? strings.kyoText("Privacy.GhostMode.RemoveException", "Remove Ghost Exception", "Убрать чат из исключений")
+                                        : strings.kyoText("Privacy.GhostMode.AddException", "Exclude Chat from Ghost Mode", "Добавить чат в исключения режима призрака")
                                     items.append(.action(ContextMenuActionItem(text: title, icon: { _ in nil }, action: { _, done in
                                         privacy.setGhostException(!isException, peerId: peerId.toInt64())
                                         done(.default)
