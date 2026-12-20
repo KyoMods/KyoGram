@@ -40,9 +40,17 @@ public struct AstroWallpaperEffectLayout: Equatable {
         return 0.2126 * linear(rgb >> 16) + 0.7152 * linear(rgb >> 8) + 0.0722 * linear(rgb)
     }
 
-    public static func glowRGB(accent: UInt32, surfaceIsDark: Bool) -> UInt32 {
+    public static func glowRGB(accent: UInt32, surfaceIsDark: Bool, surfaceRGB: UInt32? = nil) -> UInt32 {
         // A black-on-black or white-on-white accent is not light. This is purely
         // decorative: a small colored contrast, not an opaque veil behind the chat.
+        if let surfaceRGB {
+            let channelDistance = [0, 8, 16].map { shift in
+                abs(Int((accent >> shift) & 255) - Int((surfaceRGB >> shift) & 255))
+            }
+            if (channelDistance.max() ?? 0) < 64 {
+                return surfaceIsDark ? 0x9cc8ff : 0x405589
+            }
+        }
         let luma = luminance(accent)
         if surfaceIsDark && luma < 0.20 { return 0x80b6ff }
         if !surfaceIsDark && luma > 0.38 { return 0x526fa9 }

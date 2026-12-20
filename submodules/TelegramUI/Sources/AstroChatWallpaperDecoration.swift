@@ -89,15 +89,19 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
         // No bitmap downloads, screenshots, reads of private photo data or changes to
         // the backdrop/blur sources. For photos use only the upstream display metadata.
         let isDark: Bool
+        let surfaceRGB: UInt32?
         switch wallpaper {
         case let .color(rgb):
+            surfaceRGB = rgb
             isDark = AstroWallpaperEffectLayout.luminance(rgb) < 0.34
         case let .gradient(value) where !value.colors.isEmpty:
+            surfaceRGB = value.colors.first
             isDark = value.colors.map(AstroWallpaperEffectLayout.luminance).reduce(0, +) / Double(value.colors.count) < 0.34
         default:
+            surfaceRGB = nil
             isDark = contentIsDark ?? theme.overallDarkAppearance
         }
-        let rgb = AstroWallpaperEffectLayout.glowRGB(accent: theme.list.itemAccentColor.rgb, surfaceIsDark: isDark)
+        let rgb = AstroWallpaperEffectLayout.glowRGB(accent: theme.list.itemAccentColor.rgb, surfaceIsDark: isDark, surfaceRGB: surfaceRGB)
         guard self.metrics != metrics || self.glowRGB != rgb || self.isDark != isDark else { return }
         self.metrics = metrics
         self.glowRGB = rgb

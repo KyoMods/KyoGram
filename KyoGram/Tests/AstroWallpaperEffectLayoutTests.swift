@@ -30,6 +30,9 @@ final class AstroWallpaperEffectLayoutTests: XCTestCase {
     }
 
     func testMonochromeAccentsDoNotDisappearOnMatchingBackgrounds() {
+        let teal: UInt32 = 0x298f8b
+        XCTAssertNotEqual(AstroWallpaperEffectLayout.glowRGB(accent: teal, surfaceIsDark: true, surfaceRGB: teal), teal)
+        XCTAssertNotEqual(AstroWallpaperEffectLayout.glowRGB(accent: 0x8899aa, surfaceIsDark: false, surfaceRGB: 0x8190a4), 0x8899aa)
         XCTAssertNotEqual(AstroWallpaperEffectLayout.glowRGB(accent: 0x000000, surfaceIsDark: true), 0x000000)
         XCTAssertNotEqual(AstroWallpaperEffectLayout.glowRGB(accent: 0xffffff, surfaceIsDark: false), 0xffffff)
         XCTAssertEqual(AstroWallpaperEffectLayout.glowRGB(accent: 0x083b75, surfaceIsDark: false), 0x083b75)
