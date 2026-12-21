@@ -621,6 +621,8 @@ public final class ChatTitleComponent: Component {
         private var astroObservedAccount: EnginePeer.Id?
         private var astroObservedPeer: EnginePeer.Id?
         private var astroObservedTimestamp: Int32?
+        private var astroTypingStyle: ChatTypingIndicatorStyle?
+        private var astroTypingObservers: [NSObjectProtocol] = []
         
         /// An agent bot's chat shows the agent's model under the title, and follows it when it changes.
         private var isObservingAgentSettings = false
@@ -633,6 +635,24 @@ public final class ChatTitleComponent: Component {
             
             super.init(frame: frame)
             
+            let typingNotifications = [
+                AstroChatEffectsPreferences.didChange,
+                UIAccessibility.reduceMotionStatusDidChangeNotification,
+                UIAccessibility.voiceOverStatusDidChangeNotification
+            ]
+            self.astroTypingObservers = typingNotifications.map { name in
+                NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                    guard let self, let component = self.component else {
+                        return
+                    }
+                    let style = Self.resolveAstroTypingStyle(accountId: component.context.account.id.int64)
+                    guard self.astroTypingStyle != style else {
+                        return
+                    }
+                    self.state?.updated(transition: .immediate)
+                }
+            }
+
             self.presenceManager = PeerPresenceStatusManager(update: { [weak self] in
                 guard let self else {
                     return
@@ -656,10 +676,20 @@ public final class ChatTitleComponent: Component {
         }
 
         deinit {
+            for observer in self.astroTypingObservers {
+                NotificationCenter.default.removeObserver(observer)
+            }
             self.astroObservationDisposable.dispose()
             self.agentSettingsDisposable.dispose()
         }
         
+        private static func resolveAstroTypingStyle(accountId: Int64) -> ChatTypingIndicatorStyle {
+            if UIAccessibility.isReduceMotionEnabled || UIAccessibility.isVoiceOverRunning {
+                return .stationary
+            }
+            return AstroChatEffectsPreferences.shared.usesMotionEffect(.typingWave, accountId: accountId, reduceMotion: false) ? .wave : .standard
+        }
+
         private func observeAgentSettings(context: AccountContext) {
             // While the agent API is parked (`agentApiIsAvailable` false) the title keeps a bot's usual status, not a
             // model name cached before.
@@ -1544,9 +1574,9 @@ public final class ChatTitleComponent: Component {
                 containerSize: CGSize(width: maxTitleWidth, height: 100.0)
             )
             
-            let reduceMotion = UIAccessibility.isReduceMotionEnabled
-            let typingStyle: ChatTypingIndicatorStyle = reduceMotion ? .stationary : (AstroChatEffectsPreferences.shared.usesMotionEffect(.typingWave, accountId: component.context.account.id.int64, reduceMotion: reduceMotion) ? .wave : .standard)
-            let _ = subtitleNode.transitionToState(state, animation: transition.animation.isImmediate || reduceMotion ? .none : .slide, typingStyle: typingStyle)
+            let typingStyle = Self.resolveAstroTypingStyle(accountId: component.context.account.id.int64)
+            self.astroTypingStyle = typingStyle
+            let _ = subtitleNode.transitionToState(state, animation: transition.animation.isImmediate || typingStyle == .stationary ? .none : .slide, typingStyle: typingStyle)
             let subtitleSize = subtitleNode.updateLayout(CGSize(width: max(1.0, availableSize.width - containerSideInset * 2.0), height: 100.0), alignment: isAssistant ? .left : .center)
             
             var minSubtitleWidth: CGFloat?
