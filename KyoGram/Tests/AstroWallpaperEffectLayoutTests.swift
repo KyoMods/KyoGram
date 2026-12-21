@@ -3,6 +3,32 @@ import XCTest
 import AstroSettings
 
 final class AstroWallpaperEffectLayoutTests: XCTestCase {
+    func testWinterVisibilityTruthTable() {
+        // A disabled, covered or critically constrained chat must not build decoration.
+        // Reduce Motion / power saving stops motion, not the user's static garland.
+        for enabled in [false, true] {
+            for visible in [false, true] {
+                for still in [false, true] {
+                    for critical in [false, true] {
+                        let expected: AstroWinterPresentation
+                        if !enabled || !visible || critical {
+                            expected = .hidden
+                        } else {
+                            expected = still ? .still : .animated
+                        }
+                        XCTAssertEqual(
+                            AstroWallpaperEffectLayout.winterPresentation(
+                                enabled: enabled, visibleAndActive: visible, preferStill: still, critical: critical
+                            ),
+                            expected,
+                            "enabled=\(enabled), visible=\(visible), preferStill=\(still), critical=\(critical)"
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     func testGarlandAndSnowStartBelowPinnedHeader() throws {
         for top: CGFloat in [0, 94, 185, 287] {
             let layout = try XCTUnwrap(AstroWallpaperEffectLayout(size: CGSize(width: 390, height: 844), visibleTop: top))
