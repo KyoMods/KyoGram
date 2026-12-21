@@ -28,6 +28,18 @@ final class ChatMessageBubblelessMetricsTests: XCTestCase {
         XCTAssertEqual(self.column(baseWidth: 874.0, hasAvatarColumn: true).width, floor(874.0 * 0.85))
     }
 
+    func testFullWidthBroadcastColumnKeepsSideControlsAndSelectionRoom() {
+        let compact = chatMessageBubblelessColumn(baseWidth: 402.0, leftInset: 20.0, hasAvatarColumn: false, inSelection: true, deliveryFailedInset: 0.0, hasSideButtons: true, widthFill: self.compactFill, expandsToSafeWidth: true)
+        XCTAssertEqual(compact.originX, 36.0)
+        XCTAssertEqual(compact.width, 283.0)
+
+        let stock = chatMessageBubblelessColumn(baseWidth: 1000.0, leftInset: 20.0, hasAvatarColumn: false, inSelection: true, deliveryFailedInset: 0.0, hasSideButtons: true, widthFill: self.compactFill)
+        let wide = chatMessageBubblelessColumn(baseWidth: 1000.0, leftInset: 20.0, hasAvatarColumn: false, inSelection: true, deliveryFailedInset: 0.0, hasSideButtons: true, widthFill: self.compactFill, expandsToSafeWidth: true)
+        XCTAssertEqual(wide.originX, stock.originX)
+        XCTAssertEqual(stock.width, 850.0)
+        XCTAssertEqual(wide.width, 881.0)
+    }
+
     func testSelectionTakesTheCheckmarkRoom() {
         let plain = self.column(baseWidth: 402.0, hasAvatarColumn: true)
         let selecting = self.column(baseWidth: 402.0, hasAvatarColumn: true, inSelection: true)

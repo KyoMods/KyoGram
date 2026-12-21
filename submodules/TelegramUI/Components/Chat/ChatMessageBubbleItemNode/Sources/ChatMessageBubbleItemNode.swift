@@ -1953,7 +1953,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         let isWideChannelPost: Bool
         switch item.associatedData.subject {
         case .none, .message:
-            if case .peer = item.chatLocation, !isPreview, !bubbleStyle.isBubbleless, !isEphemeralMessage,
+            if case .peer = item.chatLocation, !isPreview, !isEphemeralMessage,
                firstMessage.adAttribute == nil, !firstMessage.media.contains(where: { $0 is TelegramMediaAction }),
                firstMessage.id.peerId == chatLocationPeerId, let channel = firstMessage.peers[chatLocationPeerId] as? TelegramChannel, case .broadcast = channel.info {
                 isWideChannelPost = AstroChatOptions().contains(.wideChannelPosts, accountId: item.context.account.peerId.toInt64())
@@ -1963,7 +1963,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         default:
             isWideChannelPost = false
         }
-        if isWideChannelPost { allowFullWidth = true }
+        if isWideChannelPost && !bubbleStyle.isBubbleless { allowFullWidth = true }
         
         /*let isInlinePage = false
         for attribute in item.message.attributes {
@@ -2353,7 +2353,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             maximumContentWidth -= 10.0
         }
         
-        if isWideChannelPost && !isUnsupportedContent {
+        if isWideChannelPost && !bubbleStyle.isBubbleless && !isUnsupportedContent {
             maximumContentWidth = AstroChatOptions.channelPostContentWidth(safeWidth: baseWidth, edgeInset: layoutConstants.bubble.edgeInset,
                 contentInsets: layoutConstants.bubble.contentInsets.left + layoutConstants.bubble.contentInsets.right,
                 avatarInset: avatarInset, selectionInset: item.content.isInSelection ? max(0, chatMessageSelectionContentOffset(incoming: incoming, bubbleMode: item.presentationData.chatBubbleCorners.bubbleMode)) : 0,
@@ -2384,7 +2384,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             if hasAvatar && !isSidePanelOpen && item.associatedData.currentlyPlayingMessageId == item.message.index && !hasExpandedInstantVideoTranscription && (item.message.minAutoremoveOrClearTimeout != viewOnceTimeout || item.associatedData.isStandalone) {
                 videoTakesAvatarColumn = item.message.media.contains(where: { ($0 as? TelegramMediaFile)?.isInstantVideo == true })
             }
-            bubblelessColumn = chatMessageBubblelessColumn(baseWidth: baseWidth, leftInset: params.leftInset, hasAvatarColumn: hasAvatar && !isSidePanelOpen && !videoTakesAvatarColumn, inSelection: inSelection, deliveryFailedInset: deliveryFailedInset, hasSideButtons: chatMessageBubblelessHasSideButtons(needsShareButton: needsShareButton, needsSummarizeButton: needsSummarizeButton, isAd: isAd, isSidePanelOpen: isSidePanelOpen), widthFill: layoutConstants.bubble.maximumWidthFill)
+            bubblelessColumn = chatMessageBubblelessColumn(baseWidth: baseWidth, leftInset: params.leftInset, hasAvatarColumn: hasAvatar && !isSidePanelOpen && !videoTakesAvatarColumn, inSelection: inSelection, deliveryFailedInset: deliveryFailedInset, hasSideButtons: chatMessageBubblelessHasSideButtons(needsShareButton: needsShareButton, needsSummarizeButton: needsSummarizeButton, isAd: isAd, isSidePanelOpen: isSidePanelOpen), widthFill: layoutConstants.bubble.maximumWidthFill, expandsToSafeWidth: isWideChannelPost && !isUnsupportedContent)
         } else {
             bubblelessColumn = nil
         }
@@ -4069,7 +4069,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         // A higher maximum alone leaves short text bubbles shrink-wrapped. Commit the
         // width before finalizing text, comment footers, reaction and inline-button frames.
         // Fixed-size media/albums keep the constraint returned by their native layout.
-        if isWideChannelPost, !hideBackground, !hasInstantVideo, !isUnsupportedContent, case .none = alignment {
+        if isWideChannelPost, !bubbleStyle.isBubbleless, !hideBackground, !hasInstantVideo, !isUnsupportedContent, case .none = alignment {
             maxContentWidth = max(maxContentWidth, maximumNodeWidth)
         }
 

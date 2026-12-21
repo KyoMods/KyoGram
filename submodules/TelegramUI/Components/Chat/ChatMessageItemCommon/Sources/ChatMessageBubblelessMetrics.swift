@@ -44,9 +44,9 @@ public let chatMessageBubblelessHeaderViewsIconSpacing: CGFloat = 2.0
 
 /// The text column of an incoming message without a bubble: past the avatar column when the chat shows avatars, at the
 /// page margin otherwise, ending at the margin. `baseWidth` excludes the row's safe insets. On wide layouts the column
-/// is never wider than a bubble may be (spec 5.12); in compact widths, where the reference shows the full column, it is
-/// not capped.
-public func chatMessageBubblelessColumn(baseWidth: CGFloat, leftInset: CGFloat, hasAvatarColumn: Bool, inSelection: Bool, deliveryFailedInset: CGFloat, hasSideButtons: Bool, widthFill: ChatMessageItemWidthFill) -> (originX: CGFloat, width: CGFloat) {
+/// is normally no wider than a bubble may be (spec 5.12). An explicit full-width broadcast post keeps the safe margins
+/// and side controls but bypasses that cap, as compact widths already do.
+public func chatMessageBubblelessColumn(baseWidth: CGFloat, leftInset: CGFloat, hasAvatarColumn: Bool, inSelection: Bool, deliveryFailedInset: CGFloat, hasSideButtons: Bool, widthFill: ChatMessageItemWidthFill, expandsToSafeWidth: Bool = false) -> (originX: CGFloat, width: CGFloat) {
     let columnInset = hasAvatarColumn ? (chatMessageAvatarHeaderInset + chatMessageAvatarHeaderSize + chatMessageBubblelessAvatarGap) : chatMessageBubblelessMargin
     var width = floor(baseWidth - columnInset - chatMessageBubblelessMargin - deliveryFailedInset)
     if hasSideButtons {
@@ -55,7 +55,7 @@ public func chatMessageBubblelessColumn(baseWidth: CGFloat, leftInset: CGFloat, 
     if inSelection {
         width -= chatMessageBubblelessSelectionRoom
     }
-    if baseWidth > widthFill.compactWidthBoundary {
+    if !expandsToSafeWidth && baseWidth > widthFill.compactWidthBoundary {
         width = min(width, widthFill.widthFor(baseWidth))
     }
     return (leftInset + columnInset, max(1.0, width))
