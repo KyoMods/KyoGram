@@ -46,6 +46,12 @@ final class AstroBubbleGlowTests: XCTestCase {
                 )
                 let marginX = (halo.size.width - fill.size.width) / 2
                 let marginY = (halo.size.height - fill.size.height) / 2
+                // The native fill is inset by 1 pt and the halo by 10 pt. The same
+                // straight center pixel must stretch in both, especially for incoming rows.
+                XCTAssertEqual(marginX, 9, accuracy: 0.001)
+                XCTAssertEqual(marginY, 9, accuracy: 0.001)
+                XCTAssertEqual(halo.capInsets.left, fill.capInsets.left + marginX, accuracy: 0.001)
+                XCTAssertEqual(halo.capInsets.top, fill.capInsets.top + marginY, accuracy: 0.001)
                 for size in [CGSize(width: 92, height: 66), CGSize(width: 244, height: 117)] {
                     let bounds = CGRect(origin: .zero, size: size)
                     let renderer = UIGraphicsImageRenderer(size: size, format: format)
