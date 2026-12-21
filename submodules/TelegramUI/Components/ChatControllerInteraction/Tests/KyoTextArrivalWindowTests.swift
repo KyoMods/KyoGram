@@ -13,6 +13,19 @@ final class KyoTextArrivalWindowTests: XCTestCase {
         XCTAssertTrue(Window.isNewer(1, at: 10, previousIds: [], previousNewest: nil as Int?))
     }
 
+    func testAnEmptyChatCanAnimateItsFirstLiveTextWhileLandingAtTheNewestEdge() {
+        var window = Window()
+        XCTAssertTrue(Window.allowsArrivalDuringScroll(scrolledToIndex: false, automaticEndAfterEmptyHistory: false))
+        XCTAssertFalse(Window.allowsArrivalDuringScroll(scrolledToIndex: true, automaticEndAfterEmptyHistory: false))
+        let allowsFirstLiveText = Window.allowsArrivalDuringScroll(scrolledToIndex: true, automaticEndAfterEmptyHistory: true)
+        XCTAssertTrue(allowsFirstLiveText)
+        if allowsFirstLiveText && Window.isNewer(1, at: 1, previousIds: [], previousNewest: nil) {
+            window.record([1], now: 1)
+        }
+        XCTAssertTrue(window.consume(1, now: 1.2))
+        XCTAssertFalse(window.consume(1, now: 1.3))
+    }
+
     func testDeferredNodesConsumeOnlyTheirOwnMessageOnceAndBeforeExpiry() {
         var window = Window()
         window.record([4, 5, 6], now: 1)

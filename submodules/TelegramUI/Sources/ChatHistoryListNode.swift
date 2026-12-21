@@ -146,6 +146,7 @@ enum ChatHistoryViewScrollKind: String {
     case keepInPlace
     case message
     case index
+    case automaticEndAfterEmptyHistory
 }
 
 struct ChatHistoryViewTransition {
@@ -2897,6 +2898,15 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                 if !updatedScrollPositionHolds, let scrollToItem = rawTransition.scrollToItem {
                     rawTransition.scrollToItem = scrollToItem.withHold(.none)
                 }
+                // An earlier end-of-history request can have found an empty list.
+                // Its automatic landing on the first new row is not a new user jump.
+                // Classify the final target, after other code can replace the scroll.
+                if scrollPosition == nil, previous?.originalView.entries.isEmpty == true,
+                   previous?.filteredEntries.isEmpty == true, rawTransition.scrolledToSomeIndex,
+                   case let .index(subject, _, _, _, _, _, _)? = updatedScrollPosition,
+                   case .upperBound = subject.index {
+                    rawTransition.scrollKind = .automaticEndAfterEmptyHistory
+                }
                 var mappedTransition = mappedChatHistoryViewListTransition(context: context, chatLocation: chatLocation, associatedData: associatedData, controllerInteraction: controllerInteraction, mode: mode, lastHeaderId: lastHeaderId, isSavedMusic: isSavedMusic, canReorder: processedView.filteredEntries.count > 1 && canReorder, richMessageQueueId: richMessageQueueId, animateFromPreviousFilter: resetScrolling, transition: rawTransition, systemStyle: systemStyle)
                 
                 if disableAnimations {
@@ -4796,7 +4806,11 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         }
         if case .default = self.source, isRegularChat, self.tag == nil {
             if case .InteractiveChanges = transition.reason, !self.isCoveredByAnotherScreen,
-               !transition.animateFromPreviousFilter, !transition.scrolledToSomeIndex,
+               !transition.animateFromPreviousFilter,
+               KyoTextArrivalWindow<MessageId>.allowsArrivalDuringScroll(
+                    scrolledToIndex: transition.scrolledToSomeIndex,
+                    automaticEndAfterEmptyHistory: transition.scrollKind == .automaticEndAfterEmptyHistory
+               ),
                self.isNodeLoaded, self.view.window?.windowScene?.activationState == .foregroundActive,
                let previous = self.historyView, previous.id == transition.historyView.id,
                !previous.originalView.isLoading, !transition.historyView.originalView.isLoading,

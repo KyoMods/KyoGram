@@ -7,6 +7,12 @@ public struct KyoTextArrivalWindow<ID: Hashable> {
 
     public var hasPending: Bool { !self.entries.isEmpty }
 
+    /// The empty live window can anchor its first message to the newest edge.
+    /// Navigating to a past message is different and must never create an arrival.
+    public static func allowsArrivalDuringScroll(scrolledToIndex: Bool, automaticEndAfterEmptyHistory: Bool) -> Bool {
+        !scrolledToIndex || automaticEndAfterEmptyHistory
+    }
+
     public static func isNewer<Index: Comparable>(_ id: ID, at index: Index, previousIds: Set<ID>, previousNewest: Index?) -> Bool {
         !previousIds.contains(id) && (previousNewest.map { index > $0 } ?? true)
     }
