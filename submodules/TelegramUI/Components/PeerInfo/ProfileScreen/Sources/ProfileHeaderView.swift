@@ -209,6 +209,7 @@ final class ProfileHeaderView: UIView {
 
     /// The emoji status's slot (right of the name, before `badge`) and the verifier's icon (left of the name): today's
     /// three slots.
+    private let statusGlass = ProfileHeaderStatusGlass()
     private let statusMark = ComponentView<Empty>()
     private let verificationMark = ComponentView<Empty>()
     let statusLabel = ProfileTintText()
@@ -800,6 +801,17 @@ final class ProfileHeaderView: UIView {
         } else {
             self.badge.view?.isHidden = true
         }
+
+        // Decorate only the actual rendered emoji, never the credibility or verification marks.
+        let shownStatus: (Int64, UIView)?
+        if let id = snapshot.emojiStatusFileId, let host = self.statusMark.view {
+            shownStatus = (id, host)
+        } else if case let .emojiStatus(id)? = snapshot.badge, let host = self.badge.view {
+            shownStatus = (id, host)
+        } else {
+            shownStatus = nil
+        }
+        self.statusGlass.update(shown: shownStatus, peerStatus: peer?.emojiStatus, accountRecordId: context.account.id.int64, theme: theme)
 
         // Status, shifted right of the band centre when a level badge sits left of it (and left when "when?" follows it).
         let statusWidth = ProfileHeaderView.statusWidth(snapshot)

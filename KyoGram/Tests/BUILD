@@ -88,6 +88,12 @@ swift_test(
 )
 
 swift_test(
+    name = "AstroProfileEmojiStatusGlassTests",
+    srcs = ["AstroProfileEmojiStatusGlassTests.swift"],
+    deps = ["//KyoGram/AstroSettings"],
+)
+
+swift_test(
     name = "AstroProfileCardLayoutTests",
     srcs = ["AstroProfileCardLayoutTests.swift", "AstroProfilePhotoRingTests.swift"],
     deps = ["//KyoGram/AstroSettings"],

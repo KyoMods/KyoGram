@@ -120,6 +120,12 @@ public struct AstroProfilePreferences {
         }
     }
 
+    /// Never materialize a status that Telegram suppressed, or use stale peer data on a reused header.
+    public static func decorationForDisplayedEmojiStatus(displayedFileId: Int64?, peerStatusFileId: Int64?, isCollectible: Bool) -> AstroProfileDecoration? {
+        guard let displayedFileId, displayedFileId == peerStatusFileId else { return nil }
+        return isCollectible ? .giftGlass : .statusGlass
+    }
+
     public func usesDecoration(_ option: AstroProfileDecoration, accountRecordId: Int64, hasExistingContent: Bool, reduceTransparency: Bool, increaseContrast: Bool) -> Bool {
         return hasExistingContent && !reduceTransparency && !increaseContrast && self.decoration(option, accountRecordId: accountRecordId)
     }
