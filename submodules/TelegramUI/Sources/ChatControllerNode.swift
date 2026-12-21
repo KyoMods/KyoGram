@@ -4108,7 +4108,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             }
         }
         
-        self.astroWallpaperDecoration?.setHistoryDisplayed(self.restrictedNode == nil && !(self.alwaysShowSearchResultsAsList && self.inlineSearchResults != nil))
+        self.astroWallpaperDecoration?.setHistoryDisplayed(self.restrictedNode == nil && !displayInlineSearch)
         transition.updateAlpha(node: self.navigateButtons, alpha: showNavigateButtons ? 1.0 : 0.0)
 
         let listBottomInset = self.historyNode.insets.top
