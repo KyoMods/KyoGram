@@ -1,0 +1,145 @@
+name: KyoGram visual component tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [update/telegram-13.5]
+    paths: [.github/workflows/kyogram-visual-tests.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kyogram-visual-tests-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  visual-component-tests:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          submodules: false
+      - name: Fetch pinned submodules
+        run: |
+          git -c submodule.submodules/TgVoipWebrtc/tgcalls.url=https://github.com/TelegramMessenger/tgcalls.git \
+              submodule update --init --recursive --jobs 4
+      - name: Select toolchain
+        run: |
+          set -euo pipefail
+          xcode_version="$(python3 -c 'import json; print(json.load(open("versions.json"))["xcode"])')"
+          export DEVELOPER_DIR="/Applications/Xcode_${xcode_version}.app/Contents/Developer"
+          printf 'DEVELOPER_DIR=%s\n' "$DEVELOPER_DIR" >> "$GITHUB_ENV"
+          xcodebuild -version
+          python3 - <<'PY'
+          import os, sys
+          sys.path.insert(0, 'build-system/Make')
+          from BazelLocation import locate_bazel
+          with open(os.environ['GITHUB_ENV'], 'a') as env:
+              print(f'KYO_BAZEL={locate_bazel(os.getcwd(), None, None)}', file=env)
+          PY
+      - name: Restore dependency downloads
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/astrogram-repository-cache
+          key: bazel-repositories-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('MODULE.bazel.lock', 'versions.json') }}
+          restore-keys: |
+            bazel-repositories-${{ runner.os }}-${{ runner.arch }}-
+      - name: Prepare loginless build configuration
+        run: |
+          set -euo pipefail
+          mkdir -p build-input/configuration-repository/provisioning
+          printf 'module(name = "build_configuration")\n' > build-input/configuration-repository/MODULE.bazel
+          touch build-input/configuration-repository/WORKSPACE build-input/configuration-repository/BUILD
+          printf 'exports_files([])\n' > build-input/configuration-repository/provisioning/BUILD
+          python3 - <<'PY'
+          import json, os, sys
+          sys.path.insert(0, 'build-system/Make')
+          from BuildConfiguration import build_configuration_from_json
+          with open('build-system/template_minimal_development_configuration.json') as f:
+              data = json.load(f)
+          data.update(
+              bundle_id='org.astrogram.visualtests',
+              api_id='0',
+              api_hash='0' * 32,
+              team_id='',
+              app_specific_url_scheme='astrogram',
+              enable_icloud=False,
+              enable_siri=False,
+          )
+          path = 'build-input/visual-test-configuration.json'
+          with open(path, 'w') as f:
+              json.dump(data, f)
+          build_configuration_from_json(path).write_to_variables_file(
+              bazel_path=os.environ['KYO_BAZEL'],
+              use_xcode_managed_codesigning=False,
+              aps_environment='production',
+              path='build-input/configuration-repository/variables.bzl')
+          PY
+      - name: Test wallpaper policy, layout and setting changes
+        run: |
+          set -euo pipefail
+          "$KYO_BAZEL" test \
+            --repository_cache="$HOME/astrogram-repository-cache" --jobs=3 \
+            --nocache_test_results --test_output=errors \
+            //KyoGram/Tests:AstroWallpaperEffectLayoutTests
+      - name: Boot a disposable iPhone simulator
+        run: |
+          set -euo pipefail
+          selection="$(python3 - <<'PY'
+          import json, re, subprocess
+
+          def simctl_list(*args):
+              return json.loads(subprocess.check_output(['xcrun', 'simctl', 'list', *args, '-j']))
+
+          runtimes = simctl_list('runtimes')['runtimes']
+          devices = simctl_list('devices', 'available')['devices']
+
+          def version(runtime):
+              return tuple(map(int, re.findall(r'\d+', runtime.get('version', ''))))
+
+          for runtime in sorted(runtimes, key=version, reverse=True):
+              runtime_id = runtime['identifier']
+              if not runtime.get('isAvailable') or '.iOS-' not in runtime_id:
+                  continue
+              # Existing devices provide device-type IDs only. Never boot or erase one.
+              iphone_type = next((device['deviceTypeIdentifier']
+                  for device in devices.get(runtime_id, [])
+                  if '.iPhone-' in device.get('deviceTypeIdentifier', '')), None)
+              if iphone_type is None:
+                  iphone_type = next((device['identifier']
+                      for device in runtime.get('supportedDeviceTypes', [])
+                      if '.iPhone-' in device.get('identifier', '')), None)
+              if iphone_type:
+                  print(iphone_type, runtime_id)
+                  break
+          else:
+              raise SystemExit('No installed iOS simulator runtime with a compatible iPhone device type')
+          PY
+          )"
+          read -r device_type runtime_id <<< "$selection"
+          echo "Selected $runtime_id / $device_type"
+          simulator="$(xcrun simctl create "KyoGramVisual-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" "$device_type" "$runtime_id")"
+          printf 'KYO_VISUAL_SIM=%s\n' "$simulator" >> "$GITHUB_ENV"
+          xcrun simctl boot "$simulator"
+          xcrun simctl bootstatus "$simulator" -b
+      - name: Test UIKit components on that simulator
+        run: |
+          set -euo pipefail
+          # The pinned rules_apple runner's explicit destination bypasses its declared 26.5 default.
+          unset REUSE_GLOBAL_SIMULATOR
+          "$KYO_BAZEL" test \
+            --ios_multi_cpus=sim_arm64 --local_test_jobs=1 --jobs=3 \
+            --repository_cache="$HOME/astrogram-repository-cache" \
+            --nocache_test_results --test_output=errors \
+            --test_arg="--destination=platform=ios_simulator,id=$KYO_VISUAL_SIM" \
+            //submodules/ChatMessageBackground:ChatMessageBackgroundTests \
+            //submodules/TelegramUI/Components/Chat/ChatMessageActionButtonsNode:InlineButtonGlassPolicyTests \
+            //submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode:ChatMessageTextBubbleContentNodeTests
+      - name: Remove the disposable simulator
+        if: ${{ always() && env.KYO_VISUAL_SIM != '' }}
+        run: |
+          xcrun simctl shutdown "$KYO_VISUAL_SIM" || true
+          xcrun simctl delete "$KYO_VISUAL_SIM"
+      # These tests do not launch the Telegram app or replace KyoGram/Tests/ChatEffectsDeviceSmoke.md.
