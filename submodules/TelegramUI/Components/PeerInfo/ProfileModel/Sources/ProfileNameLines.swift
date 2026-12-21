@@ -45,6 +45,10 @@ public struct ProfileNameLines: Equatable {
 
 /// Where a name line starts when its marks (`leftRoom` before it, `rightRoom` after it, each with its gap) centre with it
 /// on `centerX`, as today's header shifts the title by half of each icon.
-public func profileNameLineMinX(lineWidth: CGFloat, leftRoom: CGFloat, rightRoom: CGFloat, centerX: CGFloat) -> CGFloat {
+public func profileNameLineMinX(lineWidth: CGFloat, leftRoom: CGFloat, rightRoom: CGFloat, centerX: CGFloat, centerTextInWindowOfWidth windowWidth: CGFloat? = nil) -> CGFloat {
+    // A local name may sit directly under the avatar, if the marks can flank it without clipping.
+    if let windowWidth, lineWidth + 2.0 * max(leftRoom, rightRoom) <= windowWidth {
+        return centerX - lineWidth / 2.0
+    }
     return centerX - (leftRoom + lineWidth + rightRoom) / 2.0 + leftRoom
 }

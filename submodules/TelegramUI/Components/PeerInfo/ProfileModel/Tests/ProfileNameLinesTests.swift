@@ -36,6 +36,17 @@ final class ProfileNameLinesTests: XCTestCase {
         XCTAssertEqual(texts("abcdefghijklmnop qq"), ["abcdefghijklmnop", "qq"])
     }
 
+    func test_localNameCentersWithEnoughRoomForAnAsymmetricMark() {
+        let center: CGFloat = 195.0
+        XCTAssertEqual(profileNameLineMinX(lineWidth: 80.0, leftRoom: 20.0, rightRoom: 0.0, centerX: center), 165.0)
+        XCTAssertEqual(profileNameLineMinX(lineWidth: 80.0, leftRoom: 20.0, rightRoom: 0.0, centerX: center, centerTextInWindowOfWidth: 120.0), 155.0)
+        XCTAssertEqual(profileNameLineMinX(lineWidth: 80.0, leftRoom: 0.0, rightRoom: 20.0, centerX: center, centerTextInWindowOfWidth: 120.0), 155.0)
+    }
+
+    func test_localNameKeepsNativeGroupCenterWhenItsMarksWouldClip() {
+        XCTAssertEqual(profileNameLineMinX(lineWidth: 80.0, leftRoom: 20.0, rightRoom: 0.0, centerX: 195.0, centerTextInWindowOfWidth: 112.0), 165.0)
+    }
+
     func test_neverMoreThanTwoLines_restGoesOnLineTwo() {
         XCTAssertEqual(texts("aaaa bbbb cccc dddd eeee ffff"), ["aaaa bbbb", "cccc dddd eeee ffff"])
     }

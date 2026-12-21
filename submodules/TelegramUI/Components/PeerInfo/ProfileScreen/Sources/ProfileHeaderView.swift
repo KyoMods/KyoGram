@@ -697,7 +697,10 @@ final class ProfileHeaderView: UIView {
                 mask.locations = [0.0, NSNumber(value: Double(fadeStart)), 1.0]
                 label.layer.mask = mask
             } else {
-                let minX = profileNameLineMinX(lineWidth: line.width, leftRoom: leftRoom, rightRoom: rightRoom, centerX: bandMinX + bandWidth / 2.0)
+                let minX = profileNameLineMinX(
+                    lineWidth: line.width, leftRoom: leftRoom, rightRoom: rightRoom, centerX: bandMinX + bandWidth / 2.0,
+                    centerTextInWindowOfWidth: snapshot.localHeaderTitle == nil ? nil : layout.nameMaxWidth
+                )
                 frame = CGRect(x: minX, y: centerY - lineHeight / 2.0, width: line.width, height: lineHeight)
                 label.layer.mask = nil
             }
