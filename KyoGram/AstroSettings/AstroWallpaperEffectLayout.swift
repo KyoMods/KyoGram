@@ -8,6 +8,34 @@ public enum AstroWallpaperEffectPresentation: Equatable {
 
 public typealias AstroWinterPresentation = AstroWallpaperEffectPresentation
 
+/// Time spent in the static accessibility/energy fallback is not part of the
+/// glow's animation clock. Use time in the glow layer's coordinate system.
+public struct AstroWallpaperGlowClock {
+    public static let driftDuration: TimeInterval = 6.5
+    private var runningSince: TimeInterval?
+    private var frozenPhase: TimeInterval = 0
+
+    public init() {}
+
+    public mutating func pause(at time: TimeInterval) {
+        guard let runningSince = self.runningSince else { return }
+        // The Core Animation sweep autoreverses, so the return leg belongs
+        // to the same phase. Subtract complete round trips only.
+        let cycle = Self.driftDuration * 2
+        self.frozenPhase = max(0, time - runningSince).truncatingRemainder(dividingBy: cycle)
+        self.runningSince = nil
+    }
+
+    public mutating func animationBeginTime(at time: TimeInterval) -> TimeInterval {
+        if let runningSince = self.runningSince {
+            return runningSince
+        }
+        let start = time - self.frozenPhase
+        self.runningSince = start
+        return start
+    }
+}
+
 /// Geometry in chat coordinates; never depends on pixels or a wallpaper resource.
 public struct AstroWallpaperEffectLayout: Equatable {
     public let size: CGSize

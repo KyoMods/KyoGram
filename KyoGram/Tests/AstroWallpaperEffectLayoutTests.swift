@@ -3,6 +3,29 @@ import XCTest
 import AstroSettings
 
 final class AstroWallpaperEffectLayoutTests: XCTestCase {
+    func testGlowResumesOnTheSameLegAfterSystemPausesMotion() {
+        let duration = AstroWallpaperGlowClock.driftDuration
+        var clock = AstroWallpaperGlowClock()
+        let start: TimeInterval = 50
+        XCTAssertEqual(clock.animationBeginTime(at: start), start)
+        let phaseOnReturnLeg = duration * 1.5
+        // Two prior round trips plus a point on the *return* leg, not the outward one.
+        clock.pause(at: start + duration * 4 + phaseOnReturnLeg)
+        clock.pause(at: 99)
+        let resumed: TimeInterval = 200
+        XCTAssertEqual(resumed - clock.animationBeginTime(at: resumed), phaseOnReturnLeg, accuracy: 0.001)
+        XCTAssertEqual(clock.animationBeginTime(at: resumed + 1), resumed - phaseOnReturnLeg, accuracy: 0.001)
+        // A system power/animation toggle may happen repeatedly during one chat.
+        clock.pause(at: resumed + 1)
+        XCTAssertEqual(300 - clock.animationBeginTime(at: 300), phaseOnReturnLeg + 1, accuracy: 0.001)
+    }
+
+    func testGlowThatStartedStaticDoesNotCountStaticTimeAsMotion() {
+        var clock = AstroWallpaperGlowClock()
+        clock.pause(at: 100)
+        XCTAssertEqual(clock.animationBeginTime(at: 150), 150)
+    }
+
     func testWinterVisibilityTruthTable() {
         // A disabled, covered or critically constrained chat must not build decoration.
         // Reduce Motion / power saving stops motion, not the user's static garland.
