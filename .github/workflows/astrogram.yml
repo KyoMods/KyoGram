@@ -1,4 +1,4 @@
-name: AstroGram iOS
+name: KyoGram
 
 on:
   workflow_dispatch:
