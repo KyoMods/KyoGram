@@ -204,6 +204,10 @@ open class TabBarControllerImpl: ViewController, TabBarController {
     /// (`takesSwipesBetweenTabs` is false, so the chat lists' folder pagers keep their outward swipes and the story
     /// camera's, as before the swipe) and loads no tab ahead of time beside the selected one.
     public var swipesBetweenTabsDisabled: () -> Bool = { false }
+
+    /// Optional baseline visibility when changing the selected root tab. Nil leaves native behavior alone.
+    /// Explicit temporary visibility requests by the selected tab (search, editing) still take precedence.
+    public var rootTabHiddenOnSelection: ((ViewController) -> Bool?)?
     
     private var theme: PresentationTheme
     private var strings: PresentationStrings
@@ -421,6 +425,7 @@ open class TabBarControllerImpl: ViewController, TabBarController {
         
         let tabBarSelectedIndex = self.selectedIndex
         self.tabBarControllerNode.updateSelectedIndex(index: tabBarSelectedIndex)
+        let previousController = self.currentController
         
         var transitionScale: CGFloat = 0.998
         if let currentView = self.currentController?.view {
@@ -446,6 +451,9 @@ open class TabBarControllerImpl: ViewController, TabBarController {
         
         if let _selectedIndex = self._selectedIndex, _selectedIndex < self.controllers.count {
             self.currentController = self.controllers[_selectedIndex]
+        }
+        if let currentController = self.currentController, currentController !== previousController {
+            self.applyRootTabVisibilityOnSelection(currentController)
         }
         // The tab shown takes the tab bar's focus (`inFocusUpdated`). The tab left is told nothing: it disappears, and
         // News must not read leaving it as a viewer over it.
@@ -485,6 +493,12 @@ open class TabBarControllerImpl: ViewController, TabBarController {
         self.scheduleNeighbourPreload()
     }
     
+    private func applyRootTabVisibilityOnSelection(_ controller: ViewController) {
+        if let hidden = self.rootTabHiddenOnSelection?(controller) {
+            self.tabBarControllerNode.tabBarHidden = hidden
+        }
+    }
+
     /// What the tab that became the current one gets however it was selected, by a tap or by a swipe: its content
     /// displayed, its status bar style, and its hold on the bar's search.
     private func connectCurrentController(_ currentController: ViewController) {
@@ -813,6 +827,7 @@ open class TabBarControllerImpl: ViewController, TabBarController {
         tabSwipe.origin.didMove(toParent: nil)
         
         self.currentController = neighbour
+        self.applyRootTabVisibilityOnSelection(neighbour)
         // As after a tap: the tab shown takes the tab bar's focus, the tab left is told nothing.
         neighbour.inFocusUpdated(isInFocus: self.isInFocus)
         let _ = self.tabBarControllerNode.setCurrentController(neighbour, isInPlace: true)

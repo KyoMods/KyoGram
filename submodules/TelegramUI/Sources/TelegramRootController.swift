@@ -34,7 +34,7 @@ import PeerInfoStoryGridScreen
 import ShareWithPeersScreen
 import ChatEmptyNode
 import NewsScreen
-import AstroSettings // KYOGRAM: Apply the saved navigation mode before presentation.
+import AstroSettings
 
 private class DetailsChatPlaceholderNode: ASDisplayNode, NavigationDetailsPlaceholderNode {
     private var presentationData: PresentationData
@@ -270,10 +270,13 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
         }
         controllers.append(accountSettingsController)
                 
+        // A root tab selected by account restoration or a shortcut has no Back button.
+        // Leave navigation visible outside Chats, where the dedicated ellipsis is unavailable.
+        tabBarController.rootTabHiddenOnSelection = { [weak chatListController] selected in
+            return AstroSettings().rootDockHiddenOverride(isChatsSelected: selected === chatListController)
+        }
         let chatsIndex = controllers.firstIndex(where: { $0 === chatListController }) ?? 0
         tabBarController.setControllers(controllers, selectedIndex: restoreSettignsController != nil ? (controllers.count - 1) : chatsIndex)
-        // KYOGRAM: Set the initial state before the tab controller is shown.
-        tabBarController.updateIsTabBarHidden(AstroSettings().hideTabBar, transition: .immediate)
         
         self.contactsController = contactsController
         self.callListController = callListController

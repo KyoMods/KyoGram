@@ -43,6 +43,12 @@ public struct AstroSettings {
         nonmutating set { self.defaults.set(newValue, forKey: Self.hideTabBarKey) }
     }
 
+    /// A restored or programmatically selected non-Chats root has no Back button or Chats shortcut.
+    /// Keep a route to Chats there without clearing the user's hidden-dock preference.
+    public func rootDockHiddenOverride(isChatsSelected: Bool) -> Bool? {
+        return self.hideTabBar ? isChatsSelected : nil
+    }
+
     public var saveObservedActivity: Bool {
         get { self.defaults.object(forKey: Self.saveObservedActivityKey) as? Bool ?? true }
         nonmutating set { self.defaults.set(newValue, forKey: Self.saveObservedActivityKey) }
