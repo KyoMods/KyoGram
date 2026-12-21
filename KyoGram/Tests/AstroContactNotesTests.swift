@@ -34,6 +34,15 @@ final class AstroContactNotesTests: XCTestCase {
         XCTAssertTrue(phrases.phrases(accountId: 1).isEmpty)
     }
 
+    func testSavedPhraseMenuUsesCurrentChatForSingleMessagesAndAlbums() {
+        XCTAssertTrue(AstroQuickReplies.permitsComposerInsertion(messagePeerIds: [10], chatPeerId: 10))
+        XCTAssertTrue(AstroQuickReplies.permitsComposerInsertion(messagePeerIds: [10, 10, 10], chatPeerId: 10))
+        XCTAssertFalse(AstroQuickReplies.permitsComposerInsertion(messagePeerIds: [10, 11], chatPeerId: 10))
+        XCTAssertFalse(AstroQuickReplies.permitsComposerInsertion(messagePeerIds: [11], chatPeerId: 10))
+        XCTAssertFalse(AstroQuickReplies.permitsComposerInsertion(messagePeerIds: [], chatPeerId: 10))
+        XCTAssertFalse(AstroQuickReplies.permitsComposerInsertion(messagePeerIds: [10], chatPeerId: nil))
+    }
+
     func testOversizedWriteDoesNotReplacePreviousNote() {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: directory) }

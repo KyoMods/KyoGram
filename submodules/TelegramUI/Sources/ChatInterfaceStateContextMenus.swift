@@ -1278,11 +1278,12 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             })))
         }
 
-        // Inserts into the current composer, not a quoted reply; the reply action's
-        // availability (for example on a thread root) is unrelated.
-        if messages.count == 1, !isEmbeddedMode, !isPinnedMessages, !isScheduled,
+        // Inserts into the current composer, not a quoted reply or any selected message.
+        // Telegram supplies the entire album even when the user holds just one item.
+        if !isEmbeddedMode, !isPinnedMessages, !isScheduled,
            chatPresentationInterfaceState.presentationReady, !chatPresentationInterfaceState.isNotAccessible,
-           message.id.peerId == chatPresentationInterfaceState.chatLocation.peerId,
+           AstroQuickReplies.permitsComposerInsertion(messagePeerIds: messages.map { $0.id.peerId },
+               chatPeerId: chatPresentationInterfaceState.chatLocation.peerId),
            canSendMessagesToChat(chatPresentationInterfaceState), chatPresentationInterfaceState.interfaceState.editMessage == nil {
             let phrases = AstroQuickReplies().phrases(accountId: context.account.id.int64)
             if !phrases.isEmpty {

@@ -18,6 +18,13 @@ public struct AstroQuickReplies {
         return Self.normalizedPhrases(self.editableText(accountId: accountId)) ?? []
     }
 
+    /// The selected bubble or album is only a way to open the current chat's composer.
+    /// No source-message text is read, and a menu for a different chat cannot insert here.
+    public static func permitsComposerInsertion<PeerID: Equatable>(messagePeerIds: [PeerID], chatPeerId: PeerID?) -> Bool {
+        guard let chatPeerId, !messagePeerIds.isEmpty else { return false }
+        return messagePeerIds.allSatisfy { $0 == chatPeerId }
+    }
+
     public static func normalizedPhrases(_ value: String) -> [String]? {
         var seen = Set<String>()
         let lines = value.split(whereSeparator: { $0.isNewline }).map {
