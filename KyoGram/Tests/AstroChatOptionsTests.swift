@@ -3,6 +3,27 @@ import Foundation
 import XCTest
 
 final class AstroChatOptionsTests: XCTestCase {
+    func testChannelSponsoredCardsDropQueuedContentAndAdvanceTheRenderRevision() {
+        var presentation = AstroSponsoredCardPresentation()
+        let visible = presentation.resolve(hidden: false, interval: nil, cards: ["fixed"], previousRevision: 7)
+        XCTAssertEqual(visible.cards, ["fixed"])
+        XCTAssertNil(visible.interval)
+        XCTAssertEqual(visible.revision, 7)
+
+        let hidden = presentation.resolve(hidden: true, interval: 3, cards: ["queued", "interleaved"], previousRevision: visible.revision)
+        XCTAssertTrue(hidden.cards.isEmpty)
+        XCTAssertNil(hidden.interval)
+        XCTAssertEqual(hidden.revision, 8)
+        let additionalQueued = presentation.resolve(hidden: true, interval: 2, cards: ["arrived after opt-out"], previousRevision: hidden.revision)
+        XCTAssertTrue(additionalQueued.cards.isEmpty)
+        XCTAssertEqual(additionalQueued.revision, 8)
+
+        let restored = presentation.resolve(hidden: false, interval: 5, cards: ["currently available"], previousRevision: additionalQueued.revision)
+        XCTAssertEqual(restored.cards, ["currently available"])
+        XCTAssertEqual(restored.interval, 5)
+        XCTAssertEqual(restored.revision, 9)
+    }
+
     func testWideChannelPostKeepsEdgesSideControlAndSelectionInsideSafeColumn() {
         for width: CGFloat in [1, 320, 393, 820] {
             for sideControl in [false, true] {

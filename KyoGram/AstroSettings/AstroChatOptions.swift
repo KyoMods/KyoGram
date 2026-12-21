@@ -71,6 +71,21 @@ public enum AstroSavedForwardOptions: Int, CaseIterable {
     }
 }
 
+/// Applies the local choice at the history renderer, after any queued deliveries.
+public struct AstroSponsoredCardPresentation {
+    private var wasHidden: Bool?
+
+    public init() {
+    }
+
+    public mutating func resolve<Card>(hidden: Bool, interval: Int32?, cards: [Card], previousRevision: Int)
+        -> (interval: Int32?, cards: [Card], revision: Int) {
+        let changed = self.wasHidden.map { $0 != hidden } ?? false
+        self.wasHidden = hidden
+        return (hidden ? nil : interval, hidden ? [] : cards, changed ? previousRevision &+ 1 : previousRevision)
+    }
+}
+
 /// Device-local presentation preferences, scoped to the currently selected Telegram account.
 public struct AstroChatOptions {
     public static let optionDidChange = Notification.Name("KyoGram.ChatOptions.didChange")

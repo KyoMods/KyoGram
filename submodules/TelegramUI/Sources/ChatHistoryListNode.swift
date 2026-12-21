@@ -1021,6 +1021,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
     private var didSetupRecommendedChannelsPreload = false
     private let preloadRecommendedChannelsDisposable = MetaDisposable()
     private var seenAdIds: [Data] = []
+    private var astroSponsoredPresentation = AstroSponsoredCardPresentation()
     private var pendingDynamicAdMessages: [Message] = []
     private var pendingDynamicAdMessageInterval: Int?
     private var remainingDynamicAdMessageInterval: Int?
@@ -1677,12 +1678,17 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
     
     private func beginAdMessageManagement(adMessages: Signal<(interPostInterval: Int32?, messages: [Message], startDelay: Int32?, betweenDelay: Int32?), NoError>) {
         self.adMessagesDisposable = (adMessages
-        |> deliverOnMainQueue).startStrict(next: { [weak self] interPostInterval, messages, _, _ in
+        |> deliverOnMainQueue).startStrict(next: { [weak self] interPostInterval, receivedMessages, _, _ in
             guard let self else {
                 return
             }
-            
-            if let interPostInterval = interPostInterval {
+
+            // The input can already be queued when the switch is flipped. Use the
+            // latest value before installing a fixed card or an insertion interval.
+            let hidden = AstroChatOptions().contains(.hideSponsoredMessages, accountId: self.context.account.peerId.toInt64())
+            let presentation = self.astroSponsoredPresentation.resolve(hidden: hidden, interval: interPostInterval, cards: receivedMessages, previousRevision: self.allAdMessages.version)
+            let messages = presentation.cards
+            if let interPostInterval = presentation.interval {
                 self.pendingDynamicAdMessages = messages
                 self.pendingDynamicAdMessageInterval = Int(interPostInterval)
                 
@@ -1693,7 +1699,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                     self.remainingDynamicAdMessageDistance = self.bounds.height
                 }
                 
-                self.allAdMessages = (messages.first, [], 0)
+                self.allAdMessages = (messages.first, [], presentation.revision)
             } else {
                 // Drop buffered/interleaved cards too. Otherwise the next scroll can
                 // insert a previously queued ad after switching to an empty stream.
@@ -1723,7 +1729,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                     }
                 }
                 
-                self.allAdMessages = (messages.first, [], 0)
+                self.allAdMessages = (messages.first, [], presentation.revision)
             }
         }).strict()
     }
@@ -3452,9 +3458,9 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
     }
     
     private func maybeInsertPendingAdMessage(historyView: ChatHistoryView, toLaterRange: (Int, Int), toEarlierRange: (Int, Int)) {
-        if self.pendingDynamicAdMessages.isEmpty {
-            return
-        }
+        // Scrolling can race the preference update's empty history emission.
+        guard !self.pendingDynamicAdMessages.isEmpty,
+              !AstroChatOptions().contains(.hideSponsoredMessages, accountId: self.context.account.peerId.toInt64()) else { return }
         
         let selectedRange: (Int, Int)
         if self.currentPrefetchDirectionIsToLater {

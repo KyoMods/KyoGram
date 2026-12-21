@@ -68,3 +68,25 @@ these independently from the glass and new-incoming-text cases above.
   its reply thread. A visible native gutter author avatar must not also
   appear by the sender name. Repeat while scrolling/collapsing runs and with
   bubbles off. Forwarded or anonymous authors must not acquire a mini avatar.
+
+
+## Empty chat and channel controls
+
+Use an empty personal chat and, separately, a chat showing a configured
+business introduction. Toggle **Hide Greeting Stickers** and reopen the same
+chat. The greeting card and its attribution should go away together; the
+ordinary empty state remains. Existing messages and the owner's intro editor
+remain usable.
+
+Use a channel in which your account is already a member. **Hide Channel
+Subscriber Bar** hides the bottom reader controls, not the count under its
+name. In an unjoined channel the Join control must remain; pinned messages,
+discussion threads and normal composers retain their own controls.
+
+For **Hide Sponsored Messages**, use a channel where Telegram already shows a
+labeled sponsored card. Enable the option and immediately scroll both ways:
+neither the fixed card nor queued cards should appear once the history update
+has settled. Disable again and confirm that stock cards may reappear when
+available. A regular post written by the channel, even if it is advertising,
+must remain throughout. If no labeled card is available, mark this case
+**no matching content**, not pass.
