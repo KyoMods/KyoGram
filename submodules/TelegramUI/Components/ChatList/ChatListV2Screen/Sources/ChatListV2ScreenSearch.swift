@@ -179,7 +179,7 @@ extension ChatListV2Screen {
             v2SearchDisplayController.containerLayoutUpdated(layout, navigationBarHeight: self.componentView?.headerHost?.height ?? 0.0, transition: .animated(duration: 0.4, curve: .spring))
         }
         let transition: ContainedViewLayoutTransition = animated ? .animated(duration: 0.4, curve: .spring) : .immediate
-        (self.parent as? TabBarController)?.updateIsTabBarHidden(false, transition: transition)
+        (self.parent as? TabBarController)?.updateIsTabBarHidden(self.usesHiddenRootDock, transition: transition)
         self.isSearchActive = false
         self.updateVoiceChatOverlayVisibility()
     }

@@ -2295,16 +2295,6 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
     
     public static var sharedPreviousPowerSavingEnabled: Bool?
 
-    // KYOGRAM: Open Telegram settings directly from the chat header.
-    func astroOpenSettings() {
-        guard let root = self.context.sharedContext.mainWindow?.viewController as? TelegramRootControllerInterface,
-              let settings = root.getSettingsController() else {
-            return
-        }
-        (self.navigationController as? NavigationController)?.pushViewController(settings)
-    }
-
-    
     private func updateListViewsNode() {
         let node: ChatListNode? = self.isOnScreenForListViews && self.isInForeground ? self.chatListDisplayNode.mainContainerNode.currentItemNode : nil
         if self.listViewsNode !== node {
@@ -2318,6 +2308,8 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
         super.viewDidAppear(animated)
         if case .chatList(.root) = self.location, !self.previewing, !self.isSideList {
             (self.parent as? TabBarController)?.updateIsTabBarHidden(AstroSettings().hideTabBar, transition: .immediate)
+            // Returning from Settings can change the dock without changing the list state.
+            self.requestLayout(transition: .immediate)
             self.isOnScreenForListViews = true
             if self.inForegroundDisposable == nil {
                 self.inForegroundDisposable = (self.context.sharedContext.applicationBindings.applicationInForeground
@@ -2842,20 +2834,24 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
         }
     }
     
-    func updateHeaderContent(centerTitleBetweenButtons: Bool = false) -> (primaryContent: ChatListHeaderComponent.Content?, secondaryContent: ChatListHeaderComponent.Content?) {
+    func updateHeaderContent(showSettingsInStorySlot: Bool = false) -> (primaryContent: ChatListHeaderComponent.Content?, secondaryContent: ChatListHeaderComponent.Content?) {
         var primaryContent: ChatListHeaderComponent.Content?
         if let primaryContext = self.primaryContext {
             var displayBackButton: Bool = false
             if self.previousItem != nil {
                 displayBackButton = true
             }
+            let buttons = primaryContext.rightButtons
+            let settingsButtons = showSettingsInStorySlot
+                ? chatListHeaderSettingsButtons(buttons, title: self.presentationData.strings.Settings_Title, context: self.context, from: self)
+                : nil
             primaryContent = ChatListHeaderComponent.Content(
                 title: self.plainTitle,
                 titleComponent: primaryContext.chatTitleComponent.flatMap { AnyComponent<Empty>($0) },
                 chatListTitle: primaryContext.chatListTitle,
-                centerTitleBetweenButtons: centerTitleBetweenButtons,
+                centerTitleBetweenButtons: settingsButtons != nil,
                 leftButton: primaryContext.leftButton,
-                rightButtons: primaryContext.rightButtons,
+                rightButtons: settingsButtons ?? buttons,
                 backPressed: displayBackButton ? { [weak self] in
                     guard let self else {
                         return
@@ -7274,6 +7270,32 @@ public func chatListDownloadsSearchAccessory(state: ChatListDownloadsState, them
         content: contentComponent,
         action: action
     ))
+}
+
+/// The primary chat header lists actions outermost first. Preserve Compose, replace only
+/// the story slot (which may be absent), and leave proxy controls in their native order.
+public func chatListHeaderSettingsButtons(_ buttons: [NavigationBarComponent.Button], title: String, context: AccountContext, from controller: ViewController) -> [NavigationBarComponent.Button]? {
+    guard buttons.first?.id == AnyHashable("compose") else {
+        return nil
+    }
+    let settings = NavigationBarComponent.Button(
+        id: "astro-settings",
+        content: .more,
+        requiresOwnSection: true,
+        staysInRow: true,
+        action: { [weak controller, weak context] _ in
+            guard let navigation = controller?.navigationController as? NavigationController,
+                  let root = context?.sharedContext.mainWindow?.viewController as? TelegramRootControllerInterface,
+                  let settingsController = root.getSettingsController() else {
+                return
+            }
+            navigation.pushViewController(settingsController)
+        },
+        accessibilityLabel: title
+    )
+    var result = buttons.filter { $0.id != AnyHashable("story") }
+    result.insert(settings, at: 1)
+    return result
 }
 
 public func chatListHeaderOverflowInfo(strings: PresentationStrings) -> [AnyHashable: NavigationBarComponent.OverflowInfo] {

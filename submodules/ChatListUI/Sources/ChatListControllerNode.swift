@@ -1325,8 +1325,6 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
     let navigationBarView = ComponentView<Empty>()
     // KYOGRAM: Reuse Telegram's folder component below the chat list.
     private let bottomFoldersView = ComponentView<Empty>()
-    // KYOGRAM: A separate glass button opens Settings when the dock is hidden.
-    private let astroSettingsButton = ComponentView<Empty>()
     weak var controller: ChatListControllerImpl?
     
     private var toolbar: ComponentView<Empty>?
@@ -1916,14 +1914,14 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
             sideColumn = sideColumnRegion(layout: layout, minY: (layout.statusBarHeight ?? 0.0) + 8.0, reservedBelow: reservedBelow)
         }
         
-        // KYOGRAM: Reserve a separate right-hand button without grouping it with compose.
+        // Resolve the hidden-dock action in the header that owns the story and compose buttons.
         let showAstroSettings: Bool
         if let controller = self.controller, !controller.previewing, !controller.isSideList, case .chatList(.root) = controller.location {
             showAstroSettings = AstroSettings().hideTabBar && !self.isEditing && self.isSearchDisplayControllerActive == nil
         } else {
             showAstroSettings = false
         }
-        let headerContent = self.controller?.updateHeaderContent(centerTitleBetweenButtons: showAstroSettings)
+        let headerContent = self.controller?.updateHeaderContent(showSettingsInStorySlot: showAstroSettings)
         let navigationBarSize = self.navigationBarView.update(
             transition: transition,
             component: AnyComponent(ChatListNavigationBar(
@@ -1934,7 +1932,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                 statusBarHeight: layout.navigationBarStatusBarHeight ?? 0.0,
                 leftInset: layout.safeInsets.left,
                 rightInset: layout.safeInsets.right,
-                trailingButtonsInset: layout.navigationBarTrailingButtonsInset + (showAstroSettings ? 52.0 : 0.0),
+                trailingButtonsInset: layout.navigationBarTrailingButtonsInset,
                 search: ChatListNavigationBar.Search(isEnabled: true),
                 activeSearch: self.isSearchDisplayControllerActive,
                 primaryContent: headerContent?.primaryContent,
@@ -1995,26 +1993,6 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
             environment: {},
             containerSize: layout.size
         )
-        // KYOGRAM: Keep the settings button in its own native glass control.
-        if showAstroSettings {
-            let size = self.astroSettingsButton.update(
-                transition: transition,
-                component: AnyComponent(GlassControlGroupComponent(theme: self.presentationData.theme, preferClearGlass: false, background: .panel, items: [GlassControlGroupComponent.Item(id: "astro-settings", content: .text("•••"), action: { [weak self] in
-                    self?.controller?.astroOpenSettings()
-                })], minWidth: 44.0)),
-                environment: {},
-                containerSize: CGSize(width: 44.0, height: 44.0)
-            )
-            if let view = self.astroSettingsButton.view {
-                if view.superview == nil {
-                    self.view.addSubview(view)
-                }
-                view.accessibilityLabel = self.presentationData.strings.Settings_Title
-                transition.setFrame(view: view, frame: CGRect(x: layout.size.width - layout.safeInsets.right - layout.navigationBarTrailingButtonsInset - 16.0 - 44.0, y: (layout.navigationBarStatusBarHeight ?? 0.0) + 10.0, width: 44.0, height: size.height))
-            }
-        } else {
-            self.astroSettingsButton.view?.removeFromSuperview()
-        }
         if let navigationBarComponentView = self.navigationBarView.view as? ChatListNavigationBar.View {
             if deferScrollApplication {
                 navigationBarComponentView.deferScrollApplication = true
@@ -2022,9 +2000,6 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
             
             if navigationBarComponentView.superview == nil {
                 self.view.addSubview(navigationBarComponentView)
-            }
-            if showAstroSettings, let settingsView = self.astroSettingsButton.view {
-                self.view.bringSubviewToFront(settingsView)
             }
             transition.setFrame(view: navigationBarComponentView, frame: CGRect(origin: CGPoint(), size: navigationBarSize))
             

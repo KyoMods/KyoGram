@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings
 import UIKit
 import Display
 import SwiftSignalKit
@@ -413,8 +414,20 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
         self.disappearingSearchController?.containerLayoutUpdated(layout, navigationBarHeight: headerHeight, transition: transition)
     }
 
+    var usesHiddenRootDock: Bool {
+        guard case .chatList(.root) = self.location, !self.previewing, !self.isSideList else {
+            return false
+        }
+        return AstroSettings().hideTabBar
+    }
+
     override public func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        if case .chatList(.root) = self.location, !self.previewing, !self.isSideList, !self.isSearchActive,
+           !self.isReorderingFolders, !self.shared.currentPageData.interactionHost.currentState.editing {
+            (self.parent as? TabBarController)?.updateIsTabBarHidden(self.usesHiddenRootDock, transition: .immediate)
+            self.headerContentUpdated(transition: .immediate)
+        }
         // The server's top icons follow the forum's topics (cached there for up to five minutes): fetched again on
         // every open of the side list (CLC:2246-2248).
         self.updateSideListTopicIcons()
