@@ -60,4 +60,30 @@ final class AstroChatListFolderPolicyTests: XCTestCase {
         preferences[.rememberFolder] = false
         XCTAssertNil(preferences.rememberedSelection(accountId: 7))
     }
+
+    func testReadingRowsMeasureOnlyTheirRenderedContentAndPreserveAvatar() {
+        func row(_ previewBottom: CGFloat) -> CGFloat {
+            AstroChatListRowSizing.adaptiveBody(contentBottom: previewBottom, headingBottom: 30, avatarDiameter: 47, verticalPadding: 6, badgeHeight: 0, actionBottom: 0).height
+        }
+        XCTAssertEqual(row(42), 59) // compact avatar sets the minimum, not a reserved third line
+        XCTAssertEqual(row(61), 67)
+        XCTAssertEqual(row(80), 86)
+        XCTAssertEqual(AstroChatListRowSizing.previewLines(singleLine: true, expanded: true, nativeAllowsSecondLine: true), 1)
+        XCTAssertEqual(AstroChatListRowSizing.previewLines(singleLine: false, expanded: true, nativeAllowsSecondLine: false), 3)
+    }
+
+    func testReadingRowsReserveOnlyTheRealBadgeOrButtonBounds() {
+        func layout(content: CGFloat, badge: CGFloat, action: CGFloat) -> AstroChatListRowSizing.AdaptiveBody {
+            AstroChatListRowSizing.adaptiveBody(contentBottom: content, headingBottom: 34, avatarDiameter: 47, verticalPadding: 6, badgeHeight: badge, actionBottom: action)
+        }
+        let unread = layout(content: 45, badge: 20, action: 0)
+        XCTAssertEqual(unread.badgeBottom, 56)
+        XCTAssertEqual(unread.height, 62)
+        let longPreview = layout(content: 85, badge: 20, action: 0)
+        XCTAssertEqual(longPreview.badgeBottom, 83)
+        XCTAssertEqual(longPreview.height, 91)
+        let bot = layout(content: 45, badge: 0, action: 67)
+        XCTAssertNil(bot.badgeBottom)
+        XCTAssertEqual(bot.height, 73)
+    }
 }

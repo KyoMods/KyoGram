@@ -3,8 +3,8 @@ import XCTest
 @testable import ChatListUI
 
 final class AstroSearchWeekCardLayoutTests: XCTestCase {
-    private func layout(_ width: CGFloat, rtl: Bool = false, large: Bool = false) -> AstroSearchWeekCardLayout {
-        return AstroSearchWeekCardLayout(width: width, clockHeight: large ? 54 : 26, dateHeight: large ? 36 : 17, clockWidth: large ? 168 : 93, weekdayHeight: large ? 25 : 14, numberHeight: large ? 32 : 18, accessibilitySize: large, rightToLeft: rtl)
+    private func layout(_ width: CGFloat, rtl: Bool = false, large: Bool = false, dateWidth: CGFloat = 170) -> AstroSearchWeekCardLayout {
+        return AstroSearchWeekCardLayout(width: width, clockHeight: large ? 54 : 26, dateHeight: large ? 36 : 17, clockWidth: large ? 168 : 93, dateWidth: dateWidth, weekdayHeight: large ? 25 : 14, numberHeight: large ? 32 : 18, accessibilitySize: large, rightToLeft: rtl)
     }
 
     func testSevenBalancedDaysAndNoOverlapAcrossWidths() {
@@ -37,6 +37,14 @@ final class AstroSearchWeekCardLayoutTests: XCTestCase {
         XCTAssertGreaterThan(large.date.minY, large.clock.maxY)
         XCTAssertLessThan(regular.date.minY, regular.clock.maxY)
         XCTAssertGreaterThan(large.height, regular.height)
+    }
+
+    func testLocalizedDateWrapsToWholeRowWhenItCannotFitBesideClock() {
+        let compactDate = self.layout(320, dateWidth: 125)
+        let longDate = self.layout(320, dateWidth: 218)
+        XCTAssertLessThan(compactDate.date.minY, compactDate.clock.maxY)
+        XCTAssertGreaterThan(longDate.date.minY, longDate.clock.maxY)
+        XCTAssertGreaterThanOrEqual(longDate.date.width, 218)
     }
 
     func testRTLReflectsHeaderAndEachLogicalCalendarDay() {

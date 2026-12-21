@@ -4214,7 +4214,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             }
             let usesSingleLine = isOrdinaryListRow && item.presentationData.astroAppearance.compactPreview
             let usesReadingLayout = isOrdinaryListRow && item.presentationData.astroAppearance.readingRows
-                && AstroChatListReadingFooter.canUse(contentWidth: rawContentWidth, timeWidth: dateLayout.size.width, nativeStatusWidth: statusWidth)
+            let usesAdaptiveHeight = usesReadingLayout || usesSingleLine
             if usesSingleLine, let author = effectiveAuthorTitle {
                 textAttributedString = AstroChatListRowSizing.inlinePreview(author: author, preview: textAttributedString)
                 effectiveAuthorTitle = nil
@@ -4253,9 +4253,9 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             let textArguments = TextNodeLayoutArguments(
                 attributedString: tintedText.text,
                 backgroundColor: nil,
-                maximumNumberOfLines: AstroChatListRowSizing.previewLines(singleLine: item.presentationData.astroAppearance.compactPreview, expanded: usesReadingLayout, nativeAllowsSecondLine: authorAttributedString == nil && itemTags.isEmpty && forumThread == nil && topForumTopicItems.isEmpty),
+                maximumNumberOfLines: AstroChatListRowSizing.previewLines(singleLine: usesSingleLine, expanded: usesReadingLayout, nativeAllowsSecondLine: authorAttributedString == nil && itemTags.isEmpty && forumThread == nil && topForumTopicItems.isEmpty),
                 truncationType: .end,
-                constrainedSize: CGSize(width: textMaxWidth, height: .greatestFiniteMagnitude),
+                constrainedSize: CGSize(width: max(1.0, textMaxWidth), height: .greatestFiniteMagnitude),
                 alignment: .natural,
                 lineSpacing: textLineSpacing,
                 cutout: textCutout,
@@ -4282,9 +4282,9 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             }
                         
             let dateColumnWidth = dateLayout.size.width + statusWidth
-            // Bot actions occupy the trailing column: keep the time above their button.
-            let canMoveDate = usesReadingLayout && actionButtonTitleNodeLayoutAndApply == nil
-            let trailingTitleInset = canMoveDate ? 0.0 : (usesReadingLayout ? max(dateColumnWidth, badgeSize) : dateColumnWidth)
+            // Keep the native time/checkmarks aligned in the heading. Longer titles wrap
+            // in the available column rather than adding an extra footer for the date.
+            let trailingTitleInset = usesAdaptiveHeight ? max(dateColumnWidth, badgeSize) : dateColumnWidth
             var titleRectWidth = max(1.0, rawContentWidth - 10.0 - titleIconsWidth - titleLeftOffset - trailingTitleInset)
             var titleCutout: TextNodeCutout?
             if !titleLeftCutout.isZero {
@@ -4305,11 +4305,6 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             let tintedTitle = TextNodeTint.white(titleAttributedString, enabled: item.tintsText)
             let titleArguments = TextNodeLayoutArguments(attributedString: tintedTitle.text, backgroundColor: nil, maximumNumberOfLines: maxTitleLines, truncationType: .end, constrainedSize: CGSize(width: titleRectWidth, height: CGFloat.greatestFiniteMagnitude), alignment: .natural, cutout: titleCutout, insets: UIEdgeInsets())
             let (titleLayout, titleApply) = titleLayout(titleArguments)
-            let dateNeedsFooter = canMoveDate && AstroChatListRowSizing.needsDateFooter(
-                titleLineCount: titleLayout.numberOfLines,
-                measuredTitleWidth: titleLayout.size.width,
-                widthBesideDate: titleRectWidth - dateColumnWidth
-            )
             let titleTwinApply = item.tintsText && titleLayout.hasEmojiContent ? makeTitleTwinLayout(TextNodeTint.twinArguments(titleArguments)).1 : nil
         
             var inputActivitiesSize: CGSize?
@@ -4537,36 +4532,27 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             }) ?? false
             let visibleContentBottom = max(bodyY + titleLayout.size.height, showsInputActivities ? typingBottom : previewBottom)
             let rightAccessoryVerticalOffset = floorToScreenPixels(-4.0 * min(1.0, item.presentationData.fontSize.itemListBaseFontSize / 17.0))
-            if usesReadingLayout || usesSingleLine {
+            let adaptiveBadgeBottom: CGFloat?
+            if usesAdaptiveHeight {
                 let fontScale = item.presentationData.fontSize.itemListBaseFontSize / 17.0
                 let pad = max(4.0, ceil((astroCompactRows ? 4.0 : 6.0) * fontScale))
-                var accessoryMinHeight: CGFloat = 0.0
                 let badgeHeight = max(badgeLayout.width > 0.0 ? badgeLayout.height : 0.0, mentionBadgeLayout.width > 0.0 ? mentionBadgeLayout.height : 0.0, currentPinnedIconImage?.size.height ?? 0.0)
-                if badgeHeight > 0.0 {
-                    // Badges are positioned relative to rawContentRect.maxY. Keep their tops
-                    // below the last title line (and the date when it stays in the heading).
-                    let headingHeight = max(titleLayout.size.height, dateNeedsFooter ? 0.0 : dateLayout.size.height + 2.0)
-                    accessoryMinHeight = headingHeight + 2.0 + badgeHeight + 21.0 - rightAccessoryVerticalOffset
-                }
+                let dateStatusHeight = max(statusWidth > 0.0 ? 24.0 : 0.0, dateIconImage?.size.height ?? 0.0)
+                let dateBottom = bodyY + 2.0 + max(dateLayout.size.height, ceil((dateLayout.size.height + dateStatusHeight) / 2.0))
+                var actionBottom: CGFloat = 0.0
                 if let (button, _) = actionButtonTitleNodeLayoutAndApply {
                     let buttonHeight = button.size.height + floor(5.0 * fontScale) + floor(4.0 * fontScale)
-                    accessoryMinHeight = max(accessoryMinHeight, bodyY + 2.0 + dateLayout.size.height + floor(4.0 * fontScale) + 4.0 + buttonHeight + pad)
+                    actionBottom = bodyY + 2.0 + dateLayout.size.height + floor(4.0 * fontScale) + 4.0 + buttonHeight
                 }
-                itemHeight = AstroChatListRowSizing.bodyHeight(contentBottom: visibleContentBottom, avatarDiameter: avatarDiameter, verticalPadding: pad, accessoriesMinHeight: accessoryMinHeight)
-            }
-            let nativeBodyHeight = itemHeight
-            let rawContentRect = CGRect(origin: CGPoint(x: 2.0, y: bodyY), size: CGSize(width: rawContentWidth, height: nativeBodyHeight - 12.0 - 9.0))
-            let readingFooter: AstroChatListReadingFooter?
-            if dateNeedsFooter {
-                let accessoryHeight = max(dateIconImage?.size.height ?? 0.0, statusWidth > 0.0 ? 24.0 : 0.0)
-                readingFooter = AstroChatListReadingFooter.layout(nativeBodyHeight: nativeBodyHeight, visibleContentBottom: visibleContentBottom, timeHeight: dateLayout.size.height, nativeAccessoryHeight: accessoryHeight, fontSize: item.presentationData.fontSize.itemListBaseFontSize)
-                if let readingFooter {
-                    itemHeight = readingFooter.rowHeight
-                }
+                let body = AstroChatListRowSizing.adaptiveBody(contentBottom: visibleContentBottom, headingBottom: dateBottom, avatarDiameter: avatarDiameter, verticalPadding: pad, badgeHeight: badgeHeight, actionBottom: actionBottom)
+                itemHeight = body.height
+                adaptiveBadgeBottom = body.badgeBottom
             } else {
-                readingFooter = nil
+                adaptiveBadgeBottom = nil
             }
-            
+
+            let rawContentRect = CGRect(origin: CGPoint(x: 2.0, y: bodyY), size: CGSize(width: rawContentWidth, height: itemHeight - 12.0 - 9.0))
+
             let insets = ChatListItemNode.insets(first: first, last: last, firstWithHeader: firstWithHeader)
             var heightOffset: CGFloat = 0.0
             if item.hiddenOffset {
@@ -4730,7 +4716,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     
                     let contentRect = rawContentRect.offsetBy(dx: editingOffset + leftInset + revealOffset, dy: 0.0)
                     
-                    var avatarFrame = CGRect(origin: CGPoint(x: leftInset - avatarLeftInset + editingOffset + avatarLeftEdgeInset + revealOffset, y: floor((nativeBodyHeight - avatarDiameter) / 2.0)), size: CGSize(width: avatarDiameter, height: avatarDiameter))
+                    var avatarFrame = CGRect(origin: CGPoint(x: leftInset - avatarLeftInset + editingOffset + avatarLeftEdgeInset + revealOffset, y: floor((itemHeight - avatarDiameter) / 2.0)), size: CGSize(width: avatarDiameter, height: avatarDiameter))
                     if item.isSideListCompactPeerRow {
                         // Inline before the title, where a topic's icon sits in the inline list, centred on the title's
                         // first line (the title sits at `contentRect.origin.y + UIScreenPixel`), whatever the text size.
@@ -5097,7 +5083,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     let _ = mentionBadgeApply(animateBadges, true)
                     let _ = onlineApply(animateContent && animateOnline)
                     
-                    let dateY = readingFooter.map { floorToScreenPixels($0.midY - dateLayout.size.height * 0.5) } ?? (contentRect.origin.y + 2.0)
+                    let dateY = contentRect.origin.y + 2.0
                     var dateFrame = CGRect(origin: CGPoint(x: contentRect.maxX - dateLayout.size.width, y: dateY), size: dateLayout.size)
                     
                     if case let .peer(peerData) = item.content, let customMessageListData = peerData.customMessageListData, customMessageListData.messageCount != nil, customMessageListData.commandPrefix == nil {
@@ -5143,7 +5129,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         dateStatusX += contentRect.size.width
                         dateStatusX += -dateLayout.size.width - 4.0 - dateIconImage.size.width
                         
-                        let dateStatusY = readingFooter.map { floorToScreenPixels($0.midY - dateIconImage.size.height * 0.5) } ?? (contentRect.origin.y + 2.0 + floor((dateLayout.size.height - dateIconImage.size.height) / 2.0))
+                        let dateStatusY = contentRect.origin.y + 2.0 + floor((dateLayout.size.height - dateIconImage.size.height) / 2.0)
                         
                         transition.updateFrame(node: dateStatusIconNode, frame: CGRect(origin: CGPoint(x: dateStatusX, y: dateStatusY), size: dateIconImage.size))
                     } else if let dateStatusIconNode = strongSelf.dateStatusIconNode {
@@ -5157,7 +5143,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     statusX += contentRect.size.width
                     statusX += -dateLayout.size.width - statusSize.width - statusOffset
                     
-                    let statusY = readingFooter.map { floorToScreenPixels($0.midY - statusSize.height * 0.5) } ?? (contentRect.origin.y + 2.0 - UIScreenPixel + floor((dateLayout.size.height - statusSize.height) / 2.0))
+                    let statusY = contentRect.origin.y + 2.0 - UIScreenPixel + floor((dateLayout.size.height - statusSize.height) / 2.0)
                     strongSelf.statusNode.frame = CGRect(origin: CGPoint(x: statusX, y: statusY), size: statusSize)
                     strongSelf.statusNode.fontSize = item.presentationData.fontSize.itemListBaseFontSize
                     let _ = strongSelf.statusNode.transitionToState(statusState, animated: animateContent)
@@ -5173,8 +5159,9 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     strongSelf.statusNode.applyTint(item.tintsText && statusIsChecks ? item.presentationData.theme.chatList.checkmarkColor : nil, transition: tintTransition)
                     
                     var nextBadgeX: CGFloat = contentRect.maxX
+                    let badgeBottom = adaptiveBadgeBottom ?? (contentRect.maxY + rightAccessoryVerticalOffset)
                     if let _ = currentBadgeBackgroundImage {
-                        let badgeFrame = CGRect(x: nextBadgeX - badgeLayout.width, y: contentRect.maxY - badgeLayout.height + rightAccessoryVerticalOffset, width: badgeLayout.width, height: badgeLayout.height)
+                        let badgeFrame = CGRect(x: nextBadgeX - badgeLayout.width, y: badgeBottom - badgeLayout.height, width: badgeLayout.width, height: badgeLayout.height)
                         
                         transition.updateFrame(node: strongSelf.badgeNode, frame: badgeFrame)
                         nextBadgeX -= badgeLayout.width + 6.0
@@ -5186,7 +5173,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     }
                     
                     if currentMentionBadgeImage != nil || currentBadgeBackgroundImage != nil {
-                        let badgeFrame = CGRect(x: nextBadgeX - mentionBadgeLayout.width, y: contentRect.maxY - mentionBadgeLayout.height + rightAccessoryVerticalOffset, width: mentionBadgeLayout.width, height: mentionBadgeLayout.height)
+                        let badgeFrame = CGRect(x: nextBadgeX - mentionBadgeLayout.width, y: badgeBottom - mentionBadgeLayout.height, width: mentionBadgeLayout.width, height: mentionBadgeLayout.height)
                         
                         transition.updateFrame(node: strongSelf.mentionBadgeNode, frame: badgeFrame)
                         nextBadgeX -= mentionBadgeLayout.width + 6.0
@@ -5202,7 +5189,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         strongSelf.pinnedIconNode.isHidden = false
                         
                         let pinnedIconSize = currentPinnedIconImage.size
-                        let pinnedIconFrame = CGRect(x: nextBadgeX - pinnedIconSize.width, y: contentRect.maxY - pinnedIconSize.height + rightAccessoryVerticalOffset, width: pinnedIconSize.width, height: pinnedIconSize.height)
+                        let pinnedIconFrame = CGRect(x: nextBadgeX - pinnedIconSize.width, y: badgeBottom - pinnedIconSize.height, width: pinnedIconSize.width, height: pinnedIconSize.height)
                         
                         strongSelf.pinnedIconNode.frame = pinnedIconFrame
                         nextBadgeX -= pinnedIconSize.width + 6.0

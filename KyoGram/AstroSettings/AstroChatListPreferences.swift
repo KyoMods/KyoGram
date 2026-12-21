@@ -99,39 +99,18 @@ public enum AstroChatListRowSizing {
         return result
     }
 
-    public static func needsDateFooter(titleLineCount: Int, measuredTitleWidth: CGFloat, widthBesideDate: CGFloat) -> Bool {
-        return titleLineCount > 1 || measuredTitleWidth > widthBesideDate
+    public struct AdaptiveBody {
+        public let height: CGFloat
+        public let badgeBottom: CGFloat?
     }
 
-    public static func bodyHeight(contentBottom: CGFloat, avatarDiameter: CGFloat, verticalPadding: CGFloat, accessoriesMinHeight: CGFloat) -> CGFloat {
-        return ceil(max(44.0, contentBottom + verticalPadding, avatarDiameter + 2.0 * verticalPadding, accessoriesMinHeight))
-    }
-}
-
-/// The native body keeps its existing content, badges, avatar and intrinsic font.
-/// This plan only reserves nonoverlapping room for the original time and status.
-public struct AstroChatListReadingFooter: Equatable {
-    public let top: CGFloat
-    public let height: CGFloat
-    public let rowHeight: CGFloat
-
-    public var midY: CGFloat { return self.top + self.height * 0.5 }
-
-    public static func canUse(contentWidth: CGFloat, timeWidth: CGFloat, nativeStatusWidth: CGFloat) -> Bool {
-        guard contentWidth.isFinite, timeWidth.isFinite, nativeStatusWidth.isFinite,
-              contentWidth >= 120.0, timeWidth > 0.0, nativeStatusWidth >= 0.0 else { return false }
-        return timeWidth + nativeStatusWidth + 8.0 <= contentWidth
-    }
-
-    public static func layout(nativeBodyHeight: CGFloat, visibleContentBottom: CGFloat, timeHeight: CGFloat, nativeAccessoryHeight: CGFloat, fontSize: CGFloat) -> Self? {
-        let dimensions = [nativeBodyHeight, visibleContentBottom, timeHeight, nativeAccessoryHeight, fontSize]
-        guard dimensions.allSatisfy({ $0.isFinite && $0 >= 0.0 }), timeHeight > 0.0 else { return nil }
-        let gap = max(4.0, ceil(fontSize * 0.25))
-        let top = ceil(max(nativeBodyHeight - gap, visibleContentBottom) + gap)
-        let height = ceil(max(timeHeight, nativeAccessoryHeight))
-        let rowHeight = ceil(top + height + gap)
-        guard rowHeight.isFinite else { return nil }
-        return Self(top: top, height: height, rowHeight: rowHeight)
+    /// The timestamp/status stay in the top trailing column. Badges sit beside
+    /// the measured preview, never forcing a separate date line underneath it.
+    public static func adaptiveBody(contentBottom: CGFloat, headingBottom: CGFloat, avatarDiameter: CGFloat, verticalPadding: CGFloat, badgeHeight: CGFloat, actionBottom: CGFloat) -> AdaptiveBody {
+        let badgeBottom = badgeHeight > 0.0 ? max(contentBottom - 2.0, headingBottom + 2.0 + badgeHeight) : nil
+        let occupiedBottom = max(contentBottom, headingBottom, badgeBottom ?? 0.0, actionBottom)
+        let height = ceil(max(44.0, occupiedBottom + verticalPadding, avatarDiameter + 2.0 * verticalPadding))
+        return AdaptiveBody(height: height, badgeBottom: badgeBottom)
     }
 }
 

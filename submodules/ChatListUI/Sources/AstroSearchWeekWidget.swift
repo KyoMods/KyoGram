@@ -56,7 +56,7 @@ final class AstroSearchWeekWidget: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         self.isUserInteractionEnabled = false
-        self.layer.cornerRadius = 21
+        self.layer.cornerRadius = 24
         if #available(iOS 13.0, *) { self.layer.cornerCurve = .continuous }
         self.clockLabel.adjustsFontSizeToFitWidth = true
         self.clockLabel.minimumScaleFactor = 0.8
@@ -111,9 +111,8 @@ final class AstroSearchWeekWidget: UIView {
     /// Keep a full search-result row visible above the keyboard even with the largest accessibility text.
     static func fits(availableHeight: CGFloat, traits: UITraitCollection) -> Bool {
         guard availableHeight >= 180 else { return false }
-        guard traits.preferredContentSizeCategory.isAccessibilityCategory else { return true }
         let fonts = self.fonts(for: traits)
-        let stacked = AstroSearchWeekCardLayout(width: 0, clockHeight: ceil(fonts.clock.lineHeight), dateHeight: ceil(fonts.date.lineHeight), clockWidth: 0, weekdayHeight: ceil(fonts.weekday.lineHeight), numberHeight: ceil(fonts.number.lineHeight), accessibilitySize: true, rightToLeft: false)
+        let stacked = AstroSearchWeekCardLayout(width: 0, clockHeight: ceil(fonts.clock.lineHeight), dateHeight: ceil(fonts.date.lineHeight), clockWidth: 0, dateWidth: 0, weekdayHeight: ceil(fonts.weekday.lineHeight), numberHeight: ceil(fonts.number.lineHeight), accessibilitySize: true, rightToLeft: false)
         return availableHeight >= stacked.height + 88
     }
 
@@ -143,7 +142,7 @@ final class AstroSearchWeekWidget: UIView {
     }
 
     private func layoutMetrics(width: CGFloat) -> AstroSearchWeekCardLayout {
-        return AstroSearchWeekCardLayout(width: width, clockHeight: ceil(self.clockLabel.font.lineHeight), dateHeight: ceil(self.dateLabel.font.lineHeight), clockWidth: ceil(self.clockLabel.intrinsicContentSize.width) + 1, weekdayHeight: ceil(self.days[0].weekday.font.lineHeight), numberHeight: ceil(self.days[0].number.font.lineHeight), accessibilitySize: self.traitCollection.preferredContentSizeCategory.isAccessibilityCategory, rightToLeft: self.effectiveUserInterfaceLayoutDirection == .rightToLeft)
+        return AstroSearchWeekCardLayout(width: width, clockHeight: ceil(self.clockLabel.font.lineHeight), dateHeight: ceil(self.dateLabel.font.lineHeight), clockWidth: ceil(self.clockLabel.intrinsicContentSize.width) + 1, dateWidth: ceil(self.dateLabel.intrinsicContentSize.width) + 1, weekdayHeight: ceil(self.days[0].weekday.font.lineHeight), numberHeight: ceil(self.days[0].number.font.lineHeight), accessibilitySize: self.traitCollection.preferredContentSizeCategory.isAccessibilityCategory, rightToLeft: self.effectiveUserInterfaceLayoutDirection == .rightToLeft)
     }
 
     func preferredHeight(for width: CGFloat) -> CGFloat {

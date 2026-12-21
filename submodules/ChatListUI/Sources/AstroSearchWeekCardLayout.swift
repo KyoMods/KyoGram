@@ -7,7 +7,7 @@ struct AstroSearchWeekCardLayout {
     let days: [CGRect]
     let height: CGFloat
 
-    init(width: CGFloat, clockHeight: CGFloat, dateHeight: CGFloat, clockWidth: CGFloat, weekdayHeight: CGFloat, numberHeight: CGFloat, accessibilitySize: Bool, rightToLeft: Bool) {
+    init(width: CGFloat, clockHeight: CGFloat, dateHeight: CGFloat, clockWidth: CGFloat, dateWidth: CGFloat, weekdayHeight: CGFloat, numberHeight: CGFloat, accessibilitySize: Bool, rightToLeft: Bool) {
         let width = max(0, width)
         let inset = min(12, width / 8)
         let contents = width - 2 * inset
@@ -21,14 +21,14 @@ struct AstroSearchWeekCardLayout {
             return CGRect(x: rightToLeft ? width - start - w : start, y: y, width: w, height: h)
         }
 
-        // A long localized time (for example one with a day period) cannot crowd the date.
-        if accessibilitySize || headerWidth - clockWidth < 118 {
+        let gap: CGFloat = 8
+        // Use the rendered localized labels instead of a fixed date-width guess.
+        if accessibilitySize || clockWidth + gap + dateWidth > headerWidth {
             self.clock = rect(start: leading, y: top, w: headerWidth, h: clockHeight)
             self.date = rect(start: leading, y: self.clock.maxY + 1, w: headerWidth, h: dateHeight)
             headerBottom = self.date.maxY
         } else {
             let headerHeight = max(clockHeight, dateHeight)
-            let gap: CGFloat = 8
             self.clock = rect(start: leading, y: top + floor((headerHeight - clockHeight) / 2), w: clockWidth, h: clockHeight)
             self.date = rect(start: leading + clockWidth + gap, y: top + floor((headerHeight - dateHeight) / 2), w: headerWidth - clockWidth - gap, h: dateHeight)
             headerBottom = top + headerHeight
