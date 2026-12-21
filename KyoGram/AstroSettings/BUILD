@@ -58,6 +58,7 @@ swift_library(
         "//submodules/TelegramUI/Components/Chat/ChatMessageStickerItemNode:__pkg__",
         "//submodules/TelegramUI/Components/Chat/ChatMessageAnimatedStickerItemNode:__pkg__",
         "//submodules/TelegramUI/Components/Chat/ChatMessageActionButtonsNode:__pkg__",
+        "//submodules/TelegramUI/Components/Chat/ChatMessageRichDataBubbleContentNode:__pkg__",
         "//submodules/TranslateUI:__pkg__",
         "//submodules/TelegramUI/Components/TextProcessingScreen:__pkg__",
         "//submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen:__pkg__",
