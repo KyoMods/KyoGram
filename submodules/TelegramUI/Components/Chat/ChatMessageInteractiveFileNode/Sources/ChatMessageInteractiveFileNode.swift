@@ -240,6 +240,7 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
     public var audioTranscriptionState: AudioTranscriptionButtonComponent.TranscriptionState = .collapsed
     public var forcedAudioTranscriptionText: TranscribedText?
     private var transcribeDisposable: Disposable?
+    private var appleSpeechMessageId: EngineMessage.Id?
     /// The size the preview was drawn for without bubbles (a 44pt row icon), so that it is drawn as master draws it again
     /// once bubbles come back.
     private var drawnCompactThumbnailSize: CGSize?
@@ -355,6 +356,7 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
         }
         switch resourceStatus.fetchStatus {
             case .Fetching:
+                self.cancelAppleSpeechRequest()
                 if let cancel = self.fetchControls.with({ return $0?.cancel }) {
                     cancel()
                 }
@@ -381,6 +383,7 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                 } else {
                     switch fetchStatus {
                     case .Fetching:
+                        self.cancelAppleSpeechRequest()
                         if let cancel = self.fetchControls.with({ return $0?.cancel }) {
                             cancel()
                         }
@@ -497,6 +500,15 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
         }
     }
 
+    private func cancelAppleSpeechRequest(updateLayout: Bool = true) {
+        guard self.appleSpeechMessageId != nil else { return }
+        self.appleSpeechMessageId = nil
+        self.transcribeDisposable?.dispose()
+        self.transcribeDisposable = nil
+        self.audioTranscriptionState = .collapsed
+        if updateLayout { self.requestUpdateLayout(true) }
+    }
+
     private func transcribe(messageId: EngineMessage.Id) {
         guard let arguments = self.arguments, let context = self.context, let message = self.message,
               message.id == messageId, arguments.message.id == messageId, Self.canOfferTranscription(arguments) else {
@@ -573,12 +585,23 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                     let strings = context.sharedContext.currentPresentationData.with { $0 }.strings
                     let appLocale = strings.primaryComponent.languageCode
                     let baseLocale = strings.baseLanguageCode
-                    let signal = context.engine.resources.data(id: EngineMediaResource.Id(file.resource.id))
-                    |> take(1)
-                    |> mapToSignal { data -> Signal<AppleAudioTranscriptionResult, NoError> in
-                        guard data.isComplete else { return .single(.failure(.audioUnavailable)) }
+                    let readiness = combineLatest(
+                        context.engine.resources.data(resource: EngineMediaResource(file.resource)),
+                        context.engine.data.subscribe(TelegramEngine.EngineData.Item.Messages.Message(id: message.id))
+                    )
+                    |> map { data, liveMessage -> AppleSpeechAudioReadiness in
+                        // Do not fetch a deleted message or a different attachment after an edit.
+                        guard let liveMessage, liveMessage.media.contains(where: { ($0 as? TelegramMediaFile)?.resource.id == file.resource.id }) else {
+                            return .unavailable
+                        }
+                        return data.isComplete ? .complete(data.path) : .downloading
+                    }
+                    let download = context.engine.resources.fetch(reference: FileMediaReference.message(message: MessageReference(message), media: file).resourceReference(file.resource), userLocation: .peer(message.id.peerId), userContentType: MediaResourceUserContentType(file: file))
+                    let signal = waitForAppleSpeechAudioPath(readiness: readiness, download: download, queue: Queue.mainQueue(), deadline: 120.0)
+                    |> mapToSignal { path -> Signal<AppleAudioTranscriptionResult, NoError> in
+                        guard let path else { return .single(.failure(.audioUnavailable)) }
                         let temporary = EngineTempBox.shared.tempFile(fileName: "audio.m4a")
-                        return convertOpusToAAC(sourcePath: data.path, allocateTempFile: { temporary.path })
+                        return convertOpusToAAC(sourcePath: path, allocateTempFile: { temporary.path })
                         |> mapToSignal { path -> Signal<AppleAudioTranscriptionResult, NoError> in
                             guard let path else { return .single(.failure(.invalidAudio)) }
                             return transcribeAudio(path: path, appLocale: appLocale, baseLocale: baseLocale)
@@ -587,13 +610,16 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                     }
                     // A cache miss can complete synchronously. Install the holder first so retry still works.
                     let holder = MetaDisposable()
+                    self.appleSpeechMessageId = message.id
                     self.transcribeDisposable = holder
-                    holder.set((signal |> deliverOnMainQueue).startStrict(next: { [weak self] result in
+                    holder.set((signal |> deliverOnMainQueue).startStrict(next: { [weak self, weak holder] result in
+                        guard let self, let holder, self.appleSpeechMessageId == message.id, self.message?.id == message.id,
+                              let current = self.transcribeDisposable as? MetaDisposable, current === holder else { return }
                         switch result {
                         case let .success(text):
                             let _ = context.engine.messages.storeLocallyTranscribedAudio(messageId: message.id, text: text, isFinal: true, error: nil).startStandalone()
                         case let .failure(error):
-                            guard let self, self.message?.id == message.id, let arguments = self.arguments else { return }
+                            guard let arguments = self.arguments else { return }
                             self.audioTranscriptionState = .collapsed
                             self.requestUpdateLayout(true)
                             let presentationData = context.sharedContext.currentPresentationData.with { $0 }
@@ -603,6 +629,7 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                     }, completed: { [weak self, weak holder] in
                         guard let self, let holder else { return }
                         if let current = self.transcribeDisposable as? MetaDisposable, current === holder {
+                            self.appleSpeechMessageId = nil
                             self.transcribeDisposable = nil
                         }
                         holder.dispose()
@@ -705,11 +732,13 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
         let statusLayout = self.dateAndStatusNode.asyncLayout()
         
         let currentMessage = self.message
-        let audioTranscriptionState = self.audioTranscriptionState
+        let currentAudioTranscriptionState = self.audioTranscriptionState
+        let appleSpeechMessageId = self.appleSpeechMessageId
         let forcedAudioTranscriptionText = self.forcedAudioTranscriptionText
         let transcriptionDownloadProgress = self.transcriptionDownloadProgress
         
         return { [weak self] arguments in
+            let audioTranscriptionState = appleSpeechMessageId.map { $0 != arguments.message.id } == true ? .collapsed : currentAudioTranscriptionState
             return (CGFloat.greatestFiniteMagnitude, { [weak self] constrainedSize in
                 let titleFont = Font.regular(floor(arguments.presentationData.fontSize.baseDisplaySize * 16.0 / 17.0))
                 let descriptionFont = Font.with(size: floor(arguments.presentationData.fontSize.baseDisplaySize * 13.0 / 17.0), design: .regular, weight: .regular, traits: [.monospacedNumbers])
@@ -1261,6 +1290,9 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                         if let strongSelf = self {
                             strongSelf.context = arguments.context
                             strongSelf.presentationData = arguments.presentationData
+                            if let speechMessageId = strongSelf.appleSpeechMessageId, speechMessageId != arguments.message.id {
+                                strongSelf.cancelAppleSpeechRequest(updateLayout: false)
+                            }
                             strongSelf.message = arguments.message
                             strongSelf.arguments = arguments
                             strongSelf.observeTranscriptionDownload(messageId: arguments.message.id)
