@@ -3,6 +3,32 @@ import UIKit
 import StaticGlassBackground
 
 final class StaticGlassBackgroundTests: XCTestCase {
+
+    /// Without chat bubbles a bot keyboard already has a captured backing plate.
+    /// The live material must replace that plate, not its content or tap targets.
+    func testEmbeddedButtonContentSurvivesCapturedPlateReplacementAndReuse() throws {
+        let view = StaticGlassBackgroundView(frame: .zero)
+        let captured = try XCTUnwrap(view.subviews.compactMap { $0 as? UIImageView }.first)
+        let button = UIButton(type: .custom)
+        view.contentView.addSubview(button)
+        for width: CGFloat in [144, 212] {
+            let size = CGSize(width: width, height: 42)
+            view.frame = CGRect(origin: .zero, size: size)
+            view.update(size: size, cornerRadius: 21, isDark: true, tint: .panel, drawsCapturedBackground: false)
+            button.frame = view.contentView.bounds
+            XCTAssertTrue(captured.isHidden)
+            XCTAssertEqual(view.contentView.frame, view.bounds)
+            XCTAssertTrue(button.superview === view.contentView)
+            XCTAssertTrue(view.hitTest(CGPoint(x: width / 2, y: 21), with: nil) === button)
+        }
+        // A zero-size reuse pass exercises the stock default even in a unit process
+        // without bundled Telegram glass images. Pixel output is a device assertion.
+        view.update(size: .zero, cornerRadius: 21, isDark: false, tint: .panel)
+        XCTAssertFalse(captured.isHidden)
+        XCTAssertFalse(view.contentView.isHidden)
+        XCTAssertTrue(button.superview === view.contentView)
+    }
+
     // Each in-chat shape takes the asset captured for it: reaction pills (30pt) and inline buttons or the comments row
     // (42pt) a capsule, the share button a circle or, with an ad's second button, a vertical capsule. Another height
     // takes the nearest capsule, scaled to it.

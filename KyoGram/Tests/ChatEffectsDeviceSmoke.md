@@ -21,3 +21,26 @@ return to that same chat without terminating the app.
 
 When reporting results, separate *built*, *unit tested*, and *visually confirmed
 on device*. Annotate any untested wallpaper, accessibility mode or list backend.
+
+## Glass and appearance: test the actual screens
+
+Record each row as **pass / fail / no matching content / not run**. Use the same
+viewport, text, wallpaper and lighting for the two captures. First test on a
+patterned wallpaper so a blur is distinguishable from a flat tint; then repeat
+on a solid wallpaper. Screenshots of the settings preview are not evidence.
+
+| Screen under test | A/B action | Pass condition / control |
+| --- | --- | --- |
+| Native message bubbles | On the same incoming and outgoing plain text, switch message glass off → on → off. Repeat after changing bubble grouping, selecting a message, and scrolling reused cells into view. | Material and tint follow the actual rounded silhouette/tail; no rectangular blur, duplicate fill, lost selection highlight, or residue on a subsequent photo/sticker cell. Text and taps remain usable. |
+| Chat chrome and local themes | In the native chat, compare stock, iMessage and ChatGPT; repeat with bubble mode **off**. Then choose an explicit per-chat theme. | In bubble-free mode, compare navigation/composer to stock, not an absent bubble. Text stays readable; an explicit per-chat theme keeps priority. |
+| Bot keyboard and rich buttons | Compare stock, glass and tinted on both a plain inline keyboard below a bot message and a rich button embedded in message content. Repeat with bubble mode off. Tap a harmless copy button. | Plain buttons change surface, label stays readable and action fires once. Coloured, disabled and restricted-action controls keep their native appearance/semantics. No transactions or authorizations are needed. Scrolling and switching back to stock leave only one background. |
+| Alternative profile card | Open the same eligible portrait profile in each available header implementation. Toggle the card, collapse/expand, rotate, return to portrait. | The identity area changes without duplicating names or covering actions. On constrained layouts the native header is acceptable; record which header was visible. |
+| Gifts and emoji status | Compare the gift switch on an actual profile gift tile; compare the status switch on an existing ordinary emoji status. If available, check a collectible status separately. | Gift glass and ordinary status glass are independently controlled; collectible status uses gift glass. Labels, original artwork and hit targets remain. A profile without gifts/status must not gain invented content; record a missing fixture as such. |
+| Wallpaper glow | With winter off, compare wallpaper glow off/on on dark solid, multistop gradient, then photo. Repeat after scrolling and returning from background; separately enable Reduce Motion. | A glow is distinguishable from off on the actual background, not only in a thumbnail. It does not dim message text or intercept scrolling. If movement is suppressed, record still versus absent separately. |
+| KyoGram settings search | In dark mode with no query, start a screen recording, tap search and then cancel. Repeat mid-transition and in an RTL locale. | The same loupe moves from centered placeholder to leading edge and back without teleporting; the query, clear button and section icons stay visible. Reduce Motion should not be judged against the animation case. |
+
+For opt-in glass, repeat on a second account with that switch off, then with
+Reduce Transparency and Increase Contrast toggled separately on the first
+account: preserve native/accessibility fallbacks and working controls. Compare
+off/on/off rather than expecting an unstyled screenshot where Telegram already
+uses a native material. No device result is implied by inclusion of this matrix.
