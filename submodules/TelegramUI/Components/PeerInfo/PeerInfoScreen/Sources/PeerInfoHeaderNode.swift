@@ -122,7 +122,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     let avatarListNode: PeerInfoAvatarListNode
     
     let backgroundBannerView: AstroProfileBubbleBackdropView
-    private var astroProfileCardLayer: CAGradientLayer?
+    private var astroProfileCard: AstroProfileIdentityCardView?
     private var astroProfileBubbles: AstroOwnProfileBubbles?
     private var astroProfileSurfaceIsVisible = false
     private var astroProfileBubbleRegion: CGRect?
@@ -555,46 +555,23 @@ final class PeerInfoHeaderNode: ASDisplayNode {
 
     private func updateAstroProfileCard(_ placement: AstroProfileCardLayout.Placement?, bannerFrame: CGRect, theme: PresentationTheme, hasCoverColor: Bool) {
         guard let placement else {
-            self.astroProfileCardLayer?.removeFromSuperlayer()
-            self.astroProfileCardLayer = nil
+            self.astroProfileCard?.removeFromSuperview()
+            self.astroProfileCard = nil
             return
         }
-
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        let card: CAGradientLayer
-        if let layer = self.astroProfileCardLayer {
-            card = layer
+        let card: AstroProfileIdentityCardView
+        if let current = self.astroProfileCard {
+            card = current
         } else {
-            card = CAGradientLayer()
-            card.startPoint = CGPoint(x: 0, y: 0)
-            card.endPoint = CGPoint(x: 1, y: 1)
-            card.cornerRadius = 24
-            card.cornerCurve = .continuous
-            card.borderWidth = UIScreenPixel
-            // Above the native cover, below the optional avatar bubbles at z=1.
-            card.zPosition = 0.5
-            self.backgroundBannerView.layer.addSublayer(card)
-            self.astroProfileCardLayer = card
+            card = AstroProfileIdentityCardView(frame: .zero)
+            card.layer.zPosition = 0.5 // Above the native cover, below the optional avatar bubbles.
+            self.backgroundBannerView.addSubview(card)
+            self.astroProfileCard = card
         }
         card.frame = placement.frame.offsetBy(dx: -bannerFrame.minX, dy: -bannerFrame.minY)
-        card.opacity = Float(placement.opacity)
-        // Keep Telegram's native name/status colors. Colored covers use light
-        // lettering, so a white card on a light theme would make it unreadable.
-        let highContrast = UIAccessibility.isDarkerSystemColorsEnabled
-        let solid = highContrast || UIAccessibility.isReduceTransparencyEnabled
-        if hasCoverColor {
-            card.colors = [UIColor.black.withAlphaComponent(solid ? 1 : 0.38).cgColor,
-                           UIColor.black.withAlphaComponent(solid ? 1 : 0.57).cgColor]
-            card.borderColor = UIColor.white.withAlphaComponent(highContrast ? 0.75 : 0.36).cgColor
-        } else {
-            let surface = theme.list.itemBlocksBackgroundColor
-            let tint = theme.list.itemAccentColor
-            card.colors = [surface.mixedWith(tint, alpha: highContrast ? 0 : 0.14).cgColor,
-                           surface.cgColor]
-            card.borderColor = theme.list.itemPrimaryTextColor.withAlphaComponent(highContrast ? 0.75 : 0.28).cgColor
-        }
-        CATransaction.commit()
+        card.alpha = placement.opacity
+        card.update(surface: theme.list.itemBlocksBackgroundColor, accent: theme.list.itemAccentColor,
+                    ink: theme.list.itemPrimaryTextColor, isDark: theme.overallDarkAppearance, hasCoverColor: hasCoverColor)
     }
 
     private func updateAstroStatusGlass() {

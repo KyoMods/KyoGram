@@ -977,6 +977,7 @@ final class ProfileScreenComponent: Component {
 
         private var component: ProfileScreenComponent?
         private weak var state: EmptyComponentState?
+        private var identityCardObserver: AstroProfileDecorationAccessibilityObserver?
         private weak var controller: ProfileScreen?
         /// What each info row does, and each action row's action, from the last layout.
         private var infoInteractions: [String: ProfileRowInteraction] = [:]
@@ -1015,6 +1016,9 @@ final class ProfileScreenComponent: Component {
             super.init(frame: frame)
 
             self.core.host = self
+            self.identityCardObserver = AstroProfileDecorationAccessibilityObserver { [weak self] in
+                self?.state?.updated(transition: .immediate)
+            }
 
             // The gifts' gesture (slice 8a, F §4.2): after the edge's swipe-back, before the page's scroll (the core's).
             self.core.wireGifts(on: self)
@@ -1593,6 +1597,28 @@ final class ProfileScreenComponent: Component {
                     return availableSize
                 }
                 let layout = header.layout
+                // Resolve the per-account opt-in from this real profile, never from Settings' shared header.
+                let cardPlacement: AstroProfileCardLayout.Placement?
+                if let data = component.data, let peer = data.peer, case let .user(user) = peer,
+                   data.savedMessagesPeer == nil, !peer.isDeleted, !peer.isFake, !peer.isScam,
+                   !peer.id.isAnonymousSavedMessages, user.botInfo == nil, user.restrictionInfo == nil, !user.isForum,
+                   peer.id != component.context.account.peerId || snapshot.isMyProfile,
+                   !snapshot.isMediaOnly, !snapshot.isSecretChat, component.peerId.namespace != Namespaces.Peer.SecretChat,
+                   !self.isEditing, !(environment.controller()?._presentedInModal ?? false),
+                   component.context.sharedContext.applicationBindings.isMainApp, self.traitCollection.userInterfaceIdiom == .phone,
+                   !self.traitCollection.preferredContentSizeCategory.isAccessibilityCategory,
+                   AstroProfileCardLayout.supportsGeometry(width: bandWidth, height: availableSize.height, safeInset: 16),
+                   AstroProfilePreferences().decoration(.cardLayout, accountRecordId: component.context.account.id.int64) {
+                    let availableBottom = [layout.buttonFrames.first?.minY, layout.balancePillFrame?.minY,
+                        layout.musicIslandFrame?.minY, layout.leadingCardFrames.first?.minY, layout.cardFrame?.minY]
+                        .compactMap { $0 }.min() ?? layout.contentBottom
+                    cardPlacement = AstroProfileCardLayout.placement(width: availableSize.width, safeInset: max(16, bandMinX + 16),
+                        navigationBottom: environment.navigationHeight, contentOffset: 0, avatar: layout.avatarFrame,
+                        detailsBottom: max(layout.statusCenterY + 10, layout.statusBadgeFrame?.maxY ?? 0), availableBottom: availableBottom)
+                } else {
+                    cardPlacement = nil
+                }
+                self.headerView.updateIdentityCard(cardPlacement, theme: theme, hasCoverColor: gradient != nil)
                 let ink = header.ink
                 let collapsedScroll = header.collapsedScroll
                 let hiddenScroll = header.hiddenScroll
@@ -1750,6 +1776,7 @@ final class ProfileScreenComponent: Component {
                 self.applyRestVisibility()
                 self.applyPinnedContentAlpha(transition: .immediate)
             } else {
+                self.headerView.updateIdentityCard(nil, theme: theme, hasCoverColor: false)
                 self.headerView.restGeometry = nil
                 self.isHeaderColorShown = false
                 self.headerColorEdgeMiddleY = nil
@@ -4879,6 +4906,9 @@ final class ProfileScreenComponent: Component {
             let buttons = self.buttonsView.buttonViews
             let buttonLabels = self.buttonsView.labelViews
 
+            if let theme = self.component?.presentationData.theme {
+                self.headerView.updateIdentityCard(nil, theme: theme, hasCoverColor: false)
+            }
             self.isLentToExpansion = true
             self.contentOffsetWhenLent = self.pageScroller.offset
 

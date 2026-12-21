@@ -75,6 +75,20 @@ final class AstroProfileCardLayoutTests: XCTestCase {
         XCTAssertNil(placement(available: 196), "No room for an identity card above the actions.")
     }
 
+    func testV2NativeHeaderBoundsAndCollapseUseTheSameCard() throws {
+        // ProfileHeaderLayout's native portrait positions for the 402 × 874 viewport.
+        let rest = try XCTUnwrap(AstroProfileCardLayout.placement(width: 402, safeInset: 16,
+            navigationBottom: 108, contentOffset: 0, avatar: CGRect(x: 141, y: 76, width: 120, height: 120),
+            detailsBottom: 261, availableBottom: 278))
+        XCTAssertEqual(rest.frame.minY, 136)
+        XCTAssertTrue(rest.frame.contains(CGPoint(x: 201, y: 251)))
+        XCTAssertLessThan(rest.frame.maxY, 278)
+        XCTAssertEqual(AstroProfileCardLayout.opacity(contentOffset: 0), 1)
+        XCTAssertEqual(AstroProfileCardLayout.opacity(contentOffset: 35), 0.5)
+        XCTAssertEqual(AstroProfileCardLayout.opacity(contentOffset: 62), 0)
+        XCTAssertEqual(AstroProfileCardLayout.opacity(contentOffset: .nan), 0)
+    }
+
     func testOffByDefaultAndSeparateFromExistingAvatarEffects() throws {
         let name = "AstroProfileCardLayoutTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: name))

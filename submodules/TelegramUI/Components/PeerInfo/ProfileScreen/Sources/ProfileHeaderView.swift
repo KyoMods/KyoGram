@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings
 import UIKit
 import Display
 import ComponentFlow
@@ -98,6 +99,30 @@ final class ProfileHeaderView: UIView {
     var panePinnedFraction: CGFloat = 0.0
     /// The last layout's rest geometry, for the per-scroll pass (`scroll` is overwritten there).
     var restGeometry: ProfileCollapseInput?
+    private var identityCard: AstroProfileIdentityCardView?
+    private var identityCardFrame = CGRect.zero
+
+    // Only the profile page configures this decoration; the Settings header shares this view.
+    func updateIdentityCard(_ placement: AstroProfileCardLayout.Placement?, theme: PresentationTheme, hasCoverColor: Bool) {
+        guard let placement else {
+            self.identityCard?.removeFromSuperview()
+            self.identityCard = nil
+            return
+        }
+        let card: AstroProfileIdentityCardView
+        if let current = self.identityCard {
+            card = current
+        } else {
+            card = AstroProfileIdentityCardView(frame: .zero)
+            self.insertSubview(card, at: 0)
+            self.identityCard = card
+        }
+        self.identityCardFrame = placement.frame
+        card.frame = placement.frame
+        card.update(surface: theme.list.itemBlocksBackgroundColor, accent: theme.list.itemAccentColor,
+                    ink: theme.list.itemPrimaryTextColor, isDark: theme.overallDarkAppearance, hasCoverColor: hasCoverColor)
+    }
+
     /// Where each view the scroll moves stands at rest, in the header's coordinates (the screen's at scroll 0).
     private struct Rest {
         var avatarFrame = CGRect()
@@ -994,6 +1019,13 @@ final class ProfileHeaderView: UIView {
             self.isAtRest = profileHeaderIsAtRest(scroll: scroll, photoShift: photoShift)
         }
         let rest = self.rest
+
+        if let card = self.identityCard {
+            let frame = self.identityCardFrame
+            writer.center(card, CGPoint(x: frame.midX, y: frame.midY - scroll + childScroll))
+            let hidden = hidesAvatarForPhoto || self.hidesAvatarForStories || self.hidesTitleForSearch
+            writer.alpha(card, hidden ? 0 : AstroProfileCardLayout.opacity(contentOffset: scroll))
+        }
 
         // The avatar, drawn into the island (F §3.7): the circle on screen, the 120 pt avatar scaled into it, its soft
         // copy fading in, and the overlay's bridge and darkening over it.
