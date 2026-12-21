@@ -67,6 +67,20 @@ import AlertComponent
 import AlertHeaderComponent
 import AvatarComponent
 
+/// Gate viewing before starting the progress subscription or opening a story. Shared by both chat lists.
+public func kyoConfirmChatListStoryOpening(context: AccountContext, from controller: ViewController, strings: PresentationStrings, isOwnStory: Bool, open: @escaping () -> Void) {
+    guard AstroChatListPreferences()[.confirmOpeningStory] && !isOwnStory else {
+        open()
+        return
+    }
+    controller.present(textAlertController(context: context,
+        title: strings.kyoText("ChatList.StoryConfirmation.Title", "Open Story?", "Открыть историю?"),
+        text: strings.kyoText("ChatList.StoryConfirmation.Description", "Open this story now?", "Вы хотите посмотреть эту историю?"), actions: [
+        TextAlertAction(type: .genericAction, title: strings.Common_Cancel, action: {}),
+        TextAlertAction(type: .defaultAction, title: strings.kyoText("ChatList.StoryConfirmation.Open", "Open", "Открыть"), action: open)
+    ]), in: .window(.root))
+}
+
 private final class ContextControllerContentSourceImpl: ContextControllerContentSource {
     let controller: ViewController
     weak var sourceNode: ASDisplayNode?
@@ -4388,17 +4402,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
     }
 
     private func astroConfirmOpeningStory(unlessOwned isOwnStory: Bool, open: @escaping () -> Void) {
-        guard AstroChatListPreferences()[.confirmOpeningStory] && !isOwnStory else {
-            open()
-            return
-        }
-        let strings = self.presentationData.strings
-        self.present(textAlertController(context: self.context,
-            title: strings.kyoText("ChatList.StoryConfirmation.Title", "Open Story?", "Открыть историю?"),
-            text: strings.kyoText("ChatList.StoryConfirmation.Description", "Open this story now?", "Вы хотите посмотреть эту историю?"), actions: [
-            TextAlertAction(type: .genericAction, title: strings.Common_Cancel, action: {}),
-            TextAlertAction(type: .defaultAction, title: strings.kyoText("ChatList.StoryConfirmation.Open", "Open", "Открыть"), action: open)
-        ]), in: .window(.root))
+        kyoConfirmChatListStoryOpening(context: self.context, from: self, strings: self.presentationData.strings, isOwnStory: isOwnStory, open: open)
     }
 
     private func astroOpenConfirmedStory(peerId: EnginePeer.Id, completion: @escaping (StoryContainerScreen) -> Void) {

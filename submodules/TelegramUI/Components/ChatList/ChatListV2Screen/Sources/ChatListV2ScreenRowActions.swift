@@ -424,15 +424,20 @@ extension ChatListV2Screen {
                 return
             }
             
-            if let storyPeerListView = self.chatListHeaderView()?.storyPeerListView() {
-                storyPeerListView.cancelLoadingItem()
-            }
-            
+            let isOwnStory: Bool
             switch subject {
-            case .archive:
-                StoryContainerScreen.openArchivedStories(context: self.context, parentController: self, avatarNode: itemNode.avatarNode, sharedProgressDisposable: self.sharedOpenStoryProgressDisposable)
-            case let .peer(peerId):
-                StoryContainerScreen.openPeerStories(context: self.context, peerId: peerId, parentController: self, avatarNode: itemNode.avatarNode, sharedProgressDisposable: self.sharedOpenStoryProgressDisposable)
+            case .archive: isOwnStory = false
+            case let .peer(peerId): isOwnStory = peerId == self.context.account.peerId
+            }
+            kyoConfirmChatListStoryOpening(context: self.context, from: self, strings: self.presentationData.strings, isOwnStory: isOwnStory) { [weak self, weak itemNode] in
+                guard let self, let itemNode else { return }
+                self.chatListHeaderView()?.storyPeerListView()?.cancelLoadingItem()
+                switch subject {
+                case .archive:
+                    StoryContainerScreen.openArchivedStories(context: self.context, parentController: self, avatarNode: itemNode.avatarNode, sharedProgressDisposable: self.sharedOpenStoryProgressDisposable)
+                case let .peer(peerId):
+                    StoryContainerScreen.openPeerStories(context: self.context, peerId: peerId, parentController: self, avatarNode: itemNode.avatarNode, sharedProgressDisposable: self.sharedOpenStoryProgressDisposable)
+                }
             }
         }
         

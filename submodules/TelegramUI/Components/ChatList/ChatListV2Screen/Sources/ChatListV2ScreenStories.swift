@@ -802,6 +802,12 @@ extension ChatListV2Screen {
     }
 
     public func openStoriesFromNotification(peerId: EnginePeer.Id, storyId: Int32) {
+        kyoConfirmChatListStoryOpening(context: self.context, from: self, strings: self.presentationData.strings, isOwnStory: peerId == self.context.account.peerId) { [weak self] in
+            self?.astroOpenConfirmedNotification(peerId: peerId, storyId: storyId)
+        }
+    }
+
+    private func astroOpenConfirmedNotification(peerId: EnginePeer.Id, storyId: Int32) {
         let presentationData = self.presentationData
         let progressSignal = Signal<Never, NoError> { [weak self] subscriber in
             let controller = OverlayStatusController(theme: presentationData.theme, type: .loading(cancelled: nil))
@@ -921,6 +927,12 @@ extension ChatListV2Screen {
     }
 
     public func openStories(peerId: EnginePeer.Id, completion: @escaping (StoryContainerScreen) -> Void = { _ in }) {
+        kyoConfirmChatListStoryOpening(context: self.context, from: self, strings: self.presentationData.strings, isOwnStory: peerId == self.context.account.peerId) { [weak self] in
+            self?.astroOpenConfirmedStory(peerId: peerId, completion: completion)
+        }
+    }
+
+    private func astroOpenConfirmedStory(peerId: EnginePeer.Id, completion: @escaping (StoryContainerScreen) -> Void) {
         // Opened from the expanded strip, the strip keeps its order while the stories are viewed (CLC:4264-4268).
         if self.componentView?.headerHost?.headerView?.storiesUnlocked == true {
             self.shared.shouldFixStoryOrder = true

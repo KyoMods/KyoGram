@@ -259,9 +259,23 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
         self.appliedPresentationData = presentationData
         // The Kyo switches do not emit a Telegram theme/language signal. Refresh cached
         // folder pages as well as the visible one, and close a reveal made under the old policy.
+        var hideStoryStrip = AstroChatListPreferences()[.hideStoryStrip]
         self.astroAppearanceObserver = NotificationCenter.default.addObserver(forName: ChatListPresentationData.astroAppearanceDidChange, object: nil, queue: .main) { [weak self] _ in
-            guard let self, !self.shared.presentationData.hasCurrentAstroAppearance, let data = self.appliedPresentationData else { return }
-            updateRows(data, true)
+            guard let self else { return }
+            let hidden = AstroChatListPreferences()[.hideStoryStrip]
+            if hideStoryStrip != hidden {
+                hideStoryStrip = hidden
+                if let raw = self.shared.rawStorySubscriptions {
+                    self.applyStorySubscriptions(raw)
+                    self.shared.onStoriesUpdated?(.immediate)
+                    if !self.shared.storiesShown {
+                        self.componentView?.storiesVanished()
+                    }
+                }
+            }
+            if !self.shared.presentationData.hasCurrentAstroAppearance, let data = self.appliedPresentationData {
+                updateRows(data, true)
+            }
         }
         self.presentationDataDisposable = (context.sharedContext.presentationData
         |> deliverOnMainQueue).startStrict(next: { [weak self] presentationData in
