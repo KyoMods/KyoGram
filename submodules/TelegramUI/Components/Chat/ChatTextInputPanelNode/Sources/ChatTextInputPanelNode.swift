@@ -3890,8 +3890,22 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
             let shellTop = max(0.0, min(textInputFrame.minY, textInputFrame.maxY - 40.0) - (hasUnifiedAttachment ? 3.0 : 1.0))
             let shellFrame = CGRect(x: shellMinX, y: shellTop, width: shellMaxX - shellMinX, height: shellBottom - shellTop)
             let cornerRadius = min(hasUnifiedAttachment ? 26.0 : 22.0, shellFrame.height * 0.5)
+            let isDark = interfaceState.theme.overallDarkAppearance
+            let prefersClearGlass: Bool
+            if case .clear = interfaceState.preferredGlassType {
+                prefersClearGlass = true
+            } else {
+                prefersClearGlass = false
+            }
+            let hullTint: GlassBackgroundView.TintColor
+            if let opacity = KyoComposerControls.presetHullTintOpacity(prefersClearGlass: prefersClearGlass, isDark: isDark) {
+                let fill = interfaceState.theme.chat.inputPanel.inputBackgroundColor.withAlphaComponent(opacity)
+                hullTint = .init(kind: .custom(style: .default, color: fill))
+            } else {
+                hullTint = defaultGlassTintColor
+            }
             hullTransition.updateFrame(view: hull, frame: shellFrame)
-            hull.update(size: shellFrame.size, cornerRadius: cornerRadius, isDark: interfaceState.theme.overallDarkAppearance, tintColor: defaultGlassTintColor, transition: ComponentTransition(hullTransition))
+            hull.update(size: shellFrame.size, cornerRadius: cornerRadius, isDark: isDark, tintColor: hullTint, transition: ComponentTransition(hullTransition))
         } else if let hull = self.conversationComposerGlass {
             self.conversationComposerGlass = nil
             hull.removeFromSuperview()
