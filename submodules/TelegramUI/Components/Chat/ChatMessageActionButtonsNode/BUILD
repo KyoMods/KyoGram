@@ -38,7 +38,13 @@ swift_library(
     name = "InlineButtonGlassPolicyTestsLib",
     testonly = True,
     srcs = glob(["Tests/**/*.swift"]),
-    deps = [":ChatMessageActionButtonsNode", "//submodules/TelegramCore"],
+    deps = [
+        ":ChatMessageActionButtonsNode",
+        "//submodules/AsyncDisplayKit",
+        "//submodules/Display",
+        "//submodules/SSignalKit/SwiftSignalKit",
+        "//submodules/TelegramCore",
+    ],
 )
 
 ios_test_runner(

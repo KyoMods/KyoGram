@@ -1,0 +1,41 @@
+import AsyncDisplayKit
+import Display
+import SwiftSignalKit
+import TelegramCore
+import UIKit
+import XCTest
+@testable import ChatMessageActionButtonsNode
+
+final class InlineButtonAvailabilityTests: XCTestCase {
+    @MainActor
+    func testUnavailableButtonRefusesAccessibilityActivationAndCanBeReused() throws {
+        for isGlass in [false, true] {
+            let node = ChatMessageActionButtonNode(isGlass: isGlass)
+            var pressCount = 0
+            node.pressed = { _, _ in pressCount += 1 }
+            let unavailable = ReplyMarkupButton(title: "Unavailable", titleWhenForwarded: nil, action: .disabled, style: nil)
+            // Apply this before loading the view, as happens during offscreen layout.
+            node.updateAction(unavailable, customInfo: nil)
+            let input = try XCTUnwrap(node.view.subviews.compactMap { $0 as? HighlightTrackingButton }.first)
+            let accessibility = try XCTUnwrap(node.subnodes?.compactMap { $0 as? AccessibilityAreaNode }.first)
+            XCTAssertFalse(input.isEnabled)
+            XCTAssertTrue(accessibility.accessibilityTraits.contains(.notEnabled))
+            XCTAssertFalse(accessibility.accessibilityActivate())
+            XCTAssertEqual(pressCount, 0)
+
+            let ordinary = ReplyMarkupButton(title: "Choose", titleWhenForwarded: nil, action: .text, style: nil)
+            node.updateAction(ordinary, customInfo: nil)
+            XCTAssertTrue(input.isEnabled)
+            XCTAssertFalse(accessibility.accessibilityTraits.contains(.notEnabled))
+            XCTAssertTrue(accessibility.accessibilityActivate())
+            input.sendActions(for: .touchUpInside)
+            XCTAssertEqual(pressCount, 2)
+
+            node.updateAction(ordinary, customInfo: .init(isEnabled: false, icon: nil))
+            XCTAssertFalse(input.isEnabled)
+            XCTAssertTrue(accessibility.accessibilityTraits.contains(.notEnabled))
+            XCTAssertFalse(accessibility.accessibilityActivate())
+            XCTAssertEqual(pressCount, 2)
+        }
+    }
+}

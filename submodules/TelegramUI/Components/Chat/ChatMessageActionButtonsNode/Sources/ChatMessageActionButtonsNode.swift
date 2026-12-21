@@ -92,7 +92,7 @@ private extension UIBezierPath {
     }
 }
 
-private final class ChatMessageActionButtonNode: ASDisplayNode {
+final class ChatMessageActionButtonNode: ASDisplayNode {
     private var backgroundBlurView: PortalView?
     private var localGlassView: GlassBackgroundView?
     
@@ -122,6 +122,8 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
     private var absolutePosition: (CGRect, CGSize)?
     
     private var button: ReplyMarkupButton?
+    private var isActionEnabled = false
+    private var isPressHighlighted = false
     var pressed: ((ReplyMarkupButton, Promise<Bool>) -> Void)?
     var longTapped: ((ReplyMarkupButton) -> Void)?
     
@@ -134,15 +136,14 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
     init(isGlass: Bool) {
         self.isGlass = isGlass
         self.accessibilityArea = AccessibilityAreaNode()
-        self.accessibilityArea.accessibilityTraits = .button
+        self.accessibilityArea.accessibilityTraits = [.button, .notEnabled]
         
         super.init()
         
         self.addSubnode(self.accessibilityArea)
         
         self.accessibilityArea.activate = { [weak self] in
-            self?.buttonPressed()
-            return true
+            return self?.activateButton() ?? false
         }
     }
     
@@ -160,10 +161,8 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
         self.view.addSubview(buttonView)
         buttonView.highligthedChanged = { [weak self] highlighted in
             if let strongSelf = self {
-                if let button = strongSelf.button, case .disabled = button.action {
-                    // No press feedback for a disabled button — it must not read as tappable.
-                    return
-                }
+                guard strongSelf.isActionEnabled else { return }
+                strongSelf.isPressHighlighted = highlighted
                 if let glassView = strongSelf.glassView {
                     // The capsule dims as the plate does.
                     if highlighted {
@@ -209,28 +208,55 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
         longTapRecognizer.minimumPressDuration = 0.3
         buttonView.addGestureRecognizer(longTapRecognizer)
         self.longTapRecognizer = longTapRecognizer
+        self.updateControlAvailability()
     }
-    
+
+    /// The stock plate and the glass capsule must agree about whether this
+    /// action is available to touch and assistive technologies.
+    func updateAction(_ button: ReplyMarkupButton, customInfo: ChatMessageActionButtonsNode.CustomInfo?) {
+        self.button = button
+        if case .disabled = button.action {
+            self.isActionEnabled = false
+        } else {
+            self.isActionEnabled = customInfo?.isEnabled ?? true
+        }
+        if !self.isActionEnabled && self.isPressHighlighted {
+            self.isPressHighlighted = false
+            self.glassView?.layer.removeAnimation(forKey: "opacity")
+            self.glassView?.alpha = 1.0
+        }
+        self.accessibilityArea.accessibilityTraits = self.isActionEnabled ? .button : [.button, .notEnabled]
+        self.updateControlAvailability()
+    }
+
+    private func updateControlAvailability() {
+        if self.buttonView?.isEnabled != self.isActionEnabled {
+            self.buttonView?.isEnabled = self.isActionEnabled
+        }
+        if self.isActionEnabled, let button = self.button, case .url = button.action {
+            self.longTapRecognizer?.isEnabled = true
+        } else {
+            self.longTapRecognizer?.isEnabled = false
+        }
+    }
+
     @objc func buttonPressed() {
-        if let button = self.button, case .disabled = button.action {
-            // inlineButtonTypeDisabled: a forward stripped this button's behaviour. Inert.
-            return
-        }
-        if let button = self.button, let pressed = self.pressed {
-            let progressPromise = Promise<Bool>()
-            pressed(button, progressPromise)
-            
-            self.progressDisposable?.dispose()
-            self.progressDisposable = (progressPromise.get()
-            |> deliverOnMainQueue).startStrict(next: { [weak self] isLoading in
-                guard let self else {
-                    return
-                }
-                self.updateIsLoading(isLoading: isLoading)
-            })
-        }
+        _ = self.activateButton()
     }
-    
+
+    private func activateButton() -> Bool {
+        guard self.isActionEnabled, let button = self.button, let pressed = self.pressed else { return false }
+        let progressPromise = Promise<Bool>()
+        pressed(button, progressPromise)
+
+        self.progressDisposable?.dispose()
+        self.progressDisposable = (progressPromise.get()
+        |> deliverOnMainQueue).startStrict(next: { [weak self] isLoading in
+            self?.updateIsLoading(isLoading: isLoading)
+        })
+        return true
+    }
+
     private func updateIsLoading(isLoading: Bool) {
         if isLoading {
             if self.loadingEffectView == nil {
@@ -267,7 +293,7 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
     }
     
     @objc func longTapGesture(_ recognizer: UILongPressGestureRecognizer) {
-        if let button = self.button, let longTapped = self.longTapped, recognizer.state == .began {
+        if self.isActionEnabled, let button = self.button, let longTapped = self.longTapped, recognizer.state == .began {
             longTapped(button)
         }
     }
@@ -355,7 +381,6 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
                 glassView.contentView.addSubview(buttonView)
             }
             buttonView.frame = capsuleFrame
-            buttonView.isEnabled = isEnabled
         }
         // A disabled button dims what it carries, as the plate's does.
         glassContentView.alpha = isEnabled ? 1.0 : 0.55
@@ -646,15 +671,8 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
                     }
                     
                     node.wallpaperBackgroundNode = backgroundNode
-                    node.button = button
-                    
-                    switch button.action {
-                    case .url:
-                        node.longTapRecognizer?.isEnabled = true
-                    default:
-                        node.longTapRecognizer?.isEnabled = false
-                    }
-                    
+                    node.updateAction(button, customInfo: customInfo)
+
                     if isGlass {
                         node.applyGlass(width: width, localStyle: glassStyle, button: button, customInfo: customInfo, theme: theme, attributedTitle: attributedTitle, titleLayout: titleSize, titleConstrainedSize: CGSize(width: max(44.0, constrainedWidth - minimumSideInset - minimumSideInset - customIconSpaceWidth), height: CGFloat.greatestFiniteMagnitude), iconImage: iconImage, tintColor: tintColor, emojiIconSize: emojiIconSize, emojiIconSpacing: emojiIconSpacing, titleColor: titleColor, context: context, message: message, title: title, animation: animation)
                         // The title node only measures: it stays out of the hierarchy, its layout kept for the next pass.
@@ -907,19 +925,15 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
                     node.accessibilityArea.accessibilityLabel = title
                     node.accessibilityArea.frame = CGRect(origin: CGPoint(), size: CGSize(width: width, height: 42.0))
                     
-                    if let buttonView = node.buttonView {
-                        let isEnabled = customInfo?.isEnabled ?? true
-                        if buttonView.isEnabled != isEnabled {
-                            buttonView.isEnabled = isEnabled
-                            
-                            if let backgroundBlurView = node.backgroundBlurView {
-                                backgroundBlurView.view.alpha = isEnabled ? 1.0 : 0.55
-                            }
-                            node.backgroundContent?.alpha = isEnabled ? 1.0 : 0.55
-                            node.localGlassView?.alpha = isEnabled ? 1.0 : 0.55
-                        }
+                    if !node.isPressHighlighted {
+                        // A layout pass can install new underlays even when availability
+                        // did not change. Give them the correct starting appearance.
+                        let opacity: CGFloat = (customInfo?.isEnabled ?? true) ? 1.0 : 0.55
+                        node.backgroundBlurView?.view.alpha = opacity
+                        node.backgroundContent?.alpha = opacity
+                        node.localGlassView?.alpha = opacity
                     }
-                    
+
                     return node
                 })
             })
