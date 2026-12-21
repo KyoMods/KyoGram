@@ -93,8 +93,8 @@ private enum AstroChatEffectEntry: ItemListNodeEntry {
             title = language.text("ChatEffects.WinterSnowAndStringLights", "Winter Snow and String Lights", "Снег и гирлянда")
             description = language.text("ChatEffects.AddsSubtleSnowAndAString", "Shows snow and a string of lights on any chat wallpaper. Animation pauses when the chat is inactive or the device limits effects.", "Показывает снег и гирлянду поверх любых обоев чата. Анимация приостанавливается вне открытого чата и при ограничении эффектов устройством.")
         case .messageGlassTint:
-            title = language.text("ChatEffects.TintTranslucentTextBubbles", "Tint Translucent Text Bubbles", "Оттенок полупрозрачных сообщений")
-            description = language.text("ChatEffects.AddsAHintOfYourTheme", "Adds a hint of your theme accent to existing wallpaper-backed text bubbles. Flat bubbles and content stay unchanged; this does not add extra blur.", "Добавляет оттенок темы полупрозрачным текстовым сообщениям на фоне обоев, без дополнительного размытия. Непрозрачные сообщения и их содержимое не меняются.")
+            title = language.text("ChatEffects.TintTranslucentTextBubbles", "Glass text bubbles", "Стеклянные текстовые сообщения")
+            description = language.text("ChatEffects.AddsAHintOfYourTheme", "Gives text bubbles a frosted background on any chat wallpaper. Photos and videos keep their original appearance.", "Матовое стекло под текстом на любых обоях чата. Фото и видео не меняются.")
         }
         return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, text: description, value: enabled, sectionId: self.section, style: .blocks, updated: { update(effect, $0) })
     }

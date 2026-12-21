@@ -67,7 +67,7 @@
 "KyoGram.ArchiveImport.LocalArchivePreview" = "Lokaal archiefvoorbeeld";
 "KyoGram.ArchiveImport.LocalPreviewNoArchiveMessagesAre" = "Lokaal voorbeeld. Er worden geen archiefberichten aan Telegram toegevoegd en er wordt niets verstuurd.";
 "KyoGram.ChatEffects.AccentTintAndBlur" = "Accentkleur en vervaging";
-"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Geeft bestaande tekstballonnen op een achtergrond een vleugje van de accentkleur van je thema. Ballonnen zonder glaseffect en de berichtinhoud blijven gelijk. Er wordt geen extra vervaging toegevoegd.";
+"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Geeft tekstberichten een matglaseffect op elke chatachtergrond. Foto’s en video’s veranderen niet.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "Een zachte gloed achter berichten op elke chatachtergrond, ook foto’s en patronen. De animatie pauzeert als de chat niet actief is of het apparaat effecten beperkt.";
 "KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Voegt een subtiele gloed in de themakleur toe rond berichtballonnen. Open de chat opnieuw om de weergave te vernieuwen.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "Laat een tekstbericht aan het eind van de verzendanimatie licht stuiteren.";
@@ -85,7 +85,7 @@
 "KyoGram.ChatEffects.SlideInNewMessageText" = "Nieuwe berichttekst laten inschuiven";
 "KyoGram.ChatEffects.SystemGlassWhereAvailable" = "Systeemglaseffect indien beschikbaar";
 "KyoGram.ChatEffects.TextSendLandingPulse" = "Lichte stuiter bij het versturen van tekst";
-"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "Doorschijnende tekstballonnen kleuren";
+"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "Glazen tekstballonnen";
 "KyoGram.ChatEffects.TurnOffDeletionParticles" = "Deeltjeseffect bij verwijderen uitschakelen";
 "KyoGram.ChatEffects.WaveTypingIndicator" = "Golvende typindicator";
 "KyoGram.ChatEffects.WinterSnowAndStringLights" = "Wintersneeuw en lichtsnoer";

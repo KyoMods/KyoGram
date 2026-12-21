@@ -67,7 +67,7 @@
 "KyoGram.ArchiveImport.LocalArchivePreview" = "Lokale Archivvorschau";
 "KyoGram.ArchiveImport.LocalPreviewNoArchiveMessagesAre" = "Nur lokale Vorschau. Archivnachrichten werden weder zu Telegram hinzugefügt noch gesendet.";
 "KyoGram.ChatEffects.AccentTintAndBlur" = "Akzentfarbe und Unschärfe";
-"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Färbt vorhandene Sprechblasen auf Hintergrundbildern dezent in der Akzentfarbe. Einfarbige Sprechblasen und Inhalte bleiben unverändert; die Unschärfe wird nicht verstärkt.";
+"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Textnachrichten erhalten auf jedem Chathintergrund einen Milchglaseffekt. Fotos und Videos bleiben unverändert.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "Ein sanftes Leuchten hinter Nachrichten auf jedem Chathintergrund, auch auf Fotos und Mustern. Die Animation pausiert bei inaktivem Chat oder wenn das Gerät Effekte einschränkt.";
 "KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Fügt um Sprechblasen einen dezenten Schein in der Designfarbe hinzu. Öffne den Chat erneut, um ihn zu sehen.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "Beim Senden aus dem Eingabefeld federt die Textnachricht am Ende der Animation leicht nach.";
@@ -85,7 +85,7 @@
 "KyoGram.ChatEffects.SlideInNewMessageText" = "Text neuer Nachrichten hineingleiten lassen";
 "KyoGram.ChatEffects.SystemGlassWhereAvailable" = "Systemglas, falls verfügbar";
 "KyoGram.ChatEffects.TextSendLandingPulse" = "Sanfter Aufprall beim Textversand";
-"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "Durchscheinende Sprechblasen einfärben";
+"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "Gläserne Textblasen";
 "KyoGram.ChatEffects.TurnOffDeletionParticles" = "Partikel beim Löschen deaktivieren";
 "KyoGram.ChatEffects.WaveTypingIndicator" = "Wellenförmige Tippanzeige";
 "KyoGram.ChatEffects.WinterSnowAndStringLights" = "Schneefall und Lichterkette";

@@ -67,7 +67,7 @@
 "KyoGram.ArchiveImport.LocalArchivePreview" = "Anteprima dell'archivio locale";
 "KyoGram.ArchiveImport.LocalPreviewNoArchiveMessagesAre" = "Anteprima locale. I messaggi dell'archivio non vengono aggiunti a Telegram e non viene inviato nulla.";
 "KyoGram.ChatEffects.AccentTintAndBlur" = "Colore d'accento e sfocatura";
-"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Aggiunge una sfumatura del colore d'accento del tema ai fumetti di testo che già lasciano intravedere lo sfondo. I fumetti opachi e il contenuto restano invariati e non viene aggiunta alcuna sfocatura.";
+"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Applica un effetto vetro satinato ai messaggi di testo con qualsiasi sfondo della chat. Foto e video non cambiano.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "Un bagliore delicato dietro i messaggi su qualsiasi sfondo, anche foto e motivi. L’animazione si ferma se la chat non è attiva o se il dispositivo limita gli effetti.";
 "KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Aggiunge un alone tenue del colore del tema attorno ai fumetti. Riapri la chat per vedere la modifica.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "Aggiunge un leggero rimbalzo alla fine dell'animazione quando invii un messaggio di testo.";
@@ -85,7 +85,7 @@
 "KyoGram.ChatEffects.SlideInNewMessageText" = "Testo dei nuovi messaggi in scorrimento";
 "KyoGram.ChatEffects.SystemGlassWhereAvailable" = "Effetto vetro di sistema, ove disponibile";
 "KyoGram.ChatEffects.TextSendLandingPulse" = "Rimbalzo all'invio del testo";
-"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "Colora i fumetti di testo traslucidi";
+"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "Bolle di testo in vetro";
 "KyoGram.ChatEffects.TurnOffDeletionParticles" = "Disattiva le particelle all'eliminazione";
 "KyoGram.ChatEffects.WaveTypingIndicator" = "Indicatore di digitazione a onda";
 "KyoGram.ChatEffects.WinterSnowAndStringLights" = "Neve e luci invernali";

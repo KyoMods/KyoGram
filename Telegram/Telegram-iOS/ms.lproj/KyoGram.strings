@@ -67,7 +67,7 @@
 "KyoGram.ArchiveImport.LocalArchivePreview" = "Pratonton Arkib Setempat";
 "KyoGram.ArchiveImport.LocalPreviewNoArchiveMessagesAre" = "Pratonton setempat. Mesej dalam arkib tidak ditambah ke Telegram dan tiada apa-apa dihantar.";
 "KyoGram.ChatEffects.AccentTintAndBlur" = "Rona Aksen dan Kabur";
-"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Menambahkan sedikit warna aksen tema pada gelembung teks yang sudah menggunakan latar. Gelembung rata dan kandungan tidak berubah; tiada kesan kabur tambahan.";
+"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Memberikan kesan kaca kabur pada mesej teks dengan sebarang latar sembang. Foto dan video tidak berubah.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "Cahaya lembut di belakang mesej pada sebarang latar sembang, termasuk foto dan corak. Animasi dijeda apabila sembang tidak aktif atau peranti mengehadkan kesan.";
 "KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Menambahkan lingkaran cahaya halus mengikut warna tema di sekeliling gelembung sembang. Buka semula sembang untuk mengemas kini penampilan.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "Menambahkan lantunan kecil pada penghujung animasi apabila anda menghantar teks dari medan taip.";
@@ -85,7 +85,7 @@
 "KyoGram.ChatEffects.SlideInNewMessageText" = "Luncurkan Teks Mesej Baharu";
 "KyoGram.ChatEffects.SystemGlassWhereAvailable" = "Kesan Kaca Sistem jika Tersedia";
 "KyoGram.ChatEffects.TextSendLandingPulse" = "Lantunan Ketika Teks Dihantar";
-"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "Warnakan Gelembung Teks Lut Cahaya";
+"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "Gelembung teks kaca";
 "KyoGram.ChatEffects.TurnOffDeletionParticles" = "Matikan Partikel Apabila Mesej Dipadam";
 "KyoGram.ChatEffects.WaveTypingIndicator" = "Penunjuk Taip Beralun";
 "KyoGram.ChatEffects.WinterSnowAndStringLights" = "Salji Musim Sejuk dan Untaian Lampu";

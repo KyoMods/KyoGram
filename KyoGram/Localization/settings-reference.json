@@ -484,8 +484,8 @@
     ]
   },
   "ChatEffects.AddsAHintOfYourTheme": {
-    "en": "Adds a hint of your theme accent to existing wallpaper-backed text bubbles. Flat bubbles and content stay unchanged; this does not add extra blur.",
-    "ru": "Добавляет оттенок темы полупрозрачным текстовым сообщениям на фоне обоев, без дополнительного размытия. Непрозрачные сообщения и их содержимое не меняются.",
+    "en": "Gives text bubbles a frosted background on any chat wallpaper. Photos and videos keep their original appearance.",
+    "ru": "Матовое стекло под текстом на любых обоях чата. Фото и видео не меняются.",
     "sources": [
       "AstroChatEffectsPreferencesController.swift:97"
     ]
@@ -617,8 +617,8 @@
     ]
   },
   "ChatEffects.TintTranslucentTextBubbles": {
-    "en": "Tint Translucent Text Bubbles",
-    "ru": "Оттенок полупрозрачных сообщений",
+    "en": "Glass text bubbles",
+    "ru": "Стеклянные текстовые сообщения",
     "sources": [
       "AstroChatEffectsPreferencesController.swift:96"
     ]

@@ -8596,20 +8596,18 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
     }
 
     private func refreshAstroMessageMaterialTint(item: ChatMessageItem?, size: CGSize) {
-        let color: UIColor?
+        let enabled: Bool
         if let item,
            self.astroTintCanUseLayout, self.contentNodes.count == 1,
-           self.contentNodes.first as? ChatMessageTextBubbleContentNode != nil,
+           self.contentNodes.first is ChatMessageTextBubbleContentNode,
            item.content.firstMessage.media.isEmpty, item.content.firstMessage.adAttribute == nil,
-           !item.presentationData.isPreview, !self.mainContextSourceNode.isExtractedToContextPreview,
-           AstroChatEffectsPreferences.shared.usesMessageGlassTint(accountId: item.context.account.id.int64,
-               hasExistingMaskedBackdrop: !self.backgroundNode.hasImage && self.backgroundWallpaperNode.canTintLocalMaterial,
-               reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled) {
-            color = item.presentationData.theme.theme.list.itemAccentColor
+           !item.presentationData.isPreview, !self.mainContextSourceNode.isExtractedToContextPreview {
+            enabled = AstroChatEffectsPreferences.shared.usesMessageGlassTint(accountId: item.context.account.id.int64,
+                reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled)
         } else {
-            color = nil
+            enabled = false
         }
-        self.backgroundWallpaperNode.updateLocalMaterialTint(color, size: size)
+        self.backgroundNode.updateLocalGlass(enabled: enabled, theme: item?.presentationData.theme, size: size)
     }
 
     /// Cuts a full-width band out of the bubble background wherever a content node reports content

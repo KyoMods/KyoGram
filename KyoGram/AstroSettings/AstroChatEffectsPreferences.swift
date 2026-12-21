@@ -129,8 +129,8 @@ public struct AstroChatEffectsPreferences {
         return !reduceMotion && self.isEnabled(effect, accountId: accountId)
     }
 
-    public func usesMessageGlassTint(accountId: Int64, hasExistingMaskedBackdrop: Bool, reduceTransparency: Bool, increaseContrast: Bool) -> Bool {
-        return hasExistingMaskedBackdrop && !reduceTransparency && !increaseContrast && self.isEnabled(.messageGlassTint, accountId: accountId)
+    public func usesMessageGlassTint(accountId: Int64, reduceTransparency: Bool, increaseContrast: Bool) -> Bool {
+        return !reduceTransparency && !increaseContrast && self.isEnabled(.messageGlassTint, accountId: accountId)
     }
 
     public func usesBubbleGlow(accountId: Int64, reduceTransparency: Bool, increaseContrast: Bool) -> Bool {

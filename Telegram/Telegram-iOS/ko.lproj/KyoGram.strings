@@ -67,7 +67,7 @@
 "KyoGram.ArchiveImport.LocalArchivePreview" = "로컬 보관 파일 미리보기";
 "KyoGram.ArchiveImport.LocalPreviewNoArchiveMessagesAre" = "이 기기에서만 미리봅니다. 보관 파일의 메시지는 텔레그램에 추가되지 않으며 아무것도 전송되지 않습니다.";
 "KyoGram.ChatEffects.AccentTintAndBlur" = "강조 색상 및 흐림 효과";
-"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "이미 배경화면이 비치는 텍스트 말풍선에 테마 강조 색상을 살짝 더합니다. 불투명한 말풍선과 메시지 내용은 그대로이며, 흐림 효과는 추가되지 않습니다.";
+"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "채팅 배경에 관계없이 텍스트 말풍선에 반투명 유리 효과를 적용합니다. 사진과 동영상은 그대로 유지됩니다.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "사진과 패턴을 포함한 모든 채팅 배경에서 메시지 뒤에 은은한 빛을 표시합니다. 채팅이 비활성 상태이거나 기기가 효과를 제한하면 움직임이 멈춥니다.";
 "KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "채팅 말풍선 주변에 테마 색상의 은은한 빛을 더합니다. 효과를 보려면 채팅을 다시 여세요.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "입력창에서 텍스트를 보내는 애니메이션이 끝날 때 가볍게 튕기는 효과를 더합니다.";
@@ -85,7 +85,7 @@
 "KyoGram.ChatEffects.SlideInNewMessageText" = "새 메시지 글자가 미끄러지듯 나타남";
 "KyoGram.ChatEffects.SystemGlassWhereAvailable" = "지원되는 경우 시스템 유리 효과";
 "KyoGram.ChatEffects.TextSendLandingPulse" = "텍스트 전송 끝에 튕기는 효과";
-"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "반투명 텍스트 말풍선에 색 더하기";
+"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "유리 효과 말풍선";
 "KyoGram.ChatEffects.TurnOffDeletionParticles" = "삭제 시 입자 효과 끄기";
 "KyoGram.ChatEffects.WaveTypingIndicator" = "물결 모양 입력 표시";
 "KyoGram.ChatEffects.WinterSnowAndStringLights" = "겨울 눈과 전구 장식";

@@ -69,7 +69,7 @@
 "KyoGram.ArchiveImport.LocalArchivePreview" = "Перегляд локального архіву";
 "KyoGram.ArchiveImport.LocalPreviewNoArchiveMessagesAre" = "Це локальний перегляд. Повідомлення з архіву не додаються до Telegram і нікуди не надсилаються.";
 "KyoGram.ChatEffects.AccentTintAndBlur" = "Кольорове тло з розмиттям";
-"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Додає відтінок теми напівпрозорим текстовим повідомленням на шпалерах без додаткового розмиття. Непрозорі повідомлення та їхній вміст не змінюються.";
+"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Матове скло під текстом на будь-яких шпалерах чату. Фото й відео залишаються без змін.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "М’яке світіння за повідомленнями на будь-яких шпалерах, зокрема фото й візерунках. Анімація призупиняється, коли чат неактивний або пристрій обмежує ефекти.";
 "KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Додає м’яке сяйво кольору теми навколо повідомлень. Щоб побачити зміни, відкрийте чат знову.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "Наприкінці надсилання текстове повідомлення злегка підстрибує.";
@@ -87,7 +87,7 @@
 "KyoGram.ChatEffects.SlideInNewMessageText" = "Плавна поява тексту";
 "KyoGram.ChatEffects.SystemGlassWhereAvailable" = "Системний ефект скла, якщо доступний";
 "KyoGram.ChatEffects.TextSendLandingPulse" = "Пружна анімація надсилання";
-"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "Відтінок напівпрозорих повідомлень";
+"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "Скляні текстові повідомлення";
 "KyoGram.ChatEffects.TurnOffDeletionParticles" = "Вимкнути частинки під час видалення";
 "KyoGram.ChatEffects.WaveTypingIndicator" = "Хвиля в індикаторі набору";
 "KyoGram.ChatEffects.WinterSnowAndStringLights" = "Сніг і гірлянда";

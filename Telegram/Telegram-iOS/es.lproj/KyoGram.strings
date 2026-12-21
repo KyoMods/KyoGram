@@ -67,7 +67,7 @@
 "KyoGram.ArchiveImport.LocalArchivePreview" = "Vista previa del archivo local";
 "KyoGram.ArchiveImport.LocalPreviewNoArchiveMessagesAre" = "Vista previa local. No se añaden mensajes del archivo a Telegram ni se envía nada.";
 "KyoGram.ChatEffects.AccentTintAndBlur" = "Tinte de acento y desenfoque";
-"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Añade un toque del color de acento del tema a las burbujas de texto que ya usan un fondo de pantalla. No altera las burbujas opacas ni el contenido, y no añade desenfoque.";
+"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Aplica un efecto de cristal esmerilado a los mensajes de texto con cualquier fondo de chat. Las fotos y los vídeos no cambian.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "Un resplandor suave detrás de los mensajes sobre cualquier fondo, incluidas fotos y tramas. La animación se pausa si el chat no está activo o si el dispositivo limita los efectos.";
 "KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Añade un halo sutil del color del tema alrededor de las burbujas. Vuelve a abrir el chat para actualizar la apariencia.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "Añade un pequeño rebote al final de la animación al enviar texto desde el campo de escritura.";
@@ -85,7 +85,7 @@
 "KyoGram.ChatEffects.SlideInNewMessageText" = "Deslizar el texto de los mensajes nuevos";
 "KyoGram.ChatEffects.SystemGlassWhereAvailable" = "Vidrio del sistema si está disponible";
 "KyoGram.ChatEffects.TextSendLandingPulse" = "Rebote al enviar texto";
-"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "Teñir las burbujas de texto translúcidas";
+"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "Burbujas de texto de cristal";
 "KyoGram.ChatEffects.TurnOffDeletionParticles" = "Desactivar partículas al eliminar";
 "KyoGram.ChatEffects.WaveTypingIndicator" = "Indicador de escritura ondulado";
 "KyoGram.ChatEffects.WinterSnowAndStringLights" = "Nieve invernal y guirnalda de luces";

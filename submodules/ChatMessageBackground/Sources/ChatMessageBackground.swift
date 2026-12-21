@@ -73,6 +73,56 @@ public class ChatMessageBackground: ASDisplayNode {
     private var imageView: UIImageView?
     private var imageViewImage: UIImage?
 
+    /// Preserve Telegram's original fill for highlighting and for reuse with glass off.
+    private var usesLocalGlassFill = false {
+        didSet { self.imageView?.isHidden = self.usesLocalGlassFill && self.currentHighlighted != true }
+    }
+
+    private var localGlass: TextBubbleGlassView?
+
+    /// Use the image-backed node, not the already-masked wallpaper node. UIKit materials
+    /// need their own view mask. The stock fills are hidden only after a shape exists.
+    public func updateLocalGlass(enabled: Bool, theme: ChatPresentationThemeData?, size: CGSize) {
+        guard enabled, self.backdropNode?.solidFill == nil, self.backdropNode?.overrideMask != true, self.tearBands.isEmpty,
+              let theme, let type = self.type, let graphics = self.graphics,
+              size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0,
+              let shape = bubbleMaskForType(type, graphics: graphics) else {
+            self.clearLocalGlass()
+            return
+        }
+        let incoming: Bool
+        switch type {
+        case .incoming: incoming = true
+        case .outgoing: incoming = false
+        case .none:
+            self.clearLocalGlass()
+            return
+        }
+        let bubble = incoming ? theme.theme.chat.message.incoming : theme.theme.chat.message.outgoing
+        let fill = bubbleColorComponents(theme: theme.theme, incoming: incoming, wallpaper: theme.wallpaper.hasWallpaper)
+        let glass: TextBubbleGlassView
+        if let existing = self.localGlass {
+            glass = existing
+        } else {
+            glass = TextBubbleGlassView(effect: nil)
+            self.localGlass = glass
+            self.view.insertSubview(glass, at: 0)
+        }
+        self.usesLocalGlassFill = true
+        self.backdropNode?.hidesStockGlassUnderlay = true
+        glass.frame = CGRect(origin: .zero, size: size).insetBy(dx: -1, dy: -1)
+        glass.update(shape: shape, fill: fill.fill.first ?? theme.theme.list.itemAccentColor,
+                     text: bubble.primaryTextColor, fallbackDark: theme.theme.overallDarkAppearance)
+    }
+
+    private func clearLocalGlass() {
+        guard let glass = self.localGlass else { return }
+        glass.removeFromSuperview()
+        self.localGlass = nil
+        self.usesLocalGlassFill = false
+        self.backdropNode?.hidesStockGlassUnderlay = false
+    }
+
     private var tearBands: [BubbleTearBand] = []
     private var tearMaskView: BubbleTearMaskView?
     
@@ -106,6 +156,7 @@ public class ChatMessageBackground: ASDisplayNode {
         self.imageView = imageView
         self.view.addSubview(imageView)
         
+        imageView.isHidden = self.usesLocalGlassFill && self.currentHighlighted != true
         imageView.image = self.imageViewImage
         imageView.tintColor = self.customHighlightColor
         
@@ -117,6 +168,9 @@ public class ChatMessageBackground: ASDisplayNode {
     public func updateLayout(size: CGSize, transition: ContainedViewLayoutTransition) {
         let imageFrame = CGRect(origin: CGPoint(), size: size).insetBy(dx: -1.0, dy: -1.0)
         self.imageFrame = imageFrame
+        if let glass = self.localGlass {
+            transition.updateFrame(view: glass, frame: imageFrame)
+        }
         if let imageView = self.imageView {
             transition.updateFrame(view: imageView, frame: imageFrame)
         }
@@ -127,6 +181,9 @@ public class ChatMessageBackground: ASDisplayNode {
     public func updateLayout(size: CGSize, transition: ListViewItemUpdateAnimation) {
         let imageFrame = CGRect(origin: CGPoint(), size: size).insetBy(dx: -1.0, dy: -1.0)
         self.imageFrame = imageFrame
+        if let glass = self.localGlass {
+            transition.animator.updateFrame(layer: glass.layer, frame: imageFrame, completion: nil)
+        }
         if let imageView = self.imageView {
             transition.animator.updateFrame(layer: imageView.layer, frame: imageFrame, completion: nil)
         }
@@ -145,6 +202,7 @@ public class ChatMessageBackground: ASDisplayNode {
     /// must already have been through `resolveBubbleTearBands`.
     public func setTearBands(_ bands: [BubbleTearBand], animation: ListViewItemUpdateAnimation) {
         self.tearBands = bands
+        if !bands.isEmpty { self.clearLocalGlass() }
         self.updateTearMask(size: self.bounds.size, animation: animation)
     }
 
@@ -399,6 +457,7 @@ public class ChatMessageBackground: ASDisplayNode {
         self.imageViewImage = image
         if let imageView = self.imageView {
             imageView.image = image
+            imageView.isHidden = self.usesLocalGlassFill && !highlighted
         }
         
         self.outlineImageNode.image = outlineImage
@@ -624,50 +683,8 @@ private final class SolidBubbleBackgroundNode: ASDisplayNode, WallpaperBubbleBac
 
 public final class ChatMessageBubbleBackdrop: ASDisplayNode {
     public private(set) var backgroundContent: WallpaperBubbleBackgroundNode?
-    private var localMaterialTintLayer: CALayer?
-
-    /// Apply a weak tint only to the existing masked wallpaper surface.
-    /// No new blur/view/gesture is installed, and the original fill stays opaque as designed.
-    public var canTintLocalMaterial: Bool {
-        guard self.solidFill == nil, !self.overrideMask, self.maskView?.image != nil,
-              self.backgroundContent != nil, self.tearBands.isEmpty,
-              let theme = self.theme, let type = self.currentType else { return false }
-        let incoming: Bool
-        switch type {
-        case .incoming: incoming = true
-        case .outgoing: incoming = false
-        case .none: return false
-        }
-        // A native opaque gradient can also own a wallpaper node. Don't turn it
-        // into tinted "glass" purely because of how Telegram draws its fill.
-        let colors = bubbleColorComponents(theme: theme.theme, incoming: incoming, wallpaper: theme.wallpaper.hasWallpaper)
-        return colors.fill.contains(where: { $0.cgColor.alpha < 1.0 })
-    }
-
-    public func updateLocalMaterialTint(_ color: UIColor?, size: CGSize) {
-        guard let color, self.canTintLocalMaterial, size.width.isFinite, size.height.isFinite, size.width > 0.0, size.height > 0.0 else {
-            self.clearLocalMaterialTint()
-            return
-        }
-        let layer: CALayer
-        if let current = self.localMaterialTintLayer {
-            layer = current
-        } else {
-            layer = CALayer()
-            self.localMaterialTintLayer = layer
-            // Sits above the wallpaper sample but under the text and all native highlights.
-            self.layer.addSublayer(layer)
-        }
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        layer.backgroundColor = color.withAlphaComponent(0.16).cgColor
-        layer.frame = CGRect(origin: .zero, size: size)
-        CATransaction.commit()
-    }
-
-    private func clearLocalMaterialTint() {
-        self.localMaterialTintLayer?.removeFromSuperlayer()
-        self.localMaterialTintLayer = nil
+    fileprivate var hidesStockGlassUnderlay = false {
+        didSet { self.backgroundContent?.isHidden = self.hidesStockGlassUnderlay }
     }
 
     /// One colour the bubble is painted in instead of the wallpaper's bubble background (its gradient, the wallpaper
@@ -700,9 +717,6 @@ public final class ChatMessageBubbleBackdrop: ASDisplayNode {
     public var overrideMask: Bool = false {
         didSet {
             self.maskView?.image = nil
-            if self.overrideMask {
-                self.clearLocalMaterialTint()
-            }
         }
     }
     
@@ -720,12 +734,6 @@ public final class ChatMessageBubbleBackdrop: ASDisplayNode {
             }
             if let backgroundContent = self.backgroundContent {
                 backgroundContent.frame = self.bounds
-            }
-            if let tint = self.localMaterialTintLayer {
-                CATransaction.begin()
-                CATransaction.setDisableActions(true)
-                tint.frame = CGRect(origin: .zero, size: self.bounds.size)
-                CATransaction.commit()
             }
         }
     }
@@ -746,9 +754,6 @@ public final class ChatMessageBubbleBackdrop: ASDisplayNode {
     /// coordinate space and must already have been through `resolveBubbleTearBands`.
     public func setTearBands(_ bands: [BubbleTearBand], animation: ListViewItemUpdateAnimation) {
         self.tearBands = bands
-        if !bands.isEmpty {
-            self.clearLocalMaterialTint()
-        }
         self.updateTearBands(animation: animation)
     }
 
@@ -807,9 +812,6 @@ public final class ChatMessageBubbleBackdrop: ASDisplayNode {
                 maskView.image = self.overrideMask ? nil : bubbleMaskForType(type, graphics: essentialGraphics)
             }
 
-            if !self.canTintLocalMaterial {
-                self.clearLocalMaterialTint()
-            }
             // A mask created or re-imaged just now has no bands yet.
             self.updateTearBands(animation: .None)
         }
@@ -863,12 +865,14 @@ public final class ChatMessageBubbleBackdrop: ASDisplayNode {
         case .incoming:
             if let backgroundContent = backgroundNode?.makeBubbleBackground(for: .incoming) {
                 backgroundContent.frame = self.bounds
+                backgroundContent.isHidden = self.hidesStockGlassUnderlay
                 self.backgroundContent = backgroundContent
                 self.insertSubnode(backgroundContent, at: 0)
             }
         case .outgoing:
             if let backgroundContent = backgroundNode?.makeBubbleBackground(for: .outgoing) {
                 backgroundContent.frame = self.bounds
+                backgroundContent.isHidden = self.hidesStockGlassUnderlay
                 self.backgroundContent = backgroundContent
                 self.insertSubnode(backgroundContent, at: 0)
             }
@@ -883,9 +887,6 @@ public final class ChatMessageBubbleBackdrop: ASDisplayNode {
         if let backgroundContent = self.backgroundContent {
             animator.updateFrame(layer: backgroundContent.layer, frame: CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: value.size.width, height: value.size.height)), completion: nil)
         }
-        if let tint = self.localMaterialTintLayer {
-            animator.updateFrame(layer: tint, frame: CGRect(origin: .zero, size: value.size), completion: nil)
-        }
         animator.updateFrame(layer: self.layer, frame: value, completion: { _ in
             completion()
         })
@@ -898,9 +899,6 @@ public final class ChatMessageBubbleBackdrop: ASDisplayNode {
         if let backgroundContent = self.backgroundContent {
             transition.updateFrame(layer: backgroundContent.layer, frame: CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: value.size.width, height: value.size.height)))
         }
-        if let tint = self.localMaterialTintLayer {
-            transition.updateFrame(layer: tint, frame: CGRect(origin: .zero, size: value.size))
-        }
         transition.updateFrame(node: self, frame: value, completion: { _ in
             completion()
         })
@@ -912,9 +910,6 @@ public final class ChatMessageBubbleBackdrop: ASDisplayNode {
         }
         if let backgroundContent = self.backgroundContent {
             transition.updateFrame(layer: backgroundContent.layer, frame: CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: value.size.width, height: value.size.height)))
-        }
-        if let tint = self.localMaterialTintLayer {
-            transition.updateFrame(layer: tint, frame: CGRect(origin: .zero, size: value.size))
         }
         transition.updateFrame(layer: self.layer, frame: value, completion: { _ in
             completion()

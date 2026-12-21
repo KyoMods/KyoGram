@@ -67,7 +67,7 @@
 "KyoGram.ArchiveImport.LocalArchivePreview" = "Lokalny podgląd archiwum";
 "KyoGram.ArchiveImport.LocalPreviewNoArchiveMessagesAre" = "Tylko lokalny podgląd. Wiadomości z archiwum nie są dodawane do Telegrama ani wysyłane.";
 "KyoGram.ChatEffects.AccentTintAndBlur" = "Kolor akcentu i rozmycie";
-"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Lekko zabarwia kolorem akcentu dymki tekstowe, za którymi widać tapetę. Jednolite dymki i treść pozostają bez zmian. Nie dodaje efektu rozmycia.";
+"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Nadaje wiadomościom tekstowym efekt matowego szkła na każdym tle czatu. Zdjęcia i filmy pozostają bez zmian.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "Subtelna poświata za wiadomościami na każdym tle czatu, także na zdjęciach i wzorach. Animacja zatrzymuje się, gdy czat jest nieaktywny lub urządzenie ogranicza efekty.";
 "KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Dodaje subtelną poświatę w kolorze motywu wokół dymków. Otwórz czat ponownie, aby ją zobaczyć.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "Na końcu animacji wysyłana wiadomość tekstowa delikatnie się odbija.";
@@ -85,7 +85,7 @@
 "KyoGram.ChatEffects.SlideInNewMessageText" = "Wsuwanie tekstu nowych wiadomości";
 "KyoGram.ChatEffects.SystemGlassWhereAvailable" = "Systemowy efekt szkła, jeśli dostępny";
 "KyoGram.ChatEffects.TextSendLandingPulse" = "Lekkie odbicie przy wysyłaniu tekstu";
-"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "Zabarwiaj półprzezroczyste dymki tekstowe";
+"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "Szklane dymki tekstowe";
 "KyoGram.ChatEffects.TurnOffDeletionParticles" = "Wyłącz drobinki przy usuwaniu";
 "KyoGram.ChatEffects.WaveTypingIndicator" = "Falujący wskaźnik pisania";
 "KyoGram.ChatEffects.WinterSnowAndStringLights" = "Zimowy śnieg i lampki";

@@ -67,7 +67,7 @@
 "KyoGram.ArchiveImport.LocalArchivePreview" = "Prévia do arquivo local";
 "KyoGram.ArchiveImport.LocalPreviewNoArchiveMessagesAre" = "Prévia local. As mensagens do arquivo não são adicionadas ao Telegram e nada é enviado.";
 "KyoGram.ChatEffects.AccentTintAndBlur" = "Cor de destaque e desfoque";
-"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Adiciona um toque da cor de destaque do tema aos balões de texto que já usam um papel de parede. Não altera os balões opacos nem o conteúdo, e não adiciona desfoque.";
+"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Aplica um efeito de vidro fosco às mensagens de texto em qualquer fundo de conversa. As fotos e os vídeos não mudam.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "Um brilho suave atrás das mensagens sobre qualquer papel de parede, incluindo fotos e padrões. A animação pausa se o chat estiver inativo ou se o dispositivo limitar os efeitos.";
 "KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Adiciona um halo sutil da cor do tema ao redor dos balões. Abra o chat novamente para atualizar a aparência.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "Adiciona um pequeno ressalto ao final da animação ao enviar texto pelo campo de digitação.";
@@ -85,7 +85,7 @@
 "KyoGram.ChatEffects.SlideInNewMessageText" = "Deslizar o texto das novas mensagens";
 "KyoGram.ChatEffects.SystemGlassWhereAvailable" = "Vidro do sistema quando disponível";
 "KyoGram.ChatEffects.TextSendLandingPulse" = "Ressalto ao enviar texto";
-"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "Colorir os balões de texto translúcidos";
+"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "Balões de texto em vidro";
 "KyoGram.ChatEffects.TurnOffDeletionParticles" = "Desativar partículas ao apagar";
 "KyoGram.ChatEffects.WaveTypingIndicator" = "Indicador de digitação em onda";
 "KyoGram.ChatEffects.WinterSnowAndStringLights" = "Neve de inverno e cordão de luzes";

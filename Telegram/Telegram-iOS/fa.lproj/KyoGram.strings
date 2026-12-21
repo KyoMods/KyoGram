@@ -67,7 +67,7 @@
 "KyoGram.ArchiveImport.LocalArchivePreview" = "پیش‌نمایش بایگانی محلی";
 "KyoGram.ArchiveImport.LocalPreviewNoArchiveMessagesAre" = "پیش‌نمایش محلی است. هیچ‌یک از پیام‌های بایگانی به تلگرام افزوده یا فرستاده نمی‌شوند.";
 "KyoGram.ChatEffects.AccentTintAndBlur" = "ته‌رنگ اصلی و محوشدگی";
-"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "کمی از رنگ اصلی پوسته را به حباب‌های متنی که روی تصویر پس‌زمینه نمایش داده می‌شوند می‌افزاید. حباب‌های تخت و محتوا تغییر نمی‌کنند و محوشدگی بیشتری اضافه نمی‌شود.";
+"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "پس‌زمینهٔ پیام‌های متنی را روی هر تصویر زمینهٔ گفتگو به شیشهٔ مات تبدیل می‌کند. عکس‌ها و ویدیوها تغییری نمی‌کنند.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "درخششی آرام پشت پیام‌ها روی هر پس‌زمینهٔ گفتگو، از جمله عکس و الگو. وقتی گفتگو فعال نیست یا دستگاه جلوه‌ها را محدود می‌کند، حرکت متوقف می‌شود.";
 "KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "هاله‌ای ملایم به رنگ پوسته دور حباب‌های پیام می‌افزاید. برای دیدن تغییر، گفتگو را دوباره باز کنید.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "وقتی از کادر نوشتن متن می‌فرستید، جهشی کوچک در پایان پویانمایی ارسال می‌افزاید.";
@@ -85,7 +85,7 @@
 "KyoGram.ChatEffects.SlideInNewMessageText" = "ورود لغزشی متن پیام تازه";
 "KyoGram.ChatEffects.SystemGlassWhereAvailable" = "جلوهٔ شیشه‌ای سیستم در صورت دسترسی";
 "KyoGram.ChatEffects.TextSendLandingPulse" = "جهش ملایم هنگام فرستادن متن";
-"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "رنگ‌آمیزی حباب‌های متنی نیمه‌شفاف";
+"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "حباب‌های متنی شیشه‌ای";
 "KyoGram.ChatEffects.TurnOffDeletionParticles" = "خاموش‌کردن افکت ذره‌ای حذف";
 "KyoGram.ChatEffects.WaveTypingIndicator" = "نشانگر تایپ موجی";
 "KyoGram.ChatEffects.WinterSnowAndStringLights" = "برف زمستانی و ریسهٔ نور";

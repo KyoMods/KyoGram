@@ -67,7 +67,7 @@
 "KyoGram.ArchiveImport.LocalArchivePreview" = "Прагляд лакальнага архіва";
 "KyoGram.ArchiveImport.LocalPreviewNoArchiveMessagesAre" = "Гэта лакальны прагляд. Паведамленні з архіва не дадаюцца ў Telegram і нікуды не адпраўляюцца.";
 "KyoGram.ChatEffects.AccentTintAndBlur" = "Акцэнтны колер і размыццё";
-"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Дадае адценне акцэнтнага колеру паўпразрыстым тэкставым паведамленням на шпалерах. Аднатонныя паведамленні і іх змесціва не змяняюцца; дадатковага размыцця няма.";
+"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Матавае шкло пад тэкстам на любых шпалерах чата. Фота і відэа не змяняюцца.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "Мяккае свячэнне за паведамленнямі на любых шпалерах, у тым ліку фота і ўзорах. Анімацыя прыпыняецца па-за актыўным чатам і пры абмежаванні эфектаў на прыладзе.";
 "KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Дадае мяккае свячэнне ў колеры тэмы вакол паведамленняў. Каб убачыць змены, адкрыйце чат зноў.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "У канцы анімацыі адпраўленае тэкставае паведамленне злёгку адскоквае.";
@@ -85,7 +85,7 @@
 "KyoGram.ChatEffects.SlideInNewMessageText" = "Плаўнае з’яўленне тэксту";
 "KyoGram.ChatEffects.SystemGlassWhereAvailable" = "Сістэмны эфект шкла, калі даступны";
 "KyoGram.ChatEffects.TextSendLandingPulse" = "Лёгкі адскок тэксту пры адпраўцы";
-"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "Падфарбоўваць паўпразрыстыя тэкставыя паведамленні";
+"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "Шкляныя тэкставыя паведамленні";
 "KyoGram.ChatEffects.TurnOffDeletionParticles" = "Адключыць часцінкі пры выдаленні";
 "KyoGram.ChatEffects.WaveTypingIndicator" = "Хваля ў індыкатары набору";
 "KyoGram.ChatEffects.WinterSnowAndStringLights" = "Зімовы снег і гірлянда";

@@ -67,7 +67,7 @@
 "KyoGram.ArchiveImport.LocalArchivePreview" = "Previsualització de l’arxiu local";
 "KyoGram.ArchiveImport.LocalPreviewNoArchiveMessagesAre" = "Previsualització local. Els missatges de l’arxiu no s’afegeixen a Telegram i no s’envia res.";
 "KyoGram.ChatEffects.AccentTintAndBlur" = "Color d’accent i desenfocament";
-"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Afegeix un toc del color d’accent del tema a les bafarades de text que ja deixen veure el fons. Les bafarades opaques i el contingut no canvien. No afegeix més desenfocament.";
+"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Aplica un efecte de vidre esmerilat als missatges de text amb qualsevol fons de xat. Les fotos i els vídeos no canvien.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "Una resplendor suau darrere dels missatges sobre qualsevol fons, incloent-hi fotos i patrons. L’animació s’atura si el xat no està actiu o si el dispositiu limita els efectes.";
 "KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Afegeix un halo suau del color del tema al voltant de les bafarades del xat. Torna a obrir el xat per veure el canvi.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "Afegeix un petit rebot al final de l’animació quan envies text des del camp de missatge.";
@@ -85,7 +85,7 @@
 "KyoGram.ChatEffects.SlideInNewMessageText" = "Text dels missatges nous que apareix lliscant";
 "KyoGram.ChatEffects.SystemGlassWhereAvailable" = "Efecte de vidre del sistema si està disponible";
 "KyoGram.ChatEffects.TextSendLandingPulse" = "Rebot en enviar text";
-"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "Dona color a les bafarades de text translúcides";
+"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "Bombolles de text de vidre";
 "KyoGram.ChatEffects.TurnOffDeletionParticles" = "Desactiva les partícules en suprimir";
 "KyoGram.ChatEffects.WaveTypingIndicator" = "Indicador d’escriptura en forma d’ona";
 "KyoGram.ChatEffects.WinterSnowAndStringLights" = "Neu i llums d’hivern";

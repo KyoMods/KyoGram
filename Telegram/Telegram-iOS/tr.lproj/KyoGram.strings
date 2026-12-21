@@ -67,7 +67,7 @@
 "KyoGram.ArchiveImport.LocalArchivePreview" = "Yerel Arşiv Önizlemesi";
 "KyoGram.ArchiveImport.LocalPreviewNoArchiveMessagesAre" = "Yalnızca cihazda önizleme. Arşivdeki mesajlar Telegram'a eklenmez ve hiçbir şey gönderilmez.";
 "KyoGram.ChatEffects.AccentTintAndBlur" = "Vurgu Rengi ve Bulanıklık";
-"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Duvar kâğıdının göründüğü mevcut metin balonlarına temanızın vurgu renginden hafifçe ekler. Düz balonlar ve içerik değişmez, ek bulanıklık uygulanmaz.";
+"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Her sohbet arka planında metin balonlarına buzlu cam görünümü verir. Fotoğraf ve videolar değişmez.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "Fotoğraf ve desenler dahil her sohbet arka planında mesajların arkasına hafif bir parıltı ekler. Sohbet etkin değilken veya cihaz efektleri sınırladığında animasyon duraklar.";
 "KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Sohbet balonlarının çevresine tema renginde hafif bir hale ekler. Görünümü yenilemek için sohbeti yeniden açın.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "Yazma alanından metin gönderdiğinizde animasyonun sonuna hafif bir sıçrama ekler.";
@@ -85,7 +85,7 @@
 "KyoGram.ChatEffects.SlideInNewMessageText" = "Yeni Mesaj Metni Kayarak Gelsin";
 "KyoGram.ChatEffects.SystemGlassWhereAvailable" = "Desteklenen Yerlerde Sistem Cam Efekti";
 "KyoGram.ChatEffects.TextSendLandingPulse" = "Gönderilen Metinde Hafif Sıçrama";
-"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "Yarı Saydam Metin Balonlarını Renklendir";
+"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "Cam görünümlü metin balonları";
 "KyoGram.ChatEffects.TurnOffDeletionParticles" = "Silme Parçacıklarını Kapat";
 "KyoGram.ChatEffects.WaveTypingIndicator" = "Dalgalanan Yazma Göstergesi";
 "KyoGram.ChatEffects.WinterSnowAndStringLights" = "Kış Karı ve Işık Dizisi";

@@ -69,7 +69,7 @@
 "KyoGram.ArchiveImport.LocalArchivePreview" = "معاينة الأرشيف المحلي";
 "KyoGram.ArchiveImport.LocalPreviewNoArchiveMessagesAre" = "هذه معاينة محلية. لن تُضاف رسائل الأرشيف إلى Telegram ولن تُرسل إلى أي مكان.";
 "KyoGram.ChatEffects.AccentTintAndBlur" = "خلفية ملوّنة وضبابية";
-"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "يضيف لمسة من لون السمة إلى الرسائل النصية شبه الشفافة فوق الخلفية دون ضبابية إضافية. لا تتغير الرسائل المعتمة أو محتوياتها.";
+"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "خلفية زجاجية مصنفرة للرسائل النصية مع أي خلفية دردشة. لا تتغير الصور ومقاطع الفيديو.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "توهج بطيء خلف الرسائل على أي خلفية، بما فيها الصور والنقوش. تتوقف الحركة عندما لا تكون المحادثة نشطة أو عندما يحد الجهاز من المؤثرات.";
 "KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "يضيف هالة خفيفة بلون السمة حول الرسائل. أعد فتح المحادثة لرؤية التغيير.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "ترتد الرسالة النصية قليلًا في نهاية حركة الإرسال.";
@@ -87,7 +87,7 @@
 "KyoGram.ChatEffects.SlideInNewMessageText" = "ظهور سلس لنص الرسالة";
 "KyoGram.ChatEffects.SystemGlassWhereAvailable" = "تأثير زجاج النظام إن توفر";
 "KyoGram.ChatEffects.TextSendLandingPulse" = "ارتداد خفيف بعد الإرسال";
-"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "تلوين فقاعات النص شبه الشفافة";
+"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "فقاعات نصية زجاجية";
 "KyoGram.ChatEffects.TurnOffDeletionParticles" = "إيقاف الجزيئات عند الحذف";
 "KyoGram.ChatEffects.WaveTypingIndicator" = "موجة في مؤشر الكتابة";
 "KyoGram.ChatEffects.WinterSnowAndStringLights" = "ثلج وسلسلة أضواء";

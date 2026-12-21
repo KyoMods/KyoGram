@@ -325,18 +325,17 @@ final class AstroSettingsTests: XCTestCase {
         }
     }
 
-    func testAstroMessageTintNeedsTheExistingAccessibleMaterial() throws {
+    func testAstroMessageGlassIsAccountScopedAndHonorsAccessibility() throws {
         let suite = "AstroMessageTint.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let effects = AstroChatEffectsPreferences(defaults: defaults)
-        XCTAssertFalse(effects.usesMessageGlassTint(accountId: 1, hasExistingMaskedBackdrop: true, reduceTransparency: false, increaseContrast: false))
+        XCTAssertFalse(effects.usesMessageGlassTint(accountId: 1, reduceTransparency: false, increaseContrast: false))
         effects.setEnabled(.messageGlassTint, enabled: true, accountId: 1)
-        XCTAssertTrue(effects.usesMessageGlassTint(accountId: 1, hasExistingMaskedBackdrop: true, reduceTransparency: false, increaseContrast: false))
-        XCTAssertFalse(effects.usesMessageGlassTint(accountId: 2, hasExistingMaskedBackdrop: true, reduceTransparency: false, increaseContrast: false))
-        XCTAssertFalse(effects.usesMessageGlassTint(accountId: 1, hasExistingMaskedBackdrop: false, reduceTransparency: false, increaseContrast: false))
-        XCTAssertFalse(effects.usesMessageGlassTint(accountId: 1, hasExistingMaskedBackdrop: true, reduceTransparency: true, increaseContrast: false))
-        XCTAssertFalse(effects.usesMessageGlassTint(accountId: 1, hasExistingMaskedBackdrop: true, reduceTransparency: false, increaseContrast: true))
+        XCTAssertTrue(effects.usesMessageGlassTint(accountId: 1, reduceTransparency: false, increaseContrast: false))
+        XCTAssertFalse(effects.usesMessageGlassTint(accountId: 2, reduceTransparency: false, increaseContrast: false))
+        XCTAssertFalse(effects.usesMessageGlassTint(accountId: 1, reduceTransparency: true, increaseContrast: false))
+        XCTAssertFalse(effects.usesMessageGlassTint(accountId: 1, reduceTransparency: false, increaseContrast: true))
     }
 
     func testAstroWallpaperGlowStopsOutsideSafeActiveContext() throws {

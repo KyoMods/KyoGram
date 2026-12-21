@@ -67,7 +67,7 @@
 "KyoGram.ArchiveImport.LocalArchivePreview" = "Mahalliy Arxivni Oldindan Ko‘rish";
 "KyoGram.ArchiveImport.LocalPreviewNoArchiveMessagesAre" = "Faqat qurilmada ko‘riladi. Arxiv xabarlari Telegram’ga qo‘shilmaydi va hech narsa yuborilmaydi.";
 "KyoGram.ChatEffects.AccentTintAndBlur" = "Aksent Tusi va Xiralashtirish";
-"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Fon rasmi ko‘rinib turgan matn pufakchalariga mavzuning aksent rangini bir oz qo‘shadi. Tekis pufakchalar va mazmun o‘zgarmaydi; qo‘shimcha xiralik bo‘lmaydi.";
+"KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Har qanday chat fonida matnli xabarlarga xira shisha effektini beradi. Rasm va videolar o‘zgarmaydi.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "Surat yoki naqshli fonlarda ham, istalgan chat fonida xabarlar ortida mayin nur ko‘rinadi. Chat faol bo‘lmasa yoki qurilma effektlarni cheklasa, animatsiya to‘xtab turadi.";
 "KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Chat pufakchalari atrofiga mavzu rangida yengil nur qo‘shadi. Ko‘rinishni yangilash uchun chatni qayta oching.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "Yozish maydonidan matn yuborilganda animatsiya oxiriga yengil sakrash qo‘shadi.";
@@ -85,7 +85,7 @@
 "KyoGram.ChatEffects.SlideInNewMessageText" = "Yangi Xabar Matni Sirg‘alib Kirsin";
 "KyoGram.ChatEffects.SystemGlassWhereAvailable" = "Mavjud Joylarda Tizim Shisha Effekti";
 "KyoGram.ChatEffects.TextSendLandingPulse" = "Jo‘natilgan Matnning Yengil Sakrashi";
-"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "Yarim Shaffof Matn Pufakchalarini Tuslash";
+"KyoGram.ChatEffects.TintTranslucentTextBubbles" = "Shishasimon matn pufakchalari";
 "KyoGram.ChatEffects.TurnOffDeletionParticles" = "O‘chirish Zarralarini O‘chirish";
 "KyoGram.ChatEffects.WaveTypingIndicator" = "To‘lqinli Yozish Indikatori";
 "KyoGram.ChatEffects.WinterSnowAndStringLights" = "Qishki Qor va Chiroqlar";
