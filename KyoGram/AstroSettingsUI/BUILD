@@ -29,6 +29,7 @@ swift_library(
         "AstroSettingsDiscovery.swift",
         "AstroSettingsIndex.swift",
         "AstroSettingsLabels.swift",
+        "AstroSettingsLandingVisuals.swift",
         "AstroSettingsScreen.swift",
         "AstroSettingsSearchItem.swift",
     ],
@@ -62,6 +63,6 @@ swift_library(
 )
 
 exports_files(
-    ["AstroFolderRow.swift", "AstroOrbitGeometry.swift", "AstroSettingsDiscovery.swift", "AstroSettingsIndex.swift", "AstroSettingsLabels.swift"],
+    ["AstroFolderRow.swift", "AstroOrbitGeometry.swift", "AstroSettingsDiscovery.swift", "AstroSettingsIndex.swift", "AstroSettingsLabels.swift", "AstroSettingsLandingVisuals.swift"],
     visibility = ["//KyoGram/Tests:__pkg__"],
 )

@@ -10,15 +10,17 @@ final class AstroSettingsSearchItem: ListViewItem, ItemListItem {
     let sectionId: ItemListSectionId
     let update: (String) -> Void
     let submit: () -> Void
+    let reduceMotion: () -> Bool
     let isAlwaysPlain = true
     let requestsNoInset = true
 
-    init(data: ItemListPresentationData, query: String, section: ItemListSectionId, update: @escaping (String) -> Void, submit: @escaping () -> Void) {
+    init(data: ItemListPresentationData, query: String, section: ItemListSectionId, update: @escaping (String) -> Void, submit: @escaping () -> Void, reduceMotion: @escaping () -> Bool) {
         self.data = data
         self.query = query
         self.sectionId = section
         self.update = update
         self.submit = submit
+        self.reduceMotion = reduceMotion
     }
 
     func nodeConfiguredForParams(async: @escaping (@escaping () -> Void) -> Void, params: ListViewItemLayoutParams, synchronousLoads: Bool, neighbors: ListViewItemNeighbors, completion: @escaping (ListViewItemNode, @escaping () -> (Signal<Void, NoError>?, (ListViewItemApply) -> Void)) -> Void) {
@@ -43,6 +45,9 @@ final class AstroSettingsSearchItem: ListViewItem, ItemListItem {
 private final class AstroSettingsSearchField: UITextField {
     let caption = UILabel()
     let loupe = UIImageView()
+    var reduceMotion: () -> Bool = { false }
+    private static let positionKey = "kyogram.search.position"
+    private static let opacityKey = "kyogram.search.opacity"
 
     private struct AccessoryGeometry: Equatable {
         let bounds: CGRect
@@ -89,6 +94,7 @@ private final class AstroSettingsSearchField: UITextField {
 
     override func layoutSubviews() {
         super.layoutSubviews()
+        guard bounds.width > 0, bounds.height > 0 else { return }
         layer.cornerRadius = bounds.height / 2
         let focused = isFirstResponder
         let idle = !focused && (text ?? "").isEmpty
@@ -100,7 +106,14 @@ private final class AstroSettingsSearchField: UITextField {
         let geometry = AccessoryGeometry(bounds: bounds, icon: icon, labelWidth: labelWidth, mirrored: mirrored)
         let geometryChanged = geometry != lastGeometry
         let focusChanged = lastFocused.map { $0 != focused } ?? false
-        let animateFocus = focusChanged && !geometryChanged && window != nil && !UIAccessibility.isReduceMotionEnabled
+        let interrupted = loupe.layer.animation(forKey: Self.positionKey) != nil
+        let shouldMove = window != nil && !UIAccessibility.isReduceMotionEnabled && !reduceMotion()
+        if !shouldMove {
+            loupe.layer.removeAnimation(forKey: Self.positionKey)
+            caption.layer.removeAnimation(forKey: Self.positionKey)
+            caption.layer.removeAnimation(forKey: Self.opacityKey)
+        }
+        let animateFocus = AstroSettingsLandingVisuals.animateSearch(canMove: shouldMove, focusChanged: focusChanged, idleChanged: lastIdle != idle, inFlight: interrupted, geometryChanged: geometryChanged)
         lastFocused = focused
         guard lastIdle != idle || geometryChanged else { return }
         lastGeometry = geometry
@@ -113,22 +126,29 @@ private final class AstroSettingsSearchField: UITextField {
         let labelX = mirrored ? iconX - gap - labelWidth : iconX + icon + gap
         let iconFrame = CGRect(x: iconX, y: (bounds.height - icon) / 2, width: icon, height: icon)
         let labelFrame = CGRect(x: labelX, y: 0, width: labelWidth, height: bounds.height)
-        let apply = {
+        // A keyboard or ListView layout pass can coincide with focus, and
+        // UIKit can lay the row out with implicit UIView animations disabled.
+        // Set the final model geometry once, then animate just our own layers.
+        let oldIcon = loupe.layer.presentation()?.position ?? loupe.layer.position
+        let oldLabel = caption.layer.presentation()?.position ?? caption.layer.position
+        let oldAlpha = caption.layer.presentation()?.opacity ?? caption.layer.opacity
+        UIView.performWithoutAnimation {
             self.loupe.frame = iconFrame
             self.caption.frame = labelFrame
             self.caption.alpha = idle ? 1 : 0
         }
-        if animateFocus {
-            // The very same loupe travels in both directions. Starting from the
-            // presentation position keeps a quick focus/cancel/focus continuous.
-            UIView.animate(withDuration: 0.22, delay: 0, options: [.beginFromCurrentState, .allowUserInteraction, .curveEaseInOut], animations: apply)
-        } else {
-            // Initial placement, rotation, RTL/font changes and Reduce Motion
-            // are geometry updates, not focus transitions.
-            loupe.layer.removeAllAnimations()
-            caption.layer.removeAllAnimations()
-            UIView.performWithoutAnimation(apply)
+        guard animateFocus else { return }
+        func animate(_ layer: CALayer, key: String, path: String, from: Any, to: Any) {
+            let motion = CABasicAnimation(keyPath: path)
+            motion.fromValue = from
+            motion.toValue = to
+            motion.duration = 0.22
+            motion.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            layer.add(motion, forKey: key)
         }
+        animate(loupe.layer, key: Self.positionKey, path: "position", from: NSValue(cgPoint: oldIcon), to: NSValue(cgPoint: loupe.layer.position))
+        animate(caption.layer, key: Self.positionKey, path: "position", from: NSValue(cgPoint: oldLabel), to: NSValue(cgPoint: caption.layer.position))
+        animate(caption.layer, key: Self.opacityKey, path: "opacity", from: oldAlpha, to: caption.layer.opacity)
     }
 }
 
@@ -162,6 +182,7 @@ private final class AstroSettingsSearchNode: ListViewItemNode {
             guard let self else { return }
             self.item = item
             let field = self.field
+            field.reduceMotion = item.reduceMotion
             let colors = item.data.theme.rootController.navigationSearchBar
             field.backgroundColor = colors.inputFillColor
             field.textColor = colors.inputTextColor

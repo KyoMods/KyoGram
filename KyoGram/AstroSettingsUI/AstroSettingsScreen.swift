@@ -9,6 +9,7 @@ struct AstroSettingsScreenActions {
     let search: (String) -> Void
     let openGroup: (AstroSettingsGroup) -> Void
     let endEditing: () -> Void
+    let reduceMotion: () -> Bool
     let heroMotion: Signal<Bool, NoError>
     let tapHero: () -> Void
 }
@@ -21,9 +22,9 @@ extension AstroSettingsScreenEntry: ItemListNodeEntry {
         case let .hero(version, contentSize):
             return AstroSettingsHeroItem(data: data, version: version, contentSize: contentSize, section: self.section, motion: actions.heroMotion, tapped: actions.tapHero)
         case let .search(query):
-            return AstroSettingsSearchItem(data: data, query: query, section: self.section, update: actions.search, submit: actions.endEditing)
+            return AstroSettingsSearchItem(data: data, query: query, section: self.section, update: actions.search, submit: actions.endEditing, reduceMotion: actions.reduceMotion)
         case let .group(group, _), let .resultHeading(group):
-            let ink = AstroSettingsIcons.outlineColor(background: data.theme.list.itemBlocksBackgroundColor, primary: data.theme.list.itemPrimaryTextColor)
+            let ink = AstroSettingsIcons.outlineColor(background: data.theme.list.itemBlocksBackgroundColor, underlay: data.theme.list.blocksBackgroundColor, primary: data.theme.list.itemPrimaryTextColor)
             return ItemListDisclosureItem(presentationData: data, systemStyle: astroSettingsSystemStyle(), icon: AstroSettingsIcons.icon(group, color: ink), title: group.title.display(language), label: "", sectionId: self.section, style: .blocks, action: { actions.openGroup(group) })
         case let .setting(row):
             return row.item(presentationData: data, arguments: actions.update)
@@ -42,28 +43,8 @@ enum AstroSettingsIcons {
 
     static let loupe = (UIImage(bundleImageName: "KyoSettings/search") ?? UIImage(systemName: "magnifyingglass"))?.withRenderingMode(.alwaysTemplate)
 
-    static func outlineColor(background: UIColor, primary: UIColor) -> UIColor {
-        // A custom Telegram palette can use dark cells in a nominally light theme.
-        // Compare concrete sRGB colors on the actual cell, not iOS appearance.
-        func luminance(_ rgb: UInt32) -> Double {
-            func linear(_ channel: UInt32) -> Double {
-                let c = Double(channel & 255) / 255
-                return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
-            }
-            return 0.2126 * linear(rgb >> 16) + 0.7152 * linear(rgb >> 8) + 0.0722 * linear(rgb)
-        }
-        let surface = luminance(background.rgb)
-        func contrast(_ rgb: UInt32) -> Double {
-            let ink = luminance(rgb)
-            return (max(surface, ink) + 0.05) / (min(surface, ink) + 0.05)
-        }
-        let lightInk: UInt32 = 0xebebef
-        let primaryRGB = primary.rgb
-        if contrast(0xffffff) >= contrast(0) {
-            return UIColor(rgb: contrast(lightInk) >= 4.5 ? lightInk : 0xffffff)
-        } else {
-            return UIColor(rgb: contrast(primaryRGB) >= 4.5 ? primaryRGB : 0)
-        }
+    static func outlineColor(background: UIColor, underlay: UIColor, primary: UIColor) -> UIColor {
+        UIColor(rgb: AstroSettingsLandingVisuals.outlineRGB(fill: background.rgb, alpha: Double(background.cgColor.alpha), underlay: underlay.rgb, primary: primary.rgb))
     }
 
     static func icon(_ group: AstroSettingsGroup, color: UIColor) -> UIImage? {

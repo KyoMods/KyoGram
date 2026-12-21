@@ -352,7 +352,7 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
             case .folders: push(astroLocalFoldersController(context: context))
             default: push(makeController(for: destination))
             }
-        }, endEditing: { owner?.view.endEditing(true) }, heroMotion: heroMotion, tapHero: {
+        }, endEditing: { owner?.view.endEditing(true) }, reduceMotion: { context.sharedContext.currentPresentationData.with { $0.reduceMotion } }, heroMotion: heroMotion, tapHero: {
             tapCount += 1
             if tapCount == 10 {
                 tapCount = 0
