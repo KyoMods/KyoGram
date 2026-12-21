@@ -89,7 +89,7 @@ swift_test(
 
 swift_test(
     name = "AstroProfileCardLayoutTests",
-    srcs = ["AstroProfileCardLayoutTests.swift"],
+    srcs = ["AstroProfileCardLayoutTests.swift", "AstroProfilePhotoRingTests.swift"],
     deps = ["//KyoGram/AstroSettings"],
 )
 
