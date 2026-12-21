@@ -6,6 +6,7 @@ import TelegramCore
 import TelegramPresentationData
 import PresentationDataUtils
 import AccountContext
+import AstroSettingsUI
 import ContextUI
 import SettingsUI
 import WebUI
@@ -17,6 +18,9 @@ import UndoUI
 extension SettingsScreen {
     func performRowAction(_ action: SettingsRowAction) {
         switch action {
+        case .open(.kyoGram):
+            astroPlayConfiguredTouchSound(context: self.context)
+            self.openSettings(.kyoGram)
         case let .open(destination):
             self.openSettings(destination)
         case let .switchAccount(id):

@@ -229,6 +229,7 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
     }
     
     items[.shortcuts]!.append(PeerInfoScreenDisclosureItem(id: 0, text: astroSettingsTitle(strings: presentationData.strings), icon: PresentationResourcesSettings.kyoGram, action: {
+        astroPlayConfiguredTouchSound(context: context)
         interaction.openSettings(.kyoGram)
     }))
     items[.shortcuts]!.append(PeerInfoScreenDisclosureItem(id: 1, text: presentationData.strings.Settings_SavedMessages, icon: PresentationResourcesSettings.savedMessages, action: {
