@@ -61,6 +61,24 @@ ios_test_runner(
     os_version = "27.0",  # iPhone 17 runtime on the xcode-27 runner.
 )
 
+swift_library(
+    name = "KyoMediaPreflightTestsLib",
+    testonly = True,
+    srcs = ["KyoMediaPreflightTests.swift"],
+    deps = [
+        "//KyoGram/AstroSettings",
+        "//submodules/Media/LocalAudioTranscription",
+        "//submodules/SSignalKit/SwiftSignalKit",
+    ],
+)
+
+ios_unit_test(
+    name = "KyoMediaPreflightTests",
+    minimum_os_version = "15.0",
+    runner = ":AstroPhotoCompressionTestRunner",
+    deps = [":KyoMediaPreflightTestsLib"],
+)
+
 ios_unit_test(
     name = "AstroPhotoCompressionTests",
     minimum_os_version = "15.0",
