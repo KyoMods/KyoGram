@@ -9,6 +9,23 @@ import XCTest
 /// Exercise the app's two-stage transform and native per-chat replacement,
 /// not a copy of the color/precedence rules.
 final class AstroDetailedThemeRendererTests: XCTestCase {
+    func testCompactBubblePreferenceUpdatesAnOpenNativeChatWithoutReplacingItsTheme() {
+        let baseline = defaultPresentationData()
+        let settings = PresentationThemeSettings.defaultSettings
+        let appearance = AstroAppearancePresentation(options: AstroAppearanceOptions(bubbleShape: .compact)).transform
+        let selected = appearance.settings(settings)
+        let updated = appearance.applying(
+            to: baseline.withChatBubbleCorners(PresentationChatBubbleCorners(settings: selected.chatBubbleSettings)),
+            settings: selected
+        )
+        XCTAssertTrue(updated.theme === baseline.theme)
+        XCTAssertEqual(updated.chatWallpaper, baseline.chatWallpaper)
+        XCTAssertEqual(updated.chatBubbleCorners.mainRadius, 8)
+        XCTAssertTrue(updated.requiresChatAppearanceRefresh(comparedTo: baseline))
+        XCTAssertTrue(baseline.requiresChatAppearanceRefresh(comparedTo: updated))
+        XCTAssertFalse(updated.requiresChatAppearanceRefresh(comparedTo: updated))
+    }
+
     func testNativeIdentityAndExplicitChatOverride() throws {
         let data = defaultPresentationData()
         let settings = PresentationThemeSettings.defaultSettings

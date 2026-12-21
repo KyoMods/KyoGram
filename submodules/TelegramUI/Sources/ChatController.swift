@@ -6809,10 +6809,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
             if let strongSelf = self {
                 let (chatThemePreview, darkAppearancePreview) = chatThemeAndDarkAppearance
 
-                let previousTheme = strongSelf.presentationData.theme
-                let previousStrings = strongSelf.presentationData.strings
-                let previousChatWallpaper = strongSelf.presentationData.chatWallpaper
-                let previousChatFontSize = strongSelf.presentationData.chatFontSize
+                let previousPresentationData = strongSelf.presentationData
 
                 // The chat's look: one rule with the profile's chat tabs (`resolveChatLook`), or its host's.
                 let resolution = externalLook.flatMap { ChatLookResolution(look: $0, chatTheme: nil, useDarkAppearance: $0.theme.overallDarkAppearance) } ?? resolveChatLook(ChatLookInputs(
@@ -6839,7 +6836,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                 
                 let previousChatTheme = currentChatTheme.swap((chatTheme, useDarkAppearance))
                 
-                if isFirstTime || previousTheme != presentationData.theme || previousStrings !== presentationData.strings || presentationData.chatWallpaper != previousChatWallpaper {
+                if isFirstTime || presentationData.requiresChatAppearanceRefresh(comparedTo: previousPresentationData) {
                     strongSelf.themeAndStringsUpdated()
                     
                     controllerInteraction.updatedPresentationData = strongSelf.updatedPresentationData
@@ -6848,7 +6845,7 @@ public final class ChatControllerImpl: TelegramBaseController, ChatController, G
                     if !isFirstTime && (previousChatTheme?.0 != chatTheme || previousChatTheme?.1 != useDarkAppearance) {
                         strongSelf.presentCrossfadeSnapshot()
                     }
-                } else if previousChatFontSize != presentationData.chatFontSize {
+                } else if previousPresentationData.chatFontSize != presentationData.chatFontSize {
                     // A font-only change still needs to reach history, including relative per-chat adjustments.
                     strongSelf.presentationDataPromise.set(.single(strongSelf.presentationData))
                 }
