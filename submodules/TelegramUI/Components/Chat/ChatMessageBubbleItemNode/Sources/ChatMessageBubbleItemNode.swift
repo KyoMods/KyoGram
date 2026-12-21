@@ -6679,7 +6679,19 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             let theme = item.presentationData.theme.theme.chat.message
             let corners = item.presentationData.chatBubbleCorners
             let minRadius = corners.mergeBubbleCorners && corners.mainRadius >= 10.0 ? corners.auxiliaryRadius : corners.mainRadius
-            glow = ChatMessageShadowNode.Glow(color: incoming ? theme.incoming.accentTextColor : theme.outgoing.accentTextColor, minCornerRadius: minRadius, maxCornerRadius: corners.mainRadius)
+            let accent = incoming ? theme.incoming.accentTextColor : theme.outgoing.accentTextColor
+            // A text accent is picked for the bubble's interior. It can be
+            // white-on-white or black-on-black OUTSIDE on the wallpaper.
+            let surface: UInt32?
+            switch item.presentationData.theme.wallpaper {
+            case let .color(color): surface = color
+            case let .gradient(gradient): surface = gradient.colors.first
+            case let .file(file) where file.isPattern: surface = file.settings.colors.first
+            default: surface = nil
+            }
+            let darkSurface = surface.map { AstroWallpaperEffectLayout.luminance($0) < 0.30 } ?? item.presentationData.theme.theme.overallDarkAppearance
+            let color = UIColor(rgb: AstroWallpaperEffectLayout.glowRGB(accent: accent.rgb, surfaceIsDark: darkSurface, surfaceRGB: surface))
+            glow = ChatMessageShadowNode.Glow(color: color, minCornerRadius: minRadius, maxCornerRadius: corners.mainRadius)
         } else {
             glow = nil
         }
@@ -6709,7 +6721,9 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 node.displaysAsynchronously = false
                 node.displayWithoutProcessing = true
                 node.frame = frame
-                strongSelf.mainContextSourceNode.contentNode.insertSubnode(node, belowSubnode: strongSelf.backgroundWallpaperNode)
+                // Keep the outside-only halo above the wallpaper cutout/native
+                // fill, but below content, highlights, links and interaction.
+                strongSelf.mainContextSourceNode.contentNode.insertSubnode(node, aboveSubnode: strongSelf.backgroundNode)
                 strongSelf.astroGlowNode = node
             }
             if node.image !== glowImage { node.image = glowImage }

@@ -143,7 +143,7 @@ public func messageBubbleArguments(maxCornerRadius: CGFloat, minCornerRadius: CG
     return (topLeftRadius, topRightRadius, bottomLeftRadius, bottomRightRadius, drawTail)
 }
 
-public func messageBubbleImage(maxCornerRadius: CGFloat, minCornerRadius: CGFloat, incoming: Bool, fillColor: UIColor, strokeColor: UIColor, neighbors: MessageBubbleImageNeighbors, shadow: PresentationThemeBubbleShadow?, wallpaper: TelegramWallpaper, knockout knockoutValue: Bool, mask: Bool = false, extendedEdges: Bool = false, onlyOutline: Bool = false, onlyShadow: Bool = false, alwaysFillColor: Bool = false, tail: Bool = true) -> UIImage {
+public func messageBubbleImage(maxCornerRadius: CGFloat, minCornerRadius: CGFloat, incoming: Bool, fillColor: UIColor, strokeColor: UIColor, neighbors: MessageBubbleImageNeighbors, shadow: PresentationThemeBubbleShadow?, wallpaper: TelegramWallpaper, knockout knockoutValue: Bool, mask: Bool = false, extendedEdges: Bool = false, onlyOutline: Bool = false, onlyShadow: Bool = false, alwaysFillColor: Bool = false, tail: Bool = true, shadowRimWidth: CGFloat = 0.0) -> UIImage {
     let topLeftRadius: CGFloat
     let topRightRadius: CGFloat
     let bottomLeftRadius: CGFloat
@@ -206,7 +206,13 @@ public func messageBubbleImage(maxCornerRadius: CGFloat, minCornerRadius: CGFloa
     let additionalInset: CGFloat = onlyShadow ? 10.0 : 1.0
     let imageSize = CGSize(width: sourceRawSize.width + additionalInset * 2.0, height: sourceRawSize.height + additionalInset * 2.0)
     let outgoingStretchPoint: (x: Int, y: Int) = (Int(additionalInset + strokeInset + round(fixedMainDiameter / 2.0)) - 1, Int(additionalInset + strokeInset + round(fixedMainDiameter / 2.0)))
-    let incomingStretchPoint: (x: Int, y: Int) = (Int(sourceRawSize.width) - outgoingStretchPoint.x + Int(additionalInset), outgoingStretchPoint.y)
+    // The opt-in halo is padded on BOTH sides. Mirror the stretch pixel in the
+    // padded texture, not the inner silhouette: otherwise a wide incoming
+    // message repeats part of its corner rather than its straight upper edge.
+    let incomingStretchX = onlyShadow && shadowRimWidth > 0.0
+        ? Int(imageSize.width) - 1 - outgoingStretchPoint.x
+        : Int(sourceRawSize.width) - outgoingStretchPoint.x + Int(additionalInset)
+    let incomingStretchPoint: (x: Int, y: Int) = (incomingStretchX, outgoingStretchPoint.y)
     
     let knockout = knockoutValue && !mask
     
@@ -379,8 +385,29 @@ public func messageBubbleImage(maxCornerRadius: CGFloat, minCornerRadius: CGFloa
                 context.translateBy(x: -rawSize.width / 2.0, y: -rawSize.height / 2.0)
                 
                 context.setShadow(offset: CGSize(width: 0.0, height: -shadow.verticalOffset), blur: shadow.radius, color: shadow.color.cgColor)
-                context.draw(formImage.cgImage!, in: CGRect(origin: CGPoint(), size: rawSize))
-                
+                let rect = CGRect(origin: .zero, size: rawSize)
+                context.draw(formImage.cgImage!, in: rect)
+
+                if shadowRimWidth > 0.0 {
+                    // A soft shadow alone loses nearly all its alpha just beyond
+                    // the bubble edge. Paint a narrow outer rim from the SAME
+                    // silhouette, including merged corners and tails; punch the
+                    // interior out below. This tiny texture is cached per shape.
+                    context.setShadow(offset: .zero, blur: 0.0, color: nil)
+                    let r = min(shadowRimWidth, additionalInset)
+                    let d = r * 0.70710678
+                    let offsets = [CGPoint(x: r, y: 0), CGPoint(x: -r, y: 0),
+                                   CGPoint(x: 0, y: r), CGPoint(x: 0, y: -r),
+                                   CGPoint(x: d, y: d), CGPoint(x: d, y: -d),
+                                   CGPoint(x: -d, y: d), CGPoint(x: -d, y: -d)]
+                    context.setFillColor(shadow.color.cgColor)
+                    for offset in offsets {
+                        context.saveGState()
+                        context.clip(to: rect.offsetBy(dx: offset.x, dy: offset.y), mask: formImage.cgImage!)
+                        context.fill(rect)
+                        context.restoreGState()
+                    }
+                }
                 context.setBlendMode(.copy)
                 context.setFillColor(UIColor.clear.cgColor)
                 context.clip(to: CGRect(origin: CGPoint(), size: rawSize), mask: formImage.cgImage!)
