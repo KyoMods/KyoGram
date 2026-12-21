@@ -1,5 +1,6 @@
 import AsyncDisplayKit
 import UIKit
+import AstroSettings
 import Display
 import ComponentFlow
 import TelegramCore
@@ -46,6 +47,8 @@ final class GiftsListView: UIView {
     private let remainingSelectionCount: Int32
     
     private var dataDisposable: Disposable?
+    private var giftGlassObserver: AstroProfileDecorationAccessibilityObserver?
+    private var profileGiftGlass = false
         
     weak var parentController: ViewController?
         
@@ -153,6 +156,13 @@ final class GiftsListView: UIView {
         }
         
         super.init(frame: .zero)
+
+        if !self.canSelect {
+            self.giftGlassObserver = AstroProfileDecorationAccessibilityObserver { [weak self] in
+                guard let self, self.refreshGiftGlass() else { return }
+                self.updateScrolling(transition: .immediate)
+            }
+        }
                                         
         self.dataDisposable = combineLatest(
             queue: Queue.mainQueue(),
@@ -209,6 +219,7 @@ final class GiftsListView: UIView {
                 self.ready.set(.single(true))
             }
             
+            self.refreshGiftGlass()
             let _ = self.updateScrolling(transition: isFirstTime ? .immediate : .easeInOut(duration: 0.25))
             
             if !self.deletedReferences.isEmpty {
@@ -454,6 +465,20 @@ final class GiftsListView: UIView {
         self.profileGifts.loadMore()
     }
     
+    /// Sample on gift/preference/accessibility changes, never for every cell while scrolling.
+    @discardableResult
+    private func refreshGiftGlass() -> Bool {
+        let enabled = !self.canSelect && AstroProfilePreferences().usesDecoration(
+            .giftGlass, accountRecordId: self.context.account.id.int64,
+            hasExistingContent: self.starsProducts?.isEmpty == false,
+            reduceTransparency: UIAccessibility.isReduceTransparencyEnabled,
+            increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled
+        )
+        guard enabled != self.profileGiftGlass else { return false }
+        self.profileGiftGlass = enabled
+        return true
+    }
+
     private func playDustEffect(itemView: UIView) {
         guard itemView.window != nil, !itemView.bounds.isEmpty else {
             itemView.removeFromSuperview()
@@ -628,9 +653,8 @@ final class GiftsListView: UIView {
                             mode: self.canSelect && !isAdded ? .select : .profile,
                             tintsColors: self.tintsColors,
                             baseTheme: self.tintsColors ? self.baseTheme?() : nil,
-                            // v2 (its look switch is on only there): glass tiles, as iOS 27's coloured glass buttons (the user,
-                            // 2026-11-16).
                             glassBackground: self.tintsColors,
+                            profileGiftGlass: self.profileGiftGlass,
                             action: { [weak self] in
                                 guard let self, !isAdded, let presentationData = self.currentParams?.presentationData else {
                                     return

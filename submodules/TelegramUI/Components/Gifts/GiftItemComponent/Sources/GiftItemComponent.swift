@@ -213,6 +213,7 @@ public final class GiftItemComponent: Component {
     /// cell's background is glass, tinted with a collectible's backdrop (its pattern stays, on the glass) or, for a plain
     /// gift, lightly with the card colour. Off: the flat background, as it always drew.
     let glassBackground: Bool
+    let profileGiftGlass: Bool
     let action: (() -> Void)?
     let contextAction: ((UIView, ContextGesture) -> Void)?
 
@@ -248,12 +249,14 @@ public final class GiftItemComponent: Component {
         tintsColors: Bool = false,
         baseTheme: PresentationTheme? = nil,
         glassBackground: Bool = false,
+        profileGiftGlass: Bool = false,
         action: (() -> Void)? = nil,
         contextAction: ((UIView, ContextGesture) -> Void)? = nil
     ) {
         self.tintsColors = tintsColors
         self.baseTheme = baseTheme
-        self.glassBackground = glassBackground
+        self.glassBackground = glassBackground || profileGiftGlass
+        self.profileGiftGlass = profileGiftGlass
         self.context = context
         self.style = style
         self.theme = theme
@@ -296,7 +299,7 @@ public final class GiftItemComponent: Component {
         if lhs.baseTheme !== rhs.baseTheme {
             return false
         }
-        if lhs.glassBackground != rhs.glassBackground {
+        if lhs.glassBackground != rhs.glassBackground || lhs.profileGiftGlass != rhs.profileGiftGlass {
             return false
         }
         if lhs.style != rhs.style {
@@ -395,6 +398,7 @@ public final class GiftItemComponent: Component {
         public let backgroundLayer = SimpleLayer()
         /// `glassBackground`: the glass under everything, the background layer clear above it.
         private var glassView: GlassBackgroundView?
+        private var profileGlassRim: SimpleLayer?
         private var loadingBackground: ComponentView<Empty>?
         
         private let patternView = ComponentView<Empty>()
@@ -1588,9 +1592,9 @@ public final class GiftItemComponent: Component {
                 // coloured glass button. A plain gift: the card's colour, lightly.
                 let tint: UIColor
                 if let backgroundColor, let secondBackgroundColor {
-                    tint = secondBackgroundColor.mixedWith(backgroundColor, alpha: 0.35).withAlphaComponent(0.85)
+                    tint = secondBackgroundColor.mixedWith(backgroundColor, alpha: 0.35).withAlphaComponent(component.profileGiftGlass ? 0.46 : 0.85)
                 } else {
-                    tint = component.theme.list.itemBlocksBackgroundColor.withAlphaComponent(0.5)
+                    tint = component.theme.list.itemBlocksBackgroundColor.withAlphaComponent(component.profileGiftGlass ? 0.28 : 0.5)
                 }
                 transition.setFrame(view: glassView, frame: backgroundFrame)
                 glassView.update(size: backgroundFrame.size, cornerRadius: self.backgroundLayer.cornerRadius, isDark: component.theme.overallDarkAppearance, tintColor: GlassBackgroundView.TintColor(kind: .custom(style: .default, color: tint)), isInteractive: false, transition: transition)
@@ -1599,6 +1603,26 @@ public final class GiftItemComponent: Component {
                 glassView.removeFromSuperview()
             }
             
+            // The profile option remains distinguishable from the stock V2 glass on a flat
+            // backdrop. Only the card underlay is decorated; artwork and controls stay above it.
+            if component.profileGiftGlass {
+                let rim: SimpleLayer
+                if let current = self.profileGlassRim {
+                    rim = current
+                } else {
+                    rim = SimpleLayer()
+                    self.backgroundLayer.addSublayer(rim)
+                    self.profileGlassRim = rim
+                }
+                rim.cornerRadius = self.backgroundLayer.cornerRadius
+                rim.borderWidth = 1.0
+                rim.borderColor = (component.theme.overallDarkAppearance ? UIColor.white.withAlphaComponent(0.38) : UIColor.black.withAlphaComponent(0.20)).cgColor
+                transition.setFrame(layer: rim, frame: CGRect(origin: .zero, size: backgroundFrame.size))
+            } else if let rim = self.profileGlassRim {
+                rim.removeFromSuperlayer()
+                self.profileGlassRim = nil
+            }
+
             var iconBackgroundSize: CGSize?
             if component.isEditing {
                 if !component.isPinned && backgroundColor != nil {
