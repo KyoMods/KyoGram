@@ -986,7 +986,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
     return combineLatest(dataSignal, textScale)
     |> deliverOnMainQueue
     |> map { [context] payload, textScale -> ContextController.Items in
-        let (data, updatingMessageMedia, infoSummaryData, appConfig, isMessageRead, _, availableReactions, _, loggingSettings, notificationSoundList, accountPeer) = payload
+        let (data, updatingMessageMedia, infoSummaryData, appConfig, isMessageRead, _, availableReactions, translationSettings, loggingSettings, notificationSoundList, accountPeer) = payload
         let isPremium = accountPeer?.isPremium ?? false
 
         var actions: [ContextMenuItem] = []

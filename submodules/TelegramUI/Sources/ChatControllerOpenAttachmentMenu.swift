@@ -528,7 +528,7 @@ extension ChatControllerImpl {
                                 self?.presentCurrentMediaEditor(mediaReference: currentMediaReference)
                             })
                         }
-                        strongSelf.presentMediaPicker(saveEditedPhotos: dataSettings.storeEditedPhotos, bannedSendPhotos: bannedSendPhotos, bannedSendVideos: bannedSendVideos, enableMultiselection: enableMultiselection, isEditingMessage: isEditingMessage, mainButton: editCurrentMediaButton, present: { controller, mediaPickerContext in
+                        strongSelf.presentMediaPicker(saveEditedPhotos: dataSettings.storeEditedPhotos, bannedSendPhotos: bannedSendPhotos, bannedSendVideos: bannedSendVideos, enableMultiselection: enableMultiselection, isEditingMessage: isEditingMessage, mainButton: editCurrentMediaButton, present: { [strongSelf] controller, mediaPickerContext in
                             let _ = currentMediaController.swap(controller)
                             if #available(iOS 15.0, *), !isEditingMessage, bannedSendPhotos == nil, strongSelf.astroCanPickRecentPhoto {
                                 controller.astroOpenRecentPhotoPicker = (

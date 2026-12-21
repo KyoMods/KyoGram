@@ -45,8 +45,8 @@ struct AstroAppearancePresentation: Equatable {
 
     private func darkVariant(_ reference: PresentationThemeReference, in settings: PresentationThemeSettings) -> Bool? {
         switch reference {
-        case .builtin(.day), .builtin(.dayClassic): return false
-        case .builtin(.night), .builtin(.nightAccent): return true
+        case .builtin(.day), .builtin(.dayClassic), .builtin(.neutral): return false
+        case .builtin(.night), .builtin(.nightAccent), .builtin(.neutralNight): return true
         case .local:
             // A file-built theme can be dark regardless of a saved preference. Do not guess.
             return nil
