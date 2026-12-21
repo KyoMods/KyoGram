@@ -119,7 +119,11 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
                 switch self.visibility {
                 case .none:
                     self.textNode.visibilityRect = nil
+                    self.cancelAstroTextArrival()
                 case let .visible(_, subRect):
+                    if subRect.isEmpty {
+                        self.cancelAstroTextArrival()
+                    }
                     var subRect = subRect
                     subRect.origin.x = 0.0
                     subRect.size.width = 10000.0
@@ -812,6 +816,13 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
                     
                     return (boundingSize, { [weak self] animation, synchronousLoads, itemApply in
                         if let strongSelf = self {
+                            // Reuse may bind another message without detaching the view.
+                            // A pending send can change its MessageId on confirmation while
+                            // retaining its stableId: its own animation should keep playing.
+                            if let old = strongSelf.item,
+                               old.message.stableId != item.message.stableId || old.message.id.peerId != item.message.id.peerId {
+                                strongSelf.cancelAstroTextArrival()
+                            }
                             strongSelf.item = item
                             if quickText != nil {
                                 let button: HighlightableButtonNode
@@ -1209,6 +1220,8 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
     }
 
     public func cancelAstroTextArrival() {
+        // List visibility can change before UIKit has materialized this node.
+        guard self.containerNode.isNodeLoaded else { return }
         self.containerNode.layer.removeAnimation(forKey: "KyoGram.textArrival")
     }
 
