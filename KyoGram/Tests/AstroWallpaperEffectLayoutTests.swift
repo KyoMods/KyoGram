@@ -118,6 +118,27 @@ final class AstroWallpaperEffectLayoutTests: XCTestCase {
         wait(for: [changed], timeout: 1)
     }
 
+    func testSeasonalOverlayOnlyCoversTheVisiblePartOfTheHistory() throws {
+        let size = CGSize(width: 390, height: 844)
+        let full = try XCTUnwrap(AstroWallpaperEffectLayout.ornamentViewport(size: size, visibleTop: 94, visibleBottom: 790))
+        let pinned = try XCTUnwrap(AstroWallpaperEffectLayout.ornamentViewport(size: size, visibleTop: 182, visibleBottom: 790))
+        let keyboard = try XCTUnwrap(AstroWallpaperEffectLayout.ornamentViewport(size: size, visibleTop: 182, visibleBottom: 440))
+        XCTAssertEqual(full, CGRect(x: 0, y: 94, width: 390, height: 696))
+        XCTAssertEqual(pinned.minY, 182)
+        XCTAssertEqual(keyboard.minY, pinned.minY)
+        XCTAssertEqual(keyboard.maxY, 440)
+        XCTAssertNil(AstroWallpaperEffectLayout.ornamentViewport(size: size, visibleTop: 182, visibleBottom: 190))
+        XCTAssertNil(AstroWallpaperEffectLayout.ornamentViewport(size: size, visibleTop: 182, visibleBottom: .infinity))
+        XCTAssertEqual(AstroWallpaperEffectLayout.ornamentViewport(size: size, visibleTop: -8, visibleBottom: 900)?.size, size)
+    }
+
+    func testSnowIsMoreVisibleOnLightBackgroundWithoutHidingTheText() {
+        let light = AstroWallpaperEffectLayout.snowCenterOpacity(surfaceIsDark: false)
+        let dark = AstroWallpaperEffectLayout.snowCenterOpacity(surfaceIsDark: true)
+        XCTAssertGreaterThan(light, dark)
+        XCTAssertLessThan(light, 0.5)
+    }
+
     func testGarlandAndSnowStartBelowPinnedHeader() throws {
         for top: CGFloat in [0, 94, 185, 287] {
             let layout = try XCTUnwrap(AstroWallpaperEffectLayout(size: CGSize(width: 390, height: 844), visibleTop: top))

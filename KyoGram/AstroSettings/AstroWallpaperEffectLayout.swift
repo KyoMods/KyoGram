@@ -37,6 +37,22 @@ public struct AstroWallpaperEffectLayout: Equatable {
         return preferStill ? .still : .animated
     }
 
+    /// The ornaments render over eligible message space only. The underlying
+    /// wallpaper and slow glow retain their own full-screen layout.
+    public static func ornamentViewport(size: CGSize, visibleTop: CGFloat, visibleBottom: CGFloat) -> CGRect? {
+        guard let layout = Self(size: size, visibleTop: visibleTop), visibleBottom.isFinite else { return nil }
+        let bottom = min(size.height, visibleBottom)
+        let height = bottom - layout.visibleTop
+        guard height >= 32 else { return nil }
+        return CGRect(x: 0, y: layout.visibleTop, width: size.width, height: height)
+    }
+
+    /// Keep falling shapes subdued over rows, but faint dark-on-white flakes
+    /// need more coverage than bright flakes over a dark wallpaper.
+    public static func snowCenterOpacity(surfaceIsDark: Bool) -> CGFloat {
+        return surfaceIsDark ? 0.24 : 0.44
+    }
+
     public var garlandY: CGFloat { visibleTop + 8 }
     public var emitterY: CGFloat { visibleTop + 2 }
     public var fallSpeed: CGFloat { min(120, max(55, (size.height - emitterY) / 8)) }

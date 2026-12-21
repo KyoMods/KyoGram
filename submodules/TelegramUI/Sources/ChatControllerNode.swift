@@ -2529,8 +2529,6 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         }
         if let decoration = self.astroWallpaperDecoration {
             transition.updateFrame(node: decoration, frame: wallpaperBounds)
-            transition.updateFrame(node: decoration.ornamentNode, frame: wallpaperBounds)
-            decoration.update(size: wallpaperBounds.size, wallpaper: self.chatPresentationInterfaceState.chatWallpaper, theme: self.chatPresentationInterfaceState.theme, visibleTop: insets.top + floatingTopicsPanelInsets.top)
         }
 
         transition.updateBounds(node: self.historyNodeContainer, bounds: contentBounds)
@@ -3211,6 +3209,12 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         transition.updateBounds(node: self.inputPanelOverlayNode, bounds: CGRect(origin: CGPoint(x: 0.0, y: apparentInputBackgroundFrame.origin.y), size: layout.size), beginWithCurrentState: true)
         transition.updateFrame(node: self.inputPanelBackgroundNode, frame: apparentInputBackgroundFrame, beginWithCurrentState: true)
         
+        var ornamentVisibleTop = insets.top
+        var ornamentVisibleBottom = min(wallpaperBounds.height - containerInsets.bottom, apparentInputBackgroundFrame.minY)
+        if let apparentInputPanelFrame {
+            ornamentVisibleBottom = min(ornamentVisibleBottom, apparentInputPanelFrame.minY)
+        }
+
         if let headerPanelsComponentView = self.headerPanelsView?.view, let headerPanelsSize {
             sidePanelTopInset += 8.0
             let headerPanelsFrame = CGRect(origin: CGPoint(x: layout.safeInsets.left, y: sidePanelTopInset), size: headerPanelsSize)
@@ -3222,6 +3226,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                 self.floatingTopicsPanelContainer.view.addSubview(headerPanelsComponentView)
             }
             headerPanelsTransition.setFrame(view: headerPanelsComponentView, frame: headerPanelsFrame)
+            ornamentVisibleTop = max(ornamentVisibleTop, headerPanelsFrame.maxY)
             sidePanelTopInset += headerPanelsSize.height + 2.0
         }
         
@@ -3235,6 +3240,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                 self.floatingTopicsPanelContainer.view.addSubview(footerPanelsComponentView)
             }
             footerPanelsTransition.setFrame(view: footerPanelsComponentView, frame: footerPanelsFrame)
+            ornamentVisibleBottom = min(ornamentVisibleBottom, footerPanelsFrame.minY)
         }
         
         let floatingTopicsPanelContainerFrame = CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: 0.0, height: layout.size.height))
@@ -3259,6 +3265,12 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                 if floatingTopicsPanelView.superview == nil {
                     self.floatingTopicsPanelContainer.view.addSubview(floatingTopicsPanelView)
                 }
+                switch floatingTopicsPanel.component.location {
+                case .side:
+                    break
+                case .top, .bottom:
+                    ornamentVisibleTop = max(ornamentVisibleTop, floatingTopicsPanelFrame.maxY)
+                }
                 if immediatelyLayoutFloatingTopicsNodeAndAnimateAppearance {
                     floatingTopicsPanelView.frame = floatingTopicsPanelFrame
                     transition.animatePositionAdditive(layer: floatingTopicsPanelView.layer, offset: CGPoint(x: -100.0 - floatingTopicsPanelFrame.minX, y: 0.0))
@@ -3273,6 +3285,22 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             })
         }
         
+        if let decoration = self.astroWallpaperDecoration {
+            let viewport = AstroWallpaperEffectLayout.ornamentViewport(
+                size: wallpaperBounds.size, visibleTop: ornamentVisibleTop, visibleBottom: ornamentVisibleBottom
+            )
+            // Matching bounds origin and position clips the overlay without shifting
+            // the existing flakes in wallpaper coordinates as the keyboard moves.
+            let ornamentBounds = viewport ?? .zero
+            transition.updateBounds(node: decoration.ornamentNode, bounds: ornamentBounds, beginWithCurrentState: true)
+            transition.updatePosition(node: decoration.ornamentNode, position: ornamentBounds.center, beginWithCurrentState: true)
+            decoration.update(
+                size: wallpaperBounds.size, wallpaper: self.chatPresentationInterfaceState.chatWallpaper,
+                theme: self.chatPresentationInterfaceState.theme, visibleTop: ornamentVisibleTop,
+                ornamentSpaceAvailable: viewport != nil
+            )
+        }
+
         transition.updateFrame(node: self.contentDimNode, frame: CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: CGSize(width: layout.size.width, height: apparentInputBackgroundFrame.origin.y)))
         
         let intrinsicInputPanelBackgroundNodeSize = CGSize(width: apparentInputBackgroundFrame.size.width, height: apparentInputBackgroundFrame.size.height)

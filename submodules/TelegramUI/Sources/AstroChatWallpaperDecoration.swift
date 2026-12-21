@@ -31,6 +31,7 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
     private var palette: AstroWallpaperEffectPalette?
     private var contentIsDark: Bool?
     private var visibleTop: CGFloat = 0
+    private var ornamentSpaceAvailable = false
 
     init(context: AccountContext, backgroundNode: WallpaperBackgroundNode) {
         self.accountId = context.account.id.int64
@@ -111,7 +112,7 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
         self.reconcile()
     }
 
-    func update(size: CGSize, wallpaper: TelegramWallpaper, theme: PresentationTheme, visibleTop: CGFloat? = nil) {
+    func update(size: CGSize, wallpaper: TelegramWallpaper, theme: PresentationTheme, visibleTop: CGFloat? = nil, ornamentSpaceAvailable: Bool? = nil) {
         if let visibleTop { self.visibleTop = visibleTop }
         let metrics = AstroWallpaperEffectLayout(size: size, visibleTop: self.visibleTop)
         // The wallpaper node owns the asynchronous image and publishes its metadata
@@ -132,8 +133,10 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
             themeIsDark: theme.overallDarkAppearance,
             surfaceColors: colors
         )
-        guard self.metrics != metrics || self.paletteInput != input else { return }
+        let ornamentsFit = ornamentSpaceAvailable ?? self.ornamentSpaceAvailable
+        guard self.metrics != metrics || self.paletteInput != input || self.ornamentSpaceAvailable != ornamentsFit else { return }
         self.metrics = metrics
+        self.ornamentSpaceAvailable = ornamentsFit
         self.paletteInput = input
         self.palette = input.resolve(contentIsDark: self.contentIsDark)
         self.reconcile()
@@ -165,7 +168,7 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
 
         let mode = AstroWallpaperEffectLayout.winterPresentation(
             enabled: AstroChatEffectsPreferences.shared.isEnabled(.winterWallpaper, accountId: self.accountId),
-            visibleAndActive: active,
+            visibleAndActive: active && self.ornamentSpaceAvailable,
             preferStill: reduced || power,
             critical: thermal == .critical
         )
@@ -258,7 +261,6 @@ private final class AstroWinterWallpaper {
         // Keep the text column readable without losing snow on a full history.
         self.edgeWeight.startPoint = CGPoint(x: 0, y: 0.5)
         self.edgeWeight.endPoint = CGPoint(x: 1, y: 0.5)
-        self.edgeWeight.colors = [1.0, 0.85, 0.24, 0.24, 0.85, 1.0].map { UIColor(white: 1, alpha: CGFloat($0)).cgColor }
         self.edgeWeight.locations = [0, 0.08, 0.24, 0.76, 0.92, 1]
         self.flakes.mask = self.edgeWeight
         self.layer.addSublayer(self.cable)
@@ -299,6 +301,10 @@ private final class AstroWinterWallpaper {
         self.cable.frame = self.layer.bounds
         for lamp in self.lamps {
             lamp.frame = self.layer.bounds
+        }
+        if paletteChanged {
+            let center = AstroWallpaperEffectLayout.snowCenterOpacity(surfaceIsDark: isDark)
+            self.edgeWeight.colors = [1.0, 0.85, center, center, 0.85, 1.0].map { UIColor(white: 1, alpha: $0).cgColor }
         }
         let snowColor = isDark ? UIColor.white : UIColor(rgb: 0x526d92)
         if mode == .animated {
