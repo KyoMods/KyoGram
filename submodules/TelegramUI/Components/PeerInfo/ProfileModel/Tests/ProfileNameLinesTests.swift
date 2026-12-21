@@ -1,4 +1,7 @@
+import Foundation
+#if canImport(CoreGraphics)
 import CoreGraphics
+#endif
 import XCTest
 @testable import ProfileModel
 
@@ -45,6 +48,20 @@ final class ProfileNameLinesTests: XCTestCase {
 
     func test_localNameKeepsNativeGroupCenterWhenItsMarksWouldClip() {
         XCTAssertEqual(profileNameLineMinX(lineWidth: 80.0, leftRoom: 20.0, rightRoom: 0.0, centerX: 195.0, centerTextInWindowOfWidth: 112.0), 165.0)
+    }
+
+    func test_verificationMarkKeepsItsRoomOnTheFirstWrappedLine() {
+        let lines = ProfileNameLines.make(title: "aaaa bbbb cccc", maxWidth: 100.0,
+                                          badgeRoom: 0.0, leadingBadgeRoom: 20.0, measure: self.measure).lines
+        XCTAssertEqual(lines.map(\.text), ["aaaa", "bbbb cccc"])
+        XCTAssertLessThanOrEqual(lines[0].width, 80.0)
+        XCTAssertLessThanOrEqual(lines[1].width, 100.0)
+    }
+
+    func test_bothMarksNeedRoomOnOneLineButStayOnSeparateWrappedLines() {
+        let lines = ProfileNameLines.make(title: "aaaa bbbb", maxWidth: 120.0,
+                                          badgeRoom: 20.0, leadingBadgeRoom: 20.0, measure: self.measure).lines
+        XCTAssertEqual(lines.map(\.text), ["aaaa", "bbbb"])
     }
 
     func test_neverMoreThanTwoLines_restGoesOnLineTwo() {

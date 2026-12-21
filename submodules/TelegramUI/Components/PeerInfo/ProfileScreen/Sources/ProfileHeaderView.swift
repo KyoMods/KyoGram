@@ -521,8 +521,8 @@ final class ProfileHeaderView: UIView {
     static func nameLines(snapshot: ProfileSnapshot, maxWidth: CGFloat) -> ProfileNameLines {
         let attributes = ProfileHeaderView.nameAttributes(color: .white)
         let rooms = ProfileHeaderView.markRooms(snapshot)
-        let badgeRoom = rooms.left + rooms.right
-        return ProfileNameLines.make(title: (snapshot.localHeaderTitle ?? snapshot.title), maxWidth: maxWidth, badgeRoom: badgeRoom, measure: { ProfileHeaderView.measure($0, attributes: attributes) })
+        return ProfileNameLines.make(title: (snapshot.localHeaderTitle ?? snapshot.title), maxWidth: maxWidth,
+            badgeRoom: rooms.right, leadingBadgeRoom: rooms.left, measure: { ProfileHeaderView.measure($0, attributes: attributes) })
     }
 
     func update(context: AccountContext, peer: EnginePeer?, snapshot: ProfileSnapshot, nameLines: ProfileNameLines, layout: ProfileHeaderLayout, bandMinX: CGFloat, bandWidth: CGFloat, titleMaxWidth: CGFloat, colors: Colors, pills: Pills, theme: PresentationTheme, strings: PresentationStrings, transition: ComponentTransition) {

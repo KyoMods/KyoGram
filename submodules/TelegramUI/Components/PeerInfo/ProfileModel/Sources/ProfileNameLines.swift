@@ -1,8 +1,11 @@
+import Foundation
+#if canImport(CoreGraphics)
 import CoreGraphics
+#endif
 
 /// How the profile's name is broken (F §2.4, Name.swift:52-122): at most two lines, greedy word wrap. A line wider than
 /// the window is drawn left-aligned and dissolving instead of with an ellipsis, so a single long word stays on one line;
-/// the badge's room is kept at the end of the last line.
+/// the verifier keeps its room on the first line and the trailing badges on the last line.
 public struct ProfileNameLines: Equatable {
     public struct Line: Equatable {
         public var text: String
@@ -20,17 +23,19 @@ public struct ProfileNameLines: Equatable {
         self.lines = lines
     }
 
-    public static func make(title: String, maxWidth: CGFloat, badgeRoom: CGFloat, measure: (String) -> CGFloat) -> ProfileNameLines {
+    public static func make(title: String, maxWidth: CGFloat, badgeRoom: CGFloat, leadingBadgeRoom: CGFloat = 0.0, measure: (String) -> CGFloat) -> ProfileNameLines {
         let fullWidth = measure(title)
-        if fullWidth + badgeRoom <= maxWidth {
+        if fullWidth + leadingBadgeRoom + badgeRoom <= maxWidth {
             return ProfileNameLines(lines: [Line(text: title, width: fullWidth)])
         }
         let words = title.components(separatedBy: " ")
         if words.count <= 1 {
             return ProfileNameLines(lines: [Line(text: title, width: fullWidth)])
         }
+        // Match the first line's actual drawing width; the verifier stays beside it even after wrapping.
+        let firstLineWidth = max(0.0, maxWidth - leadingBadgeRoom)
         var firstCount = 1
-        while firstCount < words.count, measure(words[0 ..< firstCount + 1].joined(separator: " ")) <= maxWidth {
+        while firstCount < words.count, measure(words[0 ..< firstCount + 1].joined(separator: " ")) <= firstLineWidth {
             firstCount += 1
         }
         if firstCount == words.count {
