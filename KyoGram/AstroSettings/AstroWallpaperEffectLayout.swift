@@ -1,10 +1,12 @@
 import Foundation
 
-public enum AstroWinterPresentation: Equatable {
+public enum AstroWallpaperEffectPresentation: Equatable {
     case hidden
     case still
     case animated
 }
+
+public typealias AstroWinterPresentation = AstroWallpaperEffectPresentation
 
 /// Geometry in chat coordinates; never depends on pixels or a wallpaper resource.
 public struct AstroWallpaperEffectLayout: Equatable {
@@ -24,6 +26,14 @@ public struct AstroWallpaperEffectLayout: Equatable {
     /// No layer is shown behind a lock, for a covered chat, or at critical temperature.
     public static func winterPresentation(enabled: Bool, visibleAndActive: Bool, preferStill: Bool, critical: Bool) -> AstroWinterPresentation {
         guard enabled, visibleAndActive, !critical else { return .hidden }
+        return preferStill ? .still : .animated
+    }
+
+    /// Saving energy or reducing motion stops the drift, not the selected color.
+    /// Unlike snow, this translucent wash must disappear for users who opt out
+    /// of transparency or request stronger contrast behind their messages.
+    public static func glowPresentation(enabled: Bool, visibleAndActive: Bool, preferStill: Bool, suppressTint: Bool, critical: Bool) -> AstroWallpaperEffectPresentation {
+        guard enabled, visibleAndActive, !suppressTint, !critical else { return .hidden }
         return preferStill ? .still : .animated
     }
 
@@ -54,19 +64,40 @@ public struct AstroWallpaperEffectLayout: Equatable {
     }
 
     public static func glowRGB(accent: UInt32, surfaceIsDark: Bool, surfaceRGB: UInt32? = nil) -> UInt32 {
-        // A black-on-black or white-on-white accent is not light. This is purely
-        // decorative: a small colored contrast, not an opaque veil behind the chat.
-        if let surfaceRGB {
-            let channelDistance = [0, 8, 16].map { shift in
-                abs(Int((accent >> shift) & 255) - Int((surfaceRGB >> shift) & 255))
+        return glowRGB(accent: accent, surfaceIsDark: surfaceIsDark, surfaceColors: surfaceRGB.map { [$0] } ?? [])
+    }
+
+    /// Check every declared color stop. In a Telegram gradient the first color
+    /// alone doesn't describe the part of the chat the moving glow crosses.
+    public static func glowRGB(accent: UInt32, surfaceIsDark: Bool, surfaceColors: [UInt32]) -> UInt32 {
+        func separation(_ ink: UInt32) -> Int {
+            var worst = 255
+            for stop in surfaceColors {
+                let red = abs(Int((ink >> 16) & 255) - Int((stop >> 16) & 255))
+                let green = abs(Int((ink >> 8) & 255) - Int((stop >> 8) & 255))
+                let blue = abs(Int(ink & 255) - Int(stop & 255))
+                worst = min(worst, max(red, green, blue))
             }
-            if (channelDistance.max() ?? 0) < 64 {
-                return surfaceIsDark ? 0x9cc8ff : 0x405589
-            }
+            return worst
         }
         let luma = luminance(accent)
-        if surfaceIsDark && luma < 0.20 { return 0x80b6ff }
-        if !surfaceIsDark && luma > 0.38 { return 0x526fa9 }
-        return accent & 0x00ffffff
+        let ink: UInt32
+        if surfaceIsDark && luma < 0.20 { ink = 0x80b6ff }
+        else if !surfaceIsDark && luma > 0.38 { ink = 0x526fa9 }
+        else { ink = accent & 0x00ffffff }
+        guard separation(ink) < 64 else { return ink }
+
+        // Pick the clearest of a small number of gentle alternatives; only
+        // change hue if the user's own accent would disappear.
+        let alternatives: [UInt32] = surfaceIsDark
+            ? [0x9cc8ff, 0xffc7a6, 0xc3abea]
+            : [0x405589, 0x834649, 0x3c725a]
+        var chosen = ink
+        var distance = separation(ink)
+        for candidate in alternatives {
+            let score = separation(candidate)
+            if score > distance { chosen = candidate; distance = score }
+        }
+        return chosen
     }
 }

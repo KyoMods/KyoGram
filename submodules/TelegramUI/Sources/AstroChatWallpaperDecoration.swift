@@ -24,6 +24,7 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
     private var appReduceMotion = false
     private var metrics: AstroWallpaperEffectLayout?
     private var glowLayout: AstroWallpaperEffectLayout?
+    private var glowMode: AstroWallpaperEffectPresentation?
     private var glowRGB: UInt32 = 0
     private var isDark = false
     private var visibleTop: CGFloat = 0
@@ -101,19 +102,23 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
         // No bitmap downloads, screenshots, reads of private photo data or changes to
         // the backdrop/blur sources. For photos use only the upstream display metadata.
         let isDark: Bool
-        let surfaceRGB: UInt32?
+        let colors: [UInt32]
         switch wallpaper {
         case let .color(rgb):
-            surfaceRGB = rgb
-            isDark = AstroWallpaperEffectLayout.luminance(rgb) < 0.34
-        case let .gradient(value) where !value.colors.isEmpty:
-            surfaceRGB = value.colors.first
-            isDark = value.colors.map(AstroWallpaperEffectLayout.luminance).reduce(0, +) / Double(value.colors.count) < 0.34
+            colors = [rgb]
+        case let .gradient(value):
+            colors = value.colors
+        case let .file(value) where value.isPattern:
+            colors = value.settings.colors
         default:
-            surfaceRGB = nil
-            isDark = contentIsDark ?? theme.overallDarkAppearance
+            colors = []
         }
-        let rgb = AstroWallpaperEffectLayout.glowRGB(accent: theme.list.itemAccentColor.rgb, surfaceIsDark: isDark, surfaceRGB: surfaceRGB)
+        if colors.isEmpty {
+            isDark = contentIsDark ?? theme.overallDarkAppearance
+        } else {
+            isDark = colors.map(AstroWallpaperEffectLayout.luminance).reduce(0, +) / Double(colors.count) < 0.34
+        }
+        let rgb = AstroWallpaperEffectLayout.glowRGB(accent: theme.list.itemAccentColor.rgb, surfaceIsDark: isDark, surfaceColors: colors)
         guard self.metrics != metrics || self.glowRGB != rgb || self.isDark != isDark else { return }
         self.metrics = metrics
         self.glowRGB = rgb
@@ -122,21 +127,27 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
     }
 
     private func reconcile() {
-        let reduced = self.appReduceMotion || UIAccessibility.isReduceMotionEnabled || UIAccessibility.isReduceTransparencyEnabled || UIAccessibility.isDarkerSystemColorsEnabled
+        let reduceMotion = self.appReduceMotion || UIAccessibility.isReduceMotionEnabled
+        let suppressTint = UIAccessibility.isReduceTransparencyEnabled || UIAccessibility.isDarkerSystemColorsEnabled
+        let reduced = reduceMotion || suppressTint
         let thermal = ProcessInfo.processInfo.thermalState
         let power = ProcessInfo.processInfo.isLowPowerModeEnabled || thermal == .serious || thermal == .critical
         let active = self.attached && self.focused && self.historyDisplayed && self.foregroundActiveAndUnlocked
-        func plays(_ effect: AstroChatEffect) -> Bool {
-            AstroChatEffectsPreferences.shared.playsWallpaperDecoration(effect, accountId: self.accountId, compatibleWallpaper: true, visibleAndActive: active, accessibilityPrefersStill: reduced, powerPrefersStill: power)
-        }
-
-        if let metrics, plays(.wallpaperGlow) {
-            self.updateGlow(metrics)
+        let glowMode = AstroWallpaperEffectLayout.glowPresentation(
+            enabled: AstroChatEffectsPreferences.shared.isEnabled(.wallpaperGlow, accountId: self.accountId),
+            visibleAndActive: active,
+            preferStill: reduceMotion || power,
+            suppressTint: suppressTint,
+            critical: thermal == .critical
+        )
+        if let metrics, glowMode != .hidden {
+            self.updateGlow(metrics, mode: glowMode)
         } else if let glow {
             glow.removeAllAnimations()
             glow.removeFromSuperlayer()
             self.glow = nil
             self.glowLayout = nil
+            self.glowMode = nil
         }
 
         let mode = AstroWallpaperEffectLayout.winterPresentation(
@@ -161,7 +172,7 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
         }
     }
 
-    private func updateGlow(_ layout: AstroWallpaperEffectLayout) {
+    private func updateGlow(_ layout: AstroWallpaperEffectLayout, mode: AstroWallpaperEffectPresentation) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
@@ -179,10 +190,18 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
         }
         let ink = UIColor(rgb: self.glowRGB)
         glow.colors = [ink.withAlphaComponent(self.isDark ? 0.39 : 0.30).cgColor, ink.withAlphaComponent(self.isDark ? 0.18 : 0.14).cgColor, ink.withAlphaComponent(0).cgColor]
-        if self.glowLayout != layout {
+        let animationKey = "KyoGram.wallpaperGlow"
+        if self.glowLayout != layout || self.glowMode != mode || (mode == .animated && glow.animation(forKey: animationKey) == nil) {
+            let frozenPosition = self.glowLayout == layout && self.glowMode == .animated ? glow.presentation()?.position : nil
             self.glowLayout = layout
+            self.glowMode = mode
             glow.bounds = CGRect(origin: .zero, size: layout.glowSize)
             glow.position = layout.glowStart
+            if mode == .still {
+                glow.position = frozenPosition ?? layout.glowStart
+                glow.removeAnimation(forKey: animationKey)
+                return
+            }
             let drift = CABasicAnimation(keyPath: "position")
             drift.fromValue = NSValue(cgPoint: layout.glowStart)
             drift.toValue = NSValue(cgPoint: layout.glowEnd)
@@ -190,7 +209,7 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
             drift.autoreverses = true
             drift.repeatCount = .infinity
             drift.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-            glow.add(drift, forKey: "KyoGram.wallpaperGlow")
+            glow.add(drift, forKey: animationKey)
         }
     }
 }

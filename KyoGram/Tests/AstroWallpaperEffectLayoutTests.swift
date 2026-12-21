@@ -29,6 +29,40 @@ final class AstroWallpaperEffectLayoutTests: XCTestCase {
         }
     }
 
+    func testGlowKeepsStaticInkForMotionAndEnergyLimitsButNeverBehindLockOrInHighContrast() {
+        for enabled in [false, true] {
+            for active in [false, true] {
+                for still in [false, true] {
+                    for suppressTint in [false, true] {
+                        for critical in [false, true] {
+                            let expected: AstroWallpaperEffectPresentation
+                            if !enabled || !active || suppressTint || critical { expected = .hidden }
+                            else { expected = still ? .still : .animated }
+                            XCTAssertEqual(AstroWallpaperEffectLayout.glowPresentation(
+                                enabled: enabled, visibleAndActive: active, preferStill: still,
+                                suppressTint: suppressTint, critical: critical
+                            ), expected)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    func testGlowDoesNotVanishOnLaterGradientAndPatternStops() {
+        let accent: UInt32 = 0x9cc8ff
+        let colors: [UInt32] = [0x151522, accent, 0x3c4656]
+        let ink = AstroWallpaperEffectLayout.glowRGB(accent: accent, surfaceIsDark: true, surfaceColors: colors)
+        XCTAssertNotEqual(ink, accent)
+        for stop in colors {
+            XCTAssertTrue([0, 8, 16].contains { shift in
+                abs(Int((ink >> shift) & 255) - Int((stop >> shift) & 255)) >= 64
+            })
+        }
+        XCTAssertEqual(ink, AstroWallpaperEffectLayout.glowRGB(accent: accent, surfaceIsDark: true, surfaceColors: colors.reversed()))
+        XCTAssertEqual(accent, AstroWallpaperEffectLayout.glowRGB(accent: accent, surfaceIsDark: true, surfaceColors: [0x121212, 0x393529]))
+    }
+
     func testGarlandAndSnowStartBelowPinnedHeader() throws {
         for top: CGFloat in [0, 94, 185, 287] {
             let layout = try XCTUnwrap(AstroWallpaperEffectLayout(size: CGSize(width: 390, height: 844), visibleTop: top))
