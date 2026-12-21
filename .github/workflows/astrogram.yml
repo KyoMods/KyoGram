@@ -1,4 +1,4 @@
-name: AstroGram iOS
+name: KyoGram
 
 on:
   workflow_dispatch:
@@ -117,10 +117,12 @@ jobs:
               raise SystemExit('Packaged display name or version does not match KyoGram and versions.json')
           print(f'Verified KyoGram {version}')
           PYTHON
+      - name: Stage KyoGram.ipa
+        run: cp bazel-bin/Telegram/Telegram.ipa KyoGram.ipa
       - name: Upload unsigned IPA
         uses: actions/upload-artifact@v6
         with:
-          name: AstroGram-unsigned
-          path: bazel-bin/Telegram/Telegram.ipa
+          name: KyoGram
+          path: KyoGram.ipa
           if-no-files-found: error
           retention-days: 7
