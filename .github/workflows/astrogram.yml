@@ -118,7 +118,7 @@ jobs:
           print(f'Verified KyoGram {version}')
           PYTHON
       - name: Upload unsigned IPA
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: AstroGram-unsigned
           path: bazel-bin/Telegram/Telegram.ipa
