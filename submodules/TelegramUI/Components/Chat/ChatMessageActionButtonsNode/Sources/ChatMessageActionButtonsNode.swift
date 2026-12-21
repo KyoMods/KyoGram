@@ -108,7 +108,9 @@ final class ChatMessageActionButtonNode: ASDisplayNode {
     private var backgroundColorView: UIImageView?
     
     private var maskPath: CGPath?
+    private var loadingEffectFrame = CGRect.zero
     private var loadingEffectView: TextLoadingEffectView?
+    private weak var fadingLoadingEffectView: TextLoadingEffectView?
     
     // Bubble mode off: the button stands on a capsule captured from glass. The button view and everything drawn on the
     // capsule live in its content view, as plain UIKit views. A node is built for one mode; switching the mode builds a
@@ -122,6 +124,7 @@ final class ChatMessageActionButtonNode: ASDisplayNode {
     private var absolutePosition: (CGRect, CGSize)?
     
     private var button: ReplyMarkupButton?
+    private var buttonMessageId: EngineMessage.Id?
     private var isActionEnabled = false
     private var isPressHighlighted = false
     var pressed: ((ReplyMarkupButton, Promise<Bool>) -> Void)?
@@ -132,6 +135,7 @@ final class ChatMessageActionButtonNode: ASDisplayNode {
     private let accessibilityArea: AccessibilityAreaNode
     
     private var progressDisposable: Disposable?
+    private var progressGeneration: UInt64 = 0
     
     init(isGlass: Bool) {
         self.isGlass = isGlass
@@ -213,12 +217,18 @@ final class ChatMessageActionButtonNode: ASDisplayNode {
 
     /// The stock plate and the glass capsule must agree about whether this
     /// action is available to touch and assistive technologies.
-    func updateAction(_ button: ReplyMarkupButton, customInfo: ChatMessageActionButtonsNode.CustomInfo?) {
+    func updateAction(_ button: ReplyMarkupButton, customInfo: ChatMessageActionButtonsNode.CustomInfo?, messageId: EngineMessage.Id) {
+        let changedAction = self.buttonMessageId != messageId || self.button != button
+        let wasEnabled = self.isActionEnabled
         self.button = button
+        self.buttonMessageId = messageId
         if case .disabled = button.action {
             self.isActionEnabled = false
         } else {
             self.isActionEnabled = customInfo?.isEnabled ?? true
+        }
+        if changedAction || (wasEnabled && !self.isActionEnabled) {
+            self.resetLoadingProgress()
         }
         if !self.isActionEnabled && self.isPressHighlighted {
             self.isPressHighlighted = false
@@ -246,20 +256,53 @@ final class ChatMessageActionButtonNode: ASDisplayNode {
 
     private func activateButton() -> Bool {
         guard self.isActionEnabled, let button = self.button, let pressed = self.pressed else { return false }
+        self.progressGeneration &+= 1
+        let generation = self.progressGeneration
+        self.progressDisposable?.dispose()
+        self.progressDisposable = nil
+
         let progressPromise = Promise<Bool>()
         pressed(button, progressPromise)
-
-        self.progressDisposable?.dispose()
+        // The callback can synchronously rebind or disable this button.
+        guard self.progressGeneration == generation else { return true }
         self.progressDisposable = (progressPromise.get()
         |> deliverOnMainQueue).startStrict(next: { [weak self] isLoading in
-            self?.updateIsLoading(isLoading: isLoading)
+            guard let self, self.progressGeneration == generation else { return }
+            self.updateIsLoading(isLoading: isLoading)
         })
         return true
+    }
+
+    private func resetLoadingProgress() {
+        self.progressGeneration &+= 1
+        self.progressDisposable?.dispose()
+        self.progressDisposable = nil
+        self.loadingEffectView?.removeFromSuperview()
+        self.loadingEffectView = nil
+        self.fadingLoadingEffectView?.removeFromSuperview()
+        self.fadingLoadingEffectView = nil
+    }
+
+    func updateLoadingEffectGeometry(frame: CGRect, maskPath: CGPath?) {
+        guard self.loadingEffectFrame != frame || self.maskPath != maskPath else { return }
+        self.loadingEffectFrame = frame
+        self.maskPath = maskPath
+        if let loadingEffectView = self.loadingEffectView {
+            self.applyLoadingEffectGeometry(to: loadingEffectView)
+        }
+    }
+
+    private func applyLoadingEffectGeometry(to view: TextLoadingEffectView) {
+        guard let maskPath = self.maskPath else { return }
+        view.frame = self.loadingEffectFrame
+        view.update(color: .white, rect: CGRect(origin: .zero, size: self.loadingEffectFrame.size), path: maskPath)
     }
 
     private func updateIsLoading(isLoading: Bool) {
         if isLoading {
             if self.loadingEffectView == nil {
+                self.fadingLoadingEffectView?.removeFromSuperview()
+                self.fadingLoadingEffectView = nil
                 let loadingEffectView = TextLoadingEffectView(frame: CGRect())
                 self.loadingEffectView = loadingEffectView
                 
@@ -275,16 +318,12 @@ final class ChatMessageActionButtonNode: ASDisplayNode {
                     self.view.addSubview(loadingEffectView)
                 }
                 
-                if let buttonView = self.buttonView, let maskPath = self.maskPath {
-                    let loadingFrame = buttonView.frame
-                    
-                    loadingEffectView.frame = loadingFrame
-                    loadingEffectView.update(color: UIColor(white: 1.0, alpha: 1.0), rect: CGRect(origin: CGPoint(), size: loadingFrame.size), path: maskPath)
-                }
+                self.applyLoadingEffectGeometry(to: loadingEffectView)
             }
         } else {
             if let loadingEffectView {
                 self.loadingEffectView = nil
+                self.fadingLoadingEffectView = loadingEffectView
                 loadingEffectView.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2, removeOnCompletion: false, completion: { [weak loadingEffectView] _ in
                     loadingEffectView?.removeFromSuperview()
                 })
@@ -374,7 +413,7 @@ final class ChatMessageActionButtonNode: ASDisplayNode {
             animation.animator.updateFrame(layer: view.layer, frame: frame, completion: nil)
         })
         // The loading shimmer follows the capsule.
-        self.maskPath = UIBezierPath(roundedRect: capsuleFrame, cornerRadius: height * 0.5).cgPath
+        self.updateLoadingEffectGeometry(frame: capsuleFrame, maskPath: UIBezierPath(roundedRect: capsuleFrame, cornerRadius: height * 0.5).cgPath)
         
         if let buttonView = self.buttonView {
             if buttonView.superview !== glassView.contentView {
@@ -671,7 +710,7 @@ final class ChatMessageActionButtonNode: ASDisplayNode {
                     }
                     
                     node.wallpaperBackgroundNode = backgroundNode
-                    node.updateAction(button, customInfo: customInfo)
+                    node.updateAction(button, customInfo: customInfo, messageId: message.id)
 
                     if isGlass {
                         node.applyGlass(width: width, localStyle: glassStyle, button: button, customInfo: customInfo, theme: theme, attributedTitle: attributedTitle, titleLayout: titleSize, titleConstrainedSize: CGSize(width: max(44.0, constrainedWidth - minimumSideInset - minimumSideInset - customIconSpaceWidth), height: CGFloat.greatestFiniteMagnitude), iconImage: iconImage, tintColor: tintColor, emojiIconSize: emojiIconSize, emojiIconSpacing: emojiIconSpacing, titleColor: titleColor, context: context, message: message, title: title, animation: animation)
@@ -752,7 +791,7 @@ final class ChatMessageActionButtonNode: ASDisplayNode {
                     }
 
                     let currentMaskPath = (node.layer.mask as? CAShapeLayer)?.path
-                    node.maskPath = maskPath
+                    node.updateLoadingEffectGeometry(frame: rect, maskPath: maskPath)
                     
                     let effectiveMaskPath = needsMask ? maskPath : nil
                     

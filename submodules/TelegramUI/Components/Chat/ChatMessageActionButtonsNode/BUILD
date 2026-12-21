@@ -44,6 +44,7 @@ swift_library(
         "//submodules/Display",
         "//submodules/SSignalKit/SwiftSignalKit",
         "//submodules/TelegramCore",
+        "//submodules/TelegramUI/Components/TextLoadingEffect",
     ],
 )
 
