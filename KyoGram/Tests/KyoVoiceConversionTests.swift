@@ -37,6 +37,7 @@ final class KyoVoiceConversionTests: XCTestCase {
         try withFixture(try XCTUnwrap(Data(base64Encoded: fixture))) { source, output in
             assertConversion(source: source, output: output, expectedPath: output.path)
             let audio = try AVAudioFile(forReading: output)
+            XCTAssertEqual(audio.fileFormat.streamDescription.pointee.mFormatID, kAudioFormatMPEG4AAC)
             XCTAssertGreaterThan(audio.length, 0)
             XCTAssertEqual(audio.fileFormat.channelCount, 1)
         }
@@ -46,6 +47,15 @@ final class KyoVoiceConversionTests: XCTestCase {
         try withFixture(Data("not an audio stream".utf8)) { source, output in
             assertConversion(source: source, output: output, expectedPath: nil)
             XCTAssertFalse(FileManager.default.fileExists(atPath: output.path))
+        }
+    }
+
+    func testExistingOutputIsNotReplacedOrReturnedAsSuccessfulConversion() throws {
+        try withFixture(try XCTUnwrap(Data(base64Encoded: fixture))) { source, output in
+            let existing = Data("existing file".utf8)
+            try existing.write(to: output)
+            assertConversion(source: source, output: output, expectedPath: nil)
+            XCTAssertEqual(try Data(contentsOf: output), existing)
         }
     }
 }
