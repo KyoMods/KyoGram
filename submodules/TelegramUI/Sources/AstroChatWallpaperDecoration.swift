@@ -8,8 +8,10 @@ import SwiftSignalKit
 import TelegramCore
 import TelegramPresentationData
 
-/// A drawing-only sibling of the wallpaper, below history and all controls.
+/// The glow belongs behind history. Its companion ornaments sit above the rows,
+/// below every control (never inside Telegram's sampled bubble wallpaper).
 final class AstroChatWallpaperDecoration: ASDisplayNode {
+    let ornamentNode = ASDisplayNode()
     private let accountId: Int64
     private var glow: CAGradientLayer?
     private var winter: AstroWinterWallpaper?
@@ -17,6 +19,7 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
     private let applicationState = MetaDisposable()
     private var focused = false
     private var attached = false
+    private var historyDisplayed = true
     private var foregroundActiveAndUnlocked = false
     private var appReduceMotion = false
     private var metrics: AstroWallpaperEffectLayout?
@@ -31,6 +34,9 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
         self.isLayerBacked = true
         self.clipsToBounds = true
         self.isOpaque = false
+        self.ornamentNode.isLayerBacked = true
+        self.ornamentNode.isOpaque = false
+        self.ornamentNode.clipsToBounds = true
         let names: [Notification.Name] = [
             AstroChatEffectsPreferences.didChange,
             UIAccessibility.reduceMotionStatusDidChangeNotification,
@@ -83,6 +89,12 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
         self.reconcile()
     }
 
+    func setHistoryDisplayed(_ value: Bool) {
+        guard value != self.historyDisplayed else { return }
+        self.historyDisplayed = value
+        self.reconcile()
+    }
+
     func update(size: CGSize, wallpaper: TelegramWallpaper, theme: PresentationTheme, contentIsDark: Bool?, visibleTop: CGFloat? = nil) {
         if let visibleTop { self.visibleTop = visibleTop }
         let metrics = AstroWallpaperEffectLayout(size: size, visibleTop: self.visibleTop)
@@ -113,7 +125,7 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
         let reduced = self.appReduceMotion || UIAccessibility.isReduceMotionEnabled || UIAccessibility.isReduceTransparencyEnabled || UIAccessibility.isDarkerSystemColorsEnabled
         let thermal = ProcessInfo.processInfo.thermalState
         let power = ProcessInfo.processInfo.isLowPowerModeEnabled || thermal == .serious || thermal == .critical
-        let active = self.attached && self.focused && self.foregroundActiveAndUnlocked
+        let active = self.attached && self.focused && self.historyDisplayed && self.foregroundActiveAndUnlocked
         func plays(_ effect: AstroChatEffect) -> Bool {
             AstroChatEffectsPreferences.shared.playsWallpaperDecoration(effect, accountId: self.accountId, compatibleWallpaper: true, visibleAndActive: active, accessibilityPrefersStill: reduced, powerPrefersStill: power)
         }
@@ -127,16 +139,22 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
             self.glowLayout = nil
         }
 
-        if let metrics, plays(.winterWallpaper) {
+        let mode = AstroWallpaperEffectLayout.winterPresentation(
+            enabled: AstroChatEffectsPreferences.shared.isEnabled(.winterWallpaper, accountId: self.accountId),
+            visibleAndActive: active,
+            preferStill: reduced || power,
+            critical: thermal == .critical
+        )
+        if let metrics, mode != .hidden {
             let winter: AstroWinterWallpaper
             if let current = self.winter {
                 winter = current
             } else {
                 winter = AstroWinterWallpaper()
-                self.layer.addSublayer(winter.layer)
+                self.ornamentNode.layer.addSublayer(winter.layer)
                 self.winter = winter
             }
-            winter.update(layout: metrics, isDark: self.isDark)
+            winter.update(layout: metrics, isDark: self.isDark, mode: mode)
         } else if let winter {
             winter.stop()
             self.winter = nil
@@ -179,7 +197,11 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
 
 private final class AstroWinterWallpaper {
     let layer = CALayer()
-    private let snow = CAEmitterLayer()
+    private let flakes = CALayer()
+    private let edgeWeight = CAGradientLayer()
+    private let stillFlakes = CAShapeLayer()
+    private var snow: CAEmitterLayer?
+    private var currentMode: AstroWinterPresentation?
     private let cable = CAShapeLayer()
     private let lamps = [CAShapeLayer(), CAShapeLayer(), CAShapeLayer()]
     private var snowIsDark: Bool?
@@ -199,66 +221,110 @@ private final class AstroWinterWallpaper {
     init() {
         self.layer.isOpaque = false
         self.layer.masksToBounds = true
-        self.layer.addSublayer(self.snow)
+        self.layer.addSublayer(self.flakes)
+        self.flakes.addSublayer(self.stillFlakes)
+        // Keep the text column readable without losing snow on a full history.
+        self.edgeWeight.startPoint = CGPoint(x: 0, y: 0.5)
+        self.edgeWeight.endPoint = CGPoint(x: 1, y: 0.5)
+        self.edgeWeight.colors = [1.0, 0.85, 0.24, 0.24, 0.85, 1.0].map { UIColor(white: 1, alpha: CGFloat($0)).cgColor }
+        self.edgeWeight.locations = [0, 0.08, 0.24, 0.76, 0.92, 1]
+        self.flakes.mask = self.edgeWeight
         self.layer.addSublayer(self.cable)
         for lamp in self.lamps {
             self.layer.addSublayer(lamp)
         }
-        self.snow.emitterShape = .line
-        self.snow.emitterMode = .surface
         self.cable.fillColor = UIColor.clear.cgColor
         self.cable.lineWidth = 1.15
     }
 
+    private func removeEmitter() {
+        self.snow?.birthRate = 0
+        self.snow?.emitterCells = nil
+        self.snow?.removeFromSuperlayer()
+        self.snow = nil
+    }
+
     func stop() {
-        self.snow.birthRate = 0.0
-        self.snow.emitterCells = nil
+        self.removeEmitter()
         self.layer.removeFromSuperlayer()
     }
 
-    func update(layout: AstroWallpaperEffectLayout, isDark: Bool) {
-        guard self.currentLayout != layout || self.snowIsDark != isDark else { return }
+    func update(layout: AstroWallpaperEffectLayout, isDark: Bool, mode: AstroWinterPresentation) {
+        guard self.currentLayout != layout || self.snowIsDark != isDark || self.currentMode != mode else { return }
         let previousLayout = self.currentLayout
+        let paletteChanged = self.snowIsDark != isDark
         self.currentLayout = layout
+        self.snowIsDark = isDark
+        self.currentMode = mode
         let size = layout.size
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
         self.layer.frame = CGRect(origin: .zero, size: size)
-        self.snow.frame = self.layer.bounds
-        self.snow.emitterPosition = CGPoint(x: size.width * 0.5, y: layout.emitterY)
-        self.snow.emitterSize = CGSize(width: size.width, height: 1.0)
-        self.snow.birthRate = AstroChatEffectsPreferences.winterParticleBirthRate(width: size.width)
+        self.flakes.frame = self.layer.bounds
+        self.edgeWeight.frame = self.flakes.bounds
+        self.stillFlakes.frame = self.flakes.bounds
         self.cable.frame = self.layer.bounds
         for lamp in self.lamps {
             lamp.frame = self.layer.bounds
         }
-        if previousLayout?.snowLifetime != layout.snowLifetime || previousLayout?.fallSpeed != layout.fallSpeed || self.snowIsDark != isDark {
-            guard let dot = Self.dot else { CATransaction.commit(); return }
-            self.snowIsDark = isDark
-            let cell = CAEmitterCell()
-            cell.contents = dot
-            cell.contentsScale = 1.5
-            cell.color = (isDark ? UIColor.white : UIColor(rgb: 0x587590)).cgColor
-            cell.birthRate = 1.0
-            cell.lifetime = layout.snowLifetime
-            cell.lifetimeRange = 0.6
-            cell.emissionLongitude = .pi * 0.5
-            cell.emissionRange = 0.35
-            cell.velocity = layout.fallSpeed
-            cell.velocityRange = 14.0
-            cell.yAcceleration = 2.5
-            cell.scale = 0.81
-            cell.scaleRange = 0.25
-            cell.alphaRange = 0.12
-            cell.alphaSpeed = -0.025
-            self.snow.emitterCells = [cell]
-            if previousLayout == nil {
-                // Use layer-local time. A few already falling flakes on entry,
-                // without a burst, extra particles, or a display link.
-                self.snow.beginTime = self.layer.convertTime(CACurrentMediaTime(), from: nil) - min(3.0, Double(layout.snowLifetime) * 0.35)
+        let snowColor = isDark ? UIColor.white : UIColor(rgb: 0x526d92)
+        if mode == .animated {
+            self.stillFlakes.path = nil
+            let emitter: CAEmitterLayer
+            let newEmitter = self.snow == nil
+            if let current = self.snow {
+                emitter = current
+            } else {
+                emitter = CAEmitterLayer()
+                emitter.emitterShape = .line
+                emitter.emitterMode = .surface
+                self.flakes.addSublayer(emitter)
+                self.snow = emitter
             }
+            emitter.frame = self.flakes.bounds
+            emitter.emitterPosition = CGPoint(x: size.width * 0.5, y: layout.emitterY)
+            emitter.emitterSize = CGSize(width: size.width, height: 1)
+            emitter.birthRate = AstroChatEffectsPreferences.winterParticleBirthRate(width: size.width)
+            emitter.opacity = isDark ? 0.94 : 0.86
+            if newEmitter || paletteChanged || previousLayout?.snowLifetime != layout.snowLifetime || previousLayout?.fallSpeed != layout.fallSpeed {
+                if let dot = Self.dot {
+                    let cell = CAEmitterCell()
+                    cell.contents = dot
+                    cell.contentsScale = 1.5
+                    cell.color = snowColor.cgColor
+                    cell.birthRate = 1
+                    cell.lifetime = layout.snowLifetime
+                    cell.lifetimeRange = 0.6
+                    cell.emissionLongitude = .pi * 0.5
+                    cell.emissionRange = 0.35
+                    cell.velocity = layout.fallSpeed
+                    cell.velocityRange = 14
+                    cell.yAcceleration = 2.5
+                    cell.scale = 1.05
+                    cell.scaleRange = 0.25
+                    cell.alphaSpeed = -0.02
+                    emitter.emitterCells = [cell]
+                    if newEmitter {
+                        emitter.beginTime = self.flakes.convertTime(CACurrentMediaTime(), from: nil) - min(3, Double(layout.snowLifetime) * 0.35)
+                    }
+                }
+            }
+        } else {
+            // Accessibility / low power: no emitter or animation. Use deterministic
+            // flakes so rotating or opening the keyboard never makes the dots jitter.
+            self.removeEmitter()
+            let dots = CGMutablePath()
+            let height = max(0, size.height - layout.emitterY - 10)
+            for i in 0 ..< 20 {
+                let x = size.width * CGFloat((i * 43 + 3) % 101) / 100
+                let y = layout.emitterY + 6 + height * CGFloat((i * 59 + 13) % 101) / 100
+                let diameter: CGFloat = i.isMultiple(of: 3) ? 3.8 : 2.8
+                dots.addEllipse(in: CGRect(x: x, y: y, width: diameter, height: diameter))
+            }
+            self.stillFlakes.path = dots
+            self.stillFlakes.fillColor = snowColor.withAlphaComponent(0.82).cgColor
         }
-        self.snow.opacity = isDark ? 0.86 : 0.78
         let margin: CGFloat = 13.0
         let width = max(0.0, size.width - 2.0 * margin)
         let start = layout.garlandY
@@ -276,12 +342,13 @@ private final class AstroWinterWallpaper {
             let position = CGFloat(index + 1) / CGFloat(count + 1)
             let x = margin + width * position
             let y = start + 2.0 * drape * position * (1.0 - position)
-            paths[index % paths.count].addEllipse(in: CGRect(x: x - 2.25, y: y, width: 4.5, height: 6.0))
+            paths[index % paths.count].addEllipse(in: CGRect(x: x - 2.7, y: y, width: 5.4, height: 7.0))
         }
         for (index, lamp) in self.lamps.enumerated() {
             lamp.path = paths[index]
-            lamp.fillColor = UIColor(rgb: colors[index]).withAlphaComponent(0.91).cgColor
+            lamp.fillColor = UIColor(rgb: colors[index]).cgColor
+            lamp.lineWidth = 0.8
+            lamp.strokeColor = (isDark ? UIColor.black : UIColor.white).withAlphaComponent(0.75).cgColor
         }
-        CATransaction.commit()
     }
 }

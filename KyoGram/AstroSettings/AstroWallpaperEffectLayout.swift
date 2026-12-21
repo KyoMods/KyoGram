@@ -1,5 +1,11 @@
 import Foundation
 
+public enum AstroWinterPresentation: Equatable {
+    case hidden
+    case still
+    case animated
+}
+
 /// Geometry in chat coordinates; never depends on pixels or a wallpaper resource.
 public struct AstroWallpaperEffectLayout: Equatable {
     public let size: CGSize
@@ -12,6 +18,13 @@ public struct AstroWallpaperEffectLayout: Equatable {
         guard top + 32 <= size.height else { return nil }
         self.size = size
         self.visibleTop = top
+    }
+
+    /// Accessibility / energy settings stop motion, not the user's static decoration.
+    /// No layer is shown behind a lock, for a covered chat, or at critical temperature.
+    public static func winterPresentation(enabled: Bool, visibleAndActive: Bool, preferStill: Bool, critical: Bool) -> AstroWinterPresentation {
+        guard enabled, visibleAndActive, !critical else { return .hidden }
+        return preferStill ? .still : .animated
     }
 
     public var garlandY: CGFloat { visibleTop + 8 }

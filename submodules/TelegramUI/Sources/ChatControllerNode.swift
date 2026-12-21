@@ -237,6 +237,9 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
     let contentDimNode: ASDisplayNode
     let backgroundNode: WallpaperBackgroundNode
     private var astroWallpaperDecoration: AstroChatWallpaperDecoration?
+    private var topHistoryDecorationNode: ASDisplayNode {
+        return self.astroWallpaperDecoration?.ornamentNode ?? self.historyNodeContainer
+    }
     private var astroChannelFooterObserver: NSObjectProtocol?
     /// False for a wallpaper its host owns (`ChatExternalWallpaper`, a profile's chat tabs): the chat only reads it
     /// (bubble and service backgrounds, content stats) and never inserts, lays out, retints, fades or animates it.
@@ -1160,16 +1163,20 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         self.contentContainerNode.accessibilityUsesViewElements = true
         if self.ownsBackgroundNode {
             self.contentContainerNode.contentNode.addSubnode(self.backgroundNode)
-            if self.context.sharedContext.applicationBindings.isMainApp {
-                // A sibling, never part of the wallpaper's sampled/blurred bubble sources.
-                let decoration = AstroChatWallpaperDecoration(context: self.context)
-                self.astroWallpaperDecoration = decoration
-                self.contentContainerNode.contentNode.addSubnode(decoration)
-                decoration.setFocused(self.isInFocus)
-            }
+        }
+        // A host can supply the wallpaper itself. Decorations still belong to this
+        // chat and must never be embedded in the host's sampled bubble wallpaper.
+        if self.context.sharedContext.applicationBindings.isMainApp {
+            let decoration = AstroChatWallpaperDecoration(context: self.context)
+            self.astroWallpaperDecoration = decoration
+            self.contentContainerNode.contentNode.addSubnode(decoration)
+            decoration.setFocused(self.isInFocus || controller?.isInFocus == true)
         }
         self.contentContainerNode.contentNode.addSubnode(self.historyNodeContainer)
-        
+        if let decoration = self.astroWallpaperDecoration {
+            self.contentContainerNode.contentNode.addSubnode(decoration.ornamentNode)
+        }
+
         self.contentContainerNode.contentNode.addSubnode(self.messageTransitionNode)
         
         self.contentContainerNode.contentNode.addSubnode(self.floatingTopicsPanelContainer)
@@ -1428,7 +1435,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             if let inlineSearchResultsView = self.inlineSearchResults?.view {
                 self.contentContainerNode.contentNode.view.insertSubview(emptyNode.view, belowSubview: inlineSearchResultsView)
             } else {
-                self.contentContainerNode.contentNode.insertSubnode(emptyNode, aboveSubnode: self.historyNodeContainer)
+                self.contentContainerNode.contentNode.insertSubnode(emptyNode, aboveSubnode: self.topHistoryDecorationNode)
             }
             
             if let (size, insets, leftInset, rightInset) = self.validEmptyNodeLayout {
@@ -1714,11 +1721,14 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                 containerNode.cornerRadius = 26.0
                 if self.ownsBackgroundNode {
                     containerNode.addSubnode(self.backgroundNode)
-                    if let decoration = self.astroWallpaperDecoration {
-                        containerNode.addSubnode(decoration)
-                    }
+                }
+                if let decoration = self.astroWallpaperDecoration {
+                    containerNode.addSubnode(decoration)
                 }
                 containerNode.addSubnode(self.historyNodeContainer)
+                if let decoration = self.astroWallpaperDecoration {
+                    containerNode.addSubnode(decoration.ornamentNode)
+                }
                 self.contentContainerNode.isHidden = true
                 if let restrictedNode = self.restrictedNode {
                     containerNode.addSubnode(restrictedNode)
@@ -1759,14 +1769,16 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                 if self.ownsBackgroundNode {
                     self.contentContainerNode.contentNode.insertSubnode(self.backgroundNode, at: 0)
                     self.contentContainerNode.contentNode.insertSubnode(self.historyNodeContainer, aboveSubnode: self.backgroundNode)
-                    if let decoration = self.astroWallpaperDecoration {
-                        self.contentContainerNode.contentNode.insertSubnode(decoration, belowSubnode: self.historyNodeContainer)
-                    }
                 } else {
                     self.contentContainerNode.contentNode.insertSubnode(self.historyNodeContainer, at: 0)
                 }
+                if let decoration = self.astroWallpaperDecoration {
+                    self.contentContainerNode.contentNode.insertSubnode(decoration, belowSubnode: self.historyNodeContainer)
+                    self.contentContainerNode.contentNode.insertSubnode(decoration.ornamentNode, aboveSubnode: self.historyNodeContainer)
+                }
+                self.contentContainerNode.isHidden = false
                 if let restrictedNode = self.restrictedNode {
-                    self.contentContainerNode.contentNode.insertSubnode(restrictedNode, aboveSubnode: self.historyNodeContainer)
+                    self.contentContainerNode.contentNode.insertSubnode(restrictedNode, aboveSubnode: self.topHistoryDecorationNode)
                 }
                 self.navigationBar?.isHidden = false
             }
@@ -2514,10 +2526,11 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                 displayMode = .aspectFit
             }
             self.backgroundNode.updateLayout(size: wallpaperBounds.size, displayMode: displayMode, transition: transition)
-            if let decoration = self.astroWallpaperDecoration {
-                transition.updateFrame(node: decoration, frame: wallpaperBounds)
-                decoration.update(size: wallpaperBounds.size, wallpaper: self.chatPresentationInterfaceState.chatWallpaper, theme: self.chatPresentationInterfaceState.theme, contentIsDark: self.backgroundNode.contentStats?.isDark, visibleTop: insets.top + floatingTopicsPanelInsets.top)
-            }
+        }
+        if let decoration = self.astroWallpaperDecoration {
+            transition.updateFrame(node: decoration, frame: wallpaperBounds)
+            transition.updateFrame(node: decoration.ornamentNode, frame: wallpaperBounds)
+            decoration.update(size: wallpaperBounds.size, wallpaper: self.chatPresentationInterfaceState.chatWallpaper, theme: self.chatPresentationInterfaceState.theme, contentIsDark: self.backgroundNode.contentStats?.isDark, visibleTop: insets.top + floatingTopicsPanelInsets.top)
         }
 
         transition.updateBounds(node: self.historyNodeContainer, bounds: contentBounds)
@@ -3062,7 +3075,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                     expandedInputDimNode.backgroundColor = UIColor(white: 0.0, alpha: 0.5)
                     expandedInputDimNode.alpha = 0.0
                     self.expandedInputDimNode = expandedInputDimNode
-                    self.contentContainerNode.contentNode.insertSubnode(expandedInputDimNode, aboveSubnode: self.historyNodeContainer)
+                    self.contentContainerNode.contentNode.insertSubnode(expandedInputDimNode, aboveSubnode: self.topHistoryDecorationNode)
                     transition.updateAlpha(node: expandedInputDimNode, alpha: 1.0)
                     expandedInputDimNode.frame = exandedFrame
                     transition.animatePositionAdditive(node: expandedInputDimNode, offset: CGPoint(x: 0.0, y: previousInputPanelOrigin.y - inputPanelOrigin))
@@ -4095,6 +4108,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             }
         }
         
+        self.astroWallpaperDecoration?.setHistoryDisplayed(self.restrictedNode == nil && !(self.alwaysShowSearchResultsAsList && self.inlineSearchResults != nil))
         transition.updateAlpha(node: self.navigateButtons, alpha: showNavigateButtons ? 1.0 : 0.0)
 
         let listBottomInset = self.historyNode.insets.top
@@ -4243,7 +4257,9 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             
             if self.ownsBackgroundNode {
                 self.backgroundNode.update(wallpaper: chatPresentationInterfaceState.chatWallpaper, starGift: chatPresentationInterfaceState.theme.starGift, animated: true)
-                self.astroWallpaperDecoration?.update(size: self.backgroundNode.bounds.size, wallpaper: chatPresentationInterfaceState.chatWallpaper, theme: chatPresentationInterfaceState.theme, contentIsDark: self.backgroundNode.contentStats?.isDark)
+            }
+            if let decoration = self.astroWallpaperDecoration {
+                decoration.update(size: decoration.bounds.size, wallpaper: chatPresentationInterfaceState.chatWallpaper, theme: chatPresentationInterfaceState.theme, contentIsDark: self.backgroundNode.contentStats?.isDark)
             }
             
             self.historyNode.verticalScrollIndicatorColor = UIColor(white: 0.5, alpha: 0.8)
@@ -4331,7 +4347,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             if let restrictionText = restrictionText {
                 if self.restrictedNode == nil {
                     let restrictedNode = ChatRecentActionsEmptyNode(theme: chatPresentationInterfaceState.theme, chatWallpaper: chatPresentationInterfaceState.chatWallpaper, chatBubbleCorners: chatPresentationInterfaceState.bubbleCorners, hasIcon: false)
-                    self.historyNodeContainer.supernode?.insertSubnode(restrictedNode, aboveSubnode: self.historyNodeContainer)
+                    self.historyNodeContainer.supernode?.insertSubnode(restrictedNode, aboveSubnode: self.topHistoryDecorationNode)
                     self.restrictedNode = restrictedNode
                 }
                 self.restrictedNode?.setup(title: "", text: processedPeerRestrictionText(restrictionText))
