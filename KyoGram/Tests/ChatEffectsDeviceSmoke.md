@@ -45,3 +45,26 @@ Reduce Transparency and Increase Contrast toggled separately on the first
 account: preserve native/accessibility fallbacks and working controls. Compare
 off/on/off rather than expecting an unstyled screenshot where Telegram already
 uses a native material. No device result is implied by inclusion of this matrix.
+
+
+## Send, delete, and group sender rows
+
+In a real chat, open KyoGram's chat-effects settings and compare off → on → off,
+using the same messages in both native list backends where available. Record
+these independently from the glass and new-incoming-text cases above.
+
+- **Send from the composer:** send one short line and one long reply with the
+  KyoGram landing pulse off and on. If the debug spring is enabled, repeat
+  with it off. A screen recording should show one continuous flight with no
+  abrupt trailing-edge snap or second full-bubble bounce. Reduce Motion must
+  suppress the optional landing pulse.
+- **Delete a message:** long-press and delete the top of two neighboring
+  messages with _Turn Off Deletion Particles_ on. Repeat while the list is
+  settling from a scroll. The deleted message must not reappear over the next
+  row while it closes the gap. Turn particles back on: particles may show
+  below the live rows, but never a duplicate intact message. Delete just one
+  member of an album and verify the surviving members stay visible.
+- **Mini avatars:** open a group with alternating and grouped senders, then
+  its reply thread. A visible native gutter author avatar must not also
+  appear by the sender name. Repeat while scrolling/collapsing runs and with
+  bubbles off. Forwarded or anonymous authors must not acquire a mini avatar.

@@ -31,3 +31,8 @@ swift_library(
         "//visibility:public",
     ],
 )
+
+exports_files(
+    ["Sources/ChatMessageRemovalVisibility.swift"],
+    visibility = ["//KyoGram/Tests/ChatRemoval:__pkg__"],
+)

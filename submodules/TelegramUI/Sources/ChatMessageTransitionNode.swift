@@ -361,12 +361,11 @@ public final class ChatMessageTransitionNodeImpl: ASDisplayNode, ChatMessageTran
         }()
 
         public static let spring: AnimationParameters = {
-            let duration = chatMessageTransitionAnimationDuration(0.5)
+            let duration = chatMessageTransitionAnimationDuration(AstroTextSendMotion.springDuration)
             return AnimationParameters(
                 duration: duration,
-                // The horizontal spring of a text message settles twice as fast as the vertical one: the bubble
-                // first snaps to its horizontal position and keeps travelling up.
-                textHorizontalDuration: duration * 0.5,
+                // Avoid a visibly separate horizontal snap while the row is still travelling up.
+                textHorizontalDuration: duration * AstroTextSendMotion.horizontalDurationFraction,
                 verticalCurve: ChatMessageTransitionNodeImpl.verticalSpring.curve,
                 horizontalCurve: ChatMessageTransitionNodeImpl.horizontalSpring.curve,
                 verticalListCurve: ChatMessageTransitionNodeImpl.verticalSpring.listCurve(duration: duration),
@@ -400,14 +399,14 @@ public final class ChatMessageTransitionNodeImpl: ASDisplayNode, ChatMessageTran
         }
     }
 
-    /// Vertical axis, ζ ≈ 0.75: a soft overshoot (about 3% of the travelled distance) shared with the history list.
-    public static let verticalSpring = SpringParameters(stiffness: 300.0, damping: 26.0)
+    /// The list uses the same critically damped curve, so a long flight cannot overshoot the destination.
+    public static let verticalSpring = SpringParameters(stiffness: AstroTextSendMotion.verticalStiffness, damping: AstroTextSendMotion.verticalDamping)
     /// Horizontal axis, critically damped (ζ = 1.0), so an outgoing bubble never travels past the trailing edge.
     public static let horizontalSpring = SpringParameters(stiffness: 400.0, damping: 40.0)
     /// Scale of a text message: it leaves the input field at 100%, squashes to `scaleDipScale` during the first
     /// `scaleDipFraction` of the transition, then springs back to 100% by the end of it. Both phases run
     /// critically damped springs (ζ = 1.0), so the bubble settles without a bounce.
-    public static let scaleDipScale: CGFloat = 0.9
+    public static let scaleDipScale = AstroTextSendMotion.minimumBubbleScale
     public static let scaleDipFraction: Double = 0.3
     public static let scaleDownSpring = SpringParameters(stiffness: 400.0, damping: 40.0)
     public static let scaleUpSpring = SpringParameters(stiffness: 400.0, damping: 40.0)
@@ -862,7 +861,7 @@ public final class ChatMessageTransitionNodeImpl: ASDisplayNode, ChatMessageTran
                     let anchorCompensation = CGPoint(x: (scaleAnchor.x - scaleCenter.x) * scaleDip, y: (scaleAnchor.y - scaleCenter.y) * scaleDip)
                     // All four animations keep their final values (`removeOnCompletion: false`) and are removed
                     // together once the last one completes. If Core Animation removed one phase on its own, the other
-                    // phase of the same key path would still be applied for one frame (scale 0.9 instead of 1.0),
+                    // phase of the same key path could still be applied for one frame,
                     // which shows as a blink of the bubble right after it lands.
                     let scaleAnimationKeys = ["sendTransitionScaleDown", "sendTransitionScaleDownPosition", "sendTransitionScaleUp", "sendTransitionScaleUpPosition"]
                     let containerLayer = self.containerNode.layer
@@ -881,12 +880,13 @@ public final class ChatMessageTransitionNodeImpl: ASDisplayNode, ChatMessageTran
 
 
                 if let itemNode = self.itemNode as? ChatMessageBubbleItemNode {
-                    if self.sendLandingPulse && permitsTextMotion {
+                    if self.sendLandingPulse && permitsTextMotion,
+                       let offset = AstroTextSendMotion.landingOffset(bubbleHeight: self.contextSourceNode.contentRect.height) {
                         // Settle only the bubble, not the full-width portal or the native text flight.
                         let settle = CAKeyframeAnimation(keyPath: "position.y")
                         settle.isAdditive = true
-                        settle.values = [0.0, 0.0, -2.0, 0.0]
-                        settle.keyTimes = [0.0, 0.64, 0.83, 1.0]
+                        settle.values = [0.0, 0.0, offset, 0.0]
+                        settle.keyTimes = [0.0, 0.52, 0.82, 1.0]
                         settle.timingFunctions = Array(repeating: CAMediaTimingFunction(name: .easeInEaseOut), count: 3)
                         settle.duration = verticalDuration
                         self.contextSourceNode.contentNode.layer.add(settle, forKey: "KyoGram.sendSettle")

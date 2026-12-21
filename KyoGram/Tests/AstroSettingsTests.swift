@@ -364,6 +364,19 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertLessThanOrEqual(AstroChatEffectsPreferences.winterLightCount(width: 10_000.0), 14)
     }
 
+    func testComposerSpringSettlesAxesTogetherWithoutLargeBounceOrSquash() {
+        let duration = AstroTextSendMotion.springDuration
+        XCTAssertLessThanOrEqual(duration, 0.40)
+        XCTAssertLessThanOrEqual(duration * (1 - AstroTextSendMotion.horizontalDurationFraction), 0.07)
+        let dampingRatio = AstroTextSendMotion.verticalDamping / (2 * sqrt(AstroTextSendMotion.verticalStiffness))
+        XCTAssertEqual(dampingRatio, 1, accuracy: 0.0001)
+        XCTAssertGreaterThan(AstroTextSendMotion.minimumBubbleScale, 0.95)
+        XCTAssertEqual(AstroTextSendMotion.landingOffset(bubbleHeight: 40), -1.0)
+        XCTAssertEqual(AstroTextSendMotion.landingOffset(bubbleHeight: 500), -1.25)
+        XCTAssertNil(AstroTextSendMotion.landingOffset(bubbleHeight: .infinity))
+        XCTAssertNil(AstroTextSendMotion.landingOffset(bubbleHeight: 0))
+    }
+
     func testAstroMiniAvatarRequiresOptInAndVisibleGroupAuthor() throws {
         let suite = "AstroMiniAvatar.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
@@ -373,6 +386,7 @@ final class AstroSettingsTests: XCTestCase {
         effects.setEnabled(.authorMiniAvatar, enabled: true, accountId: 1)
         XCTAssertTrue(effects.showsAuthorMiniAvatar(accountId: 1, hasVisibleDirectGroupAuthor: true, availableWidth: 180.0))
         XCTAssertFalse(effects.showsAuthorMiniAvatar(accountId: 1, hasVisibleDirectGroupAuthor: true, availableWidth: 180.0, hasNativeAvatar: true))
+        XCTAssertFalse(effects.showsAuthorMiniAvatar(accountId: 1, hasVisibleDirectGroupAuthor: true, availableWidth: 180.0, hasNativeAvatar: false, hasNativeAvatarHeader: true))
         XCTAssertFalse(effects.showsAuthorMiniAvatar(accountId: 2, hasVisibleDirectGroupAuthor: true, availableWidth: 180.0))
         XCTAssertFalse(effects.showsAuthorMiniAvatar(accountId: 1, hasVisibleDirectGroupAuthor: false, availableWidth: 180.0))
         XCTAssertFalse(effects.showsAuthorMiniAvatar(accountId: 1, hasVisibleDirectGroupAuthor: true, availableWidth: 110.0))

@@ -33,6 +33,7 @@ public final class ChatMessageItemImpl: ChatMessageItem, CustomStringConvertible
     let dateHeader: ChatMessageDateHeader
     let topicHeader: ChatMessageDateHeader?
     let avatarHeader: ChatMessageAvatarHeader?
+    public var hasNativeAuthorAvatarHeader: Bool { self.avatarHeader != nil }
 
     public let headers: [ListViewItemHeader]
 

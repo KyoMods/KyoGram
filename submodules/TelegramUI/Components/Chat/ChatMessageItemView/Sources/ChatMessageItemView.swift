@@ -741,17 +741,16 @@ open class ChatMessageItemView: ListViewItemNode, ChatMessageItemNodeProtocol {
         self.fetchEffectDisposable?.dispose()
     }
     
-    private var hiddenForHistoryRemoval = false
+    private var historyRemovalVisibility = ChatMessageRemovalVisibility()
 
     public func hideForHistoryRemoval() {
-        guard !self.isHidden else { return }
-        self.hiddenForHistoryRemoval = true
+        guard !self.isHidden, let item = self.item,
+              self.historyRemovalVisibility.retire(members: Set(item.content.map { $0.0.stableId })) else { return }
         self.isHidden = true
     }
 
-    private func restoreVisibilityAfterHistoryRemoval() {
-        if self.hiddenForHistoryRemoval {
-            self.hiddenForHistoryRemoval = false
+    private func restoreVisibilityAfterHistoryRemoval(replacingWith members: Set<UInt32>? = nil) {
+        if self.historyRemovalVisibility.restore(replacingWith: members) {
             self.isHidden = false
         }
     }
@@ -766,7 +765,9 @@ open class ChatMessageItemView: ListViewItemNode, ChatMessageItemNodeProtocol {
     }
     
     open func setupItem(_ item: ChatMessageItem, synchronousLoad: Bool) {
-        self.restoreVisibilityAfterHistoryRemoval()
+        if self.historyRemovalVisibility.retiredMembers != nil {
+            self.restoreVisibilityAfterHistoryRemoval(replacingWith: Set(item.content.map { $0.0.stableId }))
+        }
         self.item = item
     }
     

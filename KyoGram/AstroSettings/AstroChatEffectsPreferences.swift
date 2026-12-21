@@ -18,6 +18,21 @@ public enum AstroInlineButtonGlass: String, CaseIterable {
     case tinted
 }
 
+/// Keeps the two-axis composer flight in step and the opt-in landing barely perceptible.
+public enum AstroTextSendMotion {
+    public static let springDuration: Double = 0.38
+    public static let horizontalDurationFraction: Double = 0.84
+    public static let verticalStiffness: CGFloat = 300
+    // Critical damping for mass 1. The native list follows this same spring.
+    public static let verticalDamping: CGFloat = 2 * sqrt(verticalStiffness)
+    public static let minimumBubbleScale: CGFloat = 0.97
+
+    public static func landingOffset(bubbleHeight: CGFloat) -> Double? {
+        guard bubbleHeight.isFinite, bubbleHeight >= 16 else { return nil }
+        return -Double(min(1.25, bubbleHeight * 0.025))
+    }
+}
+
 public struct AstroChatEffectsPreferences {
     public static let shared = AstroChatEffectsPreferences()
     public static let didChange = Notification.Name("KyoGram.chatEffects.changed")
@@ -114,8 +129,8 @@ public struct AstroChatEffectsPreferences {
         return self.inlineButtonGlass(accountId: accountId)
     }
 
-    public func showsAuthorMiniAvatar(accountId: Int64, hasVisibleDirectGroupAuthor: Bool, availableWidth: CGFloat, hasNativeAvatar: Bool = false) -> Bool {
-        return hasVisibleDirectGroupAuthor && !hasNativeAvatar && availableWidth >= 128.0 && self.isEnabled(.authorMiniAvatar, accountId: accountId)
+    public func showsAuthorMiniAvatar(accountId: Int64, hasVisibleDirectGroupAuthor: Bool, availableWidth: CGFloat, hasNativeAvatar: Bool = false, hasNativeAvatarHeader: Bool = false) -> Bool {
+        return hasVisibleDirectGroupAuthor && !hasNativeAvatar && !hasNativeAvatarHeader && availableWidth >= 128.0 && self.isEnabled(.authorMiniAvatar, accountId: accountId)
     }
 
     public static func miniAvatarNameWidth(availableAfterStockBadges: CGFloat, extraBadgeWidth: CGFloat) -> CGFloat? {

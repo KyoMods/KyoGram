@@ -3196,7 +3196,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     } else {
                         isGroup = chatPeer is TelegramGroup
                     }
-                    if AstroChatEffectsPreferences.shared.showsAuthorMiniAvatar(accountId: item.context.account.id.int64, hasVisibleDirectGroupAuthor: isGroup, availableWidth: maximumNodeWidth, hasNativeAvatar: hasAvatar) {
+                    if AstroChatEffectsPreferences.shared.showsAuthorMiniAvatar(accountId: item.context.account.id.int64, hasVisibleDirectGroupAuthor: isGroup, availableWidth: maximumNodeWidth, hasNativeAvatar: hasAvatar, hasNativeAvatarHeader: item.hasNativeAuthorAvatarHeader) {
                         hasTitleAvatar = true
                         titleAvatarDiameter = 20.0
                     }

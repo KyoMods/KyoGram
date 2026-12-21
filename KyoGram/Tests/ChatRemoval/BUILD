@@ -5,5 +5,6 @@ swift_test(
     srcs = [
         "ChatRemovalSelectionTests.swift",
         "//submodules/TelegramUI:Sources/KyoChatDeleteSelection.swift",
+        "//submodules/TelegramUI/Components/Chat/ChatMessageItemView:Sources/ChatMessageRemovalVisibility.swift",
     ],
 )

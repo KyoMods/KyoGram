@@ -160,6 +160,8 @@ public protocol ChatMessageItem: ListViewItem, ChatHistoryItemWithHeaders {
     var content: ChatMessageItemContent { get }
     var disableDate: Bool { get }
     var effectiveAuthorId: EnginePeer.Id? { get }
+    /// True when the row publishes the native floating author avatar to the list.
+    var hasNativeAuthorAvatarHeader: Bool { get }
     var additionalContent: ChatMessageItemAdditionalContent? { get }
 
     var message: EngineRawMessage { get }
@@ -172,6 +174,10 @@ public protocol ChatMessageItem: ListViewItem, ChatHistoryItemWithHeaders {
     var bubbleStyle: ChatMessageBubbleStyle { get }
     
     func merged(with neighbors: ChatHistoryItemNeighbors, isRotated: Bool) -> (top: ChatMessageMerge, bottom: ChatMessageMerge, dateAtBottom: ChatMessageHeaderSpec)
+}
+
+public extension ChatMessageItem {
+    var hasNativeAuthorAvatarHeader: Bool { false }
 }
 
 public func hasCommentButton(item: ChatMessageItem) -> Bool {
