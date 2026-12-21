@@ -169,7 +169,8 @@ final class InstantPageV2ButtonPillView: UIView {
             self.backgroundColor = colors.fill
         }
         let button = self.attachment.button
-        if !self.isDisabled, button.color == nil, !button.isLink, let tint = self.theme.chatButtonGlassTint?(button) {
+        if !self.isDisabled, button.color == nil, !button.isLink, let tint = self.theme.chatButtonGlassTint?(button),
+           !UIAccessibility.isReduceTransparencyEnabled, !UIAccessibility.isDarkerSystemColorsEnabled {
             let backdrop = self.glassBackdrop ?? UIVisualEffectView(effect: nil)
             if self.glassBackdrop == nil {
                 backdrop.isUserInteractionEnabled = false

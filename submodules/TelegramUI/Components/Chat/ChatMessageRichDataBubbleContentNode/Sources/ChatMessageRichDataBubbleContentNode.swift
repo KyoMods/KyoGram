@@ -906,7 +906,8 @@ public class ChatMessageRichDataBubbleContentNode: ChatMessageBubbleContentNode 
                 let buttonSuccessBackgroundColor = isIncoming ? buttonSuccessColor.withMultipliedAlpha(0.15) : buttonSuccessColor
                 let buttonSuccessForegroundColor = isIncoming ? buttonSuccessColor : UIColor.white
                 
-                let glassStyle = AstroChatEffectsPreferences.shared.resolvedInlineButtonGlass(accountId: item.context.account.id.int64, allowsRestyling: true, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled)
+                // Async layout reads only the stored preference. The UIKit pill resolves accessibility when painted.
+                let glassStyle = AstroChatEffectsPreferences.shared.inlineButtonGlass(accountId: item.context.account.id.int64)
                 let chatButtonGlassTint: ((InstantPageButton) -> UIColor?)?
                 if glassStyle == .stock {
                     chatButtonGlassTint = nil

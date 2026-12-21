@@ -65,6 +65,10 @@ final class InstantPageButtonHighlightTests: XCTestCase {
             func backdrops() -> [UIVisualEffectView] { return pill.subviews.compactMap { $0 as? UIVisualEffectView } }
             XCTAssertTrue(backdrops().isEmpty)
             pill.update(attachment: item, theme: glass)
+            if UIAccessibility.isReduceTransparencyEnabled || UIAccessibility.isDarkerSystemColorsEnabled {
+                XCTAssertTrue(backdrops().isEmpty, "Accessibility must keep the original style")
+                continue
+            }
             guard let backdrop = backdrops().first else { return XCTFail("No material on the real rich button") }
             XCTAssertFalse(backdrop.isUserInteractionEnabled)
             XCTAssertEqual(backdrop.contentView.backgroundColor, tint)
