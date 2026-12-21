@@ -62,11 +62,6 @@ extension AstroAppearancePresentation {
                 textSelectionColor: link.withAlphaComponent(0.2), textSelectionKnobColor: link
             )
         }
-        let messages = base.chat.message.withUpdated(
-            incoming: messageColors(base.chat.message.incoming, incoming: true, fill: style.incomingFill, text: style.incomingText, secondary: style.incomingSecondary, link: style.incomingLink),
-            outgoing: messageColors(base.chat.message.outgoing, incoming: false, fill: style.outgoingFill, text: style.outgoingText, secondary: style.outgoingSecondary, link: style.outgoingLink),
-            outgoingCheckColor: color(style.outgoingSecondary)
-        )
         let previousAccent = native.themeSpecificAccentColors[reference.index]
         let explicitWallpaper = native.themeSpecificChatWallpapers[coloredThemeIndex(reference: reference, accentColor: previousAccent)]
             ?? native.themeSpecificChatWallpapers[reference.index] ?? previousAccent?.wallpaper
@@ -78,19 +73,33 @@ extension AstroAppearancePresentation {
         case .file where !original.chatWallpaper.isPattern: useCanvas = false
         default: useCanvas = explicitWallpaper == nil
         }
-        let chat = base.chat.withUpdated(
-            defaultWallpaper: useCanvas ? .color(style.wallpaper) : nil, animateMessageColors: false, message: messages,
-            inputPanel: base.chat.inputPanel.withUpdated(
-                panelBackgroundColor: panel.withAlphaComponent(base.chat.inputPanel.panelBackgroundColor.cgColor.alpha),
-                panelBackgroundColorNoWallpaper: panel.withAlphaComponent(base.chat.inputPanel.panelBackgroundColorNoWallpaper.cgColor.alpha), panelSeparatorColor: controls.withAlphaComponent(0.35),
-                panelControlAccentColor: accent, panelControlColor: secondary,
-                inputBackgroundColor: input, inputStrokeColor: controls, inputPlaceholderColor: secondary,
-                inputTextColor: foreground, inputControlColor: secondary, actionControlFillColor: accent, actionControlForegroundColor: onAccent,
-                primaryTextColor: foreground, secondaryTextColor: secondary
-            ),
-            conversationStyle: self.options.preset == .chatGPT ? .assistant : .messages, roundedMessageBackgrounds: self.options.preset == .chatGPT && self.options.bubbleShape == .preset,
-            inheritedBubbleCorners: original.chatBubbleCorners
+        let inputPanel = base.chat.inputPanel.withUpdated(
+            panelBackgroundColor: panel.withAlphaComponent(base.chat.inputPanel.panelBackgroundColor.cgColor.alpha),
+            panelBackgroundColorNoWallpaper: panel.withAlphaComponent(base.chat.inputPanel.panelBackgroundColorNoWallpaper.cgColor.alpha), panelSeparatorColor: controls.withAlphaComponent(0.35),
+            panelControlAccentColor: accent, panelControlColor: secondary,
+            inputBackgroundColor: input, inputStrokeColor: controls, inputPlaceholderColor: secondary,
+            inputTextColor: foreground, inputControlColor: secondary, actionControlFillColor: accent, actionControlForegroundColor: onAccent,
+            primaryTextColor: foreground, secondaryTextColor: secondary
         )
+        // A detailed preset still styles the app chrome on a bubble-free page.
+        // Keep Telegram's plain-page contrast, native message layout and geometry.
+        let bubbleMode = original.chatBubbleCorners.bubbleMode
+        let chat: PresentationThemeChat
+        if bubbleMode {
+            let messages = base.chat.message.withUpdated(
+                incoming: messageColors(base.chat.message.incoming, incoming: true, fill: style.incomingFill, text: style.incomingText, secondary: style.incomingSecondary, link: style.incomingLink),
+                outgoing: messageColors(base.chat.message.outgoing, incoming: false, fill: style.outgoingFill, text: style.outgoingText, secondary: style.outgoingSecondary, link: style.outgoingLink),
+                outgoingCheckColor: color(style.outgoingSecondary)
+            )
+            chat = base.chat.withUpdated(
+                defaultWallpaper: useCanvas ? .color(style.wallpaper) : nil, animateMessageColors: false, message: messages,
+                inputPanel: inputPanel,
+                conversationStyle: self.options.preset == .chatGPT ? .assistant : .messages, roundedMessageBackgrounds: self.options.preset == .chatGPT && self.options.bubbleShape == .preset,
+                inheritedBubbleCorners: original.chatBubbleCorners
+            )
+        } else {
+            chat = base.chat.withUpdated(inputPanel: inputPanel)
+        }
         let root = base.rootController.withUpdated(
             tabBar: base.rootController.tabBar.withUpdated(selectedIconColor: accent, selectedTextColor: accent),
             navigationBar: base.rootController.navigationBar.withUpdated(buttonColor: accent, primaryTextColor: foreground, secondaryTextColor: secondary, accentTextColor: accent,
@@ -105,6 +114,7 @@ extension AstroAppearancePresentation {
         theme.forceSync = base.forceSync
         theme.starGift = base.starGift
         var result = original.withUpdated(theme: theme)
+        guard bubbleMode else { return result }
         if useCanvas { result = result.withUpdated(chatWallpaper: .color(style.wallpaper)) }
         if let corners = self.options.bubbleShape.corners(preset: self.options.preset) {
             var updated = result.chatBubbleCorners

@@ -41,6 +41,49 @@ final class AstroDetailedThemeRendererTests: XCTestCase {
         }
     }
 
+    func testPlainPageUsesItsOwnLightAndDarkThemeAndKeepsMessageContrast() throws {
+        let data = defaultPresentationData()
+        var settings = PresentationThemeSettings.defaultSettings
+        settings.chatBubbleSettings.bubbleMode = false
+        settings.chatBubbleSettings.serifMessageFont = true
+        // The bubbles-on theme must not decide whether a plain-page preset is eligible.
+        settings.theme = .local(PresentationLocalTheme(title: "Bubbles", resource: LocalFileMediaResource(fileId: 7), resolvedWallpaper: nil))
+        settings.chatBubbleSettings.bubblelessTheme = .builtin(.neutral)
+        settings.chatBubbleSettings.bubblelessAutomaticTheme = .builtin(.neutralNight)
+        for dark in [false, true] {
+            let native = bubblelessPresentationTheme(dark ? defaultDarkPresentationTheme : data.theme)
+            let page = PresentationData(strings: data.strings, theme: native, autoNightModeTriggered: dark,
+                chatWallpaper: bubblelessChatWallpaper(theme: native), chatFontSize: data.chatFontSize,
+                chatBubbleCorners: PresentationChatBubbleCorners(settings: settings.chatBubbleSettings),
+                listsFontSize: data.listsFontSize, dateTimeFormat: data.dateTimeFormat, nameDisplayOrder: data.nameDisplayOrder,
+                nameSortOrder: data.nameSortOrder, reduceMotion: data.reduceMotion, largeEmoji: data.largeEmoji)
+            for preset: AstroAppearancePalettePreset in [.iMessage, .chatGPT] {
+                let options = AstroAppearanceOptions(preset: preset, bubbleShape: .rounded)
+                let transform = AstroAppearancePresentation(options: options).transform
+                let result = transform.applying(to: page, settings: settings)
+                let colors = try XCTUnwrap(preset.detailedTheme(dark: dark))
+                XCTAssertEqual(result.theme.rootController.navigationBar.buttonColor, UIColor(rgb: colors.accent))
+                XCTAssertEqual(result.theme.chatList.itemBackgroundColor, UIColor(rgb: colors.wallpaper))
+                XCTAssertEqual(result.theme.chat.inputPanel.inputTextColor, UIColor(rgb: colors.inputText))
+                XCTAssertEqual(result.theme.chat.inputPanel.panelBackgroundColor.cgColor.alpha, native.chat.inputPanel.panelBackgroundColor.cgColor.alpha)
+                XCTAssertEqual(result.theme.chat.conversationStyle, .native)
+                XCTAssertTrue(result.theme.chat.message === native.chat.message)
+                XCTAssertTrue(result.theme.chat.serviceMessage === native.chat.serviceMessage)
+                XCTAssertEqual(result.chatBubbleCorners, page.chatBubbleCorners)
+                XCTAssertEqual(result.chatWallpaper, page.chatWallpaper)
+                let contrast = AstroAppearancePresentation(options: options.resolved(increaseContrast: true)).transform
+                XCTAssertTrue(contrast.applying(to: page, settings: settings) === page)
+                var installed = settings
+                if dark {
+                    installed.chatBubbleSettings.bubblelessAutomaticTheme = settings.theme
+                } else {
+                    installed.chatBubbleSettings.bubblelessTheme = settings.theme
+                }
+                XCTAssertTrue(transform.applying(to: page, settings: installed) === page)
+            }
+        }
+    }
+
     func testExplicitPillHasNoTailAndKeepsBubblelessAndTypographySettings() {
         var settings = PresentationThemeSettings.defaultSettings
         settings.chatBubbleSettings.serifMessageFont = true
