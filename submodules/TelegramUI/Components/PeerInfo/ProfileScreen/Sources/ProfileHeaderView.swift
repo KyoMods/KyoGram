@@ -17,7 +17,6 @@ import AppBundle
 import TelegramStringFormatting
 import ImageBlur
 import PeerInfoPaneNode
-import AstroSettings
 
 final class ProfileHeaderView: UIView {
     struct Colors: Equatable {
