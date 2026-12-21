@@ -209,3 +209,20 @@ ios_unit_test(
     runner = ":AstroPhotoCompressionTestRunner",
     deps = [":KyoSettingsSearchFieldUITestsLib"],
 )
+
+swift_library(
+    name = "KyoVoiceConversionTestsLib",
+    testonly = True,
+    srcs = ["KyoVoiceConversionTests.swift"],
+    deps = [
+        "//submodules/Media/ConvertOpusToAAC",
+        "//submodules/SSignalKit/SwiftSignalKit",
+    ],
+)
+
+ios_unit_test(
+    name = "KyoVoiceConversionTests",
+    minimum_os_version = "15.0",
+    runner = ":AstroPhotoCompressionTestRunner",
+    deps = [":KyoVoiceConversionTestsLib"],
+)
