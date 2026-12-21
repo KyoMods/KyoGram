@@ -17,6 +17,7 @@ import AppBundle
 import TelegramStringFormatting
 import ImageBlur
 import PeerInfoPaneNode
+import PeerInfoPanes
 
 final class ProfileHeaderView: UIView {
     struct Colors: Equatable {
@@ -100,6 +101,44 @@ final class ProfileHeaderView: UIView {
     var restGeometry: ProfileCollapseInput?
     private var identityCard: AstroProfileIdentityCardView?
     private var identityCardFrame = CGRect.zero
+    private var bubbleBackdrop: AstroProfileBubbleBackdropView?
+    private var ownBubbles: AstroOwnProfileBubbles?
+    private var bubbleAccountRecordId: Int64?
+    private var bubbleRegion: CGRect?
+    private var bubbleTint: UIColor?
+
+    // My Profile configures this independently of collectible gifts, their orbits, and Settings.
+    func updateOwnProfileBubbles(context: AccountContext, region: CGRect?, tint: UIColor) {
+        guard let region else {
+            self.removeOwnProfileBubbles()
+            return
+        }
+        let accountRecordId = context.account.id.int64
+        if self.bubbleAccountRecordId != accountRecordId || self.ownBubbles == nil {
+            self.removeOwnProfileBubbles()
+            let backdrop = AstroProfileBubbleBackdropView(frame: .zero)
+            backdrop.isUserInteractionEnabled = false
+            backdrop.accessibilityElementsHidden = true
+            self.insertSubview(backdrop, belowSubview: self.avatarContainer)
+            self.bubbleBackdrop = backdrop
+            self.ownBubbles = AstroOwnProfileBubbles(context: context, backdrop: backdrop)
+            self.bubbleAccountRecordId = accountRecordId
+        }
+        self.bubbleBackdrop?.frame = region
+        self.bubbleRegion = CGRect(origin: .zero, size: region.size)
+        self.bubbleTint = tint
+        // The layout is normally followed by a motion pass. Its event is the single
+        // authority on visibility, including scroll/expanded photo/search.
+    }
+
+    func removeOwnProfileBubbles() {
+        self.ownBubbles = nil
+        self.bubbleBackdrop?.removeFromSuperview()
+        self.bubbleBackdrop = nil
+        self.bubbleAccountRecordId = nil
+        self.bubbleRegion = nil
+        self.bubbleTint = nil
+    }
 
     // Only the profile page configures this decoration; the Settings header shares this view.
     func updateIdentityCard(_ placement: AstroProfileCardLayout.Placement?, theme: PresentationTheme, hasCoverColor: Bool) {
@@ -1016,6 +1055,10 @@ final class ProfileHeaderView: UIView {
         let panePinnedFraction = panePinnedFraction ?? self.panePinnedFraction
         writer.event {
             self.isAtRest = profileHeaderIsAtRest(scroll: scroll, photoShift: photoShift)
+            if let bubbles = self.ownBubbles {
+                let hideBubbles = abs(scroll) > 8.0 || hidesAvatarForPhoto || self.hidesAvatarForStories || self.hidesTitleForSearch
+                bubbles.update(region: hideBubbles ? nil : self.bubbleRegion, tint: self.bubbleTint)
+            }
         }
         let rest = self.rest
 

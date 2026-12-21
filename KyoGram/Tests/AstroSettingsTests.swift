@@ -562,6 +562,17 @@ final class AstroSettingsTests: XCTestCase {
         }
     }
 
+    func testAstroProfileBubbleRegionStaysInAvatarBand() {
+        let band = CGRect(x: 12.0, y: 0.0, width: 364.0, height: 0.0)
+        let avatar = CGRect(x: 144.0, y: 78.0, width: 100.0, height: 100.0)
+        XCTAssertEqual(
+            AstroProfilePreferences.floatingBubbleRegion(horizontalBand: band, avatarFrame: avatar, navigationBottom: 92.0),
+            CGRect(x: 12.0, y: 94.0, width: 364.0, height: 84.0)
+        )
+        XCTAssertNil(AstroProfilePreferences.floatingBubbleRegion(horizontalBand: band, avatarFrame: avatar, navigationBottom: 155.0))
+        XCTAssertNil(AstroProfilePreferences.floatingBubbleRegion(horizontalBand: CGRect(x: 0.0, y: 0.0, width: 100.0, height: 0.0), avatarFrame: avatar, navigationBottom: 92.0))
+    }
+
     func testAstroProfileBubbleHostBlocksBeforeUIKitStateUpdatesAndRecovers() {
         var host = AstroProfileBubbleHostActivity()
         XCTAssertFalse(host.allowsMotion(currentWindowVisible: true, currentSceneActive: true))

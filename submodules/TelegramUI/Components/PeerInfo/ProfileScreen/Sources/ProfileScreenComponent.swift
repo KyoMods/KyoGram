@@ -1597,6 +1597,15 @@ final class ProfileScreenComponent: Component {
                     return availableSize
                 }
                 let layout = header.layout
+                let ownBubbles = snapshot.isMyProfile && component.data?.peer?.id == component.context.account.peerId
+                    && self.controller?.profileBubbleSurfaceVisible == true && !snapshot.isMediaOnly && !self.isEditing
+                    && component.context.sharedContext.applicationBindings.isMainApp
+                    && AstroProfilePreferences().decoration(.floatingBubbles, accountRecordId: component.context.account.id.int64)
+                let bubbleRegion = ownBubbles ? AstroProfilePreferences.floatingBubbleRegion(
+                    horizontalBand: CGRect(x: bandMinX + 8.0, y: 0.0, width: max(0.0, bandWidth - 16.0), height: 0.0),
+                    avatarFrame: layout.avatarFrame, navigationBottom: environment.navigationHeight
+                ) : nil
+                self.headerView.updateOwnProfileBubbles(context: component.context, region: bubbleRegion, tint: gradient == nil ? theme.list.itemAccentColor : .white)
                 // Resolve the per-account opt-in from this real profile, never from Settings' shared header.
                 let cardPlacement: AstroProfileCardLayout.Placement?
                 if let data = component.data, let peer = data.peer, case let .user(user) = peer,
@@ -1776,6 +1785,7 @@ final class ProfileScreenComponent: Component {
                 self.applyRestVisibility()
                 self.applyPinnedContentAlpha(transition: .immediate)
             } else {
+                self.headerView.removeOwnProfileBubbles()
                 self.headerView.updateIdentityCard(nil, theme: theme, hasCoverColor: false)
                 self.headerView.restGeometry = nil
                 self.isHeaderColorShown = false
@@ -2215,6 +2225,14 @@ final class ProfileScreenComponent: Component {
 
         static func musicContent(_ file: TelegramMediaFile, strings: PresentationStrings) -> ProfileMusicIslandView.Content {
             return ProfilePageCore.musicContent(file, strings: strings)
+        }
+
+        func refreshProfileBubbleVisibility() {
+            if self.controller?.profileBubbleSurfaceVisible == true {
+                self.state?.updated(transition: .immediate)
+            } else {
+                self.headerView.removeOwnProfileBubbles()
+            }
         }
 
         func setGiftOrbitsVisible(_ visible: Bool) {
@@ -4909,6 +4927,7 @@ final class ProfileScreenComponent: Component {
             if let theme = self.component?.presentationData.theme {
                 self.headerView.updateIdentityCard(nil, theme: theme, hasCoverColor: false)
             }
+            self.headerView.removeOwnProfileBubbles()
             self.isLentToExpansion = true
             self.contentOffsetWhenLent = self.pageScroller.offset
 

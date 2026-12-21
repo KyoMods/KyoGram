@@ -6,6 +6,7 @@ import Display
 import TelegramCore
 import AvatarNode
 import AccountContext
+import PeerInfoPanes
 import SwiftSignalKit
 import TelegramPresentationData
 import PhotoResources

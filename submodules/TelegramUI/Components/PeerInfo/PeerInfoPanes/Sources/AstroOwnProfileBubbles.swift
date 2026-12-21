@@ -6,10 +6,10 @@ import SwiftSignalKit
 
 /// The profile banner's ordinary view, with a window-change callback that fires even
 /// when reattachment/detachment does not cause a profile layout pass.
-final class AstroProfileBubbleBackdropView: UIView {
+public final class AstroProfileBubbleBackdropView: UIView {
     var windowChanged: (() -> Void)?
 
-    override func didMoveToWindow() {
+    public override func didMoveToWindow() {
         super.didMoveToWindow()
         self.windowChanged?()
     }
@@ -17,7 +17,7 @@ final class AstroProfileBubbleBackdropView: UIView {
 
 /// Compositor-only decorations behind the avatar. This object exists only while
 /// the My Profile screen is presented; it never handles input or media.
-final class AstroOwnProfileBubbles {
+public final class AstroOwnProfileBubbles {
     private let accountRecordId: Int64
     private weak var backdrop: AstroProfileBubbleBackdropView?
     private weak var observedWindow: UIWindow?
@@ -32,7 +32,7 @@ final class AstroOwnProfileBubbles {
     private var region: CGRect?
     private var tint: UIColor?
 
-    init(context: AccountContext, backdrop: AstroProfileBubbleBackdropView) {
+    public init(context: AccountContext, backdrop: AstroProfileBubbleBackdropView) {
         self.accountRecordId = context.account.id.int64
         self.backdrop = backdrop
         backdrop.windowChanged = { [weak self] in self?.reconcile() }
@@ -93,7 +93,7 @@ final class AstroOwnProfileBubbles {
         self.remove()
     }
 
-    func update(region: CGRect?, tint: UIColor?) {
+    public func update(region: CGRect?, tint: UIColor?) {
         guard self.region != region || self.tint != tint else { return }
         self.region = region
         self.tint = tint

@@ -105,6 +105,17 @@ public struct AstroProfilePreferences {
             && self.decoration(.floatingBubbles, accountRecordId: accountRecordId)
     }
 
+    /// The portrait band contains the effect; the name and navigation controls are excluded.
+    public static func floatingBubbleRegion(horizontalBand: CGRect, avatarFrame: CGRect, navigationBottom: CGFloat) -> CGRect? {
+        let top = max(avatarFrame.minY, navigationBottom + 2.0)
+        let bottom = avatarFrame.maxY
+        guard [horizontalBand.minX, horizontalBand.width, top, bottom, navigationBottom].allSatisfy(\.isFinite),
+              horizontalBand.width >= 150.0, bottom - top >= 34.0 else {
+            return nil
+        }
+        return CGRect(x: horizontalBand.minX, y: top, width: horizontalBand.width, height: bottom - top)
+    }
+
     /// Returns at most four bubbles, with room for their small, vertical compositor motion.
     public static func floatingBubbleLayout(size: CGSize) -> [CGRect] {
         guard size.width.isFinite, size.height.isFinite, size.width >= 150.0, size.height >= 34.0 else { return [] }

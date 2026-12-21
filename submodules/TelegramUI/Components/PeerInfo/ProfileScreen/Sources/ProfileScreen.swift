@@ -620,6 +620,7 @@ public final class ProfileScreen: ViewControllerComponentContainer, PeerInfoScre
     /// Between `viewWillDisappear` and the next appearance (a swipe back holding the push, an expansion's close): no intro
     /// starts, and the open's hand-off timer leaves the landing to `viewDidAppear`.
     private var isDisappearing = false
+    private(set) var profileBubbleSurfaceVisible = false
 
     /// The open looks landed (its hand-off time, `viewDidAppear` at the latest, or the chat-title expansion returning the
     /// page): the live orbit takes over from the baked spring. Once; `relayout` false when the caller lays the page out
@@ -996,16 +997,21 @@ public final class ProfileScreen: ViewControllerComponentContainer, PeerInfoScre
     override public func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         self.isDisappearing = true
+        self.profileBubbleSurfaceVisible = false
+        self.pageView?.refreshProfileBubbleVisibility()
         self.dismissAllTooltips()
     }
 
     override public func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         if self.peerId == self.context.account.peerId, profileEntryIsMyProfile(self.entry) {
+            self.profileBubbleSurfaceVisible = true
             let alias = AstroProfilePreferences().alias(accountId: self.context.account.peerId.toInt64())
             if self.lastVisibleLocalAlias != alias {
                 self.lastVisibleLocalAlias = alias
                 self.pageView?.relayout(transition: .immediate)
+            } else if AstroProfilePreferences().decoration(.floatingBubbles, accountRecordId: self.context.account.id.int64) {
+                self.pageView?.refreshProfileBubbleVisibility()
             }
         }
         #if DEBUG
