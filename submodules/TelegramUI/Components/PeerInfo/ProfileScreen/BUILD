@@ -56,6 +56,7 @@ swift_library(
     ],
     deps = [
         "//KyoGram/AstroSettings",
+        "//KyoGram/AstroSettingsUI",
         "//submodules/AccountContext",
         "//submodules/AccountUtils",
         "//submodules/CallListUI",

@@ -51,6 +51,31 @@ final class SettingsModelTests: XCTestCase {
         XCTAssertEqual(self.rows(f, in: .wallet), [.wallet(showsBalance: true)])
     }
 
+    func testKyoGramPrecedesSavedMessagesRegardlessOfAccountFeatures() throws {
+        for hasWallet in [false, true] {
+            for hasExtraRows in [false, true] {
+                var f = self.facts()
+                f.walletAvailable = hasWallet
+                if hasExtraRows {
+                    f.proxy = .telegram
+                    f.bots = [SettingsBot(id: 42, isNew: false)]
+                    f.otherAccounts = [SettingsAccount(id: 1, unread: 2)]
+                }
+                let rows = settingsSections(f).flatMap { $0.rows }
+                let index = try XCTUnwrap(rows.firstIndex(of: .kyoGram))
+                XCTAssertEqual(rows.filter { $0 == .kyoGram }.count, 1)
+                XCTAssertEqual(rows.dropFirst(index + 1).first, .savedMessages)
+                if hasWallet {
+                    let wallet = try XCTUnwrap(rows.firstIndex(of: .wallet(showsBalance: false)))
+                    XCTAssertLessThan(wallet, index)
+                    if !hasExtraRows {
+                        XCTAssertEqual(wallet + 1, index)
+                    }
+                }
+            }
+        }
+    }
+
     func testProxyRowNeedsServers() {
         var f = self.facts()
         XCTAssertTrue(self.rows(f, in: .proxy).isEmpty)
@@ -68,10 +93,10 @@ final class SettingsModelTests: XCTestCase {
 
     func testContactsRowOnlyWithTheNewsFeed() {
         var f = self.facts()
-        XCTAssertEqual(self.rows(f, in: .shortcuts), [.savedMessages, .recentCalls, .devices(.empty), .chatFolders])
+        XCTAssertEqual(self.rows(f, in: .shortcuts), [.kyoGram, .savedMessages, .recentCalls, .devices(.empty), .chatFolders])
         f.newsFeedEnabled = true
         f.contactsWarning = true
-        XCTAssertEqual(self.rows(f, in: .shortcuts), [.savedMessages, .recentCalls, .contacts(warning: true), .devices(.empty), .chatFolders])
+        XCTAssertEqual(self.rows(f, in: .shortcuts), [.kyoGram, .savedMessages, .recentCalls, .contacts(warning: true), .devices(.empty), .chatFolders])
     }
 
     func testAdvancedRowsInTodaysOrder() {

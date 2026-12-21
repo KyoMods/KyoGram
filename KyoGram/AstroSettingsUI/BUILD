@@ -54,7 +54,11 @@ swift_library(
         "//submodules/TelegramPresentationData",
         "//submodules/TelegramUIPreferences",
     ],
-    visibility = ["//submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen:__pkg__", "//submodules/TelegramUI:__pkg__"],
+    visibility = [
+        "//submodules/TelegramUI:__pkg__",
+        "//submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen:__pkg__",
+        "//submodules/TelegramUI/Components/PeerInfo/ProfileScreen:__pkg__",
+    ],
 )
 
 exports_files(

@@ -31,8 +31,6 @@ enum SettingsSection: Int, CaseIterable {
     case advanced
     case payment
     case extra
-    // KYOGRAM: Group the fork's entry and its optional shortcuts.
-    case kyoGram
     case support
 }
 
@@ -230,6 +228,9 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
         }
     }
     
+    items[.shortcuts]!.append(PeerInfoScreenDisclosureItem(id: 0, text: astroSettingsTitle(strings: presentationData.strings), icon: PresentationResourcesSettings.kyoGram, action: {
+        interaction.openSettings(.kyoGram)
+    }))
     items[.shortcuts]!.append(PeerInfoScreenDisclosureItem(id: 1, text: presentationData.strings.Settings_SavedMessages, icon: PresentationResourcesSettings.savedMessages, action: {
         interaction.openSettings(.savedMessages)
     }))
@@ -362,11 +363,6 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
         }
     }
     
-    // KYOGRAM: Add the KyoGram settings entry.
-    items[.kyoGram]!.append(PeerInfoScreenDisclosureItem(id: 0, text: astroSettingsTitle(strings: presentationData.strings), action: {
-        interaction.openSettings(.kyoGram)
-    }))
-
     items[.support]!.append(PeerInfoScreenDisclosureItem(id: 0, text: presentationData.strings.Settings_Support, icon: PresentationResourcesSettings.support, action: {
         interaction.openSettings(.support)
     }))

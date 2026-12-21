@@ -20,6 +20,7 @@ import WalletContext
 import UndoUI
 import PeerNameColorScreen
 import SettingsModel
+import AstroSettingsUI
 
 /// Where a Settings row (or one of its actions) goes: today's `PeerInfoSettingsSection` (`PeerInfoScreen.swift`), for
 /// the Settings tab.
@@ -29,6 +30,7 @@ enum SettingsDestination {
     case proxy
     case profile
     case stories
+    case kyoGram
     case savedMessages
     case recentCalls
     case contacts
@@ -142,6 +144,8 @@ extension SettingsScreen {
             }
         case .stories:
             self.trimPush(PeerInfoStoryGridScreen(context: context, peerId: context.account.peerId, scope: .saved))
+        case .kyoGram:
+            self.trimPush(astroSettingsController(context: context))
         case .savedMessages:
             let _ = (context.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: context.account.peerId))
             |> deliverOnMainQueue).startStandalone(next: { [weak self] peer in

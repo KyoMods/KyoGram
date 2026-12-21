@@ -111,6 +111,7 @@ public enum SettingsRow: Equatable {
     case wallet(showsBalance: Bool)
     case proxy(SettingsProxyState)
     case bot(SettingsBot)
+    case kyoGram
     case savedMessages
     case recentCalls
     case contacts(warning: Bool)
@@ -203,7 +204,7 @@ public func settingsSections(_ f: SettingsFacts) -> [(section: SettingsSection, 
     }
     rows[.apps] = f.bots.map(SettingsRow.bot)
 
-    var shortcuts: [SettingsRow] = [.savedMessages, .recentCalls]
+    var shortcuts: [SettingsRow] = [.kyoGram, .savedMessages, .recentCalls]
     if f.newsFeedEnabled {
         shortcuts.append(.contacts(warning: f.contactsWarning))
     }
