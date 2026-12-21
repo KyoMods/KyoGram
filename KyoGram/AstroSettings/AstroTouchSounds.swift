@@ -53,6 +53,22 @@ public enum AstroTouchSoundChoice: Int, CaseIterable {
     }
 }
 
+public enum AstroTouchSoundBlock: Equatable {
+    case disabled
+    case accountUnavailable
+    case audioBusy
+    case nonSpeakerRoute
+    case soundUnavailable
+    case stale
+
+    /// A preview explains the existing route guard; it does not change it.
+    public static func outputRestriction(audioIsBusy: Bool, usesBuiltInSpeakerOnly: Bool) -> Self? {
+        if audioIsBusy { return .audioBusy }
+        if !usesBuiltInSpeakerOnly { return .nonSpeakerRoute }
+        return nil
+    }
+}
+
 /// Only dispatch UI feedback for a recent physical action. Application/account
 /// and audio-session guards can complete asynchronously, after the next tap.
 public struct AstroTouchSoundGate {

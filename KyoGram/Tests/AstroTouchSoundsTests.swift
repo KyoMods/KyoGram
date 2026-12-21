@@ -26,6 +26,14 @@ final class AstroTouchSoundsTests: XCTestCase {
         XCTAssertTrue(gate.admit(requestedAt: 1.00, now: 1.00))
     }
 
+    func testPreviewDiagnosesTheExistingOutputRestriction() {
+        for speakerOnly in [true, false] {
+            XCTAssertEqual(AstroTouchSoundBlock.outputRestriction(audioIsBusy: true, usesBuiltInSpeakerOnly: speakerOnly), .audioBusy)
+        }
+        XCTAssertEqual(AstroTouchSoundBlock.outputRestriction(audioIsBusy: false, usesBuiltInSpeakerOnly: false), .nonSpeakerRoute)
+        XCTAssertNil(AstroTouchSoundBlock.outputRestriction(audioIsBusy: false, usesBuiltInSpeakerOnly: true))
+    }
+
     func testTwoDistinctQuietWavesDecodeAsShortMonoPcm() throws {
         XCTAssertNil(AstroTouchSoundChoice.off.waveData())
         let click = try XCTUnwrap(AstroTouchSoundChoice.softClick.waveData())

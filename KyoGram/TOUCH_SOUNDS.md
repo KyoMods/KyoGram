@@ -17,6 +17,10 @@ skips when the app or account is not active and unlocked, the managed audio sess
 (including CallKit) or other audio is active, or the route is not the built-in
 speaker. Enabling or previewing a sound requests no permissions.
 
+Preview now explains when active audio, output routing, or the inactive account
+prevents an attempt. A sound accepted by System Sound Services is reported as
+submitted, not as audible: iOS can still honor Silent Mode or sound volume.
+
 Device verification: select a sound, open a settings section and tap a chat in
 both chat lists with the ringer on; repeat with Silent Mode, while recording or playing a voice note, with
 headphones connected, and after switching accounts. Record physical playback
