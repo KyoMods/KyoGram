@@ -1132,7 +1132,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             guard let self, let item = self.item else {
                 return
             }
-            self.astroGlowNode?.isHidden = isExtractedToContextPreview
+            self.astroGlowNode?.isHidden = isExtractedToContextPreview || self.backgroundNode.isHidden
             for contentNode in self.contentNodes {
                 contentNode.willUpdateIsExtractedToContextPreview(isExtractedToContextPreview)
             }
@@ -6722,12 +6722,12 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 node.displayWithoutProcessing = true
                 node.frame = frame
                 // Keep the outside-only halo above the wallpaper cutout/native
-                // fill, but below content, highlights, links and interaction.
+                // fill, but below text, links and other message content.
                 strongSelf.mainContextSourceNode.contentNode.insertSubnode(node, aboveSubnode: strongSelf.backgroundNode)
                 strongSelf.astroGlowNode = node
             }
             if node.image !== glowImage { node.image = glowImage }
-            node.isHidden = strongSelf.mainContextSourceNode.isExtractedToContextPreview
+            node.isHidden = strongSelf.mainContextSourceNode.isExtractedToContextPreview || strongSelf.backgroundNode.isHidden
         } else {
             strongSelf.astroGlowNode?.removeFromSupernode()
             strongSelf.astroGlowNode = nil
@@ -7918,6 +7918,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         
         self.backgroundNode.isHidden = hasHiddenBackground
         self.backgroundWallpaperNode.isHidden = hasHiddenBackground
+        self.astroGlowNode?.isHidden = hasHiddenBackground || self.mainContextSourceNode.isExtractedToContextPreview
     }
     
     override public func updateAutomaticMediaDownloadSettings() {
