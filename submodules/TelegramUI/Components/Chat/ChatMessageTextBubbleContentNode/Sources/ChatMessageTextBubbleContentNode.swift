@@ -124,11 +124,20 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
                     subRect.origin.x = 0.0
                     subRect.size.width = 10000.0
                     self.textNode.visibilityRect = subRect
+                    self.playKyoIncomingTextIfReady()
                 }
             }
         }
     }
     
+    public override func didEnterHierarchy() {
+        super.didEnterHierarchy()
+        // Visibility can precede UIWindow attachment on a newly built row.
+        if self.item?.controllerInteraction.kyoTextArrivals.hasPending == true {
+            DispatchQueue.main.async { [weak self] in self?.playKyoIncomingTextIfReady() }
+        }
+    }
+
     required public init() {
         self.containerNode = ContainerNode()
         self.containerNode.clipsToBounds = true
@@ -1071,6 +1080,7 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
                                 }
                                 strongSelf.updateTextRevealAnimation(previousGlyphCount: previousAnimateGlyphCount ?? 0, hasDraft: draftIsLive, hadDraft: hadLiveDraft)
                             }
+                            strongSelf.playKyoIncomingTextIfReady()
                         }
                     })
                 })
@@ -1155,19 +1165,38 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
         }
     }
     
-    public func animateAstroTextArrival() {
+    private func playKyoIncomingTextIfReady() {
+        guard let item = self.item, item.controllerInteraction.kyoTextArrivals.hasPending,
+              item.message.flags.contains(.Incoming), !item.presentationData.isPreview, !self.isStreamingContent,
+              case let .visible(_, visibleRect) = self.visibility, !visibleRect.isEmpty, self.canRenderKyoArrival,
+              item.controllerInteraction.kyoTextArrivals.consume(item.message.id, now: CACurrentMediaTime()) else { return }
+        let reduceMotion = UIAccessibility.isReduceMotionEnabled || UIAccessibility.isVoiceOverRunning || item.context.sharedContext.currentPresentationData.with { $0.reduceMotion }
+        guard AstroChatEffectsPreferences.shared.usesMotionEffect(.risingMessageText, accountId: item.context.account.id.int64, reduceMotion: reduceMotion) else { return }
+        self.animateAstroTextArrival()
+    }
+
+    private var canRenderKyoArrival: Bool {
+        return self.isNodeLoaded && self.view.window?.windowScene?.activationState == .foregroundActive
+            && !self.containerNode.bounds.isEmpty && self.containerNode.layer.opacity > 0.0
+            && (self.textNode.textNode.cachedLayout?.attributedString?.length ?? 0) > 0
+    }
+
+    @discardableResult
+    public func animateAstroTextArrival() -> Bool {
+        guard self.canRenderKyoArrival else { return false }
+        // Async glyph drawing could formerly finish after most of the fade had already played.
+        self.textNode.textNode.displayContentsImmediately()
         let layer = self.containerNode.layer
-        guard layer.opacity > 0.0 else { return }
-        let rise = CABasicAnimation(keyPath: "position.y")
-        rise.fromValue = 4.0
+        let rise = CABasicAnimation(keyPath: "transform.translation.y")
+        rise.fromValue = 8.0
         rise.toValue = 0.0
         rise.isAdditive = true
 
         let fade = CABasicAnimation(keyPath: "opacity")
-        fade.fromValue = layer.opacity * 0.25
+        fade.fromValue = layer.opacity * 0.08
         fade.toValue = layer.opacity
 
-        let duration = 0.24
+        let duration = 0.34
         rise.duration = duration
         fade.duration = duration
         let arrival = CAAnimationGroup()
@@ -1176,6 +1205,7 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
         arrival.timingFunction = CAMediaTimingFunction(name: .easeOut)
         // Keep the text, highlights and spoiler coverings together. Model values remain untouched.
         layer.add(arrival, forKey: "KyoGram.textArrival")
+        return true
     }
 
     public func cancelAstroTextArrival() {

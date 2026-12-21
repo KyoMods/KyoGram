@@ -367,6 +367,7 @@ public final class ChatControllerInteraction: ChatControllerInteractionProtocol 
     public var unreadMessageRange: [UnreadMessageRangeKey: Range<Int32>] = [:]
     public var seenOneTimeAnimatedMedia = Set<EngineMessage.Id>()
     public var freshWalletTransferMessageIds = Set<EngineMessage.Id>()
+    public var kyoTextArrivals = KyoTextArrivalWindow<EngineMessage.Id>()
     /// On-chain gift offer cards whose action is being prepared (the withdrawal is requested from the server before
     /// its alert opens): the card's button shows progress.
     public var onchainOfferMessageIdsInProgress = Set<EngineMessage.Id>()

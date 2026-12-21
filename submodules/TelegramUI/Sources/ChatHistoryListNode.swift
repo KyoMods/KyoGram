@@ -782,6 +782,9 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
     var isCoveredByAnotherScreen = false {
         didSet {
             if self.isCoveredByAnotherScreen != oldValue {
+                if self.isCoveredByAnotherScreen {
+                    self.controllerInteraction.kyoTextArrivals.reset()
+                }
                 self.updateMessageReadTracker()
             }
         }
@@ -4774,6 +4777,45 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         }
         self.hasActiveTransition = true
         let transition = self.enqueuedHistoryViewTransitions.removeFirst()
+
+        // A text arrival is a new message in the live history, not just an animated row
+        // insertion: a date/unread row, a deferred layout or an album update can prevent
+        // either list backend from issuing its ordinary insertion callback.
+        let isRegularChat: Bool
+        switch self.subject {
+        case .none, .message:
+            isRegularChat = true
+        default:
+            isRegularChat = false
+        }
+        if case .default = self.source, isRegularChat, self.tag == nil {
+            if case .InteractiveChanges = transition.reason, !self.isCoveredByAnotherScreen,
+               !transition.animateFromPreviousFilter, !transition.scrolledToSomeIndex,
+               self.isNodeLoaded, self.view.window?.windowScene?.activationState == .foregroundActive,
+               let previous = self.historyView, previous.id == transition.historyView.id,
+               !previous.originalView.isLoading, !transition.historyView.originalView.isLoading,
+               previous.originalView.laterId == nil, transition.historyView.originalView.laterId == nil,
+               !previous.originalView.holeLater, !transition.historyView.originalView.holeLater,
+               AstroChatEffectsPreferences.shared.usesMotionEffect(.risingMessageText, accountId: self.context.account.id.int64,
+                    reduceMotion: UIAccessibility.isReduceMotionEnabled || UIAccessibility.isVoiceOverRunning || self.context.sharedContext.currentPresentationData.with { $0.reduceMotion }) {
+                let previousIds = Set(previous.originalView.entries.map { $0.message.id })
+                let previousNewest = previous.originalView.entries.map { $0.message.index }.max()
+                let arriving = transition.historyView.originalView.entries.compactMap { entry -> MessageId? in
+                    let message = entry.message
+                    guard message.flags.contains(.Incoming), !message.text.isEmpty,
+                          !message.attributes.contains(where: { $0 is TypingDraftMessageAttribute }),
+                          KyoTextArrivalWindow<MessageId>.isNewer(message.id, at: message.index, previousIds: previousIds, previousNewest: previousNewest) else {
+                        return nil
+                    }
+                    return message.id
+                }
+                if !arriving.isEmpty {
+                    self.controllerInteraction.kyoTextArrivals.record(arriving, now: CACurrentMediaTime())
+                }
+            } else {
+                self.controllerInteraction.kyoTextArrivals.reset()
+            }
+        }
 
         // Record live arrivals before creating their content nodes. Loading another history
         // window (including a reply jump) must never look like a newly received transfer.

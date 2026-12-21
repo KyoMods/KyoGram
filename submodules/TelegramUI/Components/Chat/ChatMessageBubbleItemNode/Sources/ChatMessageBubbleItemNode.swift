@@ -1277,16 +1277,18 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         guard let item = self.item, !item.presentationData.isPreview, !self.isStreamingContent else {
             return false
         }
-        return AstroChatEffectsPreferences.shared.usesMotionEffect(.risingMessageText, accountId: item.context.account.id.int64, reduceMotion: UIAccessibility.isReduceMotionEnabled || UIAccessibility.isVoiceOverRunning)
+        return AstroChatEffectsPreferences.shared.usesMotionEffect(.risingMessageText, accountId: item.context.account.id.int64, reduceMotion: UIAccessibility.isReduceMotionEnabled || UIAccessibility.isVoiceOverRunning || item.context.sharedContext.currentPresentationData.with { $0.reduceMotion })
     }
 
     public func animateAstroTextArrivalIfEnabled() {
-        guard self.usesSmoothTextArrival, let id = self.item?.message.stableId, self.lastTextArrivalStableId != id else {
-            return
-        }
+        // Incoming nodes own their animation when their glyphs are visible. Generic row
+        // callbacks also run during some history loads and are not an incoming-event signal.
+        guard let message = self.item?.message, !message.flags.contains(.Incoming),
+              self.usesSmoothTextArrival, self.lastTextArrivalStableId != message.stableId else { return }
         for case let textNode as ChatMessageTextBubbleContentNode in self.contentNodes {
-            self.lastTextArrivalStableId = id
-            textNode.animateAstroTextArrival()
+            if textNode.animateAstroTextArrival() {
+                self.lastTextArrivalStableId = message.stableId
+            }
         }
     }
 
