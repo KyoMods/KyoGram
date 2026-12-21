@@ -16,6 +16,9 @@ objc_library(
     includes = [
         "Public",
     ],
+    sdk_frameworks = [
+        "Accelerate",  # vImage conversion and channel permutation.
+    ],
     deps = [
         "//third-party/mozjpeg:mozjpeg",
         #"//third-party/libjxl:jxl",
