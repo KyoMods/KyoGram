@@ -1985,16 +1985,12 @@ private final class NotificationServiceHandler {
                                                             stateManager.postbox.mediaBox.storeResourceData(file.resource.id, data: mediaData, synchronous: true)
                                                         }
                                                         if let storedPath = stateManager.postbox.mediaBox.completedResourcePath(file.resource, pathExtension: nil) {
-                                                            let semaphore = DispatchSemaphore(value: 0)
                                                             let tempFile = TempBox.shared.tempFile(fileName: "audio.m4a")
-                                                            let _ = (convertOpusToAAC(sourcePath: storedPath, allocateTempFile: {
+                                                            let conversion = convertOpusToAAC(sourcePath: storedPath, allocateTempFile: {
                                                                 return tempFile.path
                                                             })
-                                                            |> timeout(5.0, queue: .concurrentDefaultQueue(), alternate: .single(nil))).startStandalone(next: { _ in
-                                                                semaphore.signal()
-                                                            })
-                                                            semaphore.wait()
-                                                            if let attachment = try? UNNotificationAttachment(identifier: "audio", url: URL(fileURLWithPath: tempFile.path), options: nil) {
+                                                            if let path = notificationVoiceAttachmentPath(from: conversion),
+                                                               let attachment = try? UNNotificationAttachment(identifier: "audio", url: URL(fileURLWithPath: path), options: nil) {
                                                                 content.attachments.append(attachment)
                                                             }
                                                         }
