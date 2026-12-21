@@ -674,6 +674,45 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertTrue(AstroProfilePreferences.floatingBubbleLayout(size: CGSize(width: 240, height: 25)).isEmpty)
     }
 
+    func testAstroBlankStoredProfileAliasesUseNativeHeaderWithoutRewritingDefaults() throws {
+        let suite = "AstroProfileAliasLegacy.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = AstroProfilePreferences(defaults: defaults)
+        let key = "AstroGram.profile.localAlias.101"
+
+        for raw in [" \n ", "\u{1160}", "\u{3164}\u{fe0e}", "\u{200d}\u{fe0f}"] {
+            defaults.set(raw, forKey: key)
+            XCTAssertNil(preferences.alias(accountId: 101))
+            let headerAlias = preferences.ownHeaderAlias(accountId: 101, viewedPeerId: 101, isOwnProfileSurface: true)
+            XCTAssertNil(headerAlias)
+            XCTAssertEqual(headerAlias ?? "Account name", "Account name")
+            XCTAssertEqual(defaults.string(forKey: key), raw)
+        }
+
+        // Explicitly editing a stale value may remove it; simply reading the legacy key may not.
+        preferences.setAlias(" \u{3164} ", accountId: 101)
+        XCTAssertNil(defaults.object(forKey: key))
+    }
+
+    func testAstroLocalAliasKeepsMeaningfulWhitespaceAndEmojiScalars() throws {
+        let suite = "AstroProfileAliasUnicode.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = AstroProfilePreferences(defaults: defaults)
+        let key = "AstroGram.profile.localAlias.101"
+        let name = "A  ❤\u{fe0e} 👩🏿‍🚀"
+        preferences.setAlias("  \(name)\n", accountId: 101)
+        XCTAssertEqual(defaults.string(forKey: key)?.unicodeScalars.map(\.value), name.unicodeScalars.map(\.value))
+        XCTAssertEqual(preferences.ownHeaderAlias(accountId: 101, viewedPeerId: 101, isOwnProfileSurface: true)?.unicodeScalars.map(\.value), name.unicodeScalars.map(\.value))
+        XCTAssertNil(preferences.ownHeaderAlias(accountId: 101, viewedPeerId: 99, isOwnProfileSurface: true))
+
+        let legacy = "\u{3164}Name"
+        defaults.set(legacy, forKey: key)
+        XCTAssertEqual(preferences.ownHeaderAlias(accountId: 101, viewedPeerId: 101, isOwnProfileSurface: true), legacy)
+        XCTAssertEqual(defaults.string(forKey: key), legacy)
+    }
+
     func testAstroProfileAliasIsLocalAndAccountScoped() throws {
         let suite = "AstroProfileTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

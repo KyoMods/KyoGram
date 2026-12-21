@@ -1425,9 +1425,13 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             } else {
                 title = peer.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder)
             }
-            title = title.replacingOccurrences(of: "\u{1160}", with: "").replacingOccurrences(of: "\u{3164}", with: "")
-            if title.replacingOccurrences(of: "\u{fe0e}", with: "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                title = "" //"\u{00A0}"
+            // Local names are already normalized for both profile renderers.
+            // Leave Telegram's existing sanitation unchanged for its own titles.
+            if localHeaderAlias == nil {
+                title = title.replacingOccurrences(of: "\u{1160}", with: "").replacingOccurrences(of: "\u{3164}", with: "")
+                if title.replacingOccurrences(of: "\u{fe0e}", with: "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    title = "" //"\u{00A0}"
+                }
             }
             if title.isEmpty {
                 if !self.astroHidesPhoneInSettings, case let .user(user) = peer, let phone = user.phone {

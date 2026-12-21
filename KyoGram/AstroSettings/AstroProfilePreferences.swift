@@ -171,8 +171,20 @@ public struct AstroProfilePreferences {
         return self.usesDecoration(.avatarRing, accountRecordId: accountRecordId, hasExistingContent: hasOwnPhoto, reduceTransparency: reduceTransparency, increaseContrast: increaseContrast)
     }
 
+    private static func normalizedAlias(_ raw: String?) -> String? {
+        guard let raw else { return nil }
+        let oneLine = raw.components(separatedBy: .newlines).joined(separator: " ")
+        let value = String(oneLine.trimmingCharacters(in: .whitespacesAndNewlines).prefix(48))
+        // A name made only of spaces, fillers or variation selectors is not a displayed name.
+        // Keep these scalars in meaningful names: e.g. selectors and ZWJ in an emoji sequence.
+        guard value.unicodeScalars.contains(where: {
+            !CharacterSet.whitespacesAndNewlines.contains($0) && !$0.properties.isDefaultIgnorableCodePoint
+        }) else { return nil }
+        return value
+    }
+
     public func alias(accountId: Int64) -> String? {
-        return self.defaults.string(forKey: "AstroGram.profile.localAlias.\(accountId)")
+        return Self.normalizedAlias(self.defaults.string(forKey: "AstroGram.profile.localAlias.\(accountId)"))
     }
 
     /// Presentation only: never replace account or peer identity in the data model.
@@ -182,16 +194,16 @@ public struct AstroProfilePreferences {
     }
 
     public func setAlias(_ raw: String, accountId: Int64) {
-        let oneLine = raw.components(separatedBy: .newlines).joined(separator: " ")
-        let value = String(oneLine.trimmingCharacters(in: .whitespacesAndNewlines).prefix(48))
         let key = "AstroGram.profile.localAlias.\(accountId)"
-        guard self.alias(accountId: accountId) != (value.isEmpty ? nil : value) else { return }
-        if value.isEmpty {
-            self.defaults.removeObject(forKey: key)
-        } else {
+        let stored = self.defaults.string(forKey: key)
+        let value = Self.normalizedAlias(raw)
+        guard stored != value else { return }
+        if let value {
             self.defaults.set(value, forKey: key)
+        } else {
+            self.defaults.removeObject(forKey: key)
         }
-        if self.defaults === UserDefaults.standard {
+        if Self.normalizedAlias(stored) != value, self.defaults === UserDefaults.standard {
             NotificationCenter.default.post(name: Self.decorationDidChange, object: nil)
         }
     }
