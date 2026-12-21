@@ -31,6 +31,23 @@ public struct AstroChatListAppearance: Equatable {
     }
 }
 
+/// Keep startup restoration pending until the account's folder limits are known.
+public struct AstroChatListInitialFolderRestore {
+    private var pending = true
+
+    public init() {}
+
+    public mutating func recordDeliberateSelection() {
+        self.pending = false
+    }
+
+    public mutating func take(accountStatusKnown: Bool) -> Bool {
+        guard accountStatusKnown, self.pending else { return false }
+        self.pending = false
+        return true
+    }
+}
+
 /// KyoGram's optional folder policy. IDs use the same local representation as
 /// the legacy chat list; this does not change server filters or their ordering.
 public struct AstroChatListFolderPolicy {

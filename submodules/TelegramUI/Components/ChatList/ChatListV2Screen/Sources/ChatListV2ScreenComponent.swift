@@ -1171,6 +1171,9 @@ final class ChatListV2ScreenComponent: Component {
                     if let page = self.pages[id] {
                         self.matchToHeader(page)
                     }
+                    if recognizer.state == .ended {
+                        screen.astroInitialFolderRestore.recordDeliberateSelection()
+                    }
                     self.makeCurrent(id)
                 }
                 self.pagerFraction = 0.0

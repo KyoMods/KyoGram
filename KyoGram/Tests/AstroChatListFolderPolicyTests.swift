@@ -5,6 +5,21 @@ import XCTest
 final class AstroChatListFolderPolicyTests: XCTestCase {
     private let all = AstroChatListPreferences.allChatsId
 
+    func testInitialRestoreWaitsForKnownFolderLimitsAndRunsOnce() {
+        var restore = AstroChatListInitialFolderRestore()
+        XCTAssertFalse(restore.take(accountStatusKnown: false))
+        XCTAssertFalse(restore.take(accountStatusKnown: false))
+        XCTAssertTrue(restore.take(accountStatusKnown: true))
+        XCTAssertFalse(restore.take(accountStatusKnown: true))
+    }
+
+    func testDeliberateSelectionPreventsDelayedStartupRestore() {
+        var restore = AstroChatListInitialFolderRestore()
+        XCTAssertFalse(restore.take(accountStatusKnown: false))
+        restore.recordDeliberateSelection()
+        XCTAssertFalse(restore.take(accountStatusKnown: true))
+    }
+
     func testAllChatsCanOnlyBeHiddenWhenACustomFolderIsUnlocked() {
         for (ordered, limit) in [([all], 2), ([all, 12, 31], 0), ([all, 12, 31], -1)] {
             let policy = AstroChatListFolderPolicy(ordered: ordered, accessibleCustomCount: limit, wantsHiddenAllChats: true)

@@ -86,6 +86,7 @@ extension ChatListV2Screen {
             let filtersLimit = isPremium == false ? limits.maxFoldersCount : nil
             let stockSelection = chatListV2ResolvedFolderSelection(selected: wasInitialized ? self.shared.selectedFolder : nil, previousOrder: previousOrder, order: order, first: first)
             var selected = stockSelection
+            var restoredSelection = false
             // Do not hide All Chats for a preview, side list, or before the account's
             // folder limits are known. Keep Telegram's native choice with both switches off.
             if self.usesKyoFolderPreferences, isPremium != nil {
@@ -95,8 +96,11 @@ extension ChatListV2Screen {
                     accessibleCustomCount: filtersLimit.map(Int.init),
                     wantsHiddenAllChats: hideAllChats
                 )
-                let remembered = wasInitialized ? nil : preferences.rememberedSelection(accountId: accountPeerId.toInt64())
-                if policy.hidesAllChats, let preferredId = policy.preferredSelection(
+                let remembered = self.astroInitialFolderRestore.take(accountStatusKnown: isPremium != nil)
+                    ? preferences.rememberedSelection(accountId: accountPeerId.toInt64())
+                    : nil
+                let restorable = remembered.flatMap { policy.selectable.contains($0) ? $0 : nil }
+                if policy.hidesAllChats, let preferredId = restorable ?? policy.preferredSelection(
                     current: wasInitialized ? self.shared.selectedFolder.kyoPreferenceId : nil,
                     previouslyOrdered: previousOrder.map(\.kyoPreferenceId),
                     remembered: remembered
@@ -104,16 +108,19 @@ extension ChatListV2Screen {
                     order.removeAll { $0 == .all }
                     tabEntries.removeAll { $0.id == .all }
                     selected = ChatListV2FolderId(kyoPreferenceId: preferredId)
-                } else if let remembered, policy.selectable.contains(remembered) {
-                    selected = ChatListV2FolderId(kyoPreferenceId: remembered)
+                } else if let restorable {
+                    selected = ChatListV2FolderId(kyoPreferenceId: restorable)
                 }
+                restoredSelection = restorable != nil
             }
             let selectionChanged = selected != self.shared.selectedFolder
             let folders = ChatListV2FolderState(order: order, filters: filters, tabEntries: tabEntries, limit: filtersLimit)
 
             // The chosen fallback may have been added by this emission. It cannot
             // animate as an old page if its data did not yet exist.
-            if selectionChanged && wasInitialized && previousOrder.contains(selected) {
+            // Install delayed startup restoration directly, as with the first
+            // data emission; no pending animation can replace a newer tap.
+            if selectionChanged && wasInitialized && !restoredSelection && previousOrder.contains(selected) {
                 // The selected folder is gone: the tabs switch as a tap would, among the folders as they were (its page and
                 // neighbours stay, and the new one comes from its side); the new folders apply once it is current
                 // (`ChatListContainerNode.updateAvailableFilters`, CLCN:909-929). Only the latest emission's folders apply:
@@ -369,6 +376,9 @@ extension ChatListV2Screen {
         if let filterId = folderId.filterId, self.shared.folders?.filters[filterId] == nil {
             folderId = .all
         }
+        if self.shared.folders?.order.contains(folderId) == true {
+            self.astroInitialFolderRestore.recordDeliberateSelection()
+        }
         self.shared.switchToFolder?(folderId, nil)
     }
 
@@ -569,6 +579,9 @@ extension ChatListV2Screen {
             // The inline forum closes, and the completion waits for the folder to be current (CLC:4187-4196).
             if self.inlineData != nil || self.pendingInlineData != nil {
                 self.setInlineChatList(location: nil)
+            }
+            if self.shared.folders?.order.contains(.filter(folderId)) == true {
+                self.astroInitialFolderRestore.recordDeliberateSelection()
             }
             if self.shared.selectedFolder != .filter(folderId), let switchToFolder = self.shared.switchToFolder {
                 switchToFolder(.filter(folderId), completion)

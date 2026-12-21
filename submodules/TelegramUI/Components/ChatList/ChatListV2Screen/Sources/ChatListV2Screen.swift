@@ -118,6 +118,7 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
     private var astroHidesStoryStrip = AstroChatListPreferences()[.hideStoryStrip]
     private var astroCompactFolderTitles = AstroChatListPreferences()[.compactFolderTitles]
     let astroHideAllChatsTab = ValuePromise(AstroChatListPreferences()[.hideAllChatsTab], ignoreRepeated: true)
+    var astroInitialFolderRestore = AstroChatListInitialFolderRestore()
 
     var usesKyoFolderPreferences: Bool {
         guard case .chatList(.root) = self.location else { return false }
