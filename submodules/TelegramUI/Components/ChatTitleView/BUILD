@@ -51,6 +51,7 @@ swift_library(
     ]),
     deps = [
         ":ChatTitleView",
+        "//submodules/ChatTitleActivityNode",
     ],
 )
 

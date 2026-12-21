@@ -109,6 +109,16 @@ public class ChatTitleActivityNode: ASDisplayNode {
     
     private func transitionToContentNode(_ node: ChatTitleActivityContentNode?, state: ChatTitleActivityNodeState, fromState: ChatTitleActivityNodeState, animation: ChatTitleActivityAnimationStyle = .crossfade, completion: @escaping () -> Void) {
         if let previousContentNode = self.contentNode {
+            // A live subtitle update replaces the visible text immediately. Decide
+            // this before choosing the animated path: even animateIn(.none) and
+            // animateOut(.none) on these content nodes install an opacity fade.
+            var animation = animation
+            if case let .info(_, fromType) = fromState, case let .info(_, toType) = state, fromType == toType {
+                animation = .none
+            }
+            if case .typingText = fromState, case .typingText = state {
+                animation = .none
+            }
             if case .none = animation {
                 previousContentNode.removeFromSupernode()
                 self.contentNode = node
@@ -116,14 +126,6 @@ public class ChatTitleActivityNode: ASDisplayNode {
                     self.addSubnode(contentNode)
                 }
             } else {
-                var animation = animation
-                if case let .info(_, fromType) = fromState, case let .info(_, toType) = state, fromType == toType {
-                    animation = .none
-                }
-                if case .typingText = fromState, case .typingText = state {
-                    animation = .none
-                }
-                    
                 self.contentNode = node
                 if let contentNode = self.contentNode {
                     self.addSubnode(contentNode)
