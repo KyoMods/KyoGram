@@ -827,6 +827,21 @@ enum RevealOptionKey: Int32 {
     case close
     case edit
     case removeFromCommunity
+
+    /// The community list labels this command Remove, but the action uses
+    /// the same deletePeer path as Delete. Ungroup and Archive are not deletes.
+    var removesChat: Bool {
+        switch self {
+        case .delete, .removeFromCommunity:
+            return true
+        default:
+            return false
+        }
+    }
+
+    static func canReveal(_ key: Int32, using policy: AstroChatListSwipePolicy) -> Bool {
+        return policy.allows(isDelete: Self(rawValue: key)?.removesChat == true)
+    }
 }
 
 /// `tintsText`: an icon drawn in one colour of alpha `sourceAlpha`, as white at full alpha (its coverage kept), for a
@@ -4479,10 +4494,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     peerLeftRevealOptions = []
             }
             
-            if swipePolicy == .withoutDelete {
-                peerRevealOptions.removeAll { $0.key == RevealOptionKey.delete.rawValue }
-                peerLeftRevealOptions.removeAll { $0.key == RevealOptionKey.delete.rawValue }
-            }
+            peerRevealOptions.removeAll { !RevealOptionKey.canReveal($0.key, using: swipePolicy) }
+            peerLeftRevealOptions.removeAll { !RevealOptionKey.canReveal($0.key, using: swipePolicy) }
             
             let (onlineLayout, onlineApply) = onlineLayout(online, onlineIsVoiceChat)
             var animateContent = false
@@ -6341,7 +6354,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
         
         // Layout is asynchronous. A long drag or a cached VoiceOver action can finish
         // after another screen has switched the policy but before the row is rebound.
-        guard AstroChatListPreferences().appearance.swipePolicy.allows(isDelete: option.key == RevealOptionKey.delete.rawValue) else {
+        guard RevealOptionKey.canReveal(option.key, using: AstroChatListPreferences().appearance.swipePolicy) else {
             self.setRevealOptionsOpened(false, animated: false)
             self.revealOptionsInteractivelyClosed()
             return
