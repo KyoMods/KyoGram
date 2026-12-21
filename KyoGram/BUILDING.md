@@ -255,10 +255,10 @@ launch and Telegram sign-in were not verified.
 
 ## GitHub Actions
 
-The manual `AstroGram iOS` workflow (`.github/workflows/astrogram.yml`) builds an
+The manual `KyoGram` workflow (`.github/workflows/astrogram.yml`) builds an
 unsigned ARM64 device IPA on the GitHub-hosted `xcode-27` runner. It checks the
-main app name and version before uploading `Telegram.ipa` in the existing
-`AstroGram-unsigned` artifact. The existing bundle ID, signing inputs and `astrogram://` route are
+main app name and version, then copies the verified IPA byte-for-byte to
+`KyoGram.ipa` and uploads it at the root of the `KyoGram` artifact (download: `KyoGram.zip`). The existing bundle ID, signing inputs and `astrogram://` route are
 retained for upgrades; the new route is `kyogram://`.
 
 Without configured API credentials the workflow uses placeholders and the IPA
