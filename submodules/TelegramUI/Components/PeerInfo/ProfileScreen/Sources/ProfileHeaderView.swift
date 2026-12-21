@@ -16,6 +16,7 @@ import AppBundle
 import TelegramStringFormatting
 import ImageBlur
 import PeerInfoPaneNode
+import AstroSettings
 
 final class ProfileHeaderView: UIView {
     struct Colors: Equatable {
@@ -45,6 +46,9 @@ final class ProfileHeaderView: UIView {
     static let emojiStatusBadgeSize: CGFloat = 24.0
 
     private let avatar = ComponentView<Empty>()
+    private var photoRingAppearance: (accountRecordId: Int64, size: CGSize, color: UIColor)?
+    private var photoAccentRing: CAShapeLayer?
+    private var photoDecorationObserver: AstroProfileDecorationAccessibilityObserver?
     /// The avatar as the chat's expansion lends it: framed to the circle on screen, the 120 pt avatar inside scaled to
     /// it (slice 2a's suction), so its bounds are always its on-screen size.
     let avatarContainer = ContextControllerSourceView()
@@ -127,6 +131,32 @@ final class ProfileHeaderView: UIView {
     }
     /// The story viewer has the avatar while it flies (slice 2c).
     var hidesAvatarForStories = false
+    private func refreshPhotoAccentRing() {
+        guard let appearance = self.photoRingAppearance, let avatarView = self.avatar.view,
+              let pathFrame = AstroProfilePreferences.ownPhotoAccentRingFrame(size: appearance.size),
+              AstroProfilePreferences().usesDecoration(.avatarRing, accountRecordId: appearance.accountRecordId, hasExistingContent: true, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled) else {
+            self.photoAccentRing?.removeFromSuperlayer()
+            self.photoAccentRing = nil
+            return
+        }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
+        let ring = self.photoAccentRing ?? CAShapeLayer()
+        if ring.superlayer !== avatarView.layer {
+            ring.fillColor = UIColor.clear.cgColor
+            ring.lineWidth = 2.5
+            ring.zPosition = 1.0
+            avatarView.layer.addSublayer(ring)
+            self.photoAccentRing = ring
+        }
+        // The photo view already scales inside the independent story ring and is hidden
+        // with the avatar on photo expansion, story handoff, or full collapse.
+        ring.frame = CGRect(origin: .zero, size: appearance.size)
+        ring.path = UIBezierPath(ovalIn: pathFrame).cgPath
+        ring.strokeColor = appearance.color.withAlphaComponent(0.86).cgColor
+    }
+
     /// The peer's story ring (slice 2c): `AvatarStoryIndicatorComponent` inside the avatar's square, the photo shrunk
     /// inside it (`ProfileStoryRingMetrics`, `AvatarNode`'s geometry). It rides the avatar's per-tick transform.
     private var storyRingView: ComponentView<Empty>?
@@ -533,6 +563,20 @@ final class ProfileHeaderView: UIView {
             }
             self.avatar.view?.isHidden = false
         }
+        if snapshot.isMyProfile, !snapshot.isMediaOnly, !snapshot.isDeleted,
+           let peer, peer.id == context.account.peerId, peer.smallProfileImage != nil,
+           ProfileHeaderView.avatarOverride(snapshot) == nil {
+            self.photoRingAppearance = (context.account.id.int64, avatarSize, theme.list.itemAccentColor)
+            if self.photoDecorationObserver == nil {
+                self.photoDecorationObserver = AstroProfileDecorationAccessibilityObserver { [weak self] in
+                    self?.refreshPhotoAccentRing()
+                }
+            }
+        } else {
+            self.photoRingAppearance = nil
+            self.photoDecorationObserver = nil
+        }
+        self.refreshPhotoAccentRing()
         // Another peer (or another photo) makes the soft copy stale: it is rendered again when the suction needs it.
         if peer != self.softCopyPeer {
             self.softCopyPeer = peer

@@ -124,6 +124,12 @@ public struct AstroProfilePreferences {
         return hasExistingContent && !reduceTransparency && !increaseContrast && self.decoration(option, accountRecordId: accountRecordId)
     }
 
+    /// Bounds of the stroke centerline in the actual (independently scaled) photo, not the story indicator.
+    public static func ownPhotoAccentRingFrame(size: CGSize) -> CGRect? {
+        guard size.width.isFinite, size.height.isFinite, min(size.width, size.height) >= 32 else { return nil }
+        return CGRect(origin: .zero, size: size).insetBy(dx: 2.5, dy: 2.5)
+    }
+
     public func usesOwnPhotoAccentRing(accountRecordId: Int64, hasOwnPhoto: Bool, hasStoryIndicator: Bool, isExpanded: Bool, reduceTransparency: Bool, increaseContrast: Bool) -> Bool {
         guard !isExpanded else { return false }
         return self.usesDecoration(.avatarRing, accountRecordId: accountRecordId, hasExistingContent: hasOwnPhoto, reduceTransparency: reduceTransparency, increaseContrast: increaseContrast)
