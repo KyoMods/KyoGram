@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(CoreGraphics)
+import CoreGraphics
+#endif
 import XCTest
 import AstroSettings
 
@@ -35,5 +38,33 @@ final class AstroProfileEmojiStatusGlassTests: XCTestCase {
         XCTAssertFalse(visible(true, account: 11, reduce: true))
         prefs.setDecoration(.statusGlass, enabled: false, accountRecordId: 10)
         XCTAssertFalse(visible(false))
+    }
+
+    func testReusedGiftPreviewReadsLivePreferenceAndOnlyCoversRenderedGifts() throws {
+        let suite = "KyoGiftPreviewGlassTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = AstroProfilePreferences(defaults: defaults)
+        let first = CGRect(x: 12, y: 1, width: 18, height: 18)
+        let second = CGRect(x: 31, y: 0, width: 18, height: 18)
+        let expected = CGRect(x: 10.5, y: -1.5, width: 40, height: 22)
+        func preview(_ account: Int64 = 10, frames: [CGRect] = [first, second], reduce: Bool = false, contrast: Bool = false) -> CGRect? {
+            preferences.giftPreviewGlassFrame(accountRecordId: account, decodedIconFrames: frames, reduceTransparency: reduce, increaseContrast: contrast)
+        }
+        XCTAssertNil(preview())
+        preferences.setDecoration(.statusGlass, enabled: true, accountRecordId: 10)
+        XCTAssertNil(preview(), "Ordinary emoji glass is a separate setting.")
+        preferences.setDecoration(.giftGlass, enabled: true, accountRecordId: 10)
+        XCTAssertEqual(preview(), expected)
+        XCTAssertNil(preview(20), "Another account cannot inherit the first account's setting.")
+        XCTAssertNil(preview(frames: []), "An undecoded placeholder supplies no eligible frame.")
+        XCTAssertNil(preview(frames: [.null, .zero, .infinite]))
+        XCTAssertEqual(preview(frames: [first, .zero]), first.insetBy(dx: -1.5, dy: -1.5))
+        XCTAssertNil(preview(reduce: true))
+        XCTAssertNil(preview(contrast: true))
+        preferences.setDecoration(.giftGlass, enabled: true, accountRecordId: 20)
+        preferences.setDecoration(.giftGlass, enabled: false, accountRecordId: 10)
+        XCTAssertNil(preview())
+        XCTAssertEqual(preview(20), expected)
     }
 }

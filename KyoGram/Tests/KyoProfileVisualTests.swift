@@ -64,6 +64,26 @@ final class KyoProfileVisualTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testGiftPreviewObserverUsesFreshOptInInTheSamePreview() {
+        let accountRecordId = Int64.random(in: 1 ... Int64.max)
+        let key = "AstroGram.profileDecoration.\(accountRecordId).giftGlass"
+        let defaults = UserDefaults.standard
+        defer { defaults.removeObject(forKey: key) }
+        let preferences = AstroProfilePreferences()
+        let icon = CGRect(x: 10, y: 1, width: 18, height: 18)
+        let expected = icon.insetBy(dx: -1.5, dy: -1.5)
+        var actual: [CGRect?] = []
+        let observer = AstroProfileDecorationAccessibilityObserver {
+            actual.append(preferences.giftPreviewGlassFrame(accountRecordId: accountRecordId, decodedIconFrames: [icon], reduceTransparency: false, increaseContrast: false))
+        }
+        withExtendedLifetime(observer) {
+            preferences.setDecoration(.giftGlass, enabled: true, accountRecordId: accountRecordId)
+            preferences.setDecoration(.giftGlass, enabled: false, accountRecordId: accountRecordId)
+        }
+        XCTAssertEqual(actual, [expected, nil])
+    }
+
     #endif
 
     func testContactAndCreationSwitchesDriveTheSameFactsOnBothProfileScreens() throws {

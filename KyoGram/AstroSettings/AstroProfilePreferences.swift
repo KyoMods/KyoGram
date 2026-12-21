@@ -167,6 +167,19 @@ public struct AstroProfilePreferences {
         return hasExistingContent && !reduceTransparency && !increaseContrast && self.decoration(option, accountRecordId: accountRecordId)
     }
 
+    /// Recompute from the current account preference whenever the installed preview changes.
+    /// Only actual rendered gift frames contribute to the backing; a placeholder never does.
+    public func giftPreviewGlassFrame(accountRecordId: Int64, decodedIconFrames: [CGRect], reduceTransparency: Bool, increaseContrast: Bool) -> CGRect? {
+        guard self.usesDecoration(.giftGlass, accountRecordId: accountRecordId, hasExistingContent: !decodedIconFrames.isEmpty, reduceTransparency: reduceTransparency, increaseContrast: increaseContrast) else {
+            return nil
+        }
+        let visible = decodedIconFrames.filter { frame in
+            !frame.isEmpty && !frame.isInfinite && [frame.minX, frame.minY, frame.maxX, frame.maxY].allSatisfy(\.isFinite)
+        }
+        guard !visible.isEmpty else { return nil }
+        return visible.reduce(CGRect.null) { $0.union($1) }.insetBy(dx: -1.5, dy: -1.5)
+    }
+
     /// Bounds of the stroke centerline in the actual (independently scaled) photo, not the story indicator.
     public static func ownPhotoAccentRingFrame(size: CGSize) -> CGRect? {
         guard size.width.isFinite, size.height.isFinite, min(size.width, size.height) >= 32 else { return nil }

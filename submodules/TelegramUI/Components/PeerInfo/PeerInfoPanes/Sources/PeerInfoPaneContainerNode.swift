@@ -58,7 +58,6 @@ private final class GiftsTabItemComponent: Component {
     let icons: [ProfileGiftsContext.State.StarGift]
     let title: String
     let theme: PresentationTheme
-    let glass: Bool
     
     /// The title's colour animates as a layer property (v2's look switch: `PeerInfoPaneContainerNode.tintsTabTitles`).
     let tintsTitle: Bool
@@ -68,25 +67,23 @@ private final class GiftsTabItemComponent: Component {
         icons: [ProfileGiftsContext.State.StarGift],
         title: String,
         theme: PresentationTheme,
-        glass: Bool,
         tintsTitle: Bool = false
     ) {
         self.context = context
         self.icons = icons
         self.title = title
         self.theme = theme
-        self.glass = glass
         self.tintsTitle = tintsTitle
     }
     
     static func ==(lhs: GiftsTabItemComponent, rhs: GiftsTabItemComponent) -> Bool {
-        if lhs.icons != rhs.icons {
+        if lhs.context !== rhs.context || lhs.icons != rhs.icons {
             return false
         }
         if lhs.title != rhs.title {
             return false
         }
-        if lhs.theme !== rhs.theme || lhs.glass != rhs.glass {
+        if lhs.theme !== rhs.theme {
             return false
         }
         if lhs.tintsTitle != rhs.tintsTitle {
@@ -116,15 +113,18 @@ private final class GiftsTabItemComponent: Component {
         }
 
         private func updateAstroGiftGlass() {
-            let visibleIcons = self.iconLayers.values.filter { $0.hasDecodedMediaFrame && !$0.frame.isEmpty }
-            guard let component = self.component, component.glass, !visibleIcons.isEmpty,
-                  !UIAccessibility.isReduceTransparencyEnabled, !UIAccessibility.isDarkerSystemColorsEnabled else {
+            let frames: [CGRect] = self.iconLayers.values.compactMap { $0.hasDecodedMediaFrame ? $0.frame : nil }
+            guard let component = self.component,
+                  let frame = AstroProfilePreferences().giftPreviewGlassFrame(
+                    accountRecordId: component.context.account.id.int64,
+                    decodedIconFrames: frames,
+                    reduceTransparency: UIAccessibility.isReduceTransparencyEnabled,
+                    increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled
+                  ) else {
                 self.glassView?.removeFromSuperview()
                 self.glassView = nil
                 return
             }
-            let frame = visibleIcons.reduce(CGRect.null) { $0.union($1.frame) }.insetBy(dx: -1.5, dy: -1.5)
-            guard !frame.isNull, !frame.isEmpty else { return }
             let view = self.glassView ?? GlassBackgroundView()
             if view.superview !== self {
                 view.isUserInteractionEnabled = false
@@ -141,6 +141,13 @@ private final class GiftsTabItemComponent: Component {
         }
                 
         func update(component: GiftsTabItemComponent, availableSize: CGSize, state: State, environment: Environment<Empty>, transition: ComponentTransition) -> CGSize {
+            if let previous = self.component, previous.context !== component.context {
+                // Readiness and glyph layers from a prior account must not carry over.
+                for layer in self.iconLayers.values {
+                    layer.removeFromSuperlayer()
+                }
+                self.iconLayers.removeAll()
+            }
             self.component = component
             
             let textSpacing: CGFloat = 2.0
@@ -1520,9 +1527,8 @@ public final class PeerInfoPaneContainerNode: ASDisplayNode, ASGestureRecognizer
                         if let gifts = data?.profileGiftsContext?.currentState?.gifts.prefix(3) {
                             icons = Array(gifts)
                         }
-                        let glass = AstroProfilePreferences().decoration(.giftGlass, accountRecordId: self.context.account.id.int64)
                         content = .custom(AnyComponent(
-                            GiftsTabItemComponent(context: self.context, icons: icons, title: presentationData.strings.PeerInfo_PaneGifts, theme: presentationData.theme, glass: glass, tintsTitle: self.tintsTabTitles)
+                            GiftsTabItemComponent(context: self.context, icons: icons, title: presentationData.strings.PeerInfo_PaneGifts, theme: presentationData.theme, tintsTitle: self.tintsTabTitles)
                         ))
                         canReorder = true
                     case .polls:
