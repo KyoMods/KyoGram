@@ -26,6 +26,9 @@ public struct ProfileHeaderLayoutInput: Equatable {
     public var reservesButtonsBand: Bool = true
     /// The music island's measured width (slice 8b, F §2.7); 0 for none.
     public var musicIslandWidth: CGFloat = 0.0
+    /// Optional identity card breathing room, measured from the unmodified navigation row.
+    public var avatarTopSpacing: CGFloat = 0.0
+    public var titleSpacing: CGFloat = 0.0
 
     public init(width: CGFloat, rowCenterY: CGFloat, sideInsetLeft: CGFloat, sideInsetRight: CGFloat, nameLineCount: Int, hasLevel: Bool, buttonCount: Int, cardRowHeights: [CGFloat], statusWidth: CGFloat = 0.0) {
         self.width = width
@@ -140,11 +143,13 @@ public func profileHeaderLayout(_ input: ProfileHeaderLayoutInput) -> ProfileHea
     let extraLines = CGFloat(max(0, min(2, input.nameLineCount) - 1))
     let below = extraLines * M.nameLineHeight
 
-    let avatarFrame = CGRect(x: cx - M.avatarSize / 2.0, y: row + M.avatarCenterOffset - M.avatarSize / 2.0, width: M.avatarSize, height: M.avatarSize)
-    let nameCenterY = row + M.nameCenterOffset + below / 2.0
+    let avatarRow = row + input.avatarTopSpacing
+    let titleRow = avatarRow + input.titleSpacing
+    let avatarFrame = CGRect(x: cx - M.avatarSize / 2.0, y: avatarRow + M.avatarCenterOffset - M.avatarSize / 2.0, width: M.avatarSize, height: M.avatarSize)
+    let nameCenterY = titleRow + M.nameCenterOffset + below / 2.0
     let nameMaxWidth = max(0.0, bandWidth - M.nameHorizontalInset)
 
-    let statusCenterY = row + M.statusCenterOffset + below
+    let statusCenterY = titleRow + M.statusCenterOffset + below
     // The level, the status and the "when?" pill centre as one group in the band.
     let hasStatusBadge = input.statusBadgeSize.width > 0.0
     var statusShiftX: CGFloat = input.hasLevel ? M.levelShift : 0.0

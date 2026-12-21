@@ -1571,6 +1571,22 @@ final class ProfileScreenComponent: Component {
                 // `9fb76143c7`); on iPhone Duo the bar's column takes the icons.
                 let titleSets = peerInfoNavigationButtonSets(profileNavigationFlags(paneKey: self.paneContainer?.currentPaneKey, isSelecting: self.controller?.selection.isSelectingItems ?? false, hasSavedMessageTags: component.data?.hasSavedMessageTags ?? false, canEdit: snapshot.canEdit && !self.isEditing, isEditing: self.isEditing, isReordering: self.controller?.selection.isReordering ?? false, canEditBotPreviews: self.canEditBotPreviews, isOwnStories: self.isOwnStories))
                 let titleRowButtonCount = peerInfoNavigationTitleRowButtonCount(titleSets, iconsInSideColumn: environment.sideColumnNavigationButtonFrame != nil)
+                // Resolve the per-account opt-in from this real profile, never from Settings' shared header.
+                let cardEnabled: Bool
+                if let data = component.data, let peer = data.peer, case let .user(user) = peer {
+                    cardEnabled = data.savedMessagesPeer == nil && !peer.isDeleted && !peer.isFake && !peer.isScam
+                        && !peer.id.isAnonymousSavedMessages && user.botInfo == nil && user.restrictionInfo == nil && !user.isForum
+                        && (peer.id != component.context.account.peerId || snapshot.isMyProfile)
+                        && !snapshot.isMediaOnly && !snapshot.isSecretChat && component.peerId.namespace != Namespaces.Peer.SecretChat
+                        && !self.isEditing && !(environment.controller()?._presentedInModal ?? false)
+                        && component.context.sharedContext.applicationBindings.isMainApp && self.traitCollection.userInterfaceIdiom == .phone
+                        && !self.traitCollection.preferredContentSizeCategory.isAccessibilityCategory
+                        && AstroProfileCardLayout.supportsGeometry(width: bandWidth, height: availableSize.height, safeInset: 16)
+                        && AstroProfilePreferences().decoration(.cardLayout, accountRecordId: component.context.account.id.int64)
+                } else {
+                    cardEnabled = false
+                }
+                let cardSpacing = AstroProfileCardLayout.spacing(cardEnabled: cardEnabled, hasDynamicIsland: environment.deviceMetrics.hasDynamicIsland)
                 // The header (`ProfilePageCore.layOutHeader`): its layout, colours and rest geometry; the cards and the
                 // buttons below take its frames.
                 guard let header = self.core.layOutHeader(ProfilePageHeaderInput(
@@ -1592,7 +1608,9 @@ final class ProfileScreenComponent: Component {
                     deviceMetrics: environment.deviceMetrics,
                     statusBarHeight: environment.statusBarHeight,
                     reachesScreenTop: !(environment.controller()?._presentedInModal ?? false),
-                    headerPeer: component.data?.savedMessagesPeer ?? component.data?.peer
+                    headerPeer: component.data?.savedMessagesPeer ?? component.data?.peer,
+                    avatarTopSpacing: cardSpacing.avatarTop,
+                    titleSpacing: cardSpacing.title
                 ), transition: transition) else {
                     return availableSize
                 }
@@ -1606,18 +1624,8 @@ final class ProfileScreenComponent: Component {
                     avatarFrame: layout.avatarFrame, navigationBottom: environment.navigationHeight
                 ) : nil
                 self.headerView.updateOwnProfileBubbles(context: component.context, region: bubbleRegion, tint: gradient == nil ? theme.list.itemAccentColor : .white)
-                // Resolve the per-account opt-in from this real profile, never from Settings' shared header.
                 let cardPlacement: AstroProfileCardLayout.Placement?
-                if let data = component.data, let peer = data.peer, case let .user(user) = peer,
-                   data.savedMessagesPeer == nil, !peer.isDeleted, !peer.isFake, !peer.isScam,
-                   !peer.id.isAnonymousSavedMessages, user.botInfo == nil, user.restrictionInfo == nil, !user.isForum,
-                   peer.id != component.context.account.peerId || snapshot.isMyProfile,
-                   !snapshot.isMediaOnly, !snapshot.isSecretChat, component.peerId.namespace != Namespaces.Peer.SecretChat,
-                   !self.isEditing, !(environment.controller()?._presentedInModal ?? false),
-                   component.context.sharedContext.applicationBindings.isMainApp, self.traitCollection.userInterfaceIdiom == .phone,
-                   !self.traitCollection.preferredContentSizeCategory.isAccessibilityCategory,
-                   AstroProfileCardLayout.supportsGeometry(width: bandWidth, height: availableSize.height, safeInset: 16),
-                   AstroProfilePreferences().decoration(.cardLayout, accountRecordId: component.context.account.id.int64) {
+                if cardEnabled {
                     let availableBottom = [layout.buttonFrames.first?.minY, layout.balancePillFrame?.minY,
                         layout.musicIslandFrame?.minY, layout.leadingCardFrames.first?.minY, layout.cardFrame?.minY]
                         .compactMap { $0 }.min() ?? layout.contentBottom

@@ -38,6 +38,33 @@ final class ProfileHeaderLayoutTests: XCTestCase {
     /// My Profile has no buttons' band (today's `resolvedHeight += 79` is for every page but Settings and My Profile,
     /// PHN:2599-2608; slice 7b): its first card sits 79 pt higher than a page with the band, and an empty page ends
     /// 79 pt higher.
+    func test_identityCardSpacingMovesAvatarAndFollowingNativeRows() throws {
+        for hasButtons in [true, false] {
+            var input = ProfileHeaderLayoutInput(width: 402, rowCenterY: 86, sideInsetLeft: 0, sideInsetRight: 0,
+                nameLineCount: 2, hasLevel: true, buttonCount: hasButtons ? 4 : 0, cardRowHeights: [64])
+            input.reservesButtonsBand = hasButtons
+            input.statusBadgeSize = CGSize(width: 46, height: 24)
+            input.musicIslandWidth = 160
+            let native = profileHeaderLayout(input)
+            input.avatarTopSpacing = 34.0
+            input.titleSpacing = 4.0
+            let card = profileHeaderLayout(input)
+
+            XCTAssertEqual(card.avatarFrame, native.avatarFrame.offsetBy(dx: 0.0, dy: 34.0))
+            XCTAssertEqual(card.nameCenterY, native.nameCenterY + 38.0)
+            XCTAssertEqual(card.statusCenterY, native.statusCenterY + 38.0)
+            XCTAssertEqual(card.statusBadgeFrame, try XCTUnwrap(native.statusBadgeFrame).offsetBy(dx: 0.0, dy: 38.0))
+            XCTAssertEqual(card.musicIslandFrame, try XCTUnwrap(native.musicIslandFrame).offsetBy(dx: 0.0, dy: 38.0))
+            XCTAssertEqual(card.buttonFrames, native.buttonFrames.map { $0.offsetBy(dx: 0.0, dy: 38.0) })
+            XCTAssertEqual(card.cardFrame, try XCTUnwrap(native.cardFrame).offsetBy(dx: 0.0, dy: 38.0))
+            XCTAssertEqual(card.contentBottom, native.contentBottom + 38.0)
+
+            input.avatarTopSpacing = 0.0
+            input.titleSpacing = 0.0
+            XCTAssertEqual(profileHeaderLayout(input), native)
+        }
+    }
+
     func test_noButtonsBand_myProfile() {
         var withBand = ProfileHeaderLayoutInput(width: 402, rowCenterY: 86, sideInsetLeft: 0, sideInsetRight: 0, nameLineCount: 1, hasLevel: true, buttonCount: 0, cardRowHeights: [64])
         var without = withBand

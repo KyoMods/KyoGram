@@ -40,6 +40,8 @@ struct ProfilePageHeaderInput {
     var reachesScreenTop: Bool
     /// The peer the header shows (a Saved sub-chat's saved peer, else the page's).
     var headerPeer: EnginePeer?
+    var avatarTopSpacing: CGFloat = 0.0
+    var titleSpacing: CGFloat = 0.0
 }
 
 /// What the host lays its content out with: the header's layout (the cards' frames, the buttons'), its colours and
@@ -93,6 +95,8 @@ extension ProfilePageCore {
             statusWidth: ProfileHeaderView.statusWidth(snapshot)
         )
         input.leadingCardHeights = leadingCardHeights
+        input.avatarTopSpacing = page.avatarTopSpacing
+        input.titleSpacing = page.titleSpacing
         // My Profile has no buttons' band (today's, slice 7b).
         input.reservesButtonsBand = page.reservesButtonsBand
 
