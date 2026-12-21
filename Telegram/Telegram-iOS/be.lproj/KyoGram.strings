@@ -248,7 +248,7 @@
 "KyoGram.Profile.LocalAppearance" = "Лакальнае афармленне";
 "KyoGram.Profile.ProfileInformation" = "Звесткі профілю";
 "KyoGram.Profile.ShowGroupOrChannelCreationDate" = "Паказваць дату стварэння групы або канала";
-"KyoGram.ChatEffects.InlineHelp" = "Змяняе звычайныя кнопкі бота пад паведамленнем, а не спасылкі ў яго тэксце. Кнопкі аплаты, уваходу, дазволаў і кнопкі з зададзеным колерам захоўваюць свой выгляд.";
+"KyoGram.ChatEffects.InlineHelp" = "Змяняе звычайныя кнопкі бота у паведамленні і пад ім, а не спасылкі ў яго тэксце. Кнопкі аплаты, уваходу, дазволаў і кнопкі з зададзеным колерам захоўваюць свой выгляд.";
 "KyoGram.Profile.ShowPeerId" = "Паказваць ID у Telegram";
 "KyoGram.Profile.ShowPhotoDataCenter" = "Паказваць цэнтр даных фота профілю";
 "KyoGram.Profile.Value.Created" = "Дата стварэння";

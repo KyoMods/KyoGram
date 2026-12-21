@@ -90,6 +90,8 @@ final class InstantPageV2ButtonPillView: UIView {
     /// created by exactly one kind of owner and never changes kind.
     private let isInline: Bool
     private var isDisabled: Bool
+    private var glassBackdrop: UIVisualEffectView?
+    private var glassIsDark: Bool?
     private var isPressed: Bool = false
     /// Owns the label + badge drawing. Kept as a subview rather than drawn by the pill so the loading
     /// shimmer can sit between the fill and the text.
@@ -165,6 +167,33 @@ final class InstantPageV2ButtonPillView: UIView {
             self.backgroundColor = instantPageButtonHighlightedFill(self.attachment.button.color, theme: self.theme, isInline: self.isInline, isLink: self.attachment.button.isLink)
         } else {
             self.backgroundColor = colors.fill
+        }
+        let button = self.attachment.button
+        if !self.isDisabled, button.color == nil, !button.isLink, let tint = self.theme.chatButtonGlassTint?(button) {
+            let backdrop = self.glassBackdrop ?? UIVisualEffectView(effect: nil)
+            if self.glassBackdrop == nil {
+                backdrop.isUserInteractionEnabled = false
+                backdrop.isAccessibilityElement = false
+                backdrop.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+                backdrop.frame = self.bounds
+                self.insertSubview(backdrop, at: 0)
+                self.glassBackdrop = backdrop
+            }
+            let dark = self.theme.type == .dark
+            if self.glassIsDark != dark {
+                backdrop.effect = UIBlurEffect(style: dark ? .systemThinMaterialDark : .systemThinMaterialLight)
+                self.glassIsDark = dark
+            }
+            backdrop.contentView.backgroundColor = self.isPressed ? self.theme.panelHighlightedBackgroundColor : tint
+            self.backgroundColor = .clear
+            self.layer.borderColor = colors.label.withAlphaComponent(0.28).cgColor
+            self.layer.borderWidth = 0.75
+        } else if let backdrop = self.glassBackdrop {
+            backdrop.removeFromSuperview()
+            self.glassBackdrop = nil
+            self.glassIsDark = nil
+            self.layer.borderWidth = 0.0
+            self.layer.borderColor = nil
         }
 
         let mutableLabel = self.attachment.labelString.mutableCopy() as! NSMutableAttributedString

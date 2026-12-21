@@ -248,7 +248,7 @@
 "KyoGram.Profile.LocalAppearance" = "APARÊNCIA LOCAL";
 "KyoGram.Profile.ProfileInformation" = "Informações do perfil";
 "KyoGram.Profile.ShowGroupOrChannelCreationDate" = "Mostrar a data de criação de grupos ou canais";
-"KyoGram.ChatEffects.InlineHelp" = "Altera os botões comuns de bots abaixo da mensagem, não os links no texto. Botões de pagamento, login, permissão e botões com cor definida preservam a aparência original.";
+"KyoGram.ChatEffects.InlineHelp" = "Altera os botões comuns de bots dentro e abaixo da mensagem, não os links no texto. Botões de pagamento, login, permissão e botões com cor definida preservam a aparência original.";
 "KyoGram.Profile.ShowPeerId" = "Mostrar ID do Telegram";
 "KyoGram.Profile.ShowPhotoDataCenter" = "Mostrar centro de dados da foto de perfil";
 "KyoGram.Profile.Value.Created" = "Data de criação";

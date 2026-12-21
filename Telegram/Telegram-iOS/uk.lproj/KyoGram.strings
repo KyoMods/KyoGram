@@ -250,7 +250,7 @@
 "KyoGram.Profile.LocalAppearance" = "Оформлення на цьому пристрої";
 "KyoGram.Profile.ProfileInformation" = "Відомості профілю";
 "KyoGram.Profile.ShowGroupOrChannelCreationDate" = "Показувати дату створення групи або каналу";
-"KyoGram.ChatEffects.InlineHelp" = "Змінює звичайні кнопки бота під повідомленням, але не посилання в тексті. Кнопки оплати, входу, дозволів і кнопки із заданим кольором зберігають свій вигляд.";
+"KyoGram.ChatEffects.InlineHelp" = "Змінює звичайні кнопки бота у повідомленні та під ним, але не посилання в тексті. Кнопки оплати, входу, дозволів і кнопки із заданим кольором зберігають свій вигляд.";
 "KyoGram.Profile.ShowPeerId" = "Показувати ID Telegram";
 "KyoGram.Profile.ShowPhotoDataCenter" = "Показувати дата-центр фото профілю";
 "KyoGram.Profile.Value.Created" = "Дата створення";

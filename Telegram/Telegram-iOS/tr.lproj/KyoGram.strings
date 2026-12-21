@@ -248,7 +248,7 @@
 "KyoGram.Profile.LocalAppearance" = "YEREL GÖRÜNÜM";
 "KyoGram.Profile.ProfileInformation" = "Profil Bilgileri";
 "KyoGram.Profile.ShowGroupOrChannelCreationDate" = "Grubun veya Kanalın Oluşturulma Tarihini Göster";
-"KyoGram.ChatEffects.InlineHelp" = "Metindeki bağlantıları değil, mesajın altındaki normal bot düğmelerini değiştirir. Ödeme, oturum açma ve izin düğmeleri ile özel renkli düğmeler görünümlerini korur.";
+"KyoGram.ChatEffects.InlineHelp" = "Metindeki bağlantıları değil, mesajın içindeki ve altındaki normal bot düğmelerini değiştirir. Ödeme, oturum açma ve izin düğmeleri ile özel renkli düğmeler görünümlerini korur.";
 "KyoGram.Profile.ShowPeerId" = "Telegram kimliğini göster";
 "KyoGram.Profile.ShowPhotoDataCenter" = "Profil fotoğrafının veri merkezini göster";
 "KyoGram.Profile.Value.Created" = "Oluşturulma tarihi";

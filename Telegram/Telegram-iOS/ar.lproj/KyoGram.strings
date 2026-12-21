@@ -250,7 +250,7 @@
 "KyoGram.Profile.LocalAppearance" = "المظهر على هذا الجهاز";
 "KyoGram.Profile.ProfileInformation" = "معلومات الملف الشخصي";
 "KyoGram.Profile.ShowGroupOrChannelCreationDate" = "عرض تاريخ إنشاء المجموعة أو القناة";
-"KyoGram.ChatEffects.InlineHelp" = "يغيّر أزرار البوت العادية أسفل الرسالة، لا الروابط في نصها. تحتفظ أزرار الدفع وتسجيل الدخول والأذونات والأزرار ذات الألوان الخاصة بمظهرها الأصلي.";
+"KyoGram.ChatEffects.InlineHelp" = "يغيّر أزرار البوت العادية داخل الرسالة وأسفلها، لا الروابط في نصها. تحتفظ أزرار الدفع وتسجيل الدخول والأذونات والأزرار ذات الألوان الخاصة بمظهرها الأصلي.";
 "KyoGram.Profile.ShowPeerId" = "إظهار معرّف تيليجرام";
 "KyoGram.Profile.ShowPhotoDataCenter" = "إظهار مركز بيانات صورة الملف الشخصي";
 "KyoGram.Profile.Value.Created" = "تاريخ الإنشاء";

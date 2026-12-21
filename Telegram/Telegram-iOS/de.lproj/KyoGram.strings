@@ -248,7 +248,7 @@
 "KyoGram.Profile.LocalAppearance" = "Lokales Design";
 "KyoGram.Profile.ProfileInformation" = "Profilinformationen";
 "KyoGram.Profile.ShowGroupOrChannelCreationDate" = "Erstellungsdatum von Gruppen oder Kanälen anzeigen";
-"KyoGram.ChatEffects.InlineHelp" = "Ändert gewöhnliche Bot-Schaltflächen unter Nachrichten, nicht die Links im Text. Schaltflächen für Zahlungen, Anmeldung oder Berechtigungen sowie ausdrücklich eingefärbte Schaltflächen behalten ihr Aussehen.";
+"KyoGram.ChatEffects.InlineHelp" = "Ändert gewöhnliche Bot-Schaltflächen in und unter Nachrichten, nicht die Links im Text. Schaltflächen für Zahlungen, Anmeldung oder Berechtigungen sowie ausdrücklich eingefärbte Schaltflächen behalten ihr Aussehen.";
 "KyoGram.Profile.ShowPeerId" = "Telegram-ID anzeigen";
 "KyoGram.Profile.ShowPhotoDataCenter" = "Rechenzentrum des Profilbilds anzeigen";
 "KyoGram.Profile.Value.Created" = "Erstellt am";

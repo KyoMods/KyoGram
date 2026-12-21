@@ -21,7 +21,13 @@ import StaticGlassBackground
 // or payment affordance, or the presentation supplied by Telegram for a custom action.
 func astroAllowsInlineButtonGlass(_ button: ReplyMarkupButton, hasCustomPresentation: Bool) -> Bool {
     guard !hasCustomPresentation, button.style?.color == nil else { return false }
-    switch button.action {
+    return astroAllowsInlineButtonGlassAction(button.action)
+}
+
+// Shared by the reply keyboard and rich bot pills. This is purely a visual
+// classification: both surfaces retain their existing Telegram action dispatch.
+public func astroAllowsInlineButtonGlassAction(_ action: ReplyMarkupButtonAction) -> Bool {
+    switch action {
     case .text, .switchInline, .copyText, .openUserProfile:
         return true
     case let .callback(requiresPassword, _):
@@ -271,6 +277,30 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
         
     }
     
+    private func updateLocalGlass(style: AstroInlineButtonGlass, in host: UIView, frame: CGRect, radius: CGFloat, theme: ChatPresentationThemeData, animation: ListViewItemUpdateAnimation) {
+        guard style != .stock else {
+            self.localGlassView?.removeFromSuperview()
+            self.localGlassView = nil
+            return
+        }
+        let material = self.localGlassView ?? GlassBackgroundView()
+        if material.superview !== host {
+            material.isUserInteractionEnabled = false
+            material.isAccessibilityElement = false
+            host.insertSubview(material, at: 0)
+            self.localGlassView = material
+        }
+        let tint: GlassBackgroundView.TintColor
+        if style == .tinted {
+            let surface = theme.theme.rootController.navigationBar.opaqueBackgroundColor
+            tint = .init(kind: .custom(style: .default, color: surface.mixedWith(theme.theme.list.itemAccentColor, alpha: 0.34).withAlphaComponent(0.80)))
+        } else {
+            tint = .init(kind: .panel)
+        }
+        animation.animator.updateFrame(layer: material.layer, frame: frame, completion: nil)
+        material.update(size: frame.size, cornerRadius: radius, isDark: theme.theme.overallDarkAppearance, tintColor: tint, transition: .immediate)
+    }
+
     /// Bubble mode off: the button as a capsule captured from glass, in place of the plate, its mask and the wallpaper
     /// views behind it.
     /// The title and icons are laid out as on the plate, except the type icon, which moves to the capsule's right end.
@@ -311,12 +341,10 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
         case .none:
             glassTint = localStyle == .tinted ? .color(theme.theme.list.itemAccentColor.withAlphaComponent(0.32)) : .panel
         }
-        // In bubbleless mode Telegram already draws glass; give the optional system
-        // style a restrained rim rather than replacing that material with a second view.
-        glassView.layer.cornerRadius = height * 0.5
-        glassView.layer.borderWidth = localStyle == .stock ? 0.0 : UIScreenPixel
-        glassView.layer.borderColor = localStyle == .stock ? nil : titleColor.withAlphaComponent(0.30).cgColor
-        glassView.update(size: capsuleFrame.size, cornerRadius: height * 0.5, isDark: theme.theme.overallDarkAppearance, tint: glassTint, updateFrame: { view, frame in
+        // Stock uses a captured image; the opt-in styles use a live material.
+        // Keep the content and hit target in the same container in all three modes.
+        self.updateLocalGlass(style: localStyle, in: glassView.contentView, frame: capsuleFrame, radius: height * 0.5, theme: theme, animation: animation)
+        glassView.update(size: capsuleFrame.size, cornerRadius: height * 0.5, isDark: theme.theme.overallDarkAppearance, tint: glassTint, drawsCapturedBackground: localStyle == .stock, updateFrame: { view, frame in
             animation.animator.updateFrame(layer: view.layer, frame: frame, completion: nil)
         })
         // The loading shimmer follows the capsule.
@@ -685,31 +713,7 @@ private final class ChatMessageActionButtonNode: ASDisplayNode {
                     }
                     
                     let rect = CGRect(origin: CGPoint(), size: CGSize(width: max(0.0, width), height: 42.0))
-                    if glassStyle == .stock {
-                        node.localGlassView?.removeFromSuperview()
-                        node.localGlassView = nil
-                    } else {
-                        let glassView: GlassBackgroundView
-                        if let current = node.localGlassView {
-                            glassView = current
-                        } else {
-                            glassView = GlassBackgroundView()
-                            glassView.isUserInteractionEnabled = false
-                            glassView.isAccessibilityElement = false
-                            node.localGlassView = glassView
-                            node.view.insertSubview(glassView, at: 0)
-                        }
-                        let tint: GlassBackgroundView.TintColor
-                        if glassStyle == .tinted {
-                            let background = theme.theme.rootController.navigationBar.opaqueBackgroundColor
-                            let accent = theme.theme.list.itemAccentColor
-                            tint = .init(kind: .custom(style: .default, color: background.mixedWith(accent, alpha: 0.34).withAlphaComponent(0.80)))
-                        } else {
-                            tint = .init(kind: .panel)
-                        }
-                        animation.animator.updateFrame(layer: glassView.layer, frame: rect, completion: nil)
-                        glassView.update(size: rect.size, cornerRadius: buttonRadius, isDark: theme.theme.overallDarkAppearance, tintColor: tint, transition: .immediate)
-                    }
+                    node.updateLocalGlass(style: glassStyle, in: node.view, frame: rect, radius: buttonRadius, theme: theme, animation: animation)
                     let maskPath: CGPath?
                     var needsMask = true
                     if glassStyle != .stock {

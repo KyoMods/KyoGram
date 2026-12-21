@@ -49,7 +49,7 @@ private enum AstroChatEffectEntry: ItemListNodeEntry {
         case .glassHeader:
             return ItemListSectionHeaderItem(presentationData: presentationData, text: language.text("ChatEffects.InlineMessageButtons", "INLINE MESSAGE BUTTONS", "Кнопки в сообщениях"), sectionId: self.section)
         case .glassHelp:
-            return ItemListTextItem(presentationData: presentationData, text: .plain(language.text("ChatEffects.InlineHelp", "Changes ordinary bot buttons below a message, not links inside its text. Payment, sign-in, permission and specially colored buttons keep their original appearance.", "Меняет обычные кнопки бота под сообщением, но не ссылки в его тексте. Кнопки оплаты, входа, запроса разрешений и кнопки с заданным ботом цветом сохраняют свой вид.")), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(language.text("ChatEffects.InlineHelp", "Changes ordinary bot buttons inside and below messages, not text links. Payment, sign-in, permission and specially colored buttons keep their original appearance.", "Меняет обычные кнопки бота внутри сообщения и под ним, но не ссылки в его тексте. Кнопки оплаты, входа, запроса разрешений и кнопки с заданным ботом цветом сохраняют свой вид.")), sectionId: self.section)
         case let .glass(style, selected):
             let title: String
             switch style {

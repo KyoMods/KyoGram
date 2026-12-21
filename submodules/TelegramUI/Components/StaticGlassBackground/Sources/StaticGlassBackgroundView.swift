@@ -26,11 +26,13 @@ public final class StaticGlassBackgroundView: UIView {
 
     /// `updateFrame` sets the frames of the image and the content as the caller animates this view's own frame (they
     /// are set at once without it). `animateImageChange` crossfades to a new image (a tint chosen or cleared).
-    public func update(size: CGSize, cornerRadius: CGFloat, isDark: Bool, tint: StaticGlassTint, animateImageChange: Bool = false, updateFrame: ((UIView, CGRect) -> Void)? = nil) {
+    public func update(size: CGSize, cornerRadius: CGFloat, isDark: Bool, tint: StaticGlassTint, drawsCapturedBackground: Bool = true, animateImageChange: Bool = false, updateFrame: ((UIView, CGRect) -> Void)? = nil) {
         let setFrame: (UIView, CGRect) -> Void = updateFrame ?? { view, frame in
             view.frame = frame
         }
         setFrame(self.contentView, CGRect(origin: CGPoint(), size: size))
+        self.imageView.isHidden = !drawsCapturedBackground
+        guard drawsCapturedBackground else { return }
         guard let (image, margins) = StaticGlassImageCache.shared.image(size: size, cornerRadius: cornerRadius, isDark: isDark, tint: tint) else {
             self.imageView.image = nil
             return

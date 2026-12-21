@@ -17,7 +17,7 @@ final class InstantPageButtonHighlightTests: XCTestCase {
     /// The colours `ChatMessageRichDataBubbleContentNode` hands the renderer: an incoming bubble tints
     /// `danger`/`success` at 15%, an outgoing one fills them solid; `primary` is solid in both, and in an
     /// outgoing bubble it is the theme's `accentControlColor` (white in Night), which `primaryFill` stands in for.
-    private func theme(isDark: Bool, isIncoming: Bool, primaryFill: UIColor? = nil) -> InstantPageTheme {
+    private func theme(isDark: Bool, isIncoming: Bool, primaryFill: UIColor? = nil, chatButtonGlassTint: ((InstantPageButton) -> UIColor?)? = nil) -> InstantPageTheme {
         return InstantPageTheme(
             type: isDark ? .dark : .light,
             pageBackgroundColor: .clear,
@@ -46,8 +46,42 @@ final class InstantPageButtonHighlightTests: XCTestCase {
             buttonSuccessBackgroundColor: isIncoming ? self.success.withMultipliedAlpha(0.15) : self.success,
             buttonSuccessForegroundColor: isIncoming ? self.success : .white,
             checkboxFill: primaryFill ?? self.primary,
-            checkboxForeground: .white
+            checkboxForeground: .white,
+            chatButtonGlassTint: chatButtonGlassTint
         )
+    }
+
+    func testChatGlassIsOptInAndIsRemovedWhenTheRichButtonViewIsReused() {
+        let stock = self.theme(isDark: true, isIncoming: true)
+        let tint = UIColor.systemPink.withAlphaComponent(0.26)
+        let glass = self.theme(isDark: true, isIncoming: true, chatButtonGlassTint: { _ in tint })
+            .withUpdatedFontStyles(sizeMultiplier: 1.2, lineSpacingFactor: 1.0, forceSerif: false)
+        func attachment(action: ReplyMarkupButtonAction = .copyText(payload: "hello"), color: ReplyMarkupButton.Style.Color? = nil, isLink: Bool = false) -> InstantPageInlineButtonAttachment {
+            return InstantPageInlineButtonAttachment(button: InstantPageButton(text: .plain("Open"), action: action, color: color, isLink: isLink), labelString: NSAttributedString(string: "Open"), size: CGSize(width: 70, height: 28), ascent: 20, descent: 8, horizontalPadding: 8)
+        }
+        for inline in [true, false] {
+            let item = attachment()
+            let pill = InstantPageV2ButtonPillView(attachment: item, theme: stock, isInline: inline)
+            func backdrops() -> [UIVisualEffectView] { return pill.subviews.compactMap { $0 as? UIVisualEffectView } }
+            XCTAssertTrue(backdrops().isEmpty)
+            pill.update(attachment: item, theme: glass)
+            guard let backdrop = backdrops().first else { return XCTFail("No material on the real rich button") }
+            XCTAssertFalse(backdrop.isUserInteractionEnabled)
+            XCTAssertEqual(backdrop.contentView.backgroundColor, tint)
+            pill.update(attachment: item, theme: glass)
+            XCTAssertEqual(backdrops().count, 1)
+            XCTAssertTrue(backdrops().first === backdrop)
+
+            for unchanged in [attachment(color: .success), attachment(isLink: true), attachment(action: .disabled)] {
+                pill.update(attachment: unchanged, theme: glass)
+                XCTAssertTrue(backdrops().isEmpty)
+                XCTAssertEqual(pill.layer.borderWidth, 0)
+                pill.update(attachment: item, theme: glass)
+                XCTAssertEqual(backdrops().count, 1)
+            }
+            pill.update(attachment: item, theme: stock)
+            XCTAssertTrue(backdrops().isEmpty)
+        }
     }
 
     private func rgba(_ color: UIColor) -> (r: CGFloat, g: CGFloat, b: CGFloat, a: CGFloat) {

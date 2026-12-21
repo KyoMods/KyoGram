@@ -248,7 +248,7 @@
 "KyoGram.Profile.LocalAppearance" = "MAHALLIY KO‘RINISH";
 "KyoGram.Profile.ProfileInformation" = "Profil Ma’lumotlari";
 "KyoGram.Profile.ShowGroupOrChannelCreationDate" = "Guruh yoki Kanal Yaratilgan Sanani Ko‘rsatish";
-"KyoGram.ChatEffects.InlineHelp" = "Matndagi havolalar emas, xabar ostidagi oddiy bot tugmalari o‘zgaradi. To‘lov, kirish, ruxsat so‘rash tugmalari hamda rangi alohida belgilangan tugmalar asl ko‘rinishini saqlaydi.";
+"KyoGram.ChatEffects.InlineHelp" = "Matndagi havolalar emas, xabar ichidagi va ostidagi oddiy bot tugmalari o‘zgaradi. To‘lov, kirish, ruxsat so‘rash tugmalari hamda rangi alohida belgilangan tugmalar asl ko‘rinishini saqlaydi.";
 "KyoGram.Profile.ShowPeerId" = "Telegram ID raqamini ko‘rsatish";
 "KyoGram.Profile.ShowPhotoDataCenter" = "Profil rasmi saqlanadigan ma’lumotlar markazini ko‘rsatish";
 "KyoGram.Profile.Value.Created" = "Yaratilgan sana";

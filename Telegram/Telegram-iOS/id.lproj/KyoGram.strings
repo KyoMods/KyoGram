@@ -248,7 +248,7 @@
 "KyoGram.Profile.LocalAppearance" = "TAMPILAN LOKAL";
 "KyoGram.Profile.ProfileInformation" = "Informasi Profil";
 "KyoGram.Profile.ShowGroupOrChannelCreationDate" = "Tampilkan Tanggal Pembuatan Grup atau Kanal";
-"KyoGram.ChatEffects.InlineHelp" = "Mengubah tombol bot biasa di bawah pesan, bukan tautan dalam teksnya. Tombol pembayaran, masuk, izin, dan tombol berwarna khusus tetap seperti semula.";
+"KyoGram.ChatEffects.InlineHelp" = "Mengubah tombol bot biasa di dalam dan di bawah pesan, bukan tautan dalam teksnya. Tombol pembayaran, masuk, izin, dan tombol berwarna khusus tetap seperti semula.";
 "KyoGram.Profile.ShowPeerId" = "Tampilkan ID Telegram";
 "KyoGram.Profile.ShowPhotoDataCenter" = "Tampilkan pusat data foto profil";
 "KyoGram.Profile.Value.Created" = "Tanggal dibuat";

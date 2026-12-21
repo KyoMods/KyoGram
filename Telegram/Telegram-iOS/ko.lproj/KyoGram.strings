@@ -248,7 +248,7 @@
 "KyoGram.Profile.LocalAppearance" = "이 기기의 화면 스타일";
 "KyoGram.Profile.ProfileInformation" = "프로필 정보";
 "KyoGram.Profile.ShowGroupOrChannelCreationDate" = "그룹 또는 채널 생성일 표시";
-"KyoGram.ChatEffects.InlineHelp" = "메시지 아래의 일반 봇 버튼만 바꾸며 본문 링크는 바꾸지 않습니다. 결제, 로그인, 권한 요청 버튼과 색상이 지정된 버튼은 원래 모양을 유지합니다.";
+"KyoGram.ChatEffects.InlineHelp" = "메시지 안이나 아래에 있는 일반 봇 버튼만 바꾸며 본문 링크는 바꾸지 않습니다. 결제, 로그인, 권한 요청 버튼과 색상이 지정된 버튼은 원래 모양을 유지합니다.";
 "KyoGram.Profile.ShowPeerId" = "텔레그램 ID 표시";
 "KyoGram.Profile.ShowPhotoDataCenter" = "프로필 사진의 데이터 센터 표시";
 "KyoGram.Profile.Value.Created" = "생성일";

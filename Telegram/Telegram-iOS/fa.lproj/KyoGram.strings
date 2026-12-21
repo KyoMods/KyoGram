@@ -248,7 +248,7 @@
 "KyoGram.Profile.LocalAppearance" = "ظاهر محلی";
 "KyoGram.Profile.ProfileInformation" = "اطلاعات نمایه";
 "KyoGram.Profile.ShowGroupOrChannelCreationDate" = "نمایش تاریخ ساخت گروه یا کانال";
-"KyoGram.ChatEffects.InlineHelp" = "دکمه‌های معمولی ربات زیر پیام را تغییر می‌دهد، نه پیوندهای درون متن را. دکمه‌های پرداخت، ورود، درخواست مجوز و دکمه‌های دارای رنگ مشخص ظاهر اصلی خود را حفظ می‌کنند.";
+"KyoGram.ChatEffects.InlineHelp" = "دکمه‌های معمولی ربات درون پیام و زیر آن را تغییر می‌دهد، نه پیوندهای درون متن را. دکمه‌های پرداخت، ورود، درخواست مجوز و دکمه‌های دارای رنگ مشخص ظاهر اصلی خود را حفظ می‌کنند.";
 "KyoGram.Profile.ShowPeerId" = "نمایش شناسهٔ تلگرام";
 "KyoGram.Profile.ShowPhotoDataCenter" = "نمایش مرکز دادهٔ عکس نمایه";
 "KyoGram.Profile.Value.Created" = "تاریخ ایجاد";

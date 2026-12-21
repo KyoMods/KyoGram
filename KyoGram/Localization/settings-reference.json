@@ -554,8 +554,8 @@
     ]
   },
   "ChatEffects.InlineHelp": {
-    "en": "Changes ordinary bot buttons below a message, not links inside its text. Payment, sign-in, permission and specially colored buttons keep their original appearance.",
-    "ru": "Меняет обычные кнопки бота под сообщением, но не ссылки в его тексте. Кнопки оплаты, входа, запроса разрешений и кнопки с заданным ботом цветом сохраняют свой вид.",
+    "en": "Changes ordinary bot buttons inside and below messages, not text links. Payment, sign-in, permission and specially colored buttons keep their original appearance.",
+    "ru": "Меняет обычные кнопки бота внутри сообщения и под ним, но не ссылки в его тексте. Кнопки оплаты, входа, запроса разрешений и кнопки с заданным ботом цветом сохраняют свой вид.",
     "sources": [
       "AstroChatEffectsPreferencesController.swift:52"
     ]

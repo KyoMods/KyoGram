@@ -18,6 +18,8 @@ import TextSelectionNode
 import StreamingTextReveal
 import ShimmeringLinkNode
 import WalletContext
+import AstroSettings
+import ChatMessageActionButtonsNode
 
 public class ChatMessageRichDataBubbleContentNode: ChatMessageBubbleContentNode {
     public final class ContainerNode: ASDisplayNode {
@@ -904,6 +906,17 @@ public class ChatMessageRichDataBubbleContentNode: ChatMessageBubbleContentNode 
                 let buttonSuccessBackgroundColor = isIncoming ? buttonSuccessColor.withMultipliedAlpha(0.15) : buttonSuccessColor
                 let buttonSuccessForegroundColor = isIncoming ? buttonSuccessColor : UIColor.white
                 
+                let glassStyle = AstroChatEffectsPreferences.shared.resolvedInlineButtonGlass(accountId: item.context.account.id.int64, allowsRestyling: true, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled)
+                let chatButtonGlassTint: ((InstantPageButton) -> UIColor?)?
+                if glassStyle == .stock {
+                    chatButtonGlassTint = nil
+                } else {
+                    let tint: UIColor = glassStyle == .tinted ? item.presentationData.theme.theme.list.itemAccentColor.withAlphaComponent(0.26) : .clear
+                    chatButtonGlassTint = { button in
+                        guard astroAllowsInlineButtonGlassAction(button.action) else { return nil }
+                        return tint
+                    }
+                }
                 let pageTheme = InstantPageTheme(
                     type: isDark ? .dark : .light,
                     pageBackgroundColor: .clear,
@@ -939,7 +952,8 @@ public class ChatMessageRichDataBubbleContentNode: ChatMessageBubbleContentNode 
                     neutralButtonForegroundColor: isIncoming ? messageTheme.primaryTextColor : messageTheme.accentControlColor,
                     unsupportedPillFillColor: selectDateFillStaticColor(theme: item.presentationData.theme.theme, wallpaper: item.presentationData.theme.wallpaper),
                     unsupportedPillPrimaryColor: serviceColor.primaryText,
-                    codeSyntaxPalette: codeSyntaxPalette
+                    codeSyntaxPalette: codeSyntaxPalette,
+                    chatButtonGlassTint: chatButtonGlassTint
                 )
                 
                 var hasDraft = false

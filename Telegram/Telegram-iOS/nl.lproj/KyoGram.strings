@@ -248,7 +248,7 @@
 "KyoGram.Profile.LocalAppearance" = "Lokale weergave";
 "KyoGram.Profile.ProfileInformation" = "Profielinformatie";
 "KyoGram.Profile.ShowGroupOrChannelCreationDate" = "Aanmaakdatum van groepen of kanalen tonen";
-"KyoGram.ChatEffects.InlineHelp" = "Wijzigt gewone botknoppen onder een bericht, niet de links in de tekst. Knoppen voor betalen, inloggen of toestemming en knoppen met een vaste kleur behouden hun uiterlijk.";
+"KyoGram.ChatEffects.InlineHelp" = "Wijzigt gewone botknoppen in en onder een bericht, niet de links in de tekst. Knoppen voor betalen, inloggen of toestemming en knoppen met een vaste kleur behouden hun uiterlijk.";
 "KyoGram.Profile.ShowPeerId" = "Telegram-ID tonen";
 "KyoGram.Profile.ShowPhotoDataCenter" = "Datacentrum van profielfoto tonen";
 "KyoGram.Profile.Value.Created" = "Aanmaakdatum";

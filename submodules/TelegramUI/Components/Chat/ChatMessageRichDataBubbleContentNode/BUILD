@@ -10,6 +10,8 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
+        "//KyoGram/AstroSettings",
+        "//submodules/TelegramUI/Components/Chat/ChatMessageActionButtonsNode",
         "//submodules/AsyncDisplayKit",
         "//submodules/Display",
         "//submodules/TelegramCore",
