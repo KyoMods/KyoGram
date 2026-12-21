@@ -1019,25 +1019,6 @@ func infoItems(
             }
         }
 
-        if options[.creationDate] {
-            let timestamp: Int32?
-            switch peer {
-            case let .legacyGroup(group): timestamp = group.creationDate
-            // The API's channel.date is the join date for a current member.
-            // Report creation only when Telegram returns it for a non-member.
-            case let .channel(channel) where channel.participationStatus == .left: timestamp = channel.creationDate
-            default: timestamp = nil
-            }
-            if let timestamp, timestamp > 0 {
-                let formatter = DateFormatter()
-                formatter.locale = Locale(identifier: presentationData.strings.baseLanguageCode)
-                formatter.dateStyle = .medium
-                formatter.timeStyle = .none
-                formatter.timeZone = TimeZone(secondsFromGMT: 0)
-                appendAstroProfileValue("astroCreated", presentationData.strings.kyoText("Profile.Value.Created", "Created", "Дата создания"), formatter.string(from: Date(timeIntervalSince1970: TimeInterval(timestamp))))
-            }
-        }
-
         if case let .user(user) = peer, user.id != context.account.peerId, !user.isDeleted, user.botInfo == nil {
             if options[.registrationDate] {
                 let value: String
@@ -1048,9 +1029,9 @@ func infoItems(
                 }
                 appendAstroProfileValue("astroRegistered", presentationData.strings.kyoText("Profile.Value.Registered", "Registration month", "Месяц регистрации"), value)
             }
-            if options[.mutualContact] {
-                appendAstroProfileValue("astroMutualContact", presentationData.strings.kyoText("Profile.Value.Mutual", "Mutual contact", "Взаимный контакт"), user.flags.contains(.mutualContact) ? presentationData.strings.Common_Yes : presentationData.strings.Common_No)
-            }
+        }
+        if let fact = kyoAdditionalProfileFact(peer: peer, accountPeerId: context.account.peerId, isSecretChat: false, options: options, strings: presentationData.strings) {
+            appendAstroProfileValue(fact.id, fact.label, fact.value)
         }
     }
 

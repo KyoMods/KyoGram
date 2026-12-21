@@ -171,3 +171,23 @@ swift_test(
     srcs = ["AstroWallpaperEffectLayoutTests.swift"],
     deps = ["//KyoGram/AstroSettings"],
 )
+
+# Real profile-card material, layout/hit testing, and opt-in behavior on iPhone.
+swift_library(
+    name = "KyoProfileVisualTestsLib",
+    testonly = True,
+    srcs = [
+        "KyoProfileVisualTests.swift",
+        "AstroProfileCardLayoutTests.swift",
+        "AstroProfilePhotoRingTests.swift",
+        "AstroProfileEmojiStatusGlassTests.swift",
+    ],
+    deps = ["//KyoGram/AstroSettings"],
+)
+
+ios_unit_test(
+    name = "KyoProfileVisualTests",
+    minimum_os_version = "15.0",
+    runner = ":AstroPhotoCompressionTestRunner",
+    deps = [":KyoProfileVisualTestsLib"],
+)

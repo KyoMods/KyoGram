@@ -70,6 +70,7 @@ public struct AstroProfileBubbleHostActivity {
 }
 
 public struct AstroProfilePreferences {
+    public static let metadataDidChange = Notification.Name("KyoGram.profileMetadata.changed")
     public static let decorationDidChange = Notification.Name("KyoGram.profileDecoration.changed")
     private let defaults: UserDefaults
 
@@ -85,7 +86,13 @@ public struct AstroProfilePreferences {
             }
             return self.defaults.bool(forKey: key)
         }
-        nonmutating set { self.defaults.set(newValue, forKey: "AstroGram.profile.\(option.rawValue)") }
+        nonmutating set {
+            let changed = self[option] != newValue
+            self.defaults.set(newValue, forKey: "AstroGram.profile.\(option.rawValue)")
+            if changed, self.defaults === UserDefaults.standard {
+                NotificationCenter.default.post(name: Self.metadataDidChange, object: nil)
+            }
+        }
     }
 
     public enum Identifier: Equatable {
@@ -205,6 +212,31 @@ public struct AstroProfilePreferences {
         }
         if Self.normalizedAlias(stored) != value, self.defaults === UserDefaults.standard {
             NotificationCenter.default.post(name: Self.decorationDidChange, object: nil)
+        }
+    }
+
+    public enum FactSource {
+        case person(isSelf: Bool, isBot: Bool, isDeleted: Bool, mutual: Bool)
+        case group(created: Int32)
+        case channel(date: Int32, hasLeft: Bool)
+    }
+
+    public enum Fact: Equatable {
+        case mutual(Bool)
+        case created(Int32)
+    }
+
+    public func fact(from source: FactSource, isSecretChat: Bool) -> Fact? {
+        guard !isSecretChat else { return nil }
+        switch source {
+        case let .person(isSelf, isBot, isDeleted, mutual):
+            guard self[.mutualContact], !isSelf, !isBot, !isDeleted else { return nil }
+            return .mutual(mutual)
+        case let .group(created):
+            return self[.creationDate] && created > 0 ? .created(created) : nil
+        case let .channel(date, hasLeft):
+            // For a current member, Telegram may return when they joined instead.
+            return self[.creationDate] && hasLeft && date > 0 ? .created(date) : nil
         }
     }
 

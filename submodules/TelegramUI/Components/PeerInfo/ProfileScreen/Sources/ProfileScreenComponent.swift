@@ -978,6 +978,7 @@ final class ProfileScreenComponent: Component {
         private var component: ProfileScreenComponent?
         private weak var state: EmptyComponentState?
         private var identityCardObserver: AstroProfileDecorationAccessibilityObserver?
+        private var profileMetadataObserver: NSObjectProtocol?
         private weak var controller: ProfileScreen?
         /// What each info row does, and each action row's action, from the last layout.
         private var infoInteractions: [String: ProfileRowInteraction] = [:]
@@ -1017,6 +1018,9 @@ final class ProfileScreenComponent: Component {
 
             self.core.host = self
             self.identityCardObserver = AstroProfileDecorationAccessibilityObserver { [weak self] in
+                self?.state?.updated(transition: .immediate)
+            }
+            self.profileMetadataObserver = NotificationCenter.default.addObserver(forName: AstroProfilePreferences.metadataDidChange, object: nil, queue: .main) { [weak self] _ in
                 self?.state?.updated(transition: .immediate)
             }
 
@@ -1138,6 +1142,9 @@ final class ProfileScreenComponent: Component {
         }
 
         deinit {
+            if let profileMetadataObserver = self.profileMetadataObserver {
+                NotificationCenter.default.removeObserver(profileMetadataObserver)
+            }
             self.paneStatusDisposable?.dispose()
         }
 
@@ -1404,6 +1411,9 @@ final class ProfileScreenComponent: Component {
                             value = strings.kyoText("Profile.Value.Unavailable", "Not provided by Telegram", "Telegram не указал")
                         }
                         appendMetadataRow("kyoRegistrationMonth", strings.kyoText("Profile.Value.Registered", "Registration month", "Месяц регистрации"), value)
+                    }
+                    if let fact = kyoAdditionalProfileFact(peer: peer, accountPeerId: component.context.account.peerId, isSecretChat: isSecretChat, options: profileOptions, strings: strings) {
+                        appendMetadataRow(fact.id, fact.label, fact.value)
                     }
                 }
                 var infoInteractions = Dictionary(infoRows.map { ($0.row.id, $0.interaction) }, uniquingKeysWith: { first, _ in first })
