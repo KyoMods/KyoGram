@@ -154,6 +154,18 @@ public struct AstroProfilePreferences {
         }
     }
 
+    public enum RegistrationDisplay: Equatable {
+        case month(monthIndex: Int32, yearSince1900: Int32)
+        case unavailable
+    }
+
+    /// The official cached month is the only source; never infer it from an ID or activity.
+    public func registrationDisplay(serverValue: String?, isOwnProfile: Bool, isBot: Bool, isDeleted: Bool, isSecretChat: Bool) -> RegistrationDisplay? {
+        guard self[.registrationDate], !isOwnProfile, !isBot, !isDeleted, !isSecretChat else { return nil }
+        guard let month = Self.registrationMonth(serverValue) else { return .unavailable }
+        return .month(monthIndex: month.monthIndex, yearSince1900: month.yearSince1900)
+    }
+
     public static func registrationMonth(_ value: String?) -> (monthIndex: Int32, yearSince1900: Int32)? {
         guard let value else { return nil }
         let parts = value.split(separator: ".", omittingEmptySubsequences: false)

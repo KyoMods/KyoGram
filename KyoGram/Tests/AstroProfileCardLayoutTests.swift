@@ -89,4 +89,24 @@ final class AstroProfileCardLayoutTests: XCTestCase {
         preferences.setDecoration(.cardLayout, enabled: false, accountRecordId: 1)
         XCTAssertTrue(preferences.decoration(.floatingBubbles, accountRecordId: 1))
     }
+
+    func testRegistrationRowOnlyUsesMonthProvidedForAnEligiblePerson() throws {
+        let suite = "AstroRegistrationTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = AstroProfilePreferences(defaults: defaults)
+        func display(_ value: String?, own: Bool = false, bot: Bool = false, deleted: Bool = false, secret: Bool = false) -> AstroProfilePreferences.RegistrationDisplay? {
+            return preferences.registrationDisplay(serverValue: value, isOwnProfile: own, isBot: bot, isDeleted: deleted, isSecretChat: secret)
+        }
+
+        XCTAssertNil(display("12.2022"))
+        preferences[.registrationDate] = true
+        XCTAssertEqual(display("12.2022"), .month(monthIndex: 11, yearSince1900: 122))
+        XCTAssertEqual(display(nil), .unavailable)
+        XCTAssertEqual(display("13.2022"), .unavailable)
+        XCTAssertNil(display("12.2022", own: true))
+        XCTAssertNil(display("12.2022", bot: true))
+        XCTAssertNil(display("12.2022", deleted: true))
+        XCTAssertNil(display("12.2022", secret: true))
+    }
 }

@@ -7,6 +7,7 @@ import ViewControllerComponent
 import TelegramCore
 import TelegramPresentationData
 import AccountContext
+import AstroSettings
 import TelegramUIPreferences
 import TranslateUI
 import ContextUI
@@ -1358,7 +1359,33 @@ final class ProfileScreenComponent: Component {
                 }
                 // The rows' text is built in the sentinel colours, the same in both looks; the cards draw it in `cardColors`
                 // as layers whose colours animate on the look switch (`ProfileInfoRowView.tinted`).
-                let infoRows = ProfileScreenComponent.infoRows(content.infoRows, rowContext: snapshot.rowContext, textContext: textContext, strings: environment.strings, colors: .textSentinels)
+                var infoRows = ProfileScreenComponent.infoRows(content.infoRows, rowContext: snapshot.rowContext, textContext: textContext, strings: environment.strings, colors: .textSentinels)
+                if let data = component.data, case let .user(user)? = data.peer, !snapshot.isMediaOnly,
+                   let registration = AstroProfilePreferences().registrationDisplay(
+                       serverValue: (data.cachedData as? CachedUserData)?.peerStatusSettings?.registrationDate,
+                       isOwnProfile: user.id == component.context.account.peerId,
+                       isBot: user.botInfo != nil,
+                       isDeleted: user.isDeleted,
+                       isSecretChat: snapshot.isSecretChat || component.peerId.namespace == Namespaces.Peer.SecretChat
+                   ) {
+                    let strings = environment.strings
+                    let label = strings.kyoText("Profile.Value.Registered", "Registration month", "Месяц регистрации")
+                    let value: String
+                    switch registration {
+                    case let .month(monthIndex, yearSince1900):
+                        value = stringForMonth(strings: strings, month: monthIndex, ofYear: yearSince1900)
+                    case .unavailable:
+                        value = strings.kyoText("Profile.Value.Unavailable", "Not provided by Telegram", "Telegram не указал")
+                    }
+                    infoRows.append((ProfileInfoCardView.Row(
+                        id: "kyoRegistrationMonth",
+                        label: label,
+                        value: NSAttributedString(string: value, attributes: ProfileInfoCardView.valueAttributes(color: ProfileInfoCardView.Colors.textSentinels.value)),
+                        hasTap: false,
+                        hasMenu: false,
+                        accessibilityLabel: "\(label), \(value)"
+                    ), ProfileRowInteraction(tap: .none, menu: [])))
+                }
                 var infoInteractions = Dictionary(infoRows.map { ($0.row.id, $0.interaction) }, uniquingKeysWith: { first, _ in first })
                 let infoRowHeights = self.infoCardView.measure(rows: infoRows.map(\.row), width: cardWidth, context: component.context, theme: theme, colors: cardColors, transition: transition)
                 let encryptionKeyImage = component.data?.encryptionKeyFingerprint.flatMap { secretChatKeyImage($0, size: CGSize(width: 24.0, height: 24.0)) }
