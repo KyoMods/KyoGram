@@ -430,13 +430,17 @@ extension ChatListV2Screen {
             case let .peer(peerId): isOwnStory = peerId == self.context.account.peerId
             }
             kyoConfirmChatListStoryOpening(context: self.context, from: self, strings: self.presentationData.strings, isOwnStory: isOwnStory) { [weak self, weak itemNode] in
-                guard let self, let itemNode else { return }
+                guard let self else { return }
                 self.chatListHeaderView()?.storyPeerListView()?.cancelLoadingItem()
                 switch subject {
                 case .archive:
+                    guard let itemNode else { return }
                     StoryContainerScreen.openArchivedStories(context: self.context, parentController: self, avatarNode: itemNode.avatarNode, sharedProgressDisposable: self.sharedOpenStoryProgressDisposable)
                 case let .peer(peerId):
-                    StoryContainerScreen.openPeerStories(context: self.context, peerId: peerId, parentController: self, avatarNode: itemNode.avatarNode, sharedProgressDisposable: self.sharedOpenStoryProgressDisposable)
+                    // Confirmation can outlive a cell. Keep the requested peer and
+                    // only use the transition source if the row still represents it.
+                    let avatarNode = itemNode?.item?.content.chatLocation == .peer(id: peerId) ? itemNode?.avatarNode : nil
+                    StoryContainerScreen.openPeerStories(context: self.context, peerId: peerId, parentController: self, avatarNode: avatarNode, sharedProgressDisposable: self.sharedOpenStoryProgressDisposable)
                 }
             }
         }
