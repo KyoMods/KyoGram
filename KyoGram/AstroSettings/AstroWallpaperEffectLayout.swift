@@ -101,3 +101,55 @@ public struct AstroWallpaperEffectLayout: Equatable {
         return chosen
     }
 }
+
+/// The decoration palette can be reapplied when an open chat's wallpaper image
+/// arrives, without requiring a new layout, wallpaper value or theme change.
+public struct AstroWallpaperEffectPalette: Equatable {
+    public let isDark: Bool
+    public let glowRGB: UInt32
+
+    public struct Input: Equatable {
+        private let accent: UInt32
+        private let themeIsDark: Bool
+        private let surfaceColors: [UInt32]
+
+        public init(accent: UInt32, themeIsDark: Bool, surfaceColors: [UInt32]) {
+            self.accent = accent
+            self.themeIsDark = themeIsDark
+            self.surfaceColors = surfaceColors
+        }
+
+        public func resolve(contentIsDark: Bool?) -> AstroWallpaperEffectPalette {
+            let isDark: Bool
+            if self.surfaceColors.isEmpty {
+                isDark = contentIsDark ?? self.themeIsDark
+            } else {
+                let luma = self.surfaceColors.map(AstroWallpaperEffectLayout.luminance).reduce(0, +)
+                isDark = luma / Double(self.surfaceColors.count) < 0.34
+            }
+            return AstroWallpaperEffectPalette(
+                isDark: isDark,
+                glowRGB: AstroWallpaperEffectLayout.glowRGB(
+                    accent: self.accent,
+                    surfaceIsDark: isDark,
+                    surfaceColors: self.surfaceColors
+                )
+            )
+        }
+    }
+
+    /// The wallpaper node draws inverted patterns on black and gives the color
+    /// layer |intensity|/100 opacity. Compare the glow to the displayed stops.
+    public static func displayedPatternStops(_ colors: [UInt32], intensity: Int32?) -> [UInt32] {
+        guard let intensity, intensity < 0 else { return colors }
+        let factor = UInt32(min(100, -Int64(intensity)))
+        return colors.map { color in
+            var displayed: UInt32 = 0
+            for shift in [0, 8, 16] {
+                let channel = ((color >> shift) & 255) * factor
+                displayed |= ((channel + 50) / 100) << shift
+            }
+            return displayed
+        }
+    }
+}

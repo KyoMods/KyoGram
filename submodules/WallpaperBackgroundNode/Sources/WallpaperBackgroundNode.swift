@@ -258,6 +258,7 @@ public protocol WallpaperBackgroundNode: ASDisplayNode {
     var isReady: Signal<Bool, NoError> { get }
     var rotation: CGFloat { get set }
     var contentStats: WallpaperContentStats? { get }
+    var contentStatsSignal: Signal<WallpaperContentStats?, NoError> { get }
     var contentStatsUpdated: (() -> Void)? { get set }
 
     func update(wallpaper: TelegramWallpaper, animated: Bool)
@@ -629,6 +630,12 @@ final class EffectImageLayer: SimpleLayer, GradientBackgroundPatternOverlayLayer
                 value.isOpaque = self.isOpaque
             }
         }
+    }
+}
+
+public extension WallpaperBackgroundNode {
+    var contentStatsSignal: Signal<WallpaperContentStats?, NoError> {
+        return .single(self.contentStats)
     }
 }
 
@@ -1220,10 +1227,15 @@ public final class WallpaperBackgroundNodeImpl: ASDisplayNode, WallpaperBackgrou
     
     public private(set) var contentStats: WallpaperContentStats?
     public var contentStatsUpdated: (() -> Void)?
+    private let contentStatsPromise = ValuePromise<WallpaperContentStats?>(nil, ignoreRepeated: true)
+    public var contentStatsSignal: Signal<WallpaperContentStats?, NoError> {
+        return self.contentStatsPromise.get()
+    }
 
     private func updateContentStats(_ contentStats: WallpaperContentStats?) {
         if self.contentStats != contentStats {
             self.contentStats = contentStats
+            self.contentStatsPromise.set(contentStats)
             self.contentStatsUpdated?()
         }
     }

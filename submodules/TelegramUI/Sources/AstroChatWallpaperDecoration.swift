@@ -7,6 +7,7 @@ import Display
 import SwiftSignalKit
 import TelegramCore
 import TelegramPresentationData
+import WallpaperBackgroundNode
 
 /// The glow belongs behind history. Its companion ornaments sit above the rows,
 /// below every control (never inside Telegram's sampled bubble wallpaper).
@@ -17,6 +18,7 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
     private var winter: AstroWinterWallpaper?
     private var observers: [NSObjectProtocol] = []
     private let applicationState = MetaDisposable()
+    private let wallpaperStats = MetaDisposable()
     private var focused = false
     private var attached = false
     private var historyDisplayed = true
@@ -25,11 +27,12 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
     private var metrics: AstroWallpaperEffectLayout?
     private var glowLayout: AstroWallpaperEffectLayout?
     private var glowMode: AstroWallpaperEffectPresentation?
-    private var glowRGB: UInt32 = 0
-    private var isDark = false
+    private var paletteInput: AstroWallpaperEffectPalette.Input?
+    private var palette: AstroWallpaperEffectPalette?
+    private var contentIsDark: Bool?
     private var visibleTop: CGFloat = 0
 
-    init(context: AccountContext) {
+    init(context: AccountContext, backgroundNode: WallpaperBackgroundNode) {
         self.accountId = context.account.id.int64
         super.init()
         self.isLayerBacked = true
@@ -63,10 +66,22 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
             self.appReduceMotion = appReduceMotion
             self.reconcile()
         }))
+        self.wallpaperStats.set((backgroundNode.contentStatsSignal
+        |> map { $0?.isDark }
+        |> distinctUntilChanged
+        |> deliverOnMainQueue).startStrict(next: { [weak self] contentIsDark in
+            guard let self else { return }
+            self.contentIsDark = contentIsDark
+            let palette = self.paletteInput?.resolve(contentIsDark: contentIsDark)
+            guard self.palette != palette else { return }
+            self.palette = palette
+            self.reconcile()
+        }))
     }
 
     deinit {
         self.applicationState.dispose()
+        self.wallpaperStats.dispose()
         for observer in self.observers {
             NotificationCenter.default.removeObserver(observer)
         }
@@ -96,12 +111,11 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
         self.reconcile()
     }
 
-    func update(size: CGSize, wallpaper: TelegramWallpaper, theme: PresentationTheme, contentIsDark: Bool?, visibleTop: CGFloat? = nil) {
+    func update(size: CGSize, wallpaper: TelegramWallpaper, theme: PresentationTheme, visibleTop: CGFloat? = nil) {
         if let visibleTop { self.visibleTop = visibleTop }
         let metrics = AstroWallpaperEffectLayout(size: size, visibleTop: self.visibleTop)
-        // No bitmap downloads, screenshots, reads of private photo data or changes to
-        // the backdrop/blur sources. For photos use only the upstream display metadata.
-        let isDark: Bool
+        // The wallpaper node owns the asynchronous image and publishes its metadata
+        // independently. Decorations never read or sample pixels themselves.
         let colors: [UInt32]
         switch wallpaper {
         case let .color(rgb):
@@ -109,20 +123,19 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
         case let .gradient(value):
             colors = value.colors
         case let .file(value) where value.isPattern:
-            colors = value.settings.colors
+            colors = AstroWallpaperEffectPalette.displayedPatternStops(value.settings.colors, intensity: value.settings.intensity)
         default:
             colors = []
         }
-        if colors.isEmpty {
-            isDark = contentIsDark ?? theme.overallDarkAppearance
-        } else {
-            isDark = colors.map(AstroWallpaperEffectLayout.luminance).reduce(0, +) / Double(colors.count) < 0.34
-        }
-        let rgb = AstroWallpaperEffectLayout.glowRGB(accent: theme.list.itemAccentColor.rgb, surfaceIsDark: isDark, surfaceColors: colors)
-        guard self.metrics != metrics || self.glowRGB != rgb || self.isDark != isDark else { return }
+        let input = AstroWallpaperEffectPalette.Input(
+            accent: theme.list.itemAccentColor.rgb,
+            themeIsDark: theme.overallDarkAppearance,
+            surfaceColors: colors
+        )
+        guard self.metrics != metrics || self.paletteInput != input else { return }
         self.metrics = metrics
-        self.glowRGB = rgb
-        self.isDark = isDark
+        self.paletteInput = input
+        self.palette = input.resolve(contentIsDark: self.contentIsDark)
         self.reconcile()
     }
 
@@ -140,8 +153,8 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
             suppressTint: suppressTint,
             critical: thermal == .critical
         )
-        if let metrics, glowMode != .hidden {
-            self.updateGlow(metrics, mode: glowMode)
+        if let metrics, let palette, glowMode != .hidden {
+            self.updateGlow(metrics, palette: palette, mode: glowMode)
         } else if let glow {
             glow.removeAllAnimations()
             glow.removeFromSuperlayer()
@@ -156,7 +169,7 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
             preferStill: reduced || power,
             critical: thermal == .critical
         )
-        if let metrics, mode != .hidden {
+        if let metrics, let palette, mode != .hidden {
             let winter: AstroWinterWallpaper
             if let current = self.winter {
                 winter = current
@@ -165,14 +178,14 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
                 self.ornamentNode.layer.addSublayer(winter.layer)
                 self.winter = winter
             }
-            winter.update(layout: metrics, isDark: self.isDark, mode: mode)
+            winter.update(layout: metrics, isDark: palette.isDark, mode: mode)
         } else if let winter {
             winter.stop()
             self.winter = nil
         }
     }
 
-    private func updateGlow(_ layout: AstroWallpaperEffectLayout, mode: AstroWallpaperEffectPresentation) {
+    private func updateGlow(_ layout: AstroWallpaperEffectLayout, palette: AstroWallpaperEffectPalette, mode: AstroWallpaperEffectPresentation) {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
@@ -188,8 +201,8 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
             self.layer.insertSublayer(glow, at: 0)
             self.glow = glow
         }
-        let ink = UIColor(rgb: self.glowRGB)
-        glow.colors = [ink.withAlphaComponent(self.isDark ? 0.39 : 0.30).cgColor, ink.withAlphaComponent(self.isDark ? 0.18 : 0.14).cgColor, ink.withAlphaComponent(0).cgColor]
+        let ink = UIColor(rgb: palette.glowRGB)
+        glow.colors = [ink.withAlphaComponent(palette.isDark ? 0.39 : 0.30).cgColor, ink.withAlphaComponent(palette.isDark ? 0.18 : 0.14).cgColor, ink.withAlphaComponent(0).cgColor]
         let animationKey = "KyoGram.wallpaperGlow"
         if self.glowLayout != layout || self.glowMode != mode || (mode == .animated && glow.animation(forKey: animationKey) == nil) {
             let frozenPosition = self.glowLayout == layout && self.glowMode == .animated ? glow.presentation()?.position : nil

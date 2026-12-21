@@ -1167,7 +1167,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         // A host can supply the wallpaper itself. Decorations still belong to this
         // chat and must never be embedded in the host's sampled bubble wallpaper.
         if self.context.sharedContext.applicationBindings.isMainApp {
-            let decoration = AstroChatWallpaperDecoration(context: self.context)
+            let decoration = AstroChatWallpaperDecoration(context: self.context, backgroundNode: self.backgroundNode)
             self.astroWallpaperDecoration = decoration
             self.contentContainerNode.contentNode.addSubnode(decoration)
             decoration.setFocused(self.isInFocus || controller?.isInFocus == true)
@@ -2530,7 +2530,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         if let decoration = self.astroWallpaperDecoration {
             transition.updateFrame(node: decoration, frame: wallpaperBounds)
             transition.updateFrame(node: decoration.ornamentNode, frame: wallpaperBounds)
-            decoration.update(size: wallpaperBounds.size, wallpaper: self.chatPresentationInterfaceState.chatWallpaper, theme: self.chatPresentationInterfaceState.theme, contentIsDark: self.backgroundNode.contentStats?.isDark, visibleTop: insets.top + floatingTopicsPanelInsets.top)
+            decoration.update(size: wallpaperBounds.size, wallpaper: self.chatPresentationInterfaceState.chatWallpaper, theme: self.chatPresentationInterfaceState.theme, visibleTop: insets.top + floatingTopicsPanelInsets.top)
         }
 
         transition.updateBounds(node: self.historyNodeContainer, bounds: contentBounds)
@@ -4259,7 +4259,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                 self.backgroundNode.update(wallpaper: chatPresentationInterfaceState.chatWallpaper, starGift: chatPresentationInterfaceState.theme.starGift, animated: true)
             }
             if let decoration = self.astroWallpaperDecoration {
-                decoration.update(size: decoration.bounds.size, wallpaper: chatPresentationInterfaceState.chatWallpaper, theme: chatPresentationInterfaceState.theme, contentIsDark: self.backgroundNode.contentStats?.isDark)
+                decoration.update(size: decoration.bounds.size, wallpaper: chatPresentationInterfaceState.chatWallpaper, theme: chatPresentationInterfaceState.theme)
             }
             
             self.historyNode.verticalScrollIndicatorColor = UIColor(white: 0.5, alpha: 0.8)

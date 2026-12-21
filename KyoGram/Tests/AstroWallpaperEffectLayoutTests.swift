@@ -63,6 +63,61 @@ final class AstroWallpaperEffectLayoutTests: XCTestCase {
         XCTAssertEqual(accent, AstroWallpaperEffectLayout.glowRGB(accent: accent, surfaceIsDark: true, surfaceColors: [0x121212, 0x393529]))
     }
 
+    func testPhotoMetadataRecolorsGlowWithoutChangingThemeOrLayout() {
+        let photo = AstroWallpaperEffectPalette.Input(accent: 0xeeeeee, themeIsDark: false, surfaceColors: [])
+        let beforeDownload = photo.resolve(contentIsDark: nil)
+        let darkPhoto = photo.resolve(contentIsDark: true)
+        XCTAssertFalse(beforeDownload.isDark)
+        XCTAssertTrue(darkPhoto.isDark)
+        XCTAssertNotEqual(beforeDownload.glowRGB, darkPhoto.glowRGB)
+        XCTAssertEqual(photo.resolve(contentIsDark: false), beforeDownload)
+    }
+
+    func testSolidAndGradientUseCurrentStopsNotTheLastPhotoStats() {
+        for colors: [UInt32] in [[0x232323], [0x232323, 0x4c1021]] {
+            let palette = AstroWallpaperEffectPalette.Input(accent: 0xffffff, themeIsDark: false, surfaceColors: colors)
+            XCTAssertTrue(palette.resolve(contentIsDark: false).isDark)
+            XCTAssertEqual(palette.resolve(contentIsDark: false), palette.resolve(contentIsDark: nil))
+        }
+    }
+
+    func testInvertedPatternUsesTheDisplayedDarkBase() {
+        let colors: [UInt32] = [0xffffff, 0xffc080]
+        let displayed = AstroWallpaperEffectPalette.displayedPatternStops(colors, intensity: -50)
+        XCTAssertEqual(displayed, [0x808080, 0x806040])
+        let actual = AstroWallpaperEffectPalette.Input(accent: 0xe9fafa, themeIsDark: false, surfaceColors: displayed)
+        XCTAssertTrue(actual.resolve(contentIsDark: false).isDark)
+        let normal = AstroWallpaperEffectPalette.displayedPatternStops(colors, intensity: 50)
+        XCTAssertEqual(normal, colors)
+        XCTAssertEqual(AstroWallpaperEffectPalette.displayedPatternStops(colors, intensity: nil), colors)
+        XCTAssertEqual(AstroWallpaperEffectPalette.displayedPatternStops(colors, intensity: .min), colors)
+    }
+
+    func testProductionSettingsTogglePublishesBothDecorationChanges() {
+        let preferences = AstroChatEffectsPreferences.shared
+        let accountId = Int64.random(in: 1...Int64.max)
+        defer {
+            for option: AstroChatEffect in [.wallpaperGlow, .winterWallpaper] {
+                UserDefaults.standard.removeObject(forKey: "AstroGram.chatEffects.\(accountId).\(option.rawValue)")
+            }
+        }
+        let changed = expectation(description: "open chat gets both effects enabled then disabled")
+        changed.expectedFulfillmentCount = 4
+        let observer = NotificationCenter.default.addObserver(
+            forName: AstroChatEffectsPreferences.didChange, object: nil, queue: nil
+        ) { _ in
+            changed.fulfill()
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        for option: AstroChatEffect in [.wallpaperGlow, .winterWallpaper] {
+            preferences.setEnabled(option, enabled: true, accountId: accountId)
+            XCTAssertTrue(preferences.isEnabled(option, accountId: accountId))
+            preferences.setEnabled(option, enabled: false, accountId: accountId)
+            XCTAssertFalse(preferences.isEnabled(option, accountId: accountId))
+        }
+        wait(for: [changed], timeout: 1)
+    }
+
     func testGarlandAndSnowStartBelowPinnedHeader() throws {
         for top: CGFloat in [0, 94, 185, 287] {
             let layout = try XCTUnwrap(AstroWallpaperEffectLayout(size: CGSize(width: 390, height: 844), visibleTop: top))
