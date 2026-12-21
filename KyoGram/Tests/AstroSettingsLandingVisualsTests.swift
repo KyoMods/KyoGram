@@ -9,6 +9,28 @@ final class AstroSettingsLandingVisualsTests: XCTestCase {
         XCTAssertEqual(AstroSettingsLandingVisuals.outlineRGB(fill: 0xffffff, alpha: 1, underlay: 0, primary: 0x222222), 0x222222)
     }
 
+    func testSearchContrastUsesListOverlayThenTheTranslucentField() {
+        let surface = AstroSettingsLandingVisuals.compositeRGB(background: 0x16151d, layers: [
+            .init(rgb: 0xffffff, alpha: 0.1),
+            .init(rgb: 0x574259, alpha: 0.45),
+        ])
+        XCTAssertEqual(surface, 0x403645)
+        XCTAssertEqual(AstroSettingsLandingVisuals.searchInkFallback(.init(rgb: 0, alpha: 1), surface: surface, primary: 0, text: false), 0xebebef)
+        XCTAssertEqual(AstroSettingsLandingVisuals.searchInkFallback(.init(rgb: 0x8f8f8f, alpha: 1), surface: surface, primary: 0, text: true), 0xebebef)
+        XCTAssertNil(AstroSettingsLandingVisuals.searchInkFallback(.init(rgb: 0x8f8f8f, alpha: 1), surface: surface, primary: 0, text: false))
+        XCTAssertEqual(AstroSettingsLandingVisuals.searchInkFallback(.init(rgb: 0xffffff, alpha: 0.25), surface: surface, primary: 0, text: true), 0xebebef)
+    }
+
+    func testSearchContrastKeepsGoodThemeInkAndRepairsVanishingLightThemeIcons() {
+        let surface = AstroSettingsLandingVisuals.compositeRGB(background: 0xffffff, layers: [
+            .init(rgb: 0, alpha: 0.15),
+            .init(rgb: 0, alpha: 0.10),
+        ])
+        XCTAssertEqual(surface, 0xc3c3c3)
+        XCTAssertNil(AstroSettingsLandingVisuals.searchInkFallback(.init(rgb: 0, alpha: 0.85), surface: surface, primary: 0, text: true))
+        XCTAssertEqual(AstroSettingsLandingVisuals.searchInkFallback(.init(rgb: 0xffffff, alpha: 1), surface: surface, primary: 0x222222, text: false), 0x222222)
+    }
+
     func testSearchFocusAndRelayoutCoalesceWithoutJumping() {
         func motion(_ canMove: Bool = true, focus: Bool, idle: Bool, inFlight: Bool = false, geometry: Bool) -> Bool {
             AstroSettingsLandingVisuals.animateSearch(canMove: canMove, focusChanged: focus, idleChanged: idle, inFlight: inFlight, geometryChanged: geometry)

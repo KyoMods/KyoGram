@@ -32,6 +32,7 @@ swift_library(
         "AstroSettingsLandingVisuals.swift",
         "AstroSettingsScreen.swift",
         "AstroSettingsSearchItem.swift",
+        "AstroSettingsSearchField.swift",
     ],
     deps = [
         "//submodules/LegacyComponents:LegacyComponents",
@@ -63,6 +64,6 @@ swift_library(
 )
 
 exports_files(
-    ["AstroFolderRow.swift", "AstroOrbitGeometry.swift", "AstroSettingsDiscovery.swift", "AstroSettingsIndex.swift", "AstroSettingsLabels.swift", "AstroSettingsLandingVisuals.swift"],
+    ["AstroFolderRow.swift", "AstroOrbitGeometry.swift", "AstroSettingsDiscovery.swift", "AstroSettingsIndex.swift", "AstroSettingsLabels.swift", "AstroSettingsLandingVisuals.swift", "AstroSettingsSearchField.swift"],
     visibility = ["//KyoGram/Tests:__pkg__"],
 )

@@ -191,3 +191,21 @@ ios_unit_test(
     runner = ":AstroPhotoCompressionTestRunner",
     deps = [":KyoProfileVisualTestsLib"],
 )
+
+# App's real search field, on an iOS simulator without a Telegram session.
+swift_library(
+    name = "KyoSettingsSearchFieldUITestsLib",
+    testonly = True,
+    srcs = [
+        "KyoSettingsSearchFieldUITests.swift",
+        "//KyoGram/AstroSettingsUI:AstroSettingsLandingVisuals.swift",
+        "//KyoGram/AstroSettingsUI:AstroSettingsSearchField.swift",
+    ],
+)
+
+ios_unit_test(
+    name = "KyoSettingsSearchFieldUITests",
+    minimum_os_version = "15.0",
+    runner = ":AstroPhotoCompressionTestRunner",
+    deps = [":KyoSettingsSearchFieldUITestsLib"],
+)
