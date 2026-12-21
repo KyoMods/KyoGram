@@ -265,11 +265,18 @@ final class ChatMessageActionButtonNode: ASDisplayNode {
         pressed(button, progressPromise)
         // The callback can synchronously rebind or disable this button.
         guard self.progressGeneration == generation else { return true }
-        self.progressDisposable = (progressPromise.get()
+        let disposable = (progressPromise.get()
         |> deliverOnMainQueue).startStrict(next: { [weak self] isLoading in
             guard let self, self.progressGeneration == generation else { return }
             self.updateIsLoading(isLoading: isLoading)
         })
+        // A cached Promise value can be delivered inline on the main queue.
+        // Never replace a newer subscription (or keep an obsolete one) if it reentered.
+        if self.progressGeneration == generation {
+            self.progressDisposable = disposable
+        } else {
+            disposable.dispose()
+        }
         return true
     }
 
