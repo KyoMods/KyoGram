@@ -16,7 +16,7 @@ concurrency:
 jobs:
   visual-component-tests:
     runs-on: xcode-27
-    timeout-minutes: 120
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v5
         with:
@@ -136,10 +136,18 @@ jobs:
             --test_arg="--destination=platform=ios_simulator,id=$KYO_VISUAL_SIM" \
             //submodules/ChatMessageBackground:ChatMessageBackgroundTests \
             //submodules/TelegramUI/Components/Chat/ChatMessageActionButtonsNode:InlineButtonGlassPolicyTests \
-            //submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode:ChatMessageTextBubbleContentNodeTests
+            //submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode:ChatMessageTextBubbleContentNodeTests \
+            //submodules/TelegramUI/Components/ChatTitleView:ChatTitleViewTests \
+            //KyoGram/Tests:KyoProfileVisualTests \
+            //KyoGram/Tests:KyoMediaPreflightTests \
+            //KyoGram/Tests:AstroPhotoCompressionTests
+      - name: Launch the real KyoGram client without signing in
+        if: ${{ !cancelled() && env.KYO_VISUAL_SIM != '' }}
+        timeout-minutes: 210
+        run: KyoGram/Tests/FullClient/run.sh
       - name: Remove the disposable simulator
         if: ${{ always() && env.KYO_VISUAL_SIM != '' }}
         run: |
           xcrun simctl shutdown "$KYO_VISUAL_SIM" || true
           xcrun simctl delete "$KYO_VISUAL_SIM"
-      # These tests do not launch the Telegram app or replace KyoGram/Tests/ChatEffectsDeviceSmoke.md.
+      # The logged-out launch is not a signed-in chat or hardware test; see KyoGram/Tests/FeatureInventory.md.
