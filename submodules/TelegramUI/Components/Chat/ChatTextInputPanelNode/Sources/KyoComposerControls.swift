@@ -2,13 +2,6 @@ import Foundation
 
 // These are UI decisions only. Neither preference changes the message's sending identity.
 enum KyoComposerControls {
-    /// Tint only the ornament behind a detailed preset's composer. Clear glass
-    /// keeps Telegram's native color, including explicit Force Clear Glass.
-    static func presetHullTintOpacity(prefersClearGlass: Bool, isDark: Bool) -> CGFloat? {
-        guard !prefersClearGlass else { return nil }
-        return isDark ? 0.30 : 0.50
-    }
-
     enum RightAccessoryKind: Equatable {
         case empty
         case stars

@@ -2,15 +2,6 @@ import XCTest
 @testable import ChatTextInputPanelNode
 
 final class KyoComposerControlsTests: XCTestCase {
-    func testDetailedPresetHullPreservesClearGlassAndStaysTranslucent() throws {
-        for isDark in [false, true] {
-            XCTAssertNil(KyoComposerControls.presetHullTintOpacity(prefersClearGlass: true, isDark: isDark))
-            let opacity = try XCTUnwrap(KyoComposerControls.presetHullTintOpacity(prefersClearGlass: false, isDark: isDark))
-            XCTAssertGreaterThan(opacity, 0)
-            XCTAssertLessThan(opacity, 1)
-        }
-    }
-
     func testRightAccessoriesDoNotDisappearWhenSuppliedToEitherSlot() {
         let soloMicrophone = KyoComposerControls.rightAccessorySlots(primary: .liveMicrophone, secondary: nil)
         XCTAssertNil(soloMicrophone.primary)

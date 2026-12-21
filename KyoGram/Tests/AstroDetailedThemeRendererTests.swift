@@ -44,6 +44,10 @@ final class AstroDetailedThemeRendererTests: XCTestCase {
                 let styled = transform.presentation(base, effective, settings)
                 let palette = try XCTUnwrap(preset.detailedTheme(dark: dark))
                 XCTAssertEqual(styled.theme.chat.conversationStyle, preset == .iMessage ? .messages : .assistant)
+                XCTAssertTrue(styled.theme.chat.hasLocalPresetChrome)
+                XCTAssertFalse(base.theme.chat.hasLocalPresetChrome)
+                XCTAssertTrue(styled.theme.chat.withUpdated(roundedMessageBackgrounds: false).hasLocalPresetChrome)
+                XCTAssertFalse(styled.withUpdated(theme: base.theme).theme.chat.hasLocalPresetChrome)
                 XCTAssertEqual(styled.theme.chat.roundedMessageBackgrounds, preset == .chatGPT)
                 XCTAssertEqual(styled.theme.chat.message.incoming.primaryTextColor, UIColor(rgb: palette.incomingText))
                 XCTAssertEqual(styled.theme.chat.message.outgoing.bubble.withoutWallpaper.fill.first, UIColor(rgb: palette.outgoingFill))
@@ -84,6 +88,24 @@ final class AstroDetailedThemeRendererTests: XCTestCase {
                 XCTAssertEqual(result.theme.chat.inputPanel.inputTextColor, UIColor(rgb: colors.inputText))
                 XCTAssertEqual(result.theme.chat.inputPanel.panelBackgroundColor.cgColor.alpha, native.chat.inputPanel.panelBackgroundColor.cgColor.alpha)
                 XCTAssertEqual(result.theme.chat.conversationStyle, .native)
+                XCTAssertTrue(result.theme.chat.hasLocalPresetChrome)
+                let chat = result.theme.chat
+                for flags in 0 ..< 8 {
+                    let opacity = chat.localPresetGlassTintOpacity(
+                        prefersClearGlass: flags & 1 != 0, reduceTransparency: flags & 2 != 0,
+                        increaseContrast: flags & 4 != 0, isDark: dark
+                    )
+                    if flags == 0 {
+                        let value = try XCTUnwrap(opacity)
+                        XCTAssertGreaterThan(value, 0)
+                        XCTAssertLessThan(value, 1)
+                    } else {
+                        XCTAssertNil(opacity)
+                    }
+                }
+                XCTAssertNil(native.chat.localPresetGlassTintOpacity(
+                    prefersClearGlass: false, reduceTransparency: false, increaseContrast: false, isDark: dark
+                ))
                 XCTAssertTrue(result.theme.chat.message === native.chat.message)
                 XCTAssertTrue(result.theme.chat.serviceMessage === native.chat.serviceMessage)
                 XCTAssertEqual(result.chatBubbleCorners, page.chatBubbleCorners)

@@ -1757,6 +1757,17 @@ public final class ChatTitleComponent: Component {
             }
 
             if component.displayBackground && (style == .native || isMessages) {
+                let isDark = component.theme.overallDarkAppearance
+                let glassTint: GlassBackgroundView.TintColor
+                if let opacity = component.theme.chat.localPresetGlassTintOpacity(
+                    prefersClearGlass: component.preferClearGlass, reduceTransparency: component.reduceTransparency,
+                    increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled, isDark: isDark
+                ) {
+                    let fill = component.theme.rootController.navigationBar.opaqueBackgroundColor.withAlphaComponent(opacity)
+                    glassTint = .init(kind: .custom(style: .default, color: fill))
+                } else {
+                    glassTint = .init(kind: component.preferClearGlass ? .clear : .panel)
+                }
                 let backgroundView: GlassBackgroundView
                 if let current = self.backgroundView {
                     backgroundView = current
@@ -1774,7 +1785,7 @@ public final class ChatTitleComponent: Component {
                     backgroundView.isHidden = reduceTransparency || hidesGlass
                     transition.setFrame(view: backgroundView, frame: chipInView)
                     if !reduceTransparency {
-                        backgroundView.update(size: chipFrame.size, cornerRadius: chipHeight * 0.5, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: .panel), isInteractive: false, transition: transition)
+                        backgroundView.update(size: chipFrame.size, cornerRadius: chipHeight * 0.5, isDark: isDark, tintColor: glassTint, isInteractive: false, transition: transition)
                     }
                     if self.contentContainer.superview !== self {
                         self.addSubview(self.contentContainer)
@@ -1809,7 +1820,7 @@ public final class ChatTitleComponent: Component {
                         backgroundView.contentView.addSubview(self.contentContainer)
                     }
                     transition.setFrame(view: backgroundView, frame: containerFrame)
-                    backgroundView.update(size: containerFrame.size, cornerRadius: containerFrame.height * 0.5, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: component.preferClearGlass ? .clear : .panel), isInteractive: isEnabled, isVisible: !hidesGlass, transition: transition)
+                    backgroundView.update(size: containerFrame.size, cornerRadius: containerFrame.height * 0.5, isDark: isDark, tintColor: glassTint, isInteractive: isEnabled, isVisible: !hidesGlass, transition: transition)
                     // Not while an expansion has it (`lendExpansionLabels`): the expansion places it. Lent to a navigation
                     // transition (`lendGlassPillContent`), whose wrapper the transition places and may resize (the wrapper
                     // keeps it on its centre), it takes the pill's new size about the wrapper's centre: a pill that changes

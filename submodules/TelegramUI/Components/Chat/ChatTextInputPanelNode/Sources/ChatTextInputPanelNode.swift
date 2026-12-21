@@ -3854,7 +3854,35 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         // send button at its trailing end) moves on that curve, and would be cut off by a shape lagging behind.
         let textInputContainerBackgroundTransition = chatInputDictationComponentTransition(transition)
         let isTextInputGlassInteractive = !hasConversationHull && !(isAgentLayout && self.isAgentMenuActive)
-        self.textInputContainerBackgroundView.update(size: textInputContainerBackgroundFrame.size, cornerRadius: (isAgentLayout && !isAgentCollapsed) ? 20.0 : floor(minimalInputHeight * 0.5), isDark: interfaceState.theme.overallDarkAppearance, tintColor: defaultGlassTintColor, isInteractive: isTextInputGlassInteractive, isVisible: !hasConversationHull, transition: textInputContainerBackgroundTransition)
+        let isDark = interfaceState.theme.overallDarkAppearance
+        let prefersClearGlass: Bool
+        if case .clear = interfaceState.preferredGlassType {
+            prefersClearGlass = true
+        } else {
+            prefersClearGlass = false
+        }
+        let tintsBubbleFreeInput: Bool
+        if case .standard(.default) = interfaceState.mode, !interfaceState.bubbleCorners.bubbleMode,
+           ordinaryConversation, ordinaryInput, !isAgentLayout, !isSecondary, !isDictating, !isRecording, !isMediaInputExpanded,
+           !hasMediaDraft, !hasForward, !isEditingMedia, interfaceState.editMessageState == nil,
+           !self.extendedSearchLayout, hideOffset == .zero, self.customLeftAction == nil, self.customRightAction == nil {
+            tintsBubbleFreeInput = true
+        } else {
+            tintsBubbleFreeInput = false
+        }
+        let customPresetTint: GlassBackgroundView.TintColor?
+        if hasConversationHull || tintsBubbleFreeInput,
+           let opacity = interfaceState.theme.chat.localPresetGlassTintOpacity(
+            prefersClearGlass: prefersClearGlass, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled,
+            increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled, isDark: isDark
+        ) {
+            let fill = interfaceState.theme.chat.inputPanel.inputBackgroundColor.withAlphaComponent(opacity)
+            customPresetTint = .init(kind: .custom(style: .default, color: fill))
+        } else {
+            customPresetTint = nil
+        }
+        let inputTint = (tintsBubbleFreeInput ? customPresetTint : nil) ?? defaultGlassTintColor
+        self.textInputContainerBackgroundView.update(size: textInputContainerBackgroundFrame.size, cornerRadius: (isAgentLayout && !isAgentCollapsed) ? 20.0 : floor(minimalInputHeight * 0.5), isDark: isDark, tintColor: inputTint, isInteractive: isTextInputGlassInteractive, isVisible: !hasConversationHull, transition: textInputContainerBackgroundTransition)
         if isTextInputGlassInteractive != self.isTextInputGlassInteractive {
             self.isTextInputGlassInteractive = isTextInputGlassInteractive
             // UIKit's stretch (`_UIFlexInteraction`) follows neither change of the effect on an effect view: it stays
@@ -3886,20 +3914,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
             let shellTop = max(0.0, min(textInputFrame.minY, textInputFrame.maxY - 40.0) - (hasUnifiedAttachment ? 3.0 : 1.0))
             let shellFrame = CGRect(x: shellMinX, y: shellTop, width: shellMaxX - shellMinX, height: shellBottom - shellTop)
             let cornerRadius = min(hasUnifiedAttachment ? 26.0 : 22.0, shellFrame.height * 0.5)
-            let isDark = interfaceState.theme.overallDarkAppearance
-            let prefersClearGlass: Bool
-            if case .clear = interfaceState.preferredGlassType {
-                prefersClearGlass = true
-            } else {
-                prefersClearGlass = false
-            }
-            let hullTint: GlassBackgroundView.TintColor
-            if let opacity = KyoComposerControls.presetHullTintOpacity(prefersClearGlass: prefersClearGlass, isDark: isDark) {
-                let fill = interfaceState.theme.chat.inputPanel.inputBackgroundColor.withAlphaComponent(opacity)
-                hullTint = .init(kind: .custom(style: .default, color: fill))
-            } else {
-                hullTint = defaultGlassTintColor
-            }
+            let hullTint = customPresetTint ?? defaultGlassTintColor
             hullTransition.updateFrame(view: hull, frame: shellFrame)
             hull.update(size: shellFrame.size, cornerRadius: cornerRadius, isDark: isDark, tintColor: hullTint, transition: ComponentTransition(hullTransition))
         } else if let hull = self.conversationComposerGlass {

@@ -95,10 +95,10 @@ extension AstroAppearancePresentation {
                 defaultWallpaper: useCanvas ? .color(style.wallpaper) : nil, animateMessageColors: false, message: messages,
                 inputPanel: inputPanel,
                 conversationStyle: self.options.preset == .chatGPT ? .assistant : .messages, roundedMessageBackgrounds: self.options.preset == .chatGPT && self.options.bubbleShape == .preset,
-                inheritedBubbleCorners: original.chatBubbleCorners
+                inheritedBubbleCorners: original.chatBubbleCorners, hasLocalPresetChrome: true
             )
         } else {
-            chat = base.chat.withUpdated(inputPanel: inputPanel)
+            chat = base.chat.withUpdated(inputPanel: inputPanel, hasLocalPresetChrome: true)
         }
         let root = base.rootController.withUpdated(
             tabBar: base.rootController.tabBar.withUpdated(selectedIconColor: accent, selectedTextColor: accent),

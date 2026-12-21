@@ -1388,6 +1388,14 @@ public final class PresentationThemeChat {
     public let conversationStyle: PresentationConversationStyle
     public let roundedMessageBackgrounds: Bool
     public let inheritedBubbleCorners: PresentationChatBubbleCorners?
+    /// Runtime-only local palette; independent of message geometry and omitted from Telegram theme files.
+    public let hasLocalPresetChrome: Bool
+
+    public func localPresetGlassTintOpacity(prefersClearGlass: Bool, reduceTransparency: Bool, increaseContrast: Bool, isDark: Bool) -> CGFloat? {
+        guard self.hasLocalPresetChrome, !prefersClearGlass, !reduceTransparency, !increaseContrast else { return nil }
+        return isDark ? 0.30 : 0.50
+    }
+
     public let defaultWallpaper: TelegramWallpaper
     public let animateMessageColors: Bool
     public let message: PresentationThemeChatMessage
@@ -1397,8 +1405,9 @@ public final class PresentationThemeChat {
     public let inputButtonPanel: PresentationThemeInputButtonPanel
     public let historyNavigation: PresentationThemeChatHistoryNavigation
     
-    public init(defaultWallpaper: TelegramWallpaper, animateMessageColors: Bool, message: PresentationThemeChatMessage, serviceMessage: PresentationThemeServiceMessage, inputPanel: PresentationThemeChatInputPanel, inputMediaPanel: PresentationThemeInputMediaPanel, inputButtonPanel: PresentationThemeInputButtonPanel, historyNavigation: PresentationThemeChatHistoryNavigation, conversationStyle: PresentationConversationStyle = .native, roundedMessageBackgrounds: Bool = false, inheritedBubbleCorners: PresentationChatBubbleCorners? = nil) {
+    public init(defaultWallpaper: TelegramWallpaper, animateMessageColors: Bool, message: PresentationThemeChatMessage, serviceMessage: PresentationThemeServiceMessage, inputPanel: PresentationThemeChatInputPanel, inputMediaPanel: PresentationThemeInputMediaPanel, inputButtonPanel: PresentationThemeInputButtonPanel, historyNavigation: PresentationThemeChatHistoryNavigation, conversationStyle: PresentationConversationStyle = .native, roundedMessageBackgrounds: Bool = false, inheritedBubbleCorners: PresentationChatBubbleCorners? = nil, hasLocalPresetChrome: Bool = false) {
         self.inheritedBubbleCorners = inheritedBubbleCorners
+        self.hasLocalPresetChrome = hasLocalPresetChrome
         self.conversationStyle = conversationStyle
         self.roundedMessageBackgrounds = roundedMessageBackgrounds
         self.defaultWallpaper = defaultWallpaper
@@ -1411,8 +1420,8 @@ public final class PresentationThemeChat {
         self.historyNavigation = historyNavigation
     }
     
-    public func withUpdated(defaultWallpaper: TelegramWallpaper? = nil, animateMessageColors: Bool? = nil, message: PresentationThemeChatMessage? = nil, serviceMessage: PresentationThemeServiceMessage? = nil, inputPanel: PresentationThemeChatInputPanel? = nil, inputMediaPanel: PresentationThemeInputMediaPanel? = nil, inputButtonPanel: PresentationThemeInputButtonPanel? = nil, historyNavigation: PresentationThemeChatHistoryNavigation? = nil, conversationStyle: PresentationConversationStyle? = nil, roundedMessageBackgrounds: Bool? = nil, inheritedBubbleCorners: PresentationChatBubbleCorners? = nil) -> PresentationThemeChat {
-        return PresentationThemeChat(defaultWallpaper: defaultWallpaper ?? self.defaultWallpaper, animateMessageColors: animateMessageColors ?? self.animateMessageColors, message: message ?? self.message, serviceMessage: serviceMessage ?? self.serviceMessage, inputPanel: inputPanel ?? self.inputPanel, inputMediaPanel: inputMediaPanel ?? self.inputMediaPanel, inputButtonPanel: inputButtonPanel ?? self.inputButtonPanel, historyNavigation: historyNavigation ?? self.historyNavigation, conversationStyle: conversationStyle ?? self.conversationStyle, roundedMessageBackgrounds: roundedMessageBackgrounds ?? self.roundedMessageBackgrounds, inheritedBubbleCorners: inheritedBubbleCorners ?? self.inheritedBubbleCorners)
+    public func withUpdated(defaultWallpaper: TelegramWallpaper? = nil, animateMessageColors: Bool? = nil, message: PresentationThemeChatMessage? = nil, serviceMessage: PresentationThemeServiceMessage? = nil, inputPanel: PresentationThemeChatInputPanel? = nil, inputMediaPanel: PresentationThemeInputMediaPanel? = nil, inputButtonPanel: PresentationThemeInputButtonPanel? = nil, historyNavigation: PresentationThemeChatHistoryNavigation? = nil, conversationStyle: PresentationConversationStyle? = nil, roundedMessageBackgrounds: Bool? = nil, inheritedBubbleCorners: PresentationChatBubbleCorners? = nil, hasLocalPresetChrome: Bool? = nil) -> PresentationThemeChat {
+        return PresentationThemeChat(defaultWallpaper: defaultWallpaper ?? self.defaultWallpaper, animateMessageColors: animateMessageColors ?? self.animateMessageColors, message: message ?? self.message, serviceMessage: serviceMessage ?? self.serviceMessage, inputPanel: inputPanel ?? self.inputPanel, inputMediaPanel: inputMediaPanel ?? self.inputMediaPanel, inputButtonPanel: inputButtonPanel ?? self.inputButtonPanel, historyNavigation: historyNavigation ?? self.historyNavigation, conversationStyle: conversationStyle ?? self.conversationStyle, roundedMessageBackgrounds: roundedMessageBackgrounds ?? self.roundedMessageBackgrounds, inheritedBubbleCorners: inheritedBubbleCorners ?? self.inheritedBubbleCorners, hasLocalPresetChrome: hasLocalPresetChrome ?? self.hasLocalPresetChrome)
     }
 }
 
