@@ -90,3 +90,20 @@ has settled. Disable again and confirm that stock cards may reappear when
 available. A regular post written by the channel, even if it is advertising,
 must remain throughout. If no labeled card is available, mark this case
 **no matching content**, not pass.
+
+## KyoGram long-press actions
+
+- Save a phrase in KyoGram settings. In an ordinary writable chat, hold a text
+  message or one item of an album. Open **Insert Saved Phrase**. **Back** should
+  return to normal message actions. Reopen, select the phrase, and verify that it
+  appears in the composer after the menu closes. The existing draft stays, and
+  nothing is sent. Check a read-only chat and a second account as controls.
+- Enable poll previews and hold the question/body and then an **option** of the
+  same eligible public poll. The preview should be on the initial menu in both
+  cases, and list only the known counts, including visible zero counts. Under
+  the same paths check an anonymous poll, open hidden-until-close results, a
+  copy-protected chat, an account with the switch off, and unavailable counts.
+  There should be no preview in these cases. No vote is cast by the preview.
+- Hide **Reply** and **Pin/Unpin** while those actions are present on an ordinary
+  message. Open the menu again and check that they are gone; this switch does
+  not add a new item and should not remove unrelated native actions.

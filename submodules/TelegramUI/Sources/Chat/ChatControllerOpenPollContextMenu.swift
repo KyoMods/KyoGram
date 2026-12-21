@@ -58,6 +58,11 @@ extension ChatControllerImpl {
             }
 
             var items: [ContextMenuItem] = []
+            // Holding an option starts on the Option tab, not on the full Poll menu.
+            if let interaction = self.controllerInteraction,
+               let preview = astroVisiblePollPreviewMenuItem(chatPresentationInterfaceState: self.presentationInterfaceState, context: self.context, message: message, controllerInteraction: interaction) {
+                items.append(preview)
+            }
 
             let isRestricted = associatedData?.isPollVotingRestricted(
                 poll: poll,

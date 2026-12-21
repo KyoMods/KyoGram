@@ -101,6 +101,13 @@ final class AstroChatOptionsTests: XCTestCase {
         XCTAssertEqual(object, ["text": String(text.prefix(200)) + "…"])
     }
 
+    func testPollCountPreviewPreservesOrderAndDoesNotInventValues() {
+        XCTAssertEqual(AstroMessageMenuPreview.visiblePollCountLines([
+            ("First", 14), ("Not available", nil), ("No votes", 0), ("Last", 2)
+        ]), ["First: 14", "No votes: 0", "Last: 2"])
+        XCTAssertTrue(AstroMessageMenuPreview.visiblePollCountLines([("Unreported", nil)]).isEmpty)
+    }
+
     func testPollPreviewMirrorsAlreadyVisiblePublicCountsOnly() {
         for isPublic in [false, true] {
             for hasVotes in [false, true] {

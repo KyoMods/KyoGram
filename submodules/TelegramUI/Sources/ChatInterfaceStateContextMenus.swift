@@ -495,6 +495,41 @@ private func ephemeralReplacementContextMenuItems(chatPresentationInterfaceState
     }
 }
 
+/// Both the ordinary message menu and the first tab of the long-pressed poll option use this guard.
+/// No fetch, vote, voter identity lookup, or fallback for results Telegram has withheld.
+func astroVisiblePollPreviewMenuItem(chatPresentationInterfaceState: ChatPresentationInterfaceState, context: AccountContext, message: EngineRawMessage, controllerInteraction: ChatControllerInteraction) -> ContextMenuItem? {
+    guard AstroChatOptions().contains(.pollResultPreview, accountId: context.account.peerId.toInt64()),
+          !chatPresentationInterfaceState.copyProtectionEnabled, !message.isCopyProtected(),
+          !chatPresentationInterfaceState.myCopyProtectionEnabled, message.id.namespace == Namespaces.Message.Cloud,
+          message.id.peerId.namespace != Namespaces.Peer.SecretChat, !message.containsSecretMedia, !message.isEphemeral,
+          message.restrictedContentAttribute == nil,
+          let poll = message.media.first(where: { $0 is TelegramMediaPoll }) as? TelegramMediaPoll,
+          poll.pollId.namespace == Namespaces.Media.CloudPoll, let votes = poll.results.voters,
+          AstroMessageMenuPreview.canShowPollCounts(isPublic: poll.publicity == .public, hasVotes: (poll.results.totalVoters ?? 0) > 0,
+              isClosed: poll.isClosed, hiddenUntilClose: poll.hideResultsUntilClose, isCreator: poll.isCreator,
+              hasVisibleSelectedCount: votes.contains(where: { $0.selected && $0.count != nil })) else {
+        return nil
+    }
+    let counts = AstroMessageMenuPreview.visiblePollCountLines(poll.options.map { option in
+        return (label: option.text, count: votes.first(where: { $0.opaqueIdentifier == option.opaqueIdentifier })?.count)
+    })
+    guard !counts.isEmpty else { return nil }
+    let strings = chatPresentationInterfaceState.strings
+    return .action(ContextMenuActionItem(text: strings.kyoText("Chat.Poll.PreviewResults", "Preview Poll Results", "Посмотреть результаты опроса"), icon: { _ in nil }, action: { controller, dismiss in
+        let show = {
+            controllerInteraction.presentController(textAlertController(context: context, title: poll.text, text: counts.joined(separator: "\n"), actions: [
+                TextAlertAction(type: .defaultAction, title: strings.Common_OK, action: {})
+            ]), nil)
+        }
+        if let controller {
+            controller.dismiss(completion: show)
+        } else {
+            dismiss(.default)
+            show()
+        }
+    }))
+}
+
 func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState: ChatPresentationInterfaceState, context: AccountContext, messages: [EngineRawMessage], controllerInteraction: ChatControllerInteraction?, selectAll: Bool, interfaceInteraction: ChatPanelInterfaceInteraction?, readStats: MessageReadStats? = nil, messageNode: ChatMessageItemView? = nil) -> Signal<ContextController.Items, NoError> {
     guard let interfaceInteraction = interfaceInteraction, let controllerInteraction = controllerInteraction else {
         return .single(ContextController.Items(content: .list([])))
@@ -1289,16 +1324,28 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             if !phrases.isEmpty {
                 actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.kyoText("Chat.SavedPhrases.Insert", "Insert Saved Phrase", "Вставить сохранённую фразу"), icon: { _ in nil }, action: { controller, _ in
                     let choices: [ContextMenuItem] = phrases.map { phrase in
-                        return .action(ContextMenuActionItem(text: phrase, textLayout: .multiline, icon: { _ in nil }, action: { _, dismiss in
-                            dismiss(.default)
-                            interfaceInteraction.updateTextInputStateAndMode { current, _ in
-                                let end = current.inputText.length
-                                let appended = end == 0 ? phrase : "\n" + phrase
-                                return (current.replacingFlatRange(NSRange(location: end, length: 0), with: appended), .text)
+                        return .action(ContextMenuActionItem(text: phrase, textLayout: .multiline, icon: { _ in nil }, action: { controller, dismiss in
+                            let insert = {
+                                interfaceInteraction.updateTextInputStateAndMode { current, _ in
+                                    let end = current.inputText.length
+                                    let appended = end == 0 ? phrase : "\n" + phrase
+                                    return (current.replacingFlatRange(NSRange(location: end, length: 0), with: appended), .text)
+                                }
+                            }
+                            if let controller {
+                                controller.dismiss(completion: insert)
+                            } else {
+                                dismiss(.default)
+                                insert()
                             }
                         }))
                     }
-                    controller?.pushItems(items: .single(ContextController.Items(content: .list(choices))))
+                    let back = ContextMenuItem.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Common_Back, textColor: .primary, icon: { theme in
+                        return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Back"), color: theme.actionSheet.primaryTextColor)
+                    }, iconSource: nil, iconPosition: .left, action: { c, _ in
+                        c?.popItems()
+                    }))
+                    controller?.pushItems(items: .single(ContextController.Items(content: .list([back, .separator] + choices))))
                 })))
             }
         }
@@ -1506,35 +1553,8 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 }
             })))
         }
-        // Only aggregate counts already visible for this public poll; no fetch, vote or identity lookup.
-        if messages.count == 1, astroOptions.contains(.pollResultPreview, accountId: astroAccountId), !isCopyProtected,
-           !chatPresentationInterfaceState.myCopyProtectionEnabled, message.id.namespace == Namespaces.Message.Cloud,
-           message.id.peerId.namespace != Namespaces.Peer.SecretChat, !message.containsSecretMedia, !message.isEphemeral,
-           message.restrictedContentAttribute == nil,
-           let poll = message.media.first(where: { $0 is TelegramMediaPoll }) as? TelegramMediaPoll,
-           poll.pollId.namespace == Namespaces.Media.CloudPoll, let votes = poll.results.voters,
-           AstroMessageMenuPreview.canShowPollCounts(isPublic: poll.publicity == .public, hasVotes: (poll.results.totalVoters ?? 0) > 0,
-               isClosed: poll.isClosed, hiddenUntilClose: poll.hideResultsUntilClose, isCreator: poll.isCreator,
-               hasVisibleSelectedCount: votes.contains(where: { $0.selected && $0.count != nil })) {
-            let counts = poll.options.compactMap { option -> String? in
-                guard let count = votes.first(where: { $0.opaqueIdentifier == option.opaqueIdentifier })?.count else { return nil }
-                return "\(option.text): \(count)"
-            }
-            if !counts.isEmpty {
-                actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.kyoText("Chat.Poll.PreviewResults", "Preview Poll Results", "Посмотреть результаты опроса"), icon: { _ in nil }, action: { controller, dismiss in
-                    let show = {
-                        controllerInteraction.presentController(textAlertController(context: context, title: poll.text, text: counts.joined(separator: "\n"), actions: [
-                            TextAlertAction(type: .defaultAction, title: chatPresentationInterfaceState.strings.Common_OK, action: {})
-                        ]), nil)
-                    }
-                    if let controller {
-                        controller.dismiss(completion: show)
-                    } else {
-                        dismiss(.default)
-                        show()
-                    }
-                })))
-            }
+        if messages.count == 1, let pollPreview = astroVisiblePollPreviewMenuItem(chatPresentationInterfaceState: chatPresentationInterfaceState, context: context, message: message, controllerInteraction: controllerInteraction) {
+            actions.append(pollPreview)
         }
         if !messageText.isEmpty || richMessageMarkdown != nil || (resourceAvailable && isImage) || diceEmoji != nil {
             if !isExpired {

@@ -191,6 +191,13 @@ public enum AstroMessageMenuPreview {
         return String(data: data, encoding: .utf8)
     }
 
+    /// Unknown counts stay absent; zero is a visible count, not a missing value.
+    public static func visiblePollCountLines(_ choices: [(label: String, count: Int32?)]) -> [String] {
+        choices.compactMap { choice in
+            choice.count.map { "\(choice.label): \($0)" }
+        }
+    }
+
     public static func canShowPollCounts(isPublic: Bool, hasVotes: Bool, isClosed: Bool, hiddenUntilClose: Bool, isCreator: Bool, hasVisibleSelectedCount: Bool) -> Bool {
         guard isPublic && hasVotes else { return false }
         return isClosed || (!hiddenUntilClose && (isCreator || hasVisibleSelectedCount))
