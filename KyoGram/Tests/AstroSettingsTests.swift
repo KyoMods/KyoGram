@@ -644,6 +644,26 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertFalse(profile[.photoDataCenter])
     }
 
+    func testAstroProfileIdentifiersOnlyShowSelectedExistingValues() throws {
+        let suite = "KyoProfileIdentifierRows.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let profile = AstroProfilePreferences(defaults: defaults)
+        func rows(photoDC: Int? = 4, secret: Bool = false) -> [AstroProfilePreferences.Identifier] {
+            return profile.identifiers(peerId: 3001, photoDataCenter: photoDC, isSecretChat: secret)
+        }
+        XCTAssertEqual(rows(), [])
+        profile[.peerId] = true
+        XCTAssertEqual(rows(), [.peerId(3001)])
+        profile[.photoDataCenter] = true
+        XCTAssertEqual(rows(), [.peerId(3001), .photoDataCenter(4)])
+        XCTAssertEqual(rows(photoDC: nil), [.peerId(3001)])
+        XCTAssertEqual(rows(photoDC: 0), [.peerId(3001)])
+        XCTAssertEqual(rows(secret: true), [])
+        profile[.peerId] = false
+        XCTAssertEqual(rows(), [.photoDataCenter(4)])
+    }
+
     func testAstroProfileCompactBubbleBandLeavesRoomForMotion() {
         for height: CGFloat in [34.0, 40.0, 55.0, 62.0, 89.0] {
             let band = CGRect(x: 0, y: 0, width: 240, height: height)

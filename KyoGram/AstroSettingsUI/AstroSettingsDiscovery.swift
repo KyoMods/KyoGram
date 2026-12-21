@@ -90,7 +90,14 @@ struct AstroSettingsSearch {
             if let language { values.append(label.display(language)) }
             return values
         }.joined(separator: " "))
-        return self.terms.allSatisfy(corpus.contains)
+        // Avoid matching the profile abbreviations inside unrelated words
+        // ("ID" in "provide" or "hide"). Longer queries still accept prefixes.
+        return self.terms.allSatisfy { term in
+            if term == "id" || term == "dc" {
+                return corpus.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).contains { $0 == term }
+            }
+            return corpus.contains(term)
+        }
     }
 
     private static func fold(_ value: String) -> String {

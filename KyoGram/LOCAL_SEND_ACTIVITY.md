@@ -1,7 +1,7 @@
 # My Local Activity (features 132–133, scoped MVP)
 
-Open **Settings → KyoGram Settings → My Local Activity** and turn on
-**Keep Local Activity**. It starts empty and has no historical backfill.
+Open **Settings → KyoGram Settings → Ghost Mode & Privacy → My Message-Sending Statistics**
+and turn on **Count days when I send messages**. It starts empty and has no historical backfill.
 The screen shows active days and the longest consecutive run in a rolling
 window of 30 UTC days (today and the previous 29), plus the current run.
 A run that ended yesterday remains current until the next UTC day is missed.

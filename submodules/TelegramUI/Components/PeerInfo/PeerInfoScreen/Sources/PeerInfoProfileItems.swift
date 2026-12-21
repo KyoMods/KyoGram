@@ -1009,12 +1009,14 @@ func infoItems(
             ))
         }
 
-        if options[.peerId] {
-            appendAstroProfileValue("astroPeerId", presentationData.strings.kyoText("Profile.Value.Id", "Telegram ID", "ID Telegram"), "\(peer.id.id._internalGetInt64Value())")
-        }
-        // This is the data center serving the displayed photo, not the user's location or account DC.
-        if options[.photoDataCenter], let resource = peer.smallProfileImage?.resource as? CloudPeerPhotoSizeMediaResource, resource.datacenterId > 0 {
-            appendAstroProfileValue("astroPhotoDC", presentationData.strings.kyoText("Profile.Value.PhotoDc", "Profile photo data center", "Дата-центр фото профиля"), "DC \(resource.datacenterId)")
+        let photoDataCenter = (peer.smallProfileImage?.resource as? CloudPeerPhotoSizeMediaResource).map { Int($0.datacenterId) }
+        for identifier in options.identifiers(peerId: peer.id.id._internalGetInt64Value(), photoDataCenter: photoDataCenter, isSecretChat: false) {
+            switch identifier {
+            case let .peerId(id):
+                appendAstroProfileValue("astroPeerId", presentationData.strings.kyoText("Profile.Value.Id", "Telegram ID", "ID Telegram"), "\(id)")
+            case let .photoDataCenter(dc):
+                appendAstroProfileValue("astroPhotoDC", presentationData.strings.kyoText("Profile.Value.PhotoDc", "Profile photo data center", "Дата-центр фото профиля"), "DC \(dc)")
+            }
         }
 
         if options[.creationDate] {

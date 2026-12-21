@@ -105,6 +105,20 @@ final class AstroSettingsDiscoveryTests: XCTestCase {
         XCTAssertEqual(screen("шрифт"), [.search("шрифт"), .noMatches])
     }
 
+    func testTelegramIdPhotoDataCenterAndSendingStatisticsOpenTheirRealPages() {
+        for query in ["telegram id", "дата-центр фото", "датацентр", "dc", "profile photo data center"] {
+            XCTAssertEqual(rowIDs(screen(query)), [AstroSettingsEntry.profilePreferences.stableId])
+        }
+        for query in ["статистика отправок", "message-sending statistics", "count days when i send"] {
+            XCTAssertEqual(rowIDs(screen(query)), [AstroSettingsEntry.localSendActivity.stableId])
+        }
+        let translated = AstroSettingsLanguage(languageCode: "fr", resolve: { key, english, _, _ in
+            return key == "Profile.ShowPhotoDataCenter" ? "Centre de données de la photo" : english
+        })
+        let rows = AstroSettingsScreenEntry.build(rows: fixture, query: "centre de données", group: nil, version: nil, contentSize: "", language: translated)
+        XCTAssertEqual(rowIDs(rows), [AstroSettingsEntry.profilePreferences.stableId])
+    }
+
     func testEachGettableResultHasAnActionAndSharedFootnotesAreNotDuplicated() {
         for row in fixture where !row.isFootnote {
             for label in [row.label.russian, row.label.english] {

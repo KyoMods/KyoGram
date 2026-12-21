@@ -47,11 +47,27 @@ extension AstroSettingsEntry {
         case .appearancePresets:
             return .init("Settings.ImportExportTransfer", "import export transfer", "импорт экспорт перенос")
         case .profilePreferences:
-            return .init("Settings.ProfileCardV2AvatarLayoutFloating", "profile card v2 avatar layout floating bubbles", "карточка v2 аватар оформление профиля плавающие пузыри")
+            return .init("Settings.ProfileCardV2AvatarLayoutFloating", "profile card v2 avatar layout floating bubbles dc", "карточка v2 аватар оформление профиля плавающие пузыри датацентр dc")
         case .mediaSettings:
             return .init("Settings.VideoMessageRecordingBitrate", "video message recording bitrate", "видео кружки запись битрейт")
         default:
             return nil
+        }
+    }
+
+    /// These are real controls behind the disclosure, using the same strings
+    /// as the destination so localized queries reach the right settings page.
+    var routeLabels: [AstroSettingsLabel] {
+        switch self {
+        case .profilePreferences:
+            return [
+                .init("Profile.ShowPeerId", "Show Telegram ID", "Показывать ID Telegram"),
+                .init("Profile.ShowPhotoDataCenter", "Show profile photo data center", "Показывать дата-центр фото профиля")
+            ]
+        case .localSendActivity:
+            return [.init("LocalActivity.KeepLocalActivity", "Count days when I send messages", "Считать дни, когда я отправляю сообщения")]
+        default:
+            return []
         }
     }
 
@@ -124,7 +140,7 @@ extension AstroSettingsEntry {
         case .chatOption(.exactViewCounts, _): return .init("Settings.ShowExactPostViewCounts", "Show Exact Post View Counts", "Показывать точное число просмотров")
         case .chatOption(.pollResultPreview, _): return .init("Settings.OfferPreviewOfAvailablePollResults", "Show Results Preview in Poll Menu", "Показывать результаты в меню опроса")
         case .localArchivePreview: return .init("Settings.OpenLocalArchivePreview", "Open Local Archive Preview", "Открыть локальный архив для просмотра")
-        case .localSendActivity: return .init("Settings.MyLocalActivity", "My Local Activity", "Моя активность на устройстве")
+        case .localSendActivity: return .init("Settings.MyLocalActivity", "My Message-Sending Statistics", "Моя статистика отправок")
         case .observedActivity: return .init("Settings.SaveObservedActivity", "Save Observed Activity", "Сохранять замеченную активность")
         case .observedActivityDescription: return .init("Settings.RememberWhenAPersonWasObserved", "Remember when a person was observed online on this account. A ~ marks an approximate time. Telegram may not provide an online status.", "Запоминает, когда аккаунт видел человека в сети. Знак ~ означает примерное время. Telegram может не предоставлять статус.")
         case .readDates: return .init("Settings.SaveReadDates", "Save Read Dates", "Сохранять даты прочтения")

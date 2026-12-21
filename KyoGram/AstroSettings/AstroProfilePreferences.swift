@@ -88,6 +88,25 @@ public struct AstroProfilePreferences {
         nonmutating set { self.defaults.set(newValue, forKey: "AstroGram.profile.\(option.rawValue)") }
     }
 
+    public enum Identifier: Equatable {
+        case peerId(Int64)
+        case photoDataCenter(Int)
+    }
+
+    /// The DC belongs to the available photo resource, not the person's account
+    /// or location. Neither value should surface in a secret-chat-specific profile.
+    public func identifiers(peerId: Int64, photoDataCenter: Int?, isSecretChat: Bool) -> [Identifier] {
+        guard !isSecretChat else { return [] }
+        var result: [Identifier] = []
+        if self[.peerId] {
+            result.append(.peerId(peerId))
+        }
+        if self[.photoDataCenter], let photoDataCenter, photoDataCenter > 0 {
+            result.append(.photoDataCenter(photoDataCenter))
+        }
+        return result
+    }
+
     public func decoration(_ option: AstroProfileDecoration, accountRecordId: Int64) -> Bool {
         return self.defaults.bool(forKey: "AstroGram.profileDecoration.\(accountRecordId).\(option.rawValue)")
     }

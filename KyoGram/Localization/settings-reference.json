@@ -1025,8 +1025,8 @@
     ]
   },
   "LocalActivity.AnActiveDayIsAUtc": {
-    "en": "An active day is a UTC send date for at least one of your ordinary texts confirmed on this device in a confirmed unprotected private chat. Only active days are kept for this account, without message text, contacts, message counts or history from other devices. Turning this off clears your stats.",
-    "ru": "Активным считается день по UTC, когда это устройство подтвердило отправку хотя бы одного вашего обычного текстового сообщения в незащищённом личном чате. Сохраняются только даты для этого аккаунта, без текстов, контактов, числа сообщений и истории с других устройств. При отключении статистика удалится.",
+    "en": "See how many days you sent messages in the last 30 days and how long your streak lasted. A day counts if you send an ordinary text from this device in an unprotected private chat. Only dates (UTC) are saved for this account, never text, contacts or message counts. Turning it off deletes the dates.",
+    "ru": "Показывает, в сколько дней за последние 30 вы отправляли сообщения и сколько дней подряд писали. День засчитывается, если вы отправили обычное текстовое сообщение с этого устройства в незащищённом личном чате. Сохраняются только даты по UTC для этого аккаунта, без текстов, контактов и числа сообщений. При отключении даты удаляются.",
     "sources": [
       "AstroLocalSendActivityController.swift:42"
     ]
@@ -1056,12 +1056,13 @@
     "en": "Count days when I send messages",
     "ru": "Считать дни, когда я отправляю сообщения",
     "sources": [
-      "AstroLocalSendActivityController.swift:40"
+      "AstroLocalSendActivityController.swift:40",
+      "AstroSettingsLabels.swift:68"
     ]
   },
   "LocalActivity.MyLocalActivity": {
-    "en": "My Local Activity",
-    "ru": "Моя активность на устройстве",
+    "en": "My Message-Sending Statistics",
+    "ru": "Моя статистика отправок",
     "sources": [
       "AstroLocalSendActivityController.swift:94"
     ]
@@ -1776,14 +1777,16 @@
     "en": "Show Telegram ID",
     "ru": "Показывать ID Telegram",
     "sources": [
-      "AstroProfilePreferencesController.swift:49"
+      "AstroProfilePreferencesController.swift:49",
+      "AstroSettingsLabels.swift:64"
     ]
   },
   "Profile.ShowPhotoDataCenter": {
     "en": "Show profile photo data center",
     "ru": "Показывать дата-центр фото профиля",
     "sources": [
-      "AstroProfilePreferencesController.swift:50"
+      "AstroProfilePreferencesController.swift:50",
+      "AstroSettingsLabels.swift:65"
     ]
   },
   "Profile.ShowRegistrationMonthWhenTelegramProvides": {
@@ -2252,10 +2255,10 @@
     ]
   },
   "Settings.MyLocalActivity": {
-    "en": "My Local Activity",
-    "ru": "Моя активность на устройстве",
+    "en": "My Message-Sending Statistics",
+    "ru": "Моя статистика отправок",
     "sources": [
-      "AstroSettingsLabels.swift:127"
+      "AstroSettingsLabels.swift:143"
     ]
   },
   "Settings.NoMatchesInThisMenuTry": {
@@ -2315,8 +2318,8 @@
     ]
   },
   "Settings.ProfileCardV2AvatarLayoutFloating": {
-    "en": "profile card v2 avatar layout floating bubbles",
-    "ru": "карточка v2 аватар оформление профиля плавающие пузыри",
+    "en": "profile card v2 avatar layout floating bubbles dc",
+    "ru": "карточка v2 аватар оформление профиля плавающие пузыри датацентр dc",
     "sources": [
       "AstroSettingsLabels.swift:50"
     ]

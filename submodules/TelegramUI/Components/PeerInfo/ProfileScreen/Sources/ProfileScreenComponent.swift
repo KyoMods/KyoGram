@@ -1364,31 +1364,47 @@ final class ProfileScreenComponent: Component {
                 // The rows' text is built in the sentinel colours, the same in both looks; the cards draw it in `cardColors`
                 // as layers whose colours animate on the look switch (`ProfileInfoRowView.tinted`).
                 var infoRows = ProfileScreenComponent.infoRows(content.infoRows, rowContext: snapshot.rowContext, textContext: textContext, strings: environment.strings, colors: .textSentinels)
-                if let data = component.data, case let .user(user)? = data.peer, !snapshot.isMediaOnly,
-                   let registration = AstroProfilePreferences().registrationDisplay(
-                       serverValue: (data.cachedData as? CachedUserData)?.peerStatusSettings?.registrationDate,
-                       isOwnProfile: user.id == component.context.account.peerId,
-                       isBot: user.botInfo != nil,
-                       isDeleted: user.isDeleted,
-                       isSecretChat: snapshot.isSecretChat || component.peerId.namespace == Namespaces.Peer.SecretChat
-                   ) {
+                if let data = component.data, let peer = data.peer, !snapshot.isMediaOnly {
+                    let profileOptions = AstroProfilePreferences()
                     let strings = environment.strings
-                    let label = strings.kyoText("Profile.Value.Registered", "Registration month", "Месяц регистрации")
-                    let value: String
-                    switch registration {
-                    case let .month(monthIndex, yearSince1900):
-                        value = stringForMonth(strings: strings, month: monthIndex, ofYear: yearSince1900)
-                    case .unavailable:
-                        value = strings.kyoText("Profile.Value.Unavailable", "Not provided by Telegram", "Telegram не указал")
+                    let isSecretChat = snapshot.isSecretChat || component.peerId.namespace == Namespaces.Peer.SecretChat
+                    func appendMetadataRow(_ id: String, _ label: String, _ value: String) {
+                        infoRows.append((ProfileInfoCardView.Row(
+                            id: id,
+                            label: label,
+                            value: NSAttributedString(string: value, attributes: ProfileInfoCardView.valueAttributes(color: ProfileInfoCardView.Colors.textSentinels.value)),
+                            hasTap: false,
+                            hasMenu: false,
+                            accessibilityLabel: "\(label), \(value)"
+                        ), ProfileRowInteraction(tap: .none, menu: [])))
                     }
-                    infoRows.append((ProfileInfoCardView.Row(
-                        id: "kyoRegistrationMonth",
-                        label: label,
-                        value: NSAttributedString(string: value, attributes: ProfileInfoCardView.valueAttributes(color: ProfileInfoCardView.Colors.textSentinels.value)),
-                        hasTap: false,
-                        hasMenu: false,
-                        accessibilityLabel: "\(label), \(value)"
-                    ), ProfileRowInteraction(tap: .none, menu: [])))
+
+                    let photoDataCenter = (peer.smallProfileImage?.resource as? CloudPeerPhotoSizeMediaResource).map { Int($0.datacenterId) }
+                    for identifier in profileOptions.identifiers(peerId: peer.id.id._internalGetInt64Value(), photoDataCenter: photoDataCenter, isSecretChat: isSecretChat) {
+                        switch identifier {
+                        case let .peerId(id):
+                            appendMetadataRow("astroPeerId", strings.kyoText("Profile.Value.Id", "Telegram ID", "ID Telegram"), "\(id)")
+                        case let .photoDataCenter(dc):
+                            appendMetadataRow("astroPhotoDC", strings.kyoText("Profile.Value.PhotoDc", "Profile photo data center", "Дата-центр фото профиля"), "DC \(dc)")
+                        }
+                    }
+
+                    if case let .user(user) = peer, let registration = profileOptions.registrationDisplay(
+                        serverValue: (data.cachedData as? CachedUserData)?.peerStatusSettings?.registrationDate,
+                        isOwnProfile: user.id == component.context.account.peerId,
+                        isBot: user.botInfo != nil,
+                        isDeleted: user.isDeleted,
+                        isSecretChat: isSecretChat
+                    ) {
+                        let value: String
+                        switch registration {
+                        case let .month(monthIndex, yearSince1900):
+                            value = stringForMonth(strings: strings, month: monthIndex, ofYear: yearSince1900)
+                        case .unavailable:
+                            value = strings.kyoText("Profile.Value.Unavailable", "Not provided by Telegram", "Telegram не указал")
+                        }
+                        appendMetadataRow("kyoRegistrationMonth", strings.kyoText("Profile.Value.Registered", "Registration month", "Месяц регистрации"), value)
+                    }
                 }
                 var infoInteractions = Dictionary(infoRows.map { ($0.row.id, $0.interaction) }, uniquingKeysWith: { first, _ in first })
                 let infoRowHeights = self.infoCardView.measure(rows: infoRows.map(\.row), width: cardWidth, context: component.context, theme: theme, colors: cardColors, transition: transition)

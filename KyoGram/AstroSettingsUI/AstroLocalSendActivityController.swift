@@ -39,7 +39,7 @@ private enum AstroLocalSendActivityEntry: ItemListNodeEntry {
         case let .consent(enabled):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: language.text("LocalActivity.KeepLocalActivity", "Count days when I send messages", "Считать дни, когда я отправляю сообщения"), value: enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: actions.setEnabled)
         case .method:
-            return ItemListTextItem(presentationData: presentationData, text: .plain(language.text("LocalActivity.AnActiveDayIsAUtc", "An active day is a UTC send date for at least one of your ordinary texts confirmed on this device in a confirmed unprotected private chat. Only active days are kept for this account, without message text, contacts, message counts or history from other devices. Turning this off clears your stats.", "Активным считается день по UTC, когда это устройство подтвердило отправку хотя бы одного вашего обычного текстового сообщения в незащищённом личном чате. Сохраняются только даты для этого аккаунта, без текстов, контактов, числа сообщений и истории с других устройств. При отключении статистика удалится.")), sectionId: self.section)
+            return ItemListTextItem(presentationData: presentationData, text: .plain(language.text("LocalActivity.AnActiveDayIsAUtc", "See how many days you sent messages in the last 30 days and how long your streak lasted. A day counts if you send an ordinary text from this device in an unprotected private chat. Only dates (UTC) are saved for this account, never text, contacts or message counts. Turning it off deletes the dates.", "Показывает, в сколько дней за последние 30 вы отправляли сообщения и сколько дней подряд писали. День засчитывается, если вы отправили обычное текстовое сообщение с этого устройства в незащищённом личном чате. Сохраняются только даты по UTC для этого аккаунта, без текстов, контактов и числа сообщений. При отключении даты удаляются.")), sectionId: self.section)
         case let .summary(summary):
             let text = language.text("LocalActivity.Summary",
                 "Active days in the last 30 (including today): {0}\nCurrent streak (days): {1}\nLongest streak in the last 30 days: {2}",
@@ -91,7 +91,7 @@ func astroLocalSendActivityController(context: AccountContext) -> ViewController
     |> map { presentationData, days, _ -> (ItemListControllerState, (ItemListNodeState, AstroLocalSendActivityActions)) in
         let data = ItemListPresentationData(presentationData)
         let language = AstroSettingsLanguage(strings: presentationData.strings)
-        let controller = ItemListControllerState(presentationData: data, title: .text(language.text("LocalActivity.MyLocalActivity", "My Local Activity", "Моя активность на устройстве")), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
+        let controller = ItemListControllerState(presentationData: data, title: .text(language.text("LocalActivity.MyLocalActivity", "My Message-Sending Statistics", "Моя статистика отправок")), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentationData.strings.Common_Back))
         var entries: [AstroLocalSendActivityEntry] = [.consent(days != nil), .method]
         if let days {
             entries.append(.summary(days.summary(on: Date())))
