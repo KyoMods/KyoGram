@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings
 import TelegramCore
 import ChatListUI
 import ChatListFilterTabContainerNode
@@ -6,7 +7,7 @@ import ChatListV2Model
 
 /// The root's folders (`ChatListControllerImpl.tabContainerData` and `ChatListContainerNode.availableFilters`).
 struct ChatListV2FolderState {
-    /// The pages, in order, All Chats included.
+    /// The pages, in order. All Chats can be hidden by a local preference.
     let order: [ChatListV2FolderId]
     /// The folders' definitions, by id.
     let filters: [Int32: ChatListFilter]
@@ -17,7 +18,8 @@ struct ChatListV2FolderState {
 
     /// The last page a swipe reaches: past the limit (All Chats counts as one more) the premium screen opens instead.
     var maxIndex: Int {
-        let limit = self.limit.map { Int($0) + 1 } ?? self.order.count
+        let allChatsCount = self.order.contains(.all) ? 1 : 0
+        let limit = self.limit.map { Int($0) + allChatsCount } ?? self.order.count
         return min(limit, self.order.count) - 1
     }
 
@@ -50,6 +52,14 @@ struct ChatListV2FolderState {
 }
 
 extension ChatListV2FolderId {
+    init(kyoPreferenceId: Int32) {
+        self = kyoPreferenceId == AstroChatListPreferences.allChatsId ? .all : .filter(kyoPreferenceId)
+    }
+
+    var kyoPreferenceId: Int32 {
+        return self.filterId ?? AstroChatListPreferences.allChatsId
+    }
+
     init(_ id: ChatListFilterTabEntryId) {
         switch id {
         case .all:

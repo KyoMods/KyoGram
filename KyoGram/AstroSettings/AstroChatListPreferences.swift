@@ -31,6 +31,36 @@ public struct AstroChatListAppearance: Equatable {
     }
 }
 
+/// KyoGram's optional folder policy. IDs use the same local representation as
+/// the legacy chat list; this does not change server filters or their ordering.
+public struct AstroChatListFolderPolicy {
+    public let hidesAllChats: Bool
+    public let selectable: [Int32]
+
+    public init(ordered: [Int32], accessibleCustomCount: Int?, wantsHiddenAllChats: Bool) {
+        let allChats = AstroChatListPreferences.allChatsId
+        let custom = ordered.filter { $0 != allChats }
+        let accessible = Set(custom.prefix(max(0, accessibleCustomCount ?? custom.count)))
+        let hidesAllChats = wantsHiddenAllChats && !accessible.isEmpty
+        self.hidesAllChats = hidesAllChats
+        self.selectable = ordered.filter { $0 == allChats ? !hidesAllChats : accessible.contains($0) }
+    }
+
+    /// Keep a valid current folder. On startup, use a valid saved folder. Falling
+    /// back from a removed/hidden current folder may retain its previous neighbor.
+    public func preferredSelection(current: Int32?, previouslyOrdered: [Int32], remembered: Int32?) -> Int32? {
+        if let current {
+            if self.selectable.contains(current) { return current }
+            if let index = previouslyOrdered.firstIndex(of: current),
+               let previous = previouslyOrdered[..<index].reversed().first(where: self.selectable.contains) {
+                return previous
+            }
+        }
+        if let remembered, self.selectable.contains(remembered) { return remembered }
+        return self.selectable.first
+    }
+}
+
 /// Limits are caps; only the native text nodes' measured heights contribute to the row.
 public enum AstroChatListRowSizing {
     public static let expandedLineLimit = 3

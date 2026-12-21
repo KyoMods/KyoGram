@@ -736,6 +736,12 @@ final class ChatListV2ScreenComponent: Component {
                 ownCompletion?()
                 return
             }
+            // The root page's data stays available for preloading, but a hidden
+            // All Chats page is not a valid selection (including older callers).
+            if id == .all, component.shared.folders?.order.contains(.all) == false {
+                ownCompletion?()
+                return
+            }
             if id == component.shared.selectedFolder {
                 self.scrollToTop()
                 ownCompletion?()

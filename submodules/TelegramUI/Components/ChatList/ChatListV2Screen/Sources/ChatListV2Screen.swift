@@ -116,6 +116,13 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
     private var astroAppearanceObserver: NSObjectProtocol?
     // Accessed only from the main-queue settings observer and the screen's initial setup.
     private var astroHidesStoryStrip = AstroChatListPreferences()[.hideStoryStrip]
+    private var astroCompactFolderTitles = AstroChatListPreferences()[.compactFolderTitles]
+    let astroHideAllChatsTab = ValuePromise(AstroChatListPreferences()[.hideAllChatsTab], ignoreRepeated: true)
+
+    var usesKyoFolderPreferences: Bool {
+        guard case .chatList(.root) = self.location else { return false }
+        return !self.previewing && !self.isSideList
+    }
     private var appliedPresentationData: PresentationData?
 
     /// The appearance prompts' once-only state (`ChatListV2ScreenLifecycle.swift`).
@@ -272,6 +279,15 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
                     if !self.shared.storiesShown {
                         self.componentView?.storiesVanished()
                     }
+                }
+            }
+            if self.usesKyoFolderPreferences {
+                let preferences = AstroChatListPreferences()
+                self.astroHideAllChatsTab.set(preferences[.hideAllChatsTab])
+                let compactTitles = preferences[.compactFolderTitles]
+                if self.astroCompactFolderTitles != compactTitles {
+                    self.astroCompactFolderTitles = compactTitles
+                    self.headerContentUpdated(transition: .immediate)
                 }
             }
             if !self.shared.presentationData.hasCurrentAstroAppearance, let data = self.appliedPresentationData {

@@ -1,4 +1,5 @@
 import Foundation
+import AstroSettings
 import UIKit
 import Display
 import SwiftSignalKit
@@ -43,9 +44,10 @@ extension ChatListV2Screen {
         return (combineLatest(queue: .mainQueue(),
             filterItems,
             self.context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: accountPeerId)),
-            self.context.engine.data.get(TelegramEngine.EngineData.Item.Configuration.UserLimits(isPremium: false))
+            self.context.engine.data.get(TelegramEngine.EngineData.Item.Configuration.UserLimits(isPremium: false)),
+            self.astroHideAllChatsTab.get()
         )
-        |> deliverOnMainQueue).startStrict(next: { [weak self] countAndFilterItems, accountPeer, limits in
+        |> deliverOnMainQueue).startStrict(next: { [weak self] countAndFilterItems, accountPeer, limits, hideAllChats in
             guard let self else {
                 return
             }
@@ -71,7 +73,7 @@ extension ChatListV2Screen {
                     filters[id] = filter
                 }
             }
-            let order = chatListV2FolderOrder(items: items, isPremium: isPremium)
+            var order = chatListV2FolderOrder(items: items, isPremium: isPremium)
             let first: ChatListV2FolderId
             switch countAndFilterItems.1.first?.0 ?? .allChats {
             case .allChats:
@@ -81,12 +83,37 @@ extension ChatListV2Screen {
             }
             let previousOrder = self.shared.folders?.order ?? []
             let wasInitialized = self.shared.folders != nil
-            let selected = chatListV2ResolvedFolderSelection(selected: wasInitialized ? self.shared.selectedFolder : nil, previousOrder: previousOrder, order: order, first: first)
-            let selectionChanged = selected != self.shared.selectedFolder
             let filtersLimit = isPremium == false ? limits.maxFoldersCount : nil
+            let stockSelection = chatListV2ResolvedFolderSelection(selected: wasInitialized ? self.shared.selectedFolder : nil, previousOrder: previousOrder, order: order, first: first)
+            var selected = stockSelection
+            // Do not hide All Chats for a preview, side list, or before the account's
+            // folder limits are known. Keep Telegram's native choice with both switches off.
+            if self.usesKyoFolderPreferences, isPremium != nil {
+                let preferences = AstroChatListPreferences()
+                let policy = AstroChatListFolderPolicy(
+                    ordered: order.map(\.kyoPreferenceId),
+                    accessibleCustomCount: filtersLimit.map(Int.init),
+                    wantsHiddenAllChats: hideAllChats
+                )
+                let remembered = wasInitialized ? nil : preferences.rememberedSelection(accountId: accountPeerId.toInt64())
+                if policy.hidesAllChats, let preferredId = policy.preferredSelection(
+                    current: wasInitialized ? self.shared.selectedFolder.kyoPreferenceId : nil,
+                    previouslyOrdered: previousOrder.map(\.kyoPreferenceId),
+                    remembered: remembered
+                ) {
+                    order.removeAll { $0 == .all }
+                    tabEntries.removeAll { $0.id == .all }
+                    selected = ChatListV2FolderId(kyoPreferenceId: preferredId)
+                } else if let remembered, policy.selectable.contains(remembered) {
+                    selected = ChatListV2FolderId(kyoPreferenceId: remembered)
+                }
+            }
+            let selectionChanged = selected != self.shared.selectedFolder
             let folders = ChatListV2FolderState(order: order, filters: filters, tabEntries: tabEntries, limit: filtersLimit)
 
-            if selectionChanged && wasInitialized {
+            // The chosen fallback may have been added by this emission. It cannot
+            // animate as an old page if its data did not yet exist.
+            if selectionChanged && wasInitialized && previousOrder.contains(selected) {
                 // The selected folder is gone: the tabs switch as a tap would, among the folders as they were (its page and
                 // neighbours stay, and the new one comes from its side); the new folders apply once it is current
                 // (`ChatListContainerNode.updateAvailableFilters`, CLCN:909-929). Only the latest emission's folders apply:
@@ -98,7 +125,8 @@ extension ChatListV2Screen {
                         return
                     }
                     let current = self.shared.selectedFolder
-                    self.shared.updateFolders(folders, selected: folders.order.contains(current) ? current : selected)
+                    let canKeepCurrent = folders.order.contains(current) && (folders.order.contains(.all) || !folders.isLocked(current, isPremium: isPremium == true))
+                    self.shared.updateFolders(folders, selected: canKeepCurrent ? current : selected)
                     self.shared.onFoldersUpdated?(.immediate)
                 }
                 if let switchToFolder = self.shared.switchToFolder {
@@ -243,6 +271,7 @@ extension ChatListV2Screen {
         }
         let isEditing = self.isReorderingFolders || (self.shared.currentPageData.interactionHost.currentState.editing && !self.didBeginSelectingChatsWhileEditing)
 
+        let compactTitles = self.usesKyoFolderPreferences && AstroChatListPreferences()[.compactFolderTitles]
         let tabs = AnyComponent(HorizontalTabsComponent(
             context: self.context,
             theme: presentationData.theme,
@@ -259,7 +288,8 @@ extension ChatListV2Screen {
                     isMainTab = true
                 case let .filter(idValue, text, unread):
                     id = AnyHashable(idValue)
-                    title = HorizontalTabsComponent.Tab.Title(text: text.text, entities: text.entities, enableAnimations: text.enableAnimations)
+                    let name = compactTitles ? AstroChatListPreferences.compactTitle(text.text) : text.text
+                    title = HorizontalTabsComponent.Tab.Title(text: name, entities: name == text.text ? text.entities : [], enableAnimations: text.enableAnimations && name == text.text)
                     if unread.value != 0 {
                         badge = HorizontalTabsComponent.Tab.Badge(title: "\(unread.value)", isAccent: unread.hasUnmuted)
                         accessibilityValue = presentationData.strings.VoiceOver_Chat_UnreadMessages(Int32(clamping: unread.value))
@@ -454,6 +484,7 @@ extension ChatListV2Screen {
             self.headerContentUpdated(transition: .animated(duration: 0.2, curve: .easeInOut))
         }
         if let reorderedFilterIds {
+            let allChatsIsHidden = self.shared.folders?.order.contains(.all) == false
             let _ = (self.context.engine.peers.updateChatListFiltersInteractively { stateFilters in
                 var updatedFilters: [ChatListFilter] = []
                 for id in reorderedFilterIds {
@@ -468,6 +499,12 @@ extension ChatListV2Screen {
                         return nil
                     }
                 })
+                // This local switch must not move All Chats in Telegram's saved order.
+                if allChatsIsHidden, let existing = stateFilters.firstIndex(where: { $0.id == 0 }),
+                   let index = updatedFilters.firstIndex(where: { $0.id == 0 }), index != existing {
+                    let allChats = updatedFilters.remove(at: index)
+                    updatedFilters.insert(allChats, at: min(existing, updatedFilters.count))
+                }
                 return updatedFilters
             }
             |> deliverOnMainQueue).startStandalone(completed: {
@@ -498,6 +535,11 @@ extension ChatListV2Screen {
     /// "Show Unread" stays on across tabs, but ends on a folder that shows only unread chats by itself, or that has
     /// nothing unread (CLC:611-620).
     func folderBecameCurrent(_ id: ChatListV2FolderId) {
+        guard self.shared.selectedFolder == id else { return }
+        if self.usesKyoFolderPreferences, let folders = self.shared.folders,
+           folders.order.contains(id), !folders.isLocked(id, isPremium: self.isPremium) {
+            AstroChatListPreferences().rememberSelection(id.kyoPreferenceId, accountId: self.context.account.peerId.toInt64())
+        }
         guard self.isUnreadOnly else {
             return
         }
