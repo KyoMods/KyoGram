@@ -11,6 +11,30 @@ final class KyoComposerControlsTests: XCTestCase {
         }
     }
 
+    func testRightAccessoriesDoNotDisappearWhenSuppliedToEitherSlot() {
+        let soloMicrophone = KyoComposerControls.rightAccessorySlots(primary: .liveMicrophone, secondary: nil)
+        XCTAssertNil(soloMicrophone.primary)
+        XCTAssertEqual(soloMicrophone.secondary, 0)
+        let reversedPair = KyoComposerControls.rightAccessorySlots(primary: .liveMicrophone, secondary: .stars)
+        XCTAssertEqual(reversedPair.primary, 1)
+        XCTAssertEqual(reversedPair.secondary, 0)
+        let emptyAndMicrophone = KyoComposerControls.rightAccessorySlots(primary: .empty, secondary: .liveMicrophone)
+        XCTAssertEqual(emptyAndMicrophone.primary, 0)
+        XCTAssertEqual(emptyAndMicrophone.secondary, 1)
+        let emptySecondary = KyoComposerControls.rightAccessorySlots(primary: nil, secondary: .empty)
+        XCTAssertNil(emptySecondary.primary)
+        XCTAssertEqual(emptySecondary.secondary, 1)
+        let microphoneAndEmpty = KyoComposerControls.rightAccessorySlots(primary: .liveMicrophone, secondary: .empty)
+        XCTAssertEqual(microphoneAndEmpty.secondary, 0)
+    }
+
+    func testTrailingInsetCountsOnlyVisibleAccessories() {
+        XCTAssertNil(KyoComposerControls.auxiliaryTrailingInset(liveMicrophoneWidth: nil, starsWidth: nil))
+        XCTAssertEqual(KyoComposerControls.auxiliaryTrailingInset(liveMicrophoneWidth: 40, starsWidth: nil), 54)
+        XCTAssertEqual(KyoComposerControls.auxiliaryTrailingInset(liveMicrophoneWidth: nil, starsWidth: 35), 49)
+        XCTAssertEqual(KyoComposerControls.auxiliaryTrailingInset(liveMicrophoneWidth: 40, starsWidth: 35), 95)
+    }
+
     func testReclaimOnlyWhenRecorderIsTheSoleHiddenControl() {
         for mask in 0 ..< 32 {
             let reclaimed = KyoComposerControls.reclaimsRecorderSlot(

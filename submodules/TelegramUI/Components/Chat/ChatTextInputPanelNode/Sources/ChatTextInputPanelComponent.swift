@@ -969,48 +969,30 @@ public final class ChatTextInputPanelComponent: Component {
                 panelNode.customSecondaryLeftAction = nil
             }
             
-            if let rightAction = component.rightAction {
-                switch rightAction.kind {
-                case .empty:
-                    panelNode.customRightAction = .empty
-                case let .liveMicrophone(call):
-                    panelNode.customSecondaryRightAction = .liveMicrophone(call: call, action: { sourceView in
-                        rightAction.action(sourceView)
-                    })
-                case let .stars(count, isFilled):
-                    panelNode.customRightAction = .stars(count: count, isFilled: isFilled, action: { sourceView in
-                        rightAction.action(sourceView)
-                    }, longPressAction: rightAction.longPressAction.flatMap { longPressAction in
-                        return { sourceView in
-                            longPressAction(sourceView)
-                        }
-                    })
+            let rightActions = [component.rightAction, component.secondaryRightAction]
+            func rightActionKind(_ action: RightAction?) -> KyoComposerControls.RightAccessoryKind? {
+                guard let action else { return nil }
+                switch action.kind {
+                case .empty: return .empty
+                case .stars: return .stars
+                case .liveMicrophone: return .liveMicrophone
                 }
-            } else {
-                panelNode.customRightAction = nil
             }
-            
-            if let secondaryRightAction = component.secondaryRightAction {
-                switch secondaryRightAction.kind {
+            let rightSlots = KyoComposerControls.rightAccessorySlots(primary: rightActionKind(rightActions[0]), secondary: rightActionKind(rightActions[1]))
+            func panelRightAction(_ index: Int?) -> ChatTextInputPanelNode.RightAction? {
+                guard let index, let action = rightActions[index] else { return nil }
+                switch action.kind {
                 case .empty:
-                    panelNode.customSecondaryRightAction = .empty
+                    return .empty
                 case let .liveMicrophone(call):
-                    panelNode.customSecondaryRightAction = .liveMicrophone(call: call, action: { sourceView in
-                        secondaryRightAction.action(sourceView)
-                    })
+                    return .liveMicrophone(call: call, action: action.action)
                 case let .stars(count, isFilled):
-                    panelNode.customSecondaryRightAction = .stars(count: count, isFilled: isFilled, action: { sourceView in
-                        secondaryRightAction.action(sourceView)
-                    }, longPressAction: secondaryRightAction.longPressAction.flatMap { longPressAction in
-                        return { sourceView in
-                            longPressAction(sourceView)
-                        }
-                    })
+                    return .stars(count: count, isFilled: isFilled, action: action.action, longPressAction: action.longPressAction)
                 }
-            } else {
-                panelNode.customSecondaryRightAction = nil
             }
-            
+            panelNode.customRightAction = panelRightAction(rightSlots.primary)
+            panelNode.customSecondaryRightAction = panelRightAction(rightSlots.secondary)
+
             panelNode.customSendColor = component.sendColor
             panelNode.customSendIsDisabled = component.isSendDisabled
             panelNode.customInputTextMaxLength = component.maxLength

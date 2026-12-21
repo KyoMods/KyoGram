@@ -9,6 +9,26 @@ enum KyoComposerControls {
         return isDark ? 0.30 : 0.50
     }
 
+    enum RightAccessoryKind: Equatable {
+        case empty
+        case stars
+        case liveMicrophone
+    }
+
+    /// The panel lays out Stars and the live mic in distinct slots, independent of which
+    /// API parameter supplied them. An explicit empty slot keeps its original meaning.
+    static func rightAccessorySlots(primary: RightAccessoryKind?, secondary: RightAccessoryKind?) -> (primary: Int?, secondary: Int?) {
+        let kinds = [primary, secondary]
+        return (kinds.firstIndex(of: .stars) ?? (primary == .empty ? 0 : nil),
+                kinds.firstIndex(of: .liveMicrophone) ?? (secondary == .empty ? 1 : nil))
+    }
+
+    static func auxiliaryTrailingInset(liveMicrophoneWidth: CGFloat?, starsWidth: CGFloat?) -> CGFloat? {
+        guard liveMicrophoneWidth != nil || starsWidth != nil else { return nil }
+        let interControlSpacing: CGFloat = liveMicrophoneWidth != nil && starsWidth != nil ? 6.0 : 0.0
+        return 14.0 + (liveMicrophoneWidth ?? 0.0) + (starsWidth ?? 0.0) + interControlSpacing
+    }
+
     static func reclaimsRecorderSlot(hideRecorder: Bool, recording: Bool, mediaKeyboard: Bool, stopStreaming: Bool, anotherAction: Bool) -> Bool {
         return hideRecorder && !recording && !mediaKeyboard && !stopStreaming && !anotherAction
     }

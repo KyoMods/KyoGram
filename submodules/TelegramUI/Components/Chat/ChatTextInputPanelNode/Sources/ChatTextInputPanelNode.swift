@@ -3227,14 +3227,10 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         var voiceDraftFieldInsets = textFieldInsets
         if inputHasText || self.extendedSearchLayout || hasMediaDraft || hasForward || hasSlowmodeButton || isEditingMedia {
         } else {
-            if let customRightAction = self.customRightAction, case .empty = customRightAction {
+            if let auxiliaryInset = KyoComposerControls.auxiliaryTrailingInset(liveMicrophoneWidth: liveMicrophoneButtonSize?.width, starsWidth: starReactionButtonSize?.width) {
+                textFieldInsets.right = auxiliaryInset
+            } else if let customRightAction = self.customRightAction, case .empty = customRightAction {
                 textFieldInsets.right = 8.0
-            } else if let starReactionButtonSize, let liveMicrophoneButtonSize {
-                textFieldInsets.right = 14.0 + starReactionButtonSize.width + 6.0 + liveMicrophoneButtonSize.width
-            } else if let starReactionButtonSize {
-                textFieldInsets.right = 14.0 + starReactionButtonSize.width
-            } else if let liveMicrophoneButtonSize {
-                textFieldInsets.right = 14.0 + liveMicrophoneButtonSize.width + 6.0 + liveMicrophoneButtonSize.width
             } else {
                 textFieldInsets.right = KyoComposerControls.fieldTrailingInset(ordinaryMargin: textFieldInsets.right, reclaimRecorderSlot: self.kyoReclaimsRecorderSlot)
             }
