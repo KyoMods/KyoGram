@@ -79,6 +79,28 @@ ios_test_runner(
     os_version = "26.5",
 )
 
+# KyoGram's voice-source regression uses the real TelegramCore/Postbox types
+# without running the unrelated multi-minute sync model suites.
+swift_library(
+    name = "AppleVoiceTranscriptionSourceTestsLib",
+    testonly = True,
+    srcs = ["Tests/AppleVoiceTranscriptionSourceTests.swift"],
+    deps = [
+        ":TelegramCore",
+        "//submodules/Postbox:Postbox",
+    ],
+)
+
+ios_unit_test(
+    name = "AppleVoiceTranscriptionSourceTests",
+    minimum_os_version = "15.0",
+    runner = ":TelegramCoreTestRunner",
+    deps = [
+        ":AppleVoiceTranscriptionSourceTestsLib",
+    ],
+    visibility = ["//visibility:public"],
+)
+
 # With the truth sessions' outbox steps on (M6b) the suites run about 13 minutes (old path) and over 15 (core path:
 # TruthFlipTests' 200 default seeds alone take 9), past a long test's 900 s: eternal (3600 s).
 ios_unit_test(
