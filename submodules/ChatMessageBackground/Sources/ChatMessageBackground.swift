@@ -414,53 +414,56 @@ public class ChatMessageBackground: ASDisplayNode {
             outlineImage = nil
         }
         
-        if let previousType = previousType, previousType != .none, type == .none {
-            if transition.isAnimated, let imageView = self.imageView {
+        self.animateStockFillTransition(from: previousType, to: type, image: image, transition: transition)
+
+        self.imageViewImage = image
+        if let imageView = self.imageView {
+            imageView.image = image
+            imageView.isHidden = self.usesLocalGlassFill && !highlighted
+        }
+
+        self.outlineImageNode.image = outlineImage
+    }
+
+    /// A locally frosted bubble keeps its stock image for restoration, but while that
+    /// image is hidden it must not be used as the visible source of a transition.
+    func animateStockFillTransition(from previousType: ChatMessageBackgroundType?, to type: ChatMessageBackgroundType, image: UIImage?, transition: ContainedViewLayoutTransition) {
+        guard transition.isAnimated, let imageView = self.imageView, !imageView.isHidden else { return }
+        if let previousType, previousType != .none, type == .none {
+            let tempLayer = CALayer()
+            tempLayer.contents = imageView.layer.contents
+            tempLayer.contentsScale = imageView.layer.contentsScale
+            tempLayer.rasterizationScale = imageView.layer.rasterizationScale
+            tempLayer.contentsGravity = imageView.layer.contentsGravity
+            tempLayer.contentsCenter = imageView.layer.contentsCenter
+
+            tempLayer.frame = imageView.frame
+            self.layer.insertSublayer(tempLayer, above: imageView.layer)
+            transition.updateAlpha(layer: tempLayer, alpha: 0.0, completion: { [weak tempLayer] _ in
+                tempLayer?.removeFromSuperlayer()
+            })
+        } else if let previousContents = imageView.layer.contents {
+            if let image = image {
+                if (previousContents as AnyObject) !== image.cgImage {
+                    imageView.layer.animate(from: previousContents as AnyObject, to: image.cgImage! as AnyObject, keyPath: "contents", timingFunction: CAMediaTimingFunctionName.easeInEaseOut.rawValue, duration: 0.42)
+                }
+            } else {
                 let tempLayer = CALayer()
                 tempLayer.contents = imageView.layer.contents
                 tempLayer.contentsScale = imageView.layer.contentsScale
                 tempLayer.rasterizationScale = imageView.layer.rasterizationScale
                 tempLayer.contentsGravity = imageView.layer.contentsGravity
                 tempLayer.contentsCenter = imageView.layer.contentsCenter
-                
+                tempLayer.compositingFilter = imageView.layer.compositingFilter
+
                 tempLayer.frame = imageView.frame
-                self.layer.insertSublayer(tempLayer, above: imageView.layer)
+
+                imageView.superview?.layer.insertSublayer(tempLayer, above: imageView.layer)
                 transition.updateAlpha(layer: tempLayer, alpha: 0.0, completion: { [weak tempLayer] _ in
                     tempLayer?.removeFromSuperlayer()
                 })
             }
-        } else if transition.isAnimated, let imageView = self.imageView {
-            if let previousContents = imageView.layer.contents {
-                if let image = image {
-                    if (previousContents as AnyObject) !== image.cgImage {
-                        imageView.layer.animate(from: previousContents as AnyObject, to: image.cgImage! as AnyObject, keyPath: "contents", timingFunction: CAMediaTimingFunctionName.easeInEaseOut.rawValue, duration: 0.42)
-                    }
-                } else {
-                    let tempLayer = CALayer()
-                    tempLayer.contents = imageView.layer.contents
-                    tempLayer.contentsScale = imageView.layer.contentsScale
-                    tempLayer.rasterizationScale = imageView.layer.rasterizationScale
-                    tempLayer.contentsGravity = imageView.layer.contentsGravity
-                    tempLayer.contentsCenter = imageView.layer.contentsCenter
-                    tempLayer.compositingFilter = imageView.layer.compositingFilter
-                    
-                    tempLayer.frame = imageView.frame
-                    
-                    imageView.superview?.layer.insertSublayer(tempLayer, above: imageView.layer)
-                    transition.updateAlpha(layer: tempLayer, alpha: 0.0, completion: { [weak tempLayer] _ in
-                        tempLayer?.removeFromSuperlayer()
-                    })
-                }
-            }
         }
-        
-        self.imageViewImage = image
-        if let imageView = self.imageView {
-            imageView.image = image
-            imageView.isHidden = self.usesLocalGlassFill && !highlighted
-        }
-        
-        self.outlineImageNode.image = outlineImage
     }
 
     public func animateFrom(sourceView: UIView, transition: CombinedTransition) {
