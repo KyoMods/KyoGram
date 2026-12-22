@@ -101,6 +101,11 @@ must remain throughout. If no labeled card is available, mark this case
   return to normal message actions. Reopen, select the phrase, and verify that it
   appears in the composer after the menu closes. The existing draft stays, and
   nothing is sent. Check a read-only chat and a second account as controls.
+- Enable **Repeat Text in Composer** in an ordinary writable chat. Pin an
+  eligible text message and compare its long-press menu in the chat and in the
+  pinned-messages list. The action should append text only in the chat; neither
+  draft action should appear in the pinned list or in embedded shared media.
+  Returning from either viewer must leave the previous draft unchanged.
 - Enable poll previews and hold the question/body and then an **option** of the
   same eligible public poll. The preview should be on the initial menu in both
   cases, and list only the known counts, including visible zero counts. Under

@@ -1315,11 +1315,13 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
 
         // Inserts into the current composer, not a quoted reply or any selected message.
         // Telegram supplies the entire album even when the user holds just one item.
-        if !isEmbeddedMode, !isPinnedMessages, !isScheduled,
-           chatPresentationInterfaceState.presentationReady, !chatPresentationInterfaceState.isNotAccessible,
-           AstroQuickReplies.permitsComposerInsertion(messagePeerIds: messages.map { $0.id.peerId },
-               chatPeerId: chatPresentationInterfaceState.chatLocation.peerId),
-           canSendMessagesToChat(chatPresentationInterfaceState), chatPresentationInterfaceState.interfaceState.editMessage == nil {
+        let canAppendToLocalDraft = !isEmbeddedMode && !isPinnedMessages && !isScheduled
+            && chatPresentationInterfaceState.presentationReady && !chatPresentationInterfaceState.isNotAccessible
+            && chatPresentationInterfaceState.interfaceState.editMessage == nil
+            && AstroQuickReplies.permitsComposerInsertion(messagePeerIds: messages.map { $0.id.peerId },
+                chatPeerId: chatPresentationInterfaceState.chatLocation.peerId)
+            && canSendMessagesToChat(chatPresentationInterfaceState)
+        if canAppendToLocalDraft {
             let phrases = AstroQuickReplies().phrases(accountId: context.account.id.int64)
             if !phrases.isEmpty {
                 actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.kyoText("Chat.SavedPhrases.Insert", "Insert Saved Phrase", "Вставить сохранённую фразу"), icon: { _ in nil }, action: { controller, _ in
@@ -1514,9 +1516,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
         }
         
         let isCopyProtected = chatPresentationInterfaceState.copyProtectionEnabled || message.isCopyProtected()
-        if messages.count == 1, AstroChatOptions().contains(.repeatTextInComposer, accountId: context.account.peerId.toInt64()),
-           chatPresentationInterfaceState.interfaceState.editMessage == nil,
-           canSendMessagesToChat(chatPresentationInterfaceState), message.id.peerId == chatPresentationInterfaceState.chatLocation.peerId,
+        if canAppendToLocalDraft, messages.count == 1, astroOptions.contains(.repeatTextInComposer, accountId: astroAccountId),
            message.id.namespace == Namespaces.Message.Cloud, message.id.peerId.namespace != Namespaces.Peer.SecretChat,
            !isCopyProtected, astroHistoryAllowsText(message) {
             actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.kyoText("Chat.Message.RepeatText", "Repeat Text in Composer", "Добавить текст в черновик"), icon: { theme in
