@@ -2325,7 +2325,13 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
     override public func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         if case .chatList(.root) = self.location, !self.previewing, !self.isSideList {
-            (self.parent as? TabBarController)?.updateIsTabBarHidden(AstroSettings().hideTabBar, transition: .immediate)
+            if let hidden = AstroSettings().chatDockHiddenOnAppearance(
+                isSearching: self.isSearchActive,
+                isEditing: self.chatListDisplayNode.isEditing,
+                isReordering: self.chatListDisplayNode.isReorderingFilters
+            ) {
+                (self.parent as? TabBarController)?.updateIsTabBarHidden(hidden, transition: .immediate)
+            }
             // Returning from Settings can change the dock without changing the list state.
             self.requestLayout(transition: .immediate)
             self.isOnScreenForListViews = true

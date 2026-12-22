@@ -455,9 +455,13 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
 
     override public func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        if case .chatList(.root) = self.location, !self.previewing, !self.isSideList, !self.isSearchActive,
-           !self.isReorderingFolders, !self.shared.currentPageData.interactionHost.currentState.editing {
-            (self.parent as? TabBarController)?.updateIsTabBarHidden(self.usesHiddenRootDock, transition: .immediate)
+        if case .chatList(.root) = self.location, !self.previewing, !self.isSideList,
+           let hidden = AstroSettings().chatDockHiddenOnAppearance(
+               isSearching: self.isSearchActive,
+               isEditing: self.shared.currentPageData.interactionHost.currentState.editing,
+               isReordering: self.isReorderingFolders
+           ) {
+            (self.parent as? TabBarController)?.updateIsTabBarHidden(hidden, transition: .immediate)
             self.headerContentUpdated(transition: .immediate)
         }
         // The server's top icons follow the forum's topics (cached there for up to five minutes): fetched again on
