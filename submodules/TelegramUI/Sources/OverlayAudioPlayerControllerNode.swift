@@ -983,6 +983,20 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
         return headerHeight
     }
     
+    /// A replacement must have its final geometry before it reports its first floating offset.
+    private func playlistLayout(_ layout: ContainerViewLayout, controlsHeight: CGFloat) -> (frame: CGRect, insets: UIEdgeInsets) {
+        let canReorder: Bool
+        if let location = self.playlistLocation as? PeerMessagesPlaylistLocation, case let .savedMusic(_, _, value) = location {
+            canReorder = value
+        } else {
+            canReorder = false
+        }
+        let headerBottom = max(layout.statusBarHeight ?? 0.0, layout.safeInsets.top) + self.effectiveHeaderHeight
+        let list = AstroMusicPlayerLayout.playlistLayout(size: layout.size, headerBottom: headerBottom, controlsHeight: controlsHeight, fullScreen: self.astroFullScreenMusic, canReorder: canReorder)
+        let margins = layout.listSideMargins(base: 16.0)
+        return (list.frame, UIEdgeInsets(top: list.topInset, left: margins.left, bottom: 0.0, right: margins.right))
+    }
+
     func containerLayoutUpdated(_ layout: ContainerViewLayout, transition: ContainedViewLayoutTransition) {
         self.validLayout = layout
                 
@@ -1005,37 +1019,23 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
         // The playlist keeps 16pt clear of a side strip (iPhone Duo), so its rows and header stay out of the strip and of
         // the status corner above it when the sheet rises to the top; 16pt on each side otherwise.
         let listSideMargins = layout.listSideMargins(base: 16.0)
-        var insets = UIEdgeInsets()
-        insets.left = listSideMargins.left
-        insets.right = listSideMargins.right
-        insets.bottom = 0.0
-                        
         let headerHeight = self.effectiveHeaderHeight
-
-        let listTopInset = layoutTopInset + headerHeight
-        let listNodeSize = CGSize(width: layout.size.width, height: max(0.0, layout.size.height - listTopInset - controlsHeight))
-        insets.top = CGFloat(AstroMusicPlayerLayout.listTopInset(availableHeight: Double(listNodeSize.height), fullScreen: self.astroFullScreenMusic))
+        let list = self.playlistLayout(layout, controlsHeight: controlsHeight)
         if self.astroFullScreenMusic {
             transition.updateFrame(node: self.astroMusicCloseButton, frame: CGRect(x: max(layout.safeInsets.left, 16.0), y: layoutTopInset, width: 44.0, height: 44.0))
         }
         
-        var itemOffsetInsets = insets
-        if let playlistLocation = self.playlistLocation as? PeerMessagesPlaylistLocation, case let .savedMusic(_, _, canReorder) = playlistLocation, canReorder {
-            itemOffsetInsets.top = 0.0
-            itemOffsetInsets.bottom = 0.0
-            insets = itemOffsetInsets
-        }
-        transition.updateFrame(node: self.historyNode, frame: CGRect(origin: CGPoint(x: 0.0, y: listTopInset), size: listNodeSize))
-        
+        transition.updateFrame(node: self.historyNode, frame: list.frame)
+
         let (duration, curve) = listViewAnimationDurationAndCurve(transition: transition)
-        let updateSizeAndInsets = ListViewUpdateSizeAndInsets(size: listNodeSize, insets: insets, itemOffsetInsets: itemOffsetInsets, duration: duration, curve: curve)
+        let updateSizeAndInsets = ListViewUpdateSizeAndInsets(size: list.frame.size, insets: list.insets, itemOffsetInsets: list.insets, duration: duration, curve: curve)
         self.historyNode.updateLayout(transition: transition, updateSizeAndInsets: updateSizeAndInsets)
         if let replacementHistoryNode = self.replacementHistoryNode {
-            transition.updateFrame(node: replacementHistoryNode, frame: CGRect(origin: CGPoint(x: 0.0, y: listTopInset), size: listNodeSize))
-            let updateSizeAndInsets = ListViewUpdateSizeAndInsets(size: listNodeSize, insets: insets, itemOffsetInsets: itemOffsetInsets, duration: 0.0, curve: .Default(duration: nil))
+            transition.updateFrame(node: replacementHistoryNode, frame: list.frame)
+            let updateSizeAndInsets = ListViewUpdateSizeAndInsets(size: list.frame.size, insets: list.insets, itemOffsetInsets: list.insets, duration: 0.0, curve: .Default(duration: nil))
             replacementHistoryNode.updateLayout(transition: transition, updateSizeAndInsets: updateSizeAndInsets)
         }
-        
+
         if let playlistLocation = self.playlistLocation as? PeerMessagesPlaylistLocation, case .savedMusic = playlistLocation {
             self.astroMusicCloseButton.isHidden = true
             let leftControlItems: [GlassControlGroupComponent.Item] = [
@@ -1380,32 +1380,9 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
         self.replacementHistoryNodeFloatingOffset = nil
         self.replacementHistoryNode = historyNode
         if let layout = self.validLayout {
-            let layoutTopInset: CGFloat = max(layout.statusBarHeight ?? 0.0, layout.safeInsets.top)
-            let controlsHeight = self.controlsNode.frame.height
-
-            // The same side margins as the current list (wider beside iPhone Duo's side strip).
-            let listSideMargins = layout.listSideMargins(base: 16.0)
-            var insets = UIEdgeInsets()
-            insets.left = listSideMargins.left
-            insets.right = listSideMargins.right
-            insets.bottom = 0.0
-
-            let headerHeight = self.effectiveHeaderHeight
-            let listTopInset = layoutTopInset + headerHeight
-            let listNodeSize = CGSize(width: layout.size.width, height: layout.size.height - listTopInset - controlsHeight)
-            
-            insets.top = max(0.0, listNodeSize.height - floor(62.0 * 3.5))
-            
-            var itemOffsetInsets = insets
-            if let playlistLocation = self.playlistLocation as? PeerMessagesPlaylistLocation, case let .savedMusic(_, _, canReorder) = playlistLocation, canReorder {
-                itemOffsetInsets.top = 0.0
-                itemOffsetInsets.bottom = 0.0
-                insets = itemOffsetInsets
-            }
-
-            historyNode.frame = CGRect(origin: CGPoint(x: 0.0, y: listTopInset), size: listNodeSize)
-
-            let updateSizeAndInsets = ListViewUpdateSizeAndInsets(size: listNodeSize, insets: insets, itemOffsetInsets: itemOffsetInsets, duration: 0.0, curve: .Default(duration: nil))
+            let list = self.playlistLayout(layout, controlsHeight: self.controlsNode.frame.height)
+            historyNode.frame = list.frame
+            let updateSizeAndInsets = ListViewUpdateSizeAndInsets(size: list.frame.size, insets: list.insets, itemOffsetInsets: list.insets, duration: 0.0, curve: .Default(duration: nil))
             historyNode.updateLayout(transition: .immediate, updateSizeAndInsets: updateSizeAndInsets)
         }
         self.replacementHistoryNodeReadyDisposable.set((historyNode.historyState.get() |> take(1) |> deliverOnMainQueue).startStrict(next: { [weak self] _ in
@@ -1480,32 +1457,9 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
             }
             
             if let layout = self.validLayout {
-                let layoutTopInset: CGFloat = max(layout.statusBarHeight ?? 0.0, layout.safeInsets.top)
-                let controlsHeight = self.controlsNode.frame.height
-
-                // The same side margins as the replaced list (wider beside iPhone Duo's side strip).
-                let listSideMargins = layout.listSideMargins(base: 16.0)
-                var insets = UIEdgeInsets()
-                insets.left = listSideMargins.left
-                insets.right = listSideMargins.right
-                insets.bottom = 0.0
-
-                let headerHeight = self.effectiveHeaderHeight
-                let listTopInset = layoutTopInset + headerHeight
-                let listNodeSize = CGSize(width: layout.size.width, height: layout.size.height - listTopInset - controlsHeight)
-                
-                insets.top = max(0.0, listNodeSize.height - floor(62.0 * 3.5))
-                
-                var itemOffsetInsets = insets
-                if let playlistLocation = self.playlistLocation as? PeerMessagesPlaylistLocation, case let .savedMusic(_, _, canReorder) = playlistLocation, canReorder {
-                    itemOffsetInsets.top = 0.0
-                    itemOffsetInsets.bottom = 0.0
-                    insets = itemOffsetInsets
-                }
-                
-                self.historyNode.frame = CGRect(origin: CGPoint(x: 0.0, y: listTopInset), size: listNodeSize)
-                
-                let updateSizeAndInsets = ListViewUpdateSizeAndInsets(size: listNodeSize, insets: insets, itemOffsetInsets: itemOffsetInsets, duration: 0.0, curve: .Default(duration: nil))
+                let list = self.playlistLayout(layout, controlsHeight: self.controlsNode.frame.height)
+                self.historyNode.frame = list.frame
+                let updateSizeAndInsets = ListViewUpdateSizeAndInsets(size: list.frame.size, insets: list.insets, itemOffsetInsets: list.insets, duration: 0.0, curve: .Default(duration: nil))
                 self.historyNode.updateLayout(transition: .immediate, updateSizeAndInsets: updateSizeAndInsets)
                 
                 self.historyNode.recursivelyEnsureDisplaySynchronously(true)

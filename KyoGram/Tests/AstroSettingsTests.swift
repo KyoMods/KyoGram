@@ -120,6 +120,20 @@ final class AstroSettingsTests: XCTestCase {
         XCTAssertTrue(AstroMediaSettings(defaults: defaults).fullScreenMusicPlayer)
     }
 
+    func testPlaylistRebuildKeepsFullScreenAndReorderableListsFlush() {
+        let size = CGSize(width: 390, height: 844)
+        for fullScreen in [false, true] {
+            for canReorder in [false, true] {
+                let list = AstroMusicPlayerLayout.playlistLayout(size: size, headerBottom: 92, controlsHeight: 252, fullScreen: fullScreen, canReorder: canReorder)
+                XCTAssertEqual(list.frame, CGRect(x: 0, y: 92, width: 390, height: 500))
+                XCTAssertEqual(list.topInset, fullScreen || canReorder ? 0 : 283)
+                let short = AstroMusicPlayerLayout.playlistLayout(size: size, headerBottom: 92, controlsHeight: 800, fullScreen: fullScreen, canReorder: canReorder)
+                XCTAssertEqual(short.frame.height, 0)
+                XCTAssertEqual(short.topInset, 0)
+            }
+        }
+    }
+
     func testSentPhotoSettingsRespectStockProtectionAndHD() throws {
         XCTAssertNil(AstroPhotoSendEncoding.resolve(size: .standard, quality: .standard, forceHD: false, isOrdinaryPhoto: true))
         XCTAssertNil(AstroPhotoSendEncoding.resolve(size: .compact, quality: .compact, forceHD: true, isOrdinaryPhoto: true))

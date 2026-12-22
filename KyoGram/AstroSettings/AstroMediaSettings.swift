@@ -253,6 +253,14 @@ public enum AstroMusicPlayerLayout {
     public static func listTopInset(availableHeight: Double, fullScreen: Bool) -> Double {
         return fullScreen ? 0.0 : max(0.0, availableHeight - 217.0)
     }
+
+    /// Opening a playlist and replacing it after a play-order change use the same geometry.
+    public static func playlistLayout(size: CGSize, headerBottom: CGFloat, controlsHeight: CGFloat, fullScreen: Bool, canReorder: Bool) -> (frame: CGRect, topInset: CGFloat) {
+        let height = max(0.0, size.height - headerBottom - controlsHeight)
+        let frame = CGRect(x: 0.0, y: headerBottom, width: size.width, height: height)
+        let topInset = canReorder ? 0.0 : CGFloat(listTopInset(availableHeight: Double(height), fullScreen: fullScreen))
+        return (frame, topInset)
+    }
 }
 
 public enum AstroVideoControlsPlacement {
