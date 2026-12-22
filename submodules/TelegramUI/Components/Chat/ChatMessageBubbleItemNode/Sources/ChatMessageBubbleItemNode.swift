@@ -6683,10 +6683,11 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             let accent = incoming ? theme.incoming.accentTextColor : theme.outgoing.accentTextColor
             // A text accent is picked for the bubble's interior. It can be
             // white-on-white or black-on-black OUTSIDE on the wallpaper.
+            let wallpaperStats = presentationContext.backgroundNode?.contentStats
             let palette = kyoWallpaperEffectPaletteInput(
                 wallpaper: item.presentationData.theme.wallpaper, accent: accent.rgb,
                 themeIsDark: item.presentationData.theme.theme.overallDarkAppearance
-            ).resolve(contentIsDark: nil)
+            ).resolve(contentIsDark: wallpaperStats?.isDark, photoBrightness: wallpaperStats?.photoBrightness)
             let color = UIColor(rgb: palette.glowRGB)
             glow = ChatMessageShadowNode.Glow(color: color, minCornerRadius: minRadius, maxCornerRadius: corners.mainRadius)
         } else {
