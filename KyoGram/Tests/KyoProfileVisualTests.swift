@@ -73,15 +73,15 @@ final class KyoProfileVisualTests: XCTestCase {
         let preferences = AstroProfilePreferences()
         let icon = CGRect(x: 10, y: 1, width: 18, height: 18)
         let expected = icon.insetBy(dx: -1.5, dy: -1.5)
-        var actual: [CGRect?] = []
+        var actual: [[CGRect]] = []
         let observer = AstroProfileDecorationAccessibilityObserver {
-            actual.append(preferences.giftPreviewGlassFrame(accountRecordId: accountRecordId, decodedIconFrames: [icon], reduceTransparency: false, increaseContrast: false))
+            actual.append(preferences.giftPreviewGlassFrames(accountRecordId: accountRecordId, decodedIconFrames: [icon], reduceTransparency: false, increaseContrast: false))
         }
         withExtendedLifetime(observer) {
             preferences.setDecoration(.giftGlass, enabled: true, accountRecordId: accountRecordId)
             preferences.setDecoration(.giftGlass, enabled: false, accountRecordId: accountRecordId)
         }
-        XCTAssertEqual(actual, [expected, nil])
+        XCTAssertEqual(actual, [[expected], []])
     }
 
     #endif

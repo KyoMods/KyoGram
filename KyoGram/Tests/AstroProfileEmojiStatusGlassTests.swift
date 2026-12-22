@@ -48,23 +48,43 @@ final class AstroProfileEmojiStatusGlassTests: XCTestCase {
         let first = CGRect(x: 12, y: 1, width: 18, height: 18)
         let second = CGRect(x: 31, y: 0, width: 18, height: 18)
         let expected = CGRect(x: 10.5, y: -1.5, width: 40, height: 22)
-        func preview(_ account: Int64 = 10, frames: [CGRect] = [first, second], reduce: Bool = false, contrast: Bool = false) -> CGRect? {
-            preferences.giftPreviewGlassFrame(accountRecordId: account, decodedIconFrames: frames, reduceTransparency: reduce, increaseContrast: contrast)
+        func preview(_ account: Int64 = 10, frames: [CGRect] = [first, second], reduce: Bool = false, contrast: Bool = false) -> [CGRect] {
+            preferences.giftPreviewGlassFrames(accountRecordId: account, decodedIconFrames: frames, reduceTransparency: reduce, increaseContrast: contrast)
         }
-        XCTAssertNil(preview())
+        XCTAssertEqual(preview(), [])
         preferences.setDecoration(.statusGlass, enabled: true, accountRecordId: 10)
-        XCTAssertNil(preview(), "Ordinary emoji glass is a separate setting.")
+        XCTAssertEqual(preview(), [], "Ordinary emoji glass is a separate setting.")
         preferences.setDecoration(.giftGlass, enabled: true, accountRecordId: 10)
-        XCTAssertEqual(preview(), expected)
-        XCTAssertNil(preview(20), "Another account cannot inherit the first account's setting.")
-        XCTAssertNil(preview(frames: []), "An undecoded placeholder supplies no eligible frame.")
-        XCTAssertNil(preview(frames: [.null, .zero, .infinite]))
-        XCTAssertEqual(preview(frames: [first, .zero]), first.insetBy(dx: -1.5, dy: -1.5))
-        XCTAssertNil(preview(reduce: true))
-        XCTAssertNil(preview(contrast: true))
+        XCTAssertEqual(preview(), [expected])
+        XCTAssertEqual(preview(20), [], "Another account cannot inherit the first account's setting.")
+        XCTAssertEqual(preview(frames: []), [], "An undecoded placeholder supplies no eligible frame.")
+        XCTAssertEqual(preview(frames: [.null, .zero, .infinite]), [])
+        XCTAssertEqual(preview(frames: [first, .zero]), [first.insetBy(dx: -1.5, dy: -1.5)])
+        XCTAssertEqual(preview(reduce: true), [])
+        XCTAssertEqual(preview(contrast: true), [])
         preferences.setDecoration(.giftGlass, enabled: true, accountRecordId: 20)
         preferences.setDecoration(.giftGlass, enabled: false, accountRecordId: 10)
-        XCTAssertNil(preview())
-        XCTAssertEqual(preview(20), expected)
+        XCTAssertEqual(preview(), [])
+        XCTAssertEqual(preview(20), [expected])
+    }
+
+    func testOutOfOrderGiftDecodesDoNotGlassOverThePendingMiddleSlot() throws {
+        let suite = "KyoGiftGaps.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let prefs = AstroProfilePreferences(defaults: defaults)
+        prefs.setDecoration(.giftGlass, enabled: true, accountRecordId: 7)
+        let slots = [12, 31, 50].map { CGRect(x: $0, y: 1, width: 18, height: 18) }
+        for mask in 0 ..< 8 {
+            let decoded = slots.indices.filter { (mask & (1 << $0)) != 0 }
+            let frames = prefs.giftPreviewGlassFrames(accountRecordId: 7,
+                decodedIconFrames: decoded.reversed().map { slots[$0] },
+                reduceTransparency: false, increaseContrast: false)
+            for i in slots.indices {
+                let center = CGPoint(x: slots[i].midX, y: slots[i].midY)
+                XCTAssertEqual(frames.contains { $0.contains(center) }, decoded.contains(i), "mask \(mask), slot \(i)")
+            }
+            XCTAssertEqual(frames.count, mask == 0 ? 0 : (mask == 5 ? 2 : 1))
+        }
     }
 }

@@ -93,7 +93,7 @@ private final class GiftsTabItemComponent: Component {
     }
 
     final class View: UIView {
-        private var glassView: GlassBackgroundView?
+        private var glassViews: [GlassBackgroundView] = []
         private var astroAccessibilityObserver: AstroProfileDecorationAccessibilityObserver?
         private let title = ComponentView<Empty>()
         private let icon = ComponentView<Empty>()
@@ -113,31 +113,38 @@ private final class GiftsTabItemComponent: Component {
         }
 
         private func updateAstroGiftGlass() {
-            let frames: [CGRect] = self.iconLayers.values.compactMap { $0.hasDecodedMediaFrame ? $0.frame : nil }
-            guard let component = self.component,
-                  let frame = AstroProfilePreferences().giftPreviewGlassFrame(
-                    accountRecordId: component.context.account.id.int64,
-                    decodedIconFrames: frames,
-                    reduceTransparency: UIAccessibility.isReduceTransparencyEnabled,
-                    increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled
-                  ) else {
-                self.glassView?.removeFromSuperview()
-                self.glassView = nil
+            guard let component = self.component else {
+                for view in self.glassViews { view.removeFromSuperview() }
+                self.glassViews.removeAll()
                 return
             }
-            let view = self.glassView ?? GlassBackgroundView()
-            if view.superview !== self {
-                view.isUserInteractionEnabled = false
-                view.isAccessibilityElement = false
-                self.insertSubview(view, at: 0)
-                view.layer.zPosition = 0.0
-                self.glassView = view
+            let frames = AstroProfilePreferences().giftPreviewGlassFrames(
+                accountRecordId: component.context.account.id.int64,
+                decodedIconFrames: self.iconLayers.values.compactMap { $0.hasDecodedMediaFrame ? $0.frame : nil },
+                reduceTransparency: UIAccessibility.isReduceTransparencyEnabled,
+                increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled
+            )
+            while self.glassViews.count > frames.count {
+                self.glassViews.removeLast().removeFromSuperview()
             }
-            view.frame = frame
-            view.layer.cornerRadius = frame.height * 0.5
-            view.layer.borderWidth = UIScreenPixel
-            view.layer.borderColor = component.theme.list.itemPrimaryTextColor.withAlphaComponent(0.35).cgColor
-            view.update(size: frame.size, cornerRadius: frame.height * 0.5, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: .panel, innerColor: component.theme.list.itemAccentColor.withAlphaComponent(0.16)), transition: .immediate)
+            for (index, frame) in frames.enumerated() {
+                let view: GlassBackgroundView
+                if index < self.glassViews.count {
+                    view = self.glassViews[index]
+                } else {
+                    view = GlassBackgroundView()
+                    view.isUserInteractionEnabled = false
+                    view.isAccessibilityElement = false
+                    view.accessibilityElementsHidden = true
+                    self.insertSubview(view, at: 0)
+                    self.glassViews.append(view)
+                }
+                view.frame = frame
+                view.layer.cornerRadius = frame.height * 0.5
+                view.layer.borderWidth = UIScreenPixel
+                view.layer.borderColor = component.theme.list.itemPrimaryTextColor.withAlphaComponent(0.35).cgColor
+                view.update(size: frame.size, cornerRadius: frame.height * 0.5, isDark: component.theme.overallDarkAppearance, tintColor: .init(kind: .panel, innerColor: component.theme.list.itemAccentColor.withAlphaComponent(0.16)), transition: .immediate)
+            }
         }
                 
         func update(component: GiftsTabItemComponent, availableSize: CGSize, state: State, environment: Environment<Empty>, transition: ComponentTransition) -> CGSize {

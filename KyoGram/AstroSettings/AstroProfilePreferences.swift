@@ -169,15 +169,26 @@ public struct AstroProfilePreferences {
 
     /// Recompute from the current account preference whenever the installed preview changes.
     /// Only actual rendered gift frames contribute to the backing; a placeholder never does.
-    public func giftPreviewGlassFrame(accountRecordId: Int64, decodedIconFrames: [CGRect], reduceTransparency: Bool, increaseContrast: Bool) -> CGRect? {
+    public func giftPreviewGlassFrames(accountRecordId: Int64, decodedIconFrames: [CGRect], reduceTransparency: Bool, increaseContrast: Bool) -> [CGRect] {
         guard self.usesDecoration(.giftGlass, accountRecordId: accountRecordId, hasExistingContent: !decodedIconFrames.isEmpty, reduceTransparency: reduceTransparency, increaseContrast: increaseContrast) else {
-            return nil
+            return []
         }
         let visible = decodedIconFrames.filter { frame in
             !frame.isEmpty && !frame.isInfinite && [frame.minX, frame.minY, frame.maxX, frame.maxY].allSatisfy(\.isFinite)
+        }.sorted { $0.minX < $1.minX }
+
+        // At most three icons arrive independently. Keep neighbours in one pill, but
+        // never bridge an undecoded slot just because icons on both sides are ready.
+        var runs: [CGRect] = []
+        for icon in visible {
+            let frame = icon.insetBy(dx: -1.5, dy: -1.5)
+            if let last = runs.indices.last, runs[last].intersects(frame) {
+                runs[last] = runs[last].union(frame)
+            } else {
+                runs.append(frame)
+            }
         }
-        guard !visible.isEmpty else { return nil }
-        return visible.reduce(CGRect.null) { $0.union($1) }.insetBy(dx: -1.5, dy: -1.5)
+        return runs
     }
 
     /// Bounds of the stroke centerline in the actual (independently scaled) photo, not the story indicator.
