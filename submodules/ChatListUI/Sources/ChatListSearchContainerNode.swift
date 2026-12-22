@@ -849,8 +849,10 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
               self.stateValue.selectedMessageIds == nil,
               self.paneContainerNode.currentPaneKey == .chats,
               AstroChatListPreferences()[.searchClockAndWeek] else { return false }
-        let availableHeight = layout.size.height - navigationBarHeight - self.additionalTopInset - layout.insets(options: [.input]).bottom
-        return AstroSearchWeekWidget.fits(availableHeight: availableHeight, traits: self.view.traitCollection)
+        let topInset = navigationBarHeight + self.additionalTopInset
+        let resultsEnd = layout.size.height - self.searchResultsBottomInset(layout: layout, selectionInset: nil)
+        let filterTop = self.displaySearchFilters ? self.filterContainerFrame(layout: layout).minY : nil
+        return AstroSearchWeekWidget.fits(topInset: topInset, resultsEnd: resultsEnd, filterTop: filterTop, traits: self.view.traitCollection)
     }
 
     private func astroRefreshWeekLayoutIfNeeded() {
@@ -865,6 +867,10 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
                 self.containerLayoutUpdated(layout, navigationBarHeight: height, transition: .immediate)
             }
         }
+    }
+
+    private func searchResultsBottomInset(layout: ContainerViewLayout, selectionInset: CGFloat?) -> CGFloat {
+        return (layout.inputHeight ?? selectionInset ?? layout.intrinsicInsets.bottom) + 10.0 + 44.0
     }
 
     /// The search filter bar's frame at the bottom (above the keyboard when it is up). Each side keeps clear of a corner
@@ -943,7 +949,7 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
             let height = widget.preferredHeight(for: width)
             let x = left + floor((availableWidth - width) / 2)
             transition.updateFrame(view: widget, frame: CGRect(x: x, y: topInset + 2, width: width, height: height))
-            topInset += height + 8
+            topInset += height + AstroSearchWeekCardLayout.spacingAfterCard
         } else if let widget = self.astroWeekWidget {
             self.astroWeekWidget = nil
             widget.removeFromSuperview()
@@ -1114,13 +1120,7 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
         
         transition.updateFrame(node: self.paneContainerNode, frame: CGRect(x: 0.0, y: 0.0, width: layout.size.width, height: layout.size.height))
         
-        var bottomInset = layout.intrinsicInsets.bottom
-        if let inputHeight = layout.inputHeight {
-            bottomInset = inputHeight
-        } else if let _ = self.selectionPanelNode {
-            bottomInset = bottomIntrinsicInset
-        }
-        bottomInset += 10.0
+        let bottomInset = self.searchResultsBottomInset(layout: layout, selectionInset: self.selectionPanelNode == nil ? nil : bottomIntrinsicInset)
         
         let availablePanes: [ChatListSearchPaneKey]
         var isForum = false
@@ -1132,8 +1132,6 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
         } else {
             availablePanes = isForum ? [.topics] : [.chats]
         }
-        
-        bottomInset += 44.0
         
         let edgeEffectHeight: CGFloat = bottomInset + 8.0
         let edgeEffectFrame = CGRect(origin: CGPoint(x: 0.0, y: layout.size.height - edgeEffectHeight), size: CGSize(width: layout.size.width, height: edgeEffectHeight))

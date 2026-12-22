@@ -109,11 +109,10 @@ final class AstroSearchWeekWidget: UIView {
     }
 
     /// Keep a full search-result row visible above the keyboard even with the largest accessibility text.
-    static func fits(availableHeight: CGFloat, traits: UITraitCollection) -> Bool {
-        guard availableHeight >= 180 else { return false }
+    static func fits(topInset: CGFloat, resultsEnd: CGFloat, filterTop: CGFloat?, traits: UITraitCollection) -> Bool {
         let fonts = self.fonts(for: traits)
         let stacked = AstroSearchWeekCardLayout(width: 0, clockHeight: ceil(fonts.clock.lineHeight), dateHeight: ceil(fonts.date.lineHeight), clockWidth: 0, dateWidth: 0, weekdayHeight: ceil(fonts.weekday.lineHeight), numberHeight: ceil(fonts.number.lineHeight), accessibilitySize: true, rightToLeft: false)
-        return availableHeight >= stacked.height + 88
+        return AstroSearchWeekCardLayout.canShow(cardHeight: stacked.height, topInset: topInset, resultsEnd: resultsEnd, filterTop: filterTop)
     }
 
     private func updateFonts() {

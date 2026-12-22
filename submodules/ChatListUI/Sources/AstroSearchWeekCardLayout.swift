@@ -7,6 +7,15 @@ struct AstroSearchWeekCardLayout {
     let days: [CGRect]
     let height: CGFloat
 
+    static let spacingAfterCard: CGFloat = 8
+
+    /// A calendar should not evict the first chat result when the keyboard leaves limited space.
+    static func canShow(cardHeight: CGFloat, topInset: CGFloat, resultsEnd: CGFloat, filterTop: CGFloat?) -> Bool {
+        let visibleEnd = min(resultsEnd, filterTop ?? resultsEnd)
+        let minimumResultHeight: CGFloat = 72
+        return visibleEnd - topInset >= cardHeight + self.spacingAfterCard + minimumResultHeight
+    }
+
     init(width: CGFloat, clockHeight: CGFloat, dateHeight: CGFloat, clockWidth: CGFloat, dateWidth: CGFloat, weekdayHeight: CGFloat, numberHeight: CGFloat, accessibilitySize: Bool, rightToLeft: Bool) {
         let width = max(0, width)
         let inset = min(12, width / 8)

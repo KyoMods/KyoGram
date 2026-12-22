@@ -47,6 +47,17 @@ final class AstroSearchWeekCardLayoutTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(longDate.date.width, 218)
     }
 
+    func testSearchHeaderLeavesARowAboveTheFiltersBehindTheKeyboard() {
+        let cardHeight: CGFloat = 98
+        let navBottom: CGFloat = 115
+        // Keyboard starts at y=315: the old check counted 200pt and incorrectly showed the card.
+        // The last unobstructed pixel is y=261, before the stock results insets.
+        XCTAssertFalse(AstroSearchWeekCardLayout.canShow(cardHeight: cardHeight, topInset: navBottom, resultsEnd: 261, filterTop: 267))
+        XCTAssertTrue(AstroSearchWeekCardLayout.canShow(cardHeight: cardHeight, topInset: navBottom, resultsEnd: 293, filterTop: 293))
+        XCTAssertFalse(AstroSearchWeekCardLayout.canShow(cardHeight: cardHeight, topInset: navBottom, resultsEnd: 293, filterTop: 292))
+        XCTAssertTrue(AstroSearchWeekCardLayout.canShow(cardHeight: cardHeight, topInset: navBottom, resultsEnd: 293, filterTop: nil))
+    }
+
     func testRTLReflectsHeaderAndEachLogicalCalendarDay() {
         let width: CGFloat = 351
         let ltr = self.layout(width)
