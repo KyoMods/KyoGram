@@ -109,18 +109,26 @@ public struct AstroWallpaperEffectLayout: Equatable {
 
     /// The ornaments render over eligible message space only. The underlying
     /// wallpaper and slow glow retain their own full-screen layout.
-    public static func ornamentViewport(size: CGSize, visibleTop: CGFloat, visibleBottom: CGFloat) -> CGRect? {
+    public static func ornamentViewport(size: CGSize, visibleTop: CGFloat, visibleBottom: CGFloat,
+                                        topWallpaperOverlayBottom: CGFloat? = nil) -> CGRect? {
         guard let layout = Self(size: size, visibleTop: visibleTop), visibleBottom.isFinite else { return nil }
         let bottom = min(size.height, visibleBottom)
-        let height = bottom - layout.visibleTop
-        guard height >= 32 else { return nil }
-        return CGRect(x: 0, y: layout.visibleTop, width: size.width, height: height)
+        let minimumHeight: CGFloat = 32
+        guard bottom - layout.visibleTop >= minimumHeight else { return nil }
+        // The native navigation fade composites a copy of the wallpaper on top of
+        // history. Keep lamps clear of that copy without making a short strip
+        // disappear as the keyboard grows. Never place ornaments behind controls.
+        var top = layout.visibleTop
+        if let overlayBottom = topWallpaperOverlayBottom, overlayBottom.isFinite {
+            top = max(top, min(overlayBottom, bottom - minimumHeight))
+        }
+        return CGRect(x: 0, y: top, width: size.width, height: bottom - top)
     }
 
     /// Keep falling shapes subdued over rows, but faint dark-on-white flakes
     /// need more coverage than bright flakes over a dark wallpaper.
     public static func snowCenterOpacity(surfaceIsDark: Bool) -> CGFloat {
-        return surfaceIsDark ? 0.24 : 0.44
+        return surfaceIsDark ? 0.34 : 0.44
     }
 
     public var garlandY: CGFloat { visibleTop + 8 }

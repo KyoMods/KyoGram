@@ -51,6 +51,34 @@ final class AstroWallpaperEffectLayoutTests: XCTestCase {
         XCTAssertEqual(resumed.animationBeginTime, 91)
     }
 
+    func testOrdinaryChatLampsClearNativeWallpaperOverlay() throws {
+        let size = CGSize(width: 390, height: 844)
+        // The top edge-effect view ends 34pt below the rotated list's top inset.
+        // The pinned panel contributes to that list inset and has its own bounds.
+        for (header, edgeEnd) in [(91.0, 125.0), (139.0, 181.0)] as [(CGFloat, CGFloat)] {
+            let frame = try XCTUnwrap(AstroWallpaperEffectLayout.ornamentViewport(
+                size: size, visibleTop: header, visibleBottom: 499, topWallpaperOverlayBottom: edgeEnd))
+            let metrics = try XCTUnwrap(AstroWallpaperEffectLayout(size: size, visibleTop: frame.minY))
+            XCTAssertGreaterThan(metrics.garlandY, edgeEnd)
+            XCTAssertEqual(frame.maxY, 499)
+        }
+    }
+
+    func testGarlandKeepsMinimumStripAndOverlaysWithoutAnEdgeDoNotMove() throws {
+        let size = CGSize(width: 390, height: 844)
+        let edgeBottom: CGFloat = 125
+        let tiny = try XCTUnwrap(AstroWallpaperEffectLayout.ornamentViewport(
+            size: size, visibleTop: 91, visibleBottom: 126, topWallpaperOverlayBottom: edgeBottom))
+        XCTAssertEqual(tiny, CGRect(x: 0, y: 94, width: 390, height: 32))
+        XCTAssertNil(AstroWallpaperEffectLayout.ornamentViewport(
+            size: size, visibleTop: 91, visibleBottom: 122, topWallpaperOverlayBottom: edgeBottom))
+        for edge: CGFloat? in [nil, 60, .nan] {
+            let frame = try XCTUnwrap(AstroWallpaperEffectLayout.ornamentViewport(
+                size: size, visibleTop: 91, visibleBottom: 499, topWallpaperOverlayBottom: edge))
+            XCTAssertEqual(frame, CGRect(x: 0, y: 91, width: 390, height: 408))
+        }
+    }
+
     func testWinterVisibilityTruthTable() {
         // A disabled, covered or critically constrained chat must not build decoration.
         // Reduce Motion / power saving stops motion, not the user's static garland.

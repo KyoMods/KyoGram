@@ -3122,6 +3122,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             }
         })
         
+        var topWallpaperOverlayBottom: CGFloat?
         var topBackgroundEdgeEffectNode: WallpaperEdgeEffectNode?
         if self.historyNode.rotated && !isOverlay {
             if let current = self.topBackgroundEdgeEffectNode {
@@ -3144,6 +3145,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             let topExtent: CGFloat = 34.0
             var blurFrame = CGRect(origin: CGPoint(), size: CGSize(width: layout.size.width, height: max(100.0, listInsets.bottom + topExtent)))
             blurFrame.origin.y = listInsets.bottom + topExtent - blurFrame.height
+            topWallpaperOverlayBottom = blurFrame.maxY
             transition.updateFrame(node: topBackgroundEdgeEffectNode, frame: blurFrame)
             topBackgroundEdgeEffectNode.update(
                 rect: blurFrame,
@@ -3284,7 +3286,8 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         
         if let decoration = self.astroWallpaperDecoration {
             let viewport = AstroWallpaperEffectLayout.ornamentViewport(
-                size: wallpaperBounds.size, visibleTop: ornamentVisibleTop, visibleBottom: ornamentVisibleBottom
+                size: wallpaperBounds.size, visibleTop: ornamentVisibleTop, visibleBottom: ornamentVisibleBottom,
+                topWallpaperOverlayBottom: topWallpaperOverlayBottom
             )
             // Matching bounds origin and position clips the overlay without shifting
             // the existing flakes in wallpaper coordinates as the keyboard moves.
@@ -3294,7 +3297,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             decoration.update(
                 size: wallpaperBounds.size, wallpaper: self.chatPresentationInterfaceState.chatWallpaper,
                 theme: self.chatPresentationInterfaceState.theme, visibleTop: ornamentVisibleTop,
-                ornamentSpaceAvailable: viewport != nil
+                ornamentVisibleTop: viewport?.minY, ornamentSpaceAvailable: viewport != nil
             )
         }
 

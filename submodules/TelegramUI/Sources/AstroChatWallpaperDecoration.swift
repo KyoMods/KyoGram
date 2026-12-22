@@ -30,6 +30,8 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
     private var palette: AstroWallpaperEffectPalette?
     private var contentStats: WallpaperContentStats?
     private var visibleTop: CGFloat = 0
+    private var ornamentVisibleTop: CGFloat = 0
+    private var winterMetrics: AstroWallpaperEffectLayout?
     private var ornamentSpaceAvailable = false
 
     init(context: AccountContext, backgroundNode: WallpaperBackgroundNode) {
@@ -110,15 +112,18 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
         self.reconcile()
     }
 
-    func update(size: CGSize, wallpaper: TelegramWallpaper, theme: PresentationTheme, visibleTop: CGFloat? = nil, ornamentSpaceAvailable: Bool? = nil) {
+    func update(size: CGSize, wallpaper: TelegramWallpaper, theme: PresentationTheme, visibleTop: CGFloat? = nil, ornamentVisibleTop: CGFloat? = nil, ornamentSpaceAvailable: Bool? = nil) {
         if let visibleTop { self.visibleTop = visibleTop }
+        if let ornamentVisibleTop { self.ornamentVisibleTop = ornamentVisibleTop }
+        let winterMetrics = AstroWallpaperEffectLayout(size: size, visibleTop: self.ornamentVisibleTop)
         let metrics = AstroWallpaperEffectLayout(size: size, visibleTop: self.visibleTop)
         // The wallpaper node owns the asynchronous image and publishes its metadata
         // independently. Decorations never read or sample pixels themselves.
         let input = kyoWallpaperEffectPaletteInput(wallpaper: wallpaper, accent: theme.list.itemAccentColor.rgb, themeIsDark: theme.overallDarkAppearance)
         let ornamentsFit = ornamentSpaceAvailable ?? self.ornamentSpaceAvailable
-        guard self.metrics != metrics || self.paletteInput != input || self.ornamentSpaceAvailable != ornamentsFit else { return }
+        guard self.metrics != metrics || self.winterMetrics != winterMetrics || self.paletteInput != input || self.ornamentSpaceAvailable != ornamentsFit else { return }
         self.metrics = metrics
+        self.winterMetrics = winterMetrics
         self.ornamentSpaceAvailable = ornamentsFit
         self.paletteInput = input
         self.palette = input.resolve(contentIsDark: self.contentStats?.isDark, photoBrightness: self.contentStats?.photoBrightness)
@@ -154,7 +159,7 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
             preferStill: reduced || power,
             critical: thermal == .critical
         )
-        if let metrics, let palette, mode != .hidden {
+        if let metrics = self.winterMetrics, let palette, mode != .hidden {
             let winter: AstroWinterWallpaper
             if let current = self.winter {
                 winter = current

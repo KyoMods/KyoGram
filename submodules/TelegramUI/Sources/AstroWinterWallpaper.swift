@@ -9,6 +9,7 @@ final class AstroWinterWallpaper {
     private let stillFlakes = CAShapeLayer()
     private var snow: CAEmitterLayer?
     private var currentMode: AstroWinterPresentation?
+    private let cableOutline = CAShapeLayer()
     private let cable = CAShapeLayer()
     private let lamps = [CAShapeLayer(), CAShapeLayer(), CAShapeLayer()]
     private var snowIsDark: Bool?
@@ -35,12 +36,17 @@ final class AstroWinterWallpaper {
         self.edgeWeight.endPoint = CGPoint(x: 1, y: 0.5)
         self.edgeWeight.locations = [0, 0.08, 0.24, 0.76, 0.92, 1]
         self.flakes.mask = self.edgeWeight
+        self.layer.addSublayer(self.cableOutline)
         self.layer.addSublayer(self.cable)
         for lamp in self.lamps {
             self.layer.addSublayer(lamp)
         }
+        self.cableOutline.fillColor = UIColor.clear.cgColor
+        self.cableOutline.lineWidth = 3.2
+        self.cableOutline.lineCap = .round
         self.cable.fillColor = UIColor.clear.cgColor
-        self.cable.lineWidth = 1.15
+        self.cable.lineWidth = 1.5
+        self.cable.lineCap = .round
     }
 
     private func removeEmitter() {
@@ -70,6 +76,7 @@ final class AstroWinterWallpaper {
         self.flakes.frame = self.layer.bounds
         self.edgeWeight.frame = self.flakes.bounds
         self.stillFlakes.frame = self.flakes.bounds
+        self.cableOutline.frame = self.layer.bounds
         self.cable.frame = self.layer.bounds
         for lamp in self.lamps {
             lamp.frame = self.layer.bounds
@@ -138,22 +145,26 @@ final class AstroWinterWallpaper {
         let cord = CGMutablePath()
         cord.move(to: CGPoint(x: margin, y: start))
         cord.addQuadCurve(to: CGPoint(x: margin + width, y: start), control: CGPoint(x: margin + width * 0.5, y: start + drape))
+        // A two-tone cord stays distinguishable even where a message
+        // bubble or multicolored wallpaper differs from the sampled palette.
+        self.cableOutline.path = cord
+        self.cableOutline.strokeColor = (isDark ? UIColor.black : UIColor.white).withAlphaComponent(0.82).cgColor
         self.cable.path = cord
-        self.cable.strokeColor = (isDark ? UIColor.white : UIColor(rgb: 0x46534c)).withAlphaComponent(0.52).cgColor
+        self.cable.strokeColor = (isDark ? UIColor(rgb: 0xb9e9cf) : UIColor(rgb: 0x315e4d)).withAlphaComponent(0.95).cgColor
 
         let count = AstroChatEffectsPreferences.winterLightCount(width: size.width)
-        let colors: [UInt32] = isDark ? [0xffc376, 0x8cddc4, 0xff9f9e] : [0xa66c22, 0x2d846d, 0xb15b55]
+        let colors: [UInt32] = isDark ? [0xffcf73, 0x88f0b3, 0xff9faf] : [0xc88722, 0x23875c, 0xbb4455]
         let paths = self.lamps.map { _ in CGMutablePath() }
         for index in 0 ..< count {
             let position = CGFloat(index + 1) / CGFloat(count + 1)
             let x = margin + width * position
             let y = start + 2.0 * drape * position * (1.0 - position)
-            paths[index % paths.count].addEllipse(in: CGRect(x: x - 2.7, y: y, width: 5.4, height: 7.0))
+            paths[index % paths.count].addEllipse(in: CGRect(x: x - 4.3, y: y, width: 8.6, height: 11.0))
         }
         for (index, lamp) in self.lamps.enumerated() {
             lamp.path = paths[index]
             lamp.fillColor = UIColor(rgb: colors[index]).cgColor
-            lamp.lineWidth = 0.8
+            lamp.lineWidth = 1.1
             lamp.strokeColor = (isDark ? UIColor.black : UIColor.white).withAlphaComponent(0.75).cgColor
         }
     }
