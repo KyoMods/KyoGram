@@ -5,6 +5,29 @@ import XCTest
 final class AstroChatListFolderPolicyTests: XCTestCase {
     private let all = AstroChatListPreferences.allChatsId
 
+    func testCompactFolderTabsKeepDistinctFullNamesForAccessibility() {
+        let first = AstroChatListFolderTitle("Прошивки Android", compact: true)
+        let second = AstroChatListFolderTitle("Прошивки Samsung", compact: true)
+        XCTAssertEqual(first.displayText, "Прошивки …")
+        XCTAssertEqual(first.displayText, second.displayText)
+        XCTAssertEqual(first.accessibilityLabel, "Прошивки Android")
+        XCTAssertEqual(second.accessibilityLabel, "Прошивки Samsung")
+    }
+
+    func testCompactFolderKeepsOnlyWholeVisibleEntitiesInUTF16() {
+        let title = "A👩🏿‍🚀B🎮C"
+        let end = "A👩🏿‍🚀".utf16.count
+        let label = AstroChatListFolderTitle(title, compact: true, maxCharacters: 3)
+        XCTAssertEqual(label.displayText, "A👩🏿‍🚀…")
+        let ranges = [1 ..< end, 1 ..< (end + 1), end ..< (end + 1), end ..< end, (end + 1) ..< (end + 3)]
+        XCTAssertEqual(label.visibleEntities(ranges, range: \.self), [1 ..< end])
+        for full in [AstroChatListFolderTitle(title, compact: false),
+                     AstroChatListFolderTitle(title, compact: true, maxCharacters: title.count)] {
+            XCTAssertEqual(full.displayText, title)
+            XCTAssertEqual(full.visibleEntities(ranges, range: \.self), ranges)
+        }
+    }
+
     func testInitialRestoreWaitsForKnownFolderLimitsAndRunsOnce() {
         var restore = AstroChatListInitialFolderRestore()
         XCTAssertFalse(restore.take(accountStatusKnown: false))

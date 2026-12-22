@@ -114,6 +114,34 @@ public enum AstroChatListRowSizing {
     }
 }
 
+/// Compact only the displayed folder label. VoiceOver gets the original name and the renderer
+/// retains entities entirely inside the original text prefix (Telegram offsets count UTF-16).
+public struct AstroChatListFolderTitle {
+    public let displayText: String
+    public let accessibilityLabel: String
+    private let retainedUTF16Count: Int?
+
+    public init(_ title: String, compact: Bool, maxCharacters: Int = 10) {
+        self.accessibilityLabel = title
+        if compact, maxCharacters > 1, title.count > maxCharacters {
+            let prefix = title.prefix(maxCharacters - 1)
+            self.displayText = String(prefix) + "…"
+            self.retainedUTF16Count = prefix.utf16.count
+        } else {
+            self.displayText = title
+            self.retainedUTF16Count = nil
+        }
+    }
+
+    public func visibleEntities<Entity>(_ entities: [Entity], range: KeyPath<Entity, Range<Int>>) -> [Entity] {
+        guard let retainedUTF16Count else { return entities }
+        return entities.filter { entity in
+            let span = entity[keyPath: range]
+            return !span.isEmpty && span.lowerBound >= 0 && span.upperBound <= retainedUTF16Count
+        }
+    }
+}
+
 public struct AstroChatListPreferences {
     public static let didChange = Notification.Name("KyoGram.chatListPreferencesDidChange")
     public static let allChatsId = Int32.min
@@ -173,7 +201,6 @@ public struct AstroChatListPreferences {
     }
 
     public static func compactTitle(_ title: String, maxCharacters: Int = 10) -> String {
-        guard maxCharacters > 1, title.count > maxCharacters else { return title }
-        return String(title.prefix(maxCharacters - 1)) + "…"
+        return AstroChatListFolderTitle(title, compact: true, maxCharacters: maxCharacters).displayText
     }
 }

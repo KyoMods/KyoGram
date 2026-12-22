@@ -286,6 +286,7 @@ extension ChatListV2Screen {
                 let id: HorizontalTabsComponent.Tab.Id
                 let title: HorizontalTabsComponent.Tab.Title
                 var badge: HorizontalTabsComponent.Tab.Badge?
+                var accessibilityLabel: String?
                 var accessibilityValue: String?
                 var isMainTab = false
                 switch entry {
@@ -295,8 +296,9 @@ extension ChatListV2Screen {
                     isMainTab = true
                 case let .filter(idValue, text, unread):
                     id = AnyHashable(idValue)
-                    let name = compactTitles ? AstroChatListPreferences.compactTitle(text.text) : text.text
-                    title = HorizontalTabsComponent.Tab.Title(text: name, entities: name == text.text ? text.entities : [], enableAnimations: text.enableAnimations && name == text.text)
+                    let label = AstroChatListFolderTitle(text.text, compact: compactTitles)
+                    title = HorizontalTabsComponent.Tab.Title(text: label.displayText, entities: label.visibleEntities(text.entities, range: \.range), enableAnimations: text.enableAnimations)
+                    accessibilityLabel = label.accessibilityLabel
                     if unread.value != 0 {
                         badge = HorizontalTabsComponent.Tab.Badge(title: "\(unread.value)", isAccent: unread.hasUnmuted)
                         accessibilityValue = presentationData.strings.VoiceOver_Chat_UnreadMessages(Int32(clamping: unread.value))
@@ -328,6 +330,7 @@ extension ChatListV2Screen {
                             self?.askForFolderRemoval(id: filterId)
                         }
                     },
+                    accessibilityLabel: accessibilityLabel,
                     accessibilityValue: accessibilityValue,
                     deleteAccessibilityLabel: presentationData.strings.Common_Delete,
                     contextAccessibilityLabel: presentationData.strings.Common_More

@@ -1761,6 +1761,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                         let id: HorizontalTabsComponent.Tab.Id
                         let title: HorizontalTabsComponent.Tab.Title
                         var badge: HorizontalTabsComponent.Tab.Badge?
+                        var accessibilityLabel: String?
                         var accessibilityValue: String?
                         var isMainTab = false
                         switch entry {
@@ -1770,8 +1771,9 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                             isMainTab = true
                         case let .filter(idValue, text, unread):
                             id = AnyHashable(idValue)
-                            let name = AstroChatListPreferences()[.compactFolderTitles] ? AstroChatListPreferences.compactTitle(text.text) : text.text
-                            title = HorizontalTabsComponent.Tab.Title(text: name, entities: name == text.text ? text.entities : [], enableAnimations: text.enableAnimations && name == text.text)
+                            let label = AstroChatListFolderTitle(text.text, compact: AstroChatListPreferences()[.compactFolderTitles])
+                            title = HorizontalTabsComponent.Tab.Title(text: label.displayText, entities: label.visibleEntities(text.entities, range: \.range), enableAnimations: text.enableAnimations)
+                            accessibilityLabel = label.accessibilityLabel
                             if unread.value != 0 {
                                 badge = HorizontalTabsComponent.Tab.Badge(
                                     title: "\(unread.value)",
@@ -1856,6 +1858,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                                     self.controller?.askForFilterRemoval(id: id)
                                 }
                             },
+                            accessibilityLabel: accessibilityLabel,
                             accessibilityValue: accessibilityValue,
                             deleteAccessibilityLabel: self.presentationData.strings.Common_Delete,
                             contextAccessibilityLabel: self.presentationData.strings.Common_More
