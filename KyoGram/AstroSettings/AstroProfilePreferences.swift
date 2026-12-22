@@ -131,6 +131,21 @@ public struct AstroProfilePreferences {
             && self.decoration(.floatingBubbles, accountRecordId: accountRecordId)
     }
 
+    #if canImport(UIKit)
+    /// Plain covers keep the selected accent. Pick a contrasting rim for a coloured
+    /// cover, including a light cover where the old white rim could disappear.
+    public static func bubbleTint(accent: UIColor, cover: UIColor?) -> UIColor {
+        guard let cover else { return accent }
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0
+        guard cover.getRed(&r, green: &g, blue: &b, alpha: nil) else { return accent }
+        func linear(_ value: CGFloat) -> CGFloat {
+            return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+        }
+        let luminance = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+        return (luminance + 0.05) / 0.05 >= 1.05 / (luminance + 0.05) ? .black : .white
+    }
+    #endif
+
     /// The portrait band contains the effect; the name and navigation controls are excluded.
     public static func floatingBubbleRegion(horizontalBand: CGRect, avatarFrame: CGRect, navigationBottom: CGFloat) -> CGRect? {
         let top = max(avatarFrame.minY, navigationBottom + 2.0)

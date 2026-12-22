@@ -1649,7 +1649,8 @@ final class ProfileScreenComponent: Component {
                     horizontalBand: CGRect(x: bandMinX + 8.0, y: 0.0, width: max(0.0, bandWidth - 16.0), height: 0.0),
                     avatarFrame: layout.avatarFrame, navigationBottom: environment.navigationHeight
                 ) : nil
-                self.headerView.updateOwnProfileBubbles(context: component.context, region: bubbleRegion, tint: gradient == nil ? theme.list.itemAccentColor : .white)
+                let bubbleCover = bubbleRegion.flatMap { region in gradient.map { UIColor($0.color(atY: region.midY)) } }
+                self.headerView.updateOwnProfileBubbles(context: component.context, region: bubbleRegion, tint: AstroProfilePreferences.bubbleTint(accent: theme.list.itemAccentColor, cover: bubbleCover))
                 let cardPlacement: AstroProfileCardLayout.Placement?
                 if cardEnabled {
                     let availableBottom = [layout.buttonFrames.first?.minY, layout.balancePillFrame?.minY,

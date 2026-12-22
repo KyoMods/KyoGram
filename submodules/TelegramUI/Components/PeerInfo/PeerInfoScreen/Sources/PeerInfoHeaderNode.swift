@@ -127,6 +127,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     private var astroProfileBubbles: AstroOwnProfileBubbles?
     private var astroProfileSurfaceIsVisible = false
     private var astroProfileBubbleRegion: CGRect?
+    private var astroProfileBubbleTint: UIColor?
     let backgroundCover = ComponentView<Empty>()
     let giftsCover = ComponentView<Empty>()
     var didSetupBackgroundCover = false
@@ -550,8 +551,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
 
     private func refreshAstroProfileBubbles() {
         let region = self.isAvatarExpanded ? nil : self.astroProfileBubbleRegion
-        let color = self.presentationData?.theme.list.itemAccentColor
-        self.astroProfileBubbles?.update(region: region, tint: color)
+        self.astroProfileBubbles?.update(region: region, tint: self.astroProfileBubbleTint)
     }
 
     private func updateAstroProfileCard(_ placement: AstroProfileCardLayout.Placement?, bannerFrame: CGRect, theme: PresentationTheme, hasCoverColor: Bool) {
@@ -897,6 +897,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         let expandedAvatarContentButtonForegroundColor: UIColor = .white
         
         var hasCoverColor = false
+        let bubbleCover: UIColor?
         let regularNavigationContentsSecondaryColor: UIColor
         if let emojiStatus = peer?.emojiStatus, case let .starGift(_, _, _, _, _, innerColor, outerColor, _, _) = emojiStatus.content {
             let mainColor = UIColor(rgb: UInt32(bitPattern: innerColor))
@@ -913,6 +914,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             regularContentButtonBackgroundColor = baseContentButtonBackgroundColor.blendOver(background: secondaryColor.mixedWith(mainColor, alpha: 0.1))
             regularHeaderButtonBackgroundColor = baseButtonBackgroundColor.blendOver(background: secondaryColor.mixedWith(mainColor, alpha: 0.1))
             
+            bubbleCover = mainColor.mixedWith(secondaryColor, alpha: 0.8)
             hasCoverColor = true
         } else if let profileColor = peer?.effectiveProfileColor {
             let backgroundColors = self.context.peerNameColors.getProfile(profileColor, dark: presentationData.theme.overallDarkAppearance)
@@ -928,8 +930,10 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             regularContentButtonBackgroundColor = baseContentButtonBackgroundColor.blendOver(background: backgroundColors.main)
             regularHeaderButtonBackgroundColor = baseButtonBackgroundColor.blendOver(background: (backgroundColors.secondary ?? backgroundColors.main).mixedWith(backgroundColors.main, alpha: 0.1))
             
+            bubbleCover = backgroundColors.main.mixedWith(backgroundColors.secondary ?? backgroundColors.main, alpha: 0.8)
             hasCoverColor = true
         } else {
+            bubbleCover = nil
             regularNavigationContentsSecondaryColor = presentationData.theme.list.itemSecondaryTextColor
             regularContentButtonBackgroundColor = presentationData.theme.list.itemBlocksBackgroundColor
             regularHeaderButtonBackgroundColor = .clear
@@ -2648,9 +2652,11 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             // Trace the avatar's visible band, never the editable content, badges, or name area.
             let top = max(apparentAvatarFrame.minY, navigationHeight + 2.0)
             let bottom = min(apparentAvatarFrame.maxY, apparentBackgroundHeight)
+            self.astroProfileBubbleTint = AstroProfilePreferences.bubbleTint(accent: presentationData.theme.list.itemAccentColor, cover: bubbleCover)
             self.astroProfileBubbleRegion = CGRect(x: bannerInset, y: top - bannerFrame.minY, width: width, height: max(0.0, bottom - top))
         } else {
             self.astroProfileBubbleRegion = nil
+            self.astroProfileBubbleTint = nil
         }
         self.refreshAstroProfileBubbles()
 

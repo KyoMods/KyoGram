@@ -9,6 +9,15 @@ import XCTest
 final class KyoProfileVisualTests: XCTestCase {
     #if canImport(UIKit)
     @MainActor
+    func testBubbleTintFollowsTheVisibleCoverNotTheCurrentAccent() {
+        let accent = UIColor(red: 0.1, green: 0.15, blue: 0.22, alpha: 1)
+        XCTAssertEqual(AstroProfilePreferences.bubbleTint(accent: accent, cover: nil), accent)
+        XCTAssertEqual(AstroProfilePreferences.bubbleTint(accent: accent, cover: accent), .white)
+        XCTAssertEqual(AstroProfilePreferences.bubbleTint(accent: .white, cover: .white), .black)
+        XCTAssertEqual(AstroProfilePreferences.bubbleTint(accent: .yellow, cover: .yellow), .black)
+    }
+
+    @MainActor
     func testNativeCardResizesWithoutHidingOrInterceptingHeaderControls() throws {
         let surface = UIView(frame: CGRect(x: 0, y: 0, width: 390, height: 300))
         let button = UIButton(frame: CGRect(x: 145, y: 94, width: 100, height: 100))
