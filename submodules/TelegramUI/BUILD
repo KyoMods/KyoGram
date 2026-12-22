@@ -7,6 +7,11 @@ exports_files(
 )
 
 exports_files(
+    ["Sources/AstroWinterWallpaper.swift"],
+    visibility = ["//KyoGram/Tests:__pkg__"],
+)
+
+exports_files(
     ["Sources/KyoChatDeleteSelection.swift"],
     visibility = ["//KyoGram/Tests/ChatRemoval:__pkg__"],
 )

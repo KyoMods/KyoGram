@@ -172,6 +172,24 @@ swift_test(
     deps = ["//KyoGram/AstroSettings"],
 )
 
+# Compile the production ornament renderer, not a reconstruction of its paths.
+swift_library(
+    name = "KyoWinterRenderingTestsLib",
+    testonly = True,
+    srcs = [
+        "KyoWinterRenderingTests.swift",
+        "//submodules/TelegramUI:Sources/AstroWinterWallpaper.swift",
+    ],
+    deps = ["//KyoGram/AstroSettings", "//submodules/Display"],
+)
+
+ios_unit_test(
+    name = "KyoWinterRenderingTests",
+    minimum_os_version = "15.0",
+    runner = ":AstroPhotoCompressionTestRunner",
+    deps = [":KyoWinterRenderingTestsLib"],
+)
+
 # Real profile-card material, layout/hit testing, and opt-in behavior on iPhone.
 swift_library(
     name = "KyoProfileVisualTestsLib",
