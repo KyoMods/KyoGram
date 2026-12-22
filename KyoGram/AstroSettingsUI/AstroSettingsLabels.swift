@@ -28,6 +28,51 @@ extension AstroInlineButtonGlass {
 
 let astroInlineButtonsHeading = AstroSettingsLabel("ChatEffects.InlineMessageButtons", "INLINE MESSAGE BUTTONS", "Кнопки в сообщениях")
 
+extension AstroProfileOption {
+    var settingsLabel: AstroSettingsLabel {
+        switch self {
+        case .peerId: return .init("Profile.ShowPeerId", "Show Telegram ID", "Показывать ID Telegram")
+        case .photoDataCenter: return .init("Profile.ShowPhotoDataCenter", "Show profile photo data center", "Показывать дата-центр фото профиля")
+        case .creationDate: return .init("Profile.ShowGroupOrChannelCreationDate", "Show Group or Channel Creation Date", "Показывать дату создания группы или канала")
+        case .registrationDate: return .init("Profile.ShowRegistrationMonthWhenTelegramProvides", "Show Registration Month When Telegram Provides It", "Показывать месяц регистрации, если он известен Telegram")
+        case .mutualContact: return .init("Profile.ShowMutualContactStatus", "Show Mutual Contact Status", "Показывать, добавили ли вы друг друга в контакты")
+        }
+    }
+}
+
+extension AstroProfileDecoration {
+    var settingsLabel: AstroSettingsLabel {
+        switch self {
+        case .statusGlass: return .init("Profile.GlassBehindProfileEmojiStatus", "Glass Behind Profile Emoji Status", "Стеклянный фон эмодзи-статуса")
+        case .giftGlass: return .init("Profile.GlassBehindProfileGifts", "Glass Behind Profile Gifts", "Стеклянный фон подарков")
+        case .avatarRing: return .init("Profile.AccentRingOnYourProfilePhoto", "Accent Ring on Your Profile Photo", "Обводка фото профиля")
+        case .floatingBubbles: return .init("Profile.FloatingBubblesOnMyProfile", "Floating Bubbles on My Profile", "Пузырьки в моём профиле")
+        case .cardLayout: return .init("Profile.AlternativeProfileCard", "Alternative Profile Card", "Альтернативная карточка профиля")
+        }
+    }
+}
+
+extension AstroChatListOption {
+    var settingsLabel: AstroSettingsLabel {
+        switch self {
+        case .hideAllChatsTab: return .init("ChatList.HideAllChatsTabWhenFolders", "Hide All Chats Tab When Folders Exist", "Скрывать вкладку «Все чаты», если есть папки")
+        case .compactFolderTitles: return .init("ChatList.ShorterFolderNames", "Shorter Folder Names", "Сокращать названия папок")
+        case .rememberFolder: return .init("ChatList.RememberTheLastFolder", "Remember the Last Folder", "Запоминать последнюю открытую папку")
+        case .compactRows: return .init("ChatList.CompactChats", "Compact Chats", "Компактный список чатов")
+        case .compactPreview: return .init("ChatList.OneLineMessagePreviews", "One-Line Message Previews", "Текст сообщения в одну строку")
+        case .disableSwipes: return .init("ChatList.DisableChatSwipeActions", "Disable Chat Swipe Actions", "Отключить действия с чатом по свайпу")
+        case .hideDeleteSwipe: return .init("ChatList.RemoveDeleteFromSwipeActions", "Remove Delete from Swipe Actions", "Убрать удаление из действий по свайпу")
+        case .hideStoryStrip: return .init("ChatList.HideStoriesAboveChats", "Hide Stories Above Chats", "Скрыть истории над списком чатов")
+        case .confirmOpeningStory: return .init("ChatList.ConfirmOpeningStoriesFromChats", "Confirm Opening Stories from Chats", "Спрашивать перед открытием истории из чата")
+        case .searchClockAndWeek: return .init("ChatList.ClockAndWeekUnderSearch", "Clock and Week Under Search", "Часы и неделя под строкой поиска")
+        case .readingRows: return .init("ChatList.ReadingLayoutForChats", "Reading Layout for Chats", "Больше места для названий чатов")
+        }
+    }
+}
+
+let astroProfileLocalAppearanceHeading = AstroSettingsLabel("Profile.LocalAppearance", "LOCAL APPEARANCE", "Оформление на этом устройстве")
+let astroProfileAliasPlaceholder = AstroSettingsLabel("Profile.YourLocalOnlyProfileName", "Your local-only profile name", "Ваше имя на этом устройстве")
+
 extension AstroSettingsEntry {
     var group: AstroSettingsGroup {
         switch self {
@@ -90,10 +135,9 @@ extension AstroSettingsEntry {
         case .chatEffects:
             return AstroChatEffect.allCases.map(\.settingsLabel) + [astroInlineButtonsHeading] + AstroInlineButtonGlass.allCases.map(\.settingsLabel)
         case .profilePreferences:
-            return [
-                .init("Profile.ShowPeerId", "Show Telegram ID", "Показывать ID Telegram"),
-                .init("Profile.ShowPhotoDataCenter", "Show profile photo data center", "Показывать дата-центр фото профиля")
-            ]
+            return AstroProfileOption.allCases.map(\.settingsLabel) + [astroProfileAliasPlaceholder, astroProfileLocalAppearanceHeading] + AstroProfileDecoration.allCases.map(\.settingsLabel)
+        case .chatListPreferences:
+            return AstroChatListOption.allCases.map(\.settingsLabel)
         case .localSendActivity:
             return [.init("LocalActivity.KeepLocalActivity", "Count days when I send messages", "Считать дни, когда я отправляю сообщения")]
         default:

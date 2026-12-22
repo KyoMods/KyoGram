@@ -18,20 +18,7 @@ private struct AstroChatListPreferenceEntry: ItemListNodeEntry {
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
         let language = AstroSettingsLanguage(strings: presentationData.strings)
         let set = arguments as! (AstroChatListOption, Bool) -> Void
-        let title: String
-        switch self.option {
-        case .hideAllChatsTab: title = language.text("ChatList.HideAllChatsTabWhenFolders", "Hide All Chats Tab When Folders Exist", "Скрывать вкладку «Все чаты», если есть папки")
-        case .compactFolderTitles: title = language.text("ChatList.ShorterFolderNames", "Shorter Folder Names", "Сокращать названия папок")
-        case .rememberFolder: title = language.text("ChatList.RememberTheLastFolder", "Remember the Last Folder", "Запоминать последнюю открытую папку")
-        case .compactRows: title = language.text("ChatList.CompactChats", "Compact Chats", "Компактный список чатов")
-        case .compactPreview: title = language.text("ChatList.OneLineMessagePreviews", "One-Line Message Previews", "Текст сообщения в одну строку")
-        case .disableSwipes: title = language.text("ChatList.DisableChatSwipeActions", "Disable Chat Swipe Actions", "Отключить действия с чатом по свайпу")
-        case .hideDeleteSwipe: title = language.text("ChatList.RemoveDeleteFromSwipeActions", "Remove Delete from Swipe Actions", "Убрать удаление из действий по свайпу")
-        case .hideStoryStrip: title = language.text("ChatList.HideStoriesAboveChats", "Hide Stories Above Chats", "Скрыть истории над списком чатов")
-        case .confirmOpeningStory: title = language.text("ChatList.ConfirmOpeningStoriesFromChats", "Confirm Opening Stories from Chats", "Спрашивать перед открытием истории из чата")
-        case .searchClockAndWeek: title = language.text("ChatList.ClockAndWeekUnderSearch", "Clock and Week Under Search", "Часы и неделя под строкой поиска")
-        case .readingRows: title = language.text("ChatList.ReadingLayoutForChats", "Reading Layout for Chats", "Больше места для названий чатов")
-        }
+        let title = self.option.settingsLabel.display(language)
         let text: String?
         switch self.option {
         case .readingRows:

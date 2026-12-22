@@ -134,6 +134,32 @@ final class AstroSettingsDiscoveryTests: XCTestCase {
         XCTAssertTrue(rowIDs(screen("снег", rows: [.mediaSettings])).isEmpty)
     }
 
+    func testProfileAndChatListControlTitlesFindTheirRealPages() {
+        let profileId = AstroSettingsEntry.profilePreferences.stableId
+        let chatListId = AstroSettingsEntry.chatListPreferences.stableId
+        for label in AstroProfileOption.allCases.map(\.settingsLabel) + AstroProfileDecoration.allCases.map(\.settingsLabel) + [astroProfileAliasPlaceholder, astroProfileLocalAppearanceHeading] {
+            for query in [label.russian, label.english] {
+                XCTAssertTrue(rowIDs(screen(query)).contains(profileId), query)
+            }
+        }
+        for option in AstroChatListOption.allCases {
+            for query in [option.settingsLabel.russian, option.settingsLabel.english] {
+                XCTAssertTrue(rowIDs(screen(query)).contains(chatListId), query)
+            }
+        }
+        XCTAssertEqual(rowIDs(screen("обводка фото профиля")), [profileId])
+        XCTAssertEqual(rowIDs(screen("текст сообщения в одну строку")), [chatListId])
+        let translated = AstroSettingsLanguage(languageCode: "fr", resolve: { key, english, _, _ in
+            if key == "Profile.GlassBehindProfileGifts" { return "Verre derrière les cadeaux" }
+            if key == "ChatList.OneLineMessagePreviews" { return "Aperçus sur une ligne" }
+            return english
+        })
+        for (query, expected) in [("verre derrière les cadeaux", profileId), ("aperçus sur une ligne", chatListId)] {
+            let rows = AstroSettingsScreenEntry.build(rows: fixture, query: query, group: nil, version: nil, contentSize: "", language: translated)
+            XCTAssertEqual(rowIDs(rows), [expected])
+        }
+    }
+
     func testEachGettableResultHasAnActionAndSharedFootnotesAreNotDuplicated() {
         for row in fixture where !row.isFootnote {
             for label in [row.label.russian, row.label.english] {
