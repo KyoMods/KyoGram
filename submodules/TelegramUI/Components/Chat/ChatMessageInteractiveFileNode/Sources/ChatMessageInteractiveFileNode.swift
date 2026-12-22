@@ -240,7 +240,20 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
     public var audioTranscriptionState: AudioTranscriptionButtonComponent.TranscriptionState = .collapsed
     public var forcedAudioTranscriptionText: TranscribedText?
     private var transcribeDisposable: Disposable?
-    private var appleSpeechMessageId: EngineMessage.Id?
+    // A row may keep its message id when its voice attachment changes. Neither partial UI
+    // state nor a late recognition callback may be applied to that replacement.
+    private struct AppleSpeechSource: Equatable {
+        let account: ObjectIdentifier
+        let message: EngineMessage.Id
+        let resource: String
+
+        init(_ arguments: Arguments) {
+            self.account = ObjectIdentifier(arguments.context.account)
+            self.message = arguments.message.id
+            self.resource = arguments.file.resource.id.stringRepresentation
+        }
+    }
+    private var appleSpeechSource: AppleSpeechSource?
     /// The size the preview was drawn for without bubbles (a 44pt row icon), so that it is drawn as master draws it again
     /// once bubbles come back.
     private var drawnCompactThumbnailSize: CGSize?
@@ -501,8 +514,8 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
     }
 
     private func cancelAppleSpeechRequest(updateLayout: Bool = true) {
-        guard self.appleSpeechMessageId != nil else { return }
-        self.appleSpeechMessageId = nil
+        guard self.appleSpeechSource != nil else { return }
+        self.appleSpeechSource = nil
         self.transcribeDisposable?.dispose()
         self.transcribeDisposable = nil
         self.audioTranscriptionState = .collapsed
@@ -610,14 +623,19 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                     }
                     // A cache miss can complete synchronously. Install the holder first so retry still works.
                     let holder = MetaDisposable()
-                    self.appleSpeechMessageId = message.id
+                    let source = AppleSpeechSource(arguments)
+                    self.appleSpeechSource = source
                     self.transcribeDisposable = holder
                     holder.set((signal |> deliverOnMainQueue).startStrict(next: { [weak self, weak holder] result in
-                        guard let self, let holder, self.appleSpeechMessageId == message.id, self.message?.id == message.id,
+                        guard let self, let holder, self.appleSpeechSource == source,
                               let current = self.transcribeDisposable as? MetaDisposable, current === holder else { return }
+                        guard let currentArguments = self.arguments, Self.useAppleSpeech(currentArguments), AppleSpeechSource(currentArguments) == source else {
+                            self.cancelAppleSpeechRequest()
+                            return
+                        }
                         switch result {
                         case let .success(text):
-                            let _ = context.engine.messages.storeLocallyTranscribedAudio(messageId: message.id, text: text, isFinal: true, error: nil).startStandalone()
+                            let _ = context.engine.messages.storeLocallyTranscribedAudio(messageId: message.id, text: text, isFinal: true, error: nil, expectedVoiceResourceId: file.resource.id).startStandalone()
                         case let .failure(error):
                             guard let arguments = self.arguments else { return }
                             self.audioTranscriptionState = .collapsed
@@ -629,7 +647,7 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                     }, completed: { [weak self, weak holder] in
                         guard let self, let holder else { return }
                         if let current = self.transcribeDisposable as? MetaDisposable, current === holder {
-                            self.appleSpeechMessageId = nil
+                            self.appleSpeechSource = nil
                             self.transcribeDisposable = nil
                         }
                         holder.dispose()
@@ -733,12 +751,12 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
         
         let currentMessage = self.message
         let currentAudioTranscriptionState = self.audioTranscriptionState
-        let appleSpeechMessageId = self.appleSpeechMessageId
+        let appleSpeechSource = self.appleSpeechSource
         let forcedAudioTranscriptionText = self.forcedAudioTranscriptionText
         let transcriptionDownloadProgress = self.transcriptionDownloadProgress
         
         return { [weak self] arguments in
-            let audioTranscriptionState = appleSpeechMessageId.map { $0 != arguments.message.id } == true ? .collapsed : currentAudioTranscriptionState
+            let audioTranscriptionState = appleSpeechSource.map { $0 != AppleSpeechSource(arguments) || !Self.useAppleSpeech(arguments) } == true ? .collapsed : currentAudioTranscriptionState
             return (CGFloat.greatestFiniteMagnitude, { [weak self] constrainedSize in
                 let titleFont = Font.regular(floor(arguments.presentationData.fontSize.baseDisplaySize * 16.0 / 17.0))
                 let descriptionFont = Font.with(size: floor(arguments.presentationData.fontSize.baseDisplaySize * 13.0 / 17.0), design: .regular, weight: .regular, traits: [.monospacedNumbers])
@@ -1290,7 +1308,7 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                         if let strongSelf = self {
                             strongSelf.context = arguments.context
                             strongSelf.presentationData = arguments.presentationData
-                            if let speechMessageId = strongSelf.appleSpeechMessageId, speechMessageId != arguments.message.id {
+                            if let source = strongSelf.appleSpeechSource, source != AppleSpeechSource(arguments) || !Self.useAppleSpeech(arguments) {
                                 strongSelf.cancelAppleSpeechRequest(updateLayout: false)
                             }
                             strongSelf.message = arguments.message

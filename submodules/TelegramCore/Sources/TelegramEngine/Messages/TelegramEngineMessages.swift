@@ -4,6 +4,24 @@ import SwiftSignalKit
 import Postbox
 internal import TelegramApi
 
+// Runs inside updateMessage's Postbox transaction. Revalidate the source at the point
+// of storage: recognition can finish after a voice message was edited, even if the
+// bubble has not received the edit yet. Untargeted callers retain their old behavior.
+func updatedLocallyTranscribedAudio(_ currentMessage: Message, text: String, isFinal: Bool, error: AudioTranscriptionMessageAttribute.TranscriptionError?, expectedVoiceResourceId: MediaResourceId?) -> PostboxUpdateMessage {
+    if let expectedVoiceResourceId {
+        guard currentMessage.minAutoremoveOrClearTimeout != viewOnceTimeout, currentMessage.media.contains(where: { media in
+            guard let file = media as? TelegramMediaFile else { return false }
+            return file.isVoice && !file.isInstantVideo && file.resource.id == expectedVoiceResourceId
+        }) else { return .skip }
+    }
+    let storeForwardInfo = currentMessage.forwardInfo.flatMap(StoreMessageForwardInfo.init)
+    var attributes = currentMessage.attributes.filter { !($0 is AudioTranscriptionMessageAttribute) }
+
+    attributes.append(AudioTranscriptionMessageAttribute(id: 0, text: text, isPending: !isFinal, didRate: false, error: error))
+
+    return .update(StoreMessage(id: currentMessage.id, customStableId: nil, globallyUniqueId: currentMessage.globallyUniqueId, groupingKey: currentMessage.groupingKey, threadId: currentMessage.threadId, timestamp: currentMessage.timestamp, flags: StoreMessageFlags(currentMessage.flags), tags: currentMessage.tags, globalTags: currentMessage.globalTags, localTags: currentMessage.localTags, forwardInfo: storeForwardInfo, authorId: currentMessage.author?.id, text: currentMessage.text, attributes: attributes, media: currentMessage.media))
+}
+
 public enum EngineOutgoingMessageContent {
     case text(String, [MessageTextEntity])
     case file(FileMediaReference)
@@ -1045,15 +1063,10 @@ public extension TelegramEngine {
             return _internal_transcribeAudio(postbox: self.account.postbox, network: self.account.network, messageId: messageId)
         }
                 
-        public func storeLocallyTranscribedAudio(messageId: MessageId, text: String, isFinal: Bool, error: AudioTranscriptionMessageAttribute.TranscriptionError?) -> Signal<Never, NoError> {
+        public func storeLocallyTranscribedAudio(messageId: MessageId, text: String, isFinal: Bool, error: AudioTranscriptionMessageAttribute.TranscriptionError?, expectedVoiceResourceId: MediaResourceId? = nil) -> Signal<Never, NoError> {
             return self.account.postbox.transaction { transaction -> Void in
                 transaction.updateMessage(messageId, update: { currentMessage in
-                    let storeForwardInfo = currentMessage.forwardInfo.flatMap(StoreMessageForwardInfo.init)
-                    var attributes = currentMessage.attributes.filter { !($0 is AudioTranscriptionMessageAttribute) }
-                    
-                    attributes.append(AudioTranscriptionMessageAttribute(id: 0, text: text, isPending: !isFinal, didRate: false, error: error))
-                    
-                    return .update(StoreMessage(id: currentMessage.id, customStableId: nil, globallyUniqueId: currentMessage.globallyUniqueId, groupingKey: currentMessage.groupingKey, threadId: currentMessage.threadId, timestamp: currentMessage.timestamp, flags: StoreMessageFlags(currentMessage.flags), tags: currentMessage.tags, globalTags: currentMessage.globalTags, localTags: currentMessage.localTags, forwardInfo: storeForwardInfo, authorId: currentMessage.author?.id, text: currentMessage.text, attributes: attributes, media: currentMessage.media))
+                    return updatedLocallyTranscribedAudio(currentMessage, text: text, isFinal: isFinal, error: error, expectedVoiceResourceId: expectedVoiceResourceId)
                 })
             }
             |> ignoreValues
