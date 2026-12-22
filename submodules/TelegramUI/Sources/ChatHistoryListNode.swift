@@ -4869,7 +4869,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         }
         
         let accountId = self.context.account.id.int64
-        let reducedMotion = UIAccessibility.isReduceMotionEnabled || UIAccessibility.isVoiceOverRunning
+        let reducedMotion = UIAccessibility.isReduceMotionEnabled || UIAccessibility.isVoiceOverRunning || self.context.sharedContext.currentPresentationData.with { $0.reduceMotion }
         let quietDelete = reducedMotion || AstroChatEffectsPreferences.shared.isEnabled(.hideDeleteParticles, accountId: accountId)
         let usesDeleteParticles = AstroChatEffectsPreferences.shared.usesDeleteParticles(accountId: accountId, supported: self.allowDustEffect, reduceMotion: reducedMotion)
         var expiredMessageStableIds = Set<UInt32>()

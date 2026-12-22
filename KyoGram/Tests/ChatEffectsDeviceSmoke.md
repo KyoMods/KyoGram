@@ -64,6 +64,9 @@ these independently from the glass and new-incoming-text cases above.
   row while it closes the gap. Turn particles back on: particles may show
   below the live rows, but never a duplicate intact message. Delete just one
   member of an album and verify the surviving members stay visible.
+  With iOS Reduce Motion and VoiceOver **off**, leave particles enabled and
+  turn on **Telegram’s own** Reduce Motion setting. Delete another message:
+  the row must disappear without a dust snapshot on either list backend.
 - **Mini avatars:** open a group with alternating and grouped senders, then
   its reply thread. A visible native gutter author avatar must not also
   appear by the sender name. Repeat while scrolling/collapsing runs and with
