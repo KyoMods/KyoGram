@@ -118,22 +118,7 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
         let metrics = AstroWallpaperEffectLayout(size: size, visibleTop: self.visibleTop)
         // The wallpaper node owns the asynchronous image and publishes its metadata
         // independently. Decorations never read or sample pixels themselves.
-        let colors: [UInt32]
-        switch wallpaper {
-        case let .color(rgb):
-            colors = [rgb]
-        case let .gradient(value):
-            colors = value.colors
-        case let .file(value) where value.isPattern:
-            colors = AstroWallpaperEffectPalette.displayedPatternStops(value.settings.colors, intensity: value.settings.intensity)
-        default:
-            colors = []
-        }
-        let input = AstroWallpaperEffectPalette.Input(
-            accent: theme.list.itemAccentColor.rgb,
-            themeIsDark: theme.overallDarkAppearance,
-            surfaceColors: colors
-        )
+        let input = kyoWallpaperEffectPaletteInput(wallpaper: wallpaper, accent: theme.list.itemAccentColor.rgb, themeIsDark: theme.overallDarkAppearance)
         let ornamentsFit = ornamentSpaceAvailable ?? self.ornamentSpaceAvailable
         guard self.metrics != metrics || self.paletteInput != input || self.ornamentSpaceAvailable != ornamentsFit else { return }
         self.metrics = metrics

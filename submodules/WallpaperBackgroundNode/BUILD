@@ -53,6 +53,7 @@ swift_library(
         ":WallpaperBackgroundNodeBundle",
     ],
     deps = [
+        "//KyoGram/AstroSettings",
         "//submodules/AsyncDisplayKit:AsyncDisplayKit",
         "//submodules/Display:Display",
         "//submodules/GradientBackground:GradientBackground",
