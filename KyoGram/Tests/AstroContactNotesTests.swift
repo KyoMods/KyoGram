@@ -34,6 +34,19 @@ final class AstroContactNotesTests: XCTestCase {
         XCTAssertTrue(phrases.phrases(accountId: 1).isEmpty)
     }
 
+    func testComposerMenuAppendReusesTheExistingLineBreak() {
+        let phrase = "Привет 👋"
+        XCTAssertEqual(AstroQuickReplies.textToAppend(phrase, after: ""), phrase)
+        XCTAssertEqual(AstroQuickReplies.textToAppend(phrase, after: "👩🏽‍💻"), "\n" + phrase)
+        for ending in ["\n", "\r\n", "\u{2028}", "\n\n"] {
+            let draft = "👩🏽‍💻" + ending
+            XCTAssertEqual(draft + AstroQuickReplies.textToAppend(phrase, after: draft), draft + phrase)
+        }
+        // Repeat-text may contain intentional blank lines. Never normalize the source text.
+        XCTAssertEqual(AstroQuickReplies.textToAppend("\nA\nB", after: "Draft\n"), "\nA\nB")
+        XCTAssertEqual(AstroQuickReplies.textToAppend("", after: "Draft"), "")
+    }
+
     func testSavedPhraseMenuUsesCurrentChatForSingleMessagesAndAlbums() {
         XCTAssertTrue(AstroQuickReplies.permitsComposerInsertion(messagePeerIds: [10], chatPeerId: 10))
         XCTAssertTrue(AstroQuickReplies.permitsComposerInsertion(messagePeerIds: [10, 10, 10], chatPeerId: 10))

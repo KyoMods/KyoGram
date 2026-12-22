@@ -25,6 +25,13 @@ public struct AstroQuickReplies {
         return messagePeerIds.allSatisfy { $0 == chatPeerId }
     }
 
+    /// Insert on the next line without synthesizing a blank line if the draft
+    /// already has a line break. The caller still edits the structured draft.
+    public static func textToAppend(_ text: String, after draft: String) -> String {
+        guard !text.isEmpty, let last = draft.last, !last.isNewline else { return text }
+        return "\n" + text
+    }
+
     public static func normalizedPhrases(_ value: String) -> [String]? {
         var seen = Set<String>()
         let lines = value.split(whereSeparator: { $0.isNewline }).map {

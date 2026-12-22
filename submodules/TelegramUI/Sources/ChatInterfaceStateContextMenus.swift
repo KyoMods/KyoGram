@@ -1327,9 +1327,9 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                         return .action(ContextMenuActionItem(text: phrase, textLayout: .multiline, icon: { _ in nil }, action: { controller, dismiss in
                             let insert = {
                                 interfaceInteraction.updateTextInputStateAndMode { current, _ in
-                                    let end = current.inputText.length
-                                    let appended = end == 0 ? phrase : "\n" + phrase
-                                    return (current.replacingFlatRange(NSRange(location: end, length: 0), with: appended), .text)
+                                    let draft = current.inputText
+                                    let appended = AstroQuickReplies.textToAppend(phrase, after: draft.string)
+                                    return (current.replacingFlatRange(NSRange(location: draft.length, length: 0), with: appended), .text)
                                 }
                             }
                             if let controller {
@@ -1525,9 +1525,9 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 dismiss(.default)
                 // Append structurally instead of rebuilding or replacing the sender's current draft.
                 interfaceInteraction.updateTextInputStateAndMode { current, _ in
-                    let end = current.inputText.length
-                    let plain = end == 0 ? message.text : "\n" + message.text
-                    return (current.replacingFlatRange(NSRange(location: end, length: 0), with: plain), .text)
+                    let draft = current.inputText
+                    let plain = AstroQuickReplies.textToAppend(message.text, after: draft.string)
+                    return (current.replacingFlatRange(NSRange(location: draft.length, length: 0), with: plain), .text)
                 }
             })))
         }
