@@ -351,12 +351,8 @@ private final class AstroWinterWallpaper {
             // flakes so rotating or opening the keyboard never makes the dots jitter.
             self.removeEmitter()
             let dots = CGMutablePath()
-            let height = max(0, size.height - layout.emitterY - 10)
-            for i in 0 ..< 20 {
-                let x = size.width * CGFloat((i * 43 + 3) % 101) / 100
-                let y = layout.emitterY + 6 + height * CGFloat((i * 59 + 13) % 101) / 100
-                let diameter: CGFloat = i.isMultiple(of: 3) ? 3.8 : 2.8
-                dots.addEllipse(in: CGRect(x: x, y: y, width: diameter, height: diameter))
+            for frame in layout.stillSnowFrames {
+                dots.addEllipse(in: frame)
             }
             self.stillFlakes.path = dots
             self.stillFlakes.fillColor = snowColor.withAlphaComponent(0.82).cgColor

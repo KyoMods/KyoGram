@@ -155,6 +155,28 @@ final class AstroWallpaperEffectLayoutTests: XCTestCase {
         XCTAssertEqual(AstroWallpaperEffectLayout.ornamentViewport(size: size, visibleTop: -8, visibleBottom: 900)?.size, size)
     }
 
+    func testStillSnowRemainsVisibleAtBothEdgesAboveTheKeyboard() throws {
+        let size = CGSize(width: 390, height: 844)
+        let layout = try XCTUnwrap(AstroWallpaperEffectLayout(size: size, visibleTop: 182))
+        let viewport = try XCTUnwrap(AstroWallpaperEffectLayout.ornamentViewport(
+            size: size, visibleTop: 182, visibleBottom: 214))
+        let visible = layout.stillSnowFrames.filter { viewport.contains($0) }
+        XCTAssertTrue(visible.contains { $0.maxX < viewport.width / 4 })
+        XCTAssertTrue(visible.contains { $0.minX > viewport.width * 3 / 4 })
+    }
+
+    func testAllStillFlakesFitTheWallpaperAtCompactAndTabletSizes() throws {
+        for (size, top): (CGSize, CGFloat) in [
+            (CGSize(width: 64, height: 120), 88), (CGSize(width: 1024, height: 1366), 182)
+        ] {
+            let layout = try XCTUnwrap(AstroWallpaperEffectLayout(size: size, visibleTop: top))
+            let viewport = try XCTUnwrap(AstroWallpaperEffectLayout.ornamentViewport(
+                size: size, visibleTop: top, visibleBottom: size.height))
+            XCTAssertEqual(layout.stillSnowFrames.count, 20)
+            XCTAssertTrue(layout.stillSnowFrames.allSatisfy { viewport.contains($0) })
+        }
+    }
+
     func testSnowIsMoreVisibleOnLightBackgroundWithoutHidingTheText() {
         let light = AstroWallpaperEffectLayout.snowCenterOpacity(surfaceIsDark: false)
         let dark = AstroWallpaperEffectLayout.snowCenterOpacity(surfaceIsDark: true)

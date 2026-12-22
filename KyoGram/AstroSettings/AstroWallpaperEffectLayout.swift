@@ -86,6 +86,25 @@ public struct AstroWallpaperEffectLayout: Equatable {
     public var fallSpeed: CGFloat { min(120, max(55, (size.height - emitterY) / 8)) }
     public var snowLifetime: Float { Float(min(17, max(4, (size.height - emitterY) / fallSpeed + 2))) }
 
+    /// The keyboard crops this field rather than redistributing it. Keep two
+    /// edge flakes in even the shortest eligible strip below a pinned header.
+    public var stillSnowFrames: [CGRect] {
+        let travel = size.height - emitterY - 10
+        return (0 ..< 20).map { i in
+            let diameter: CGFloat = i.isMultiple(of: 3) ? 3.8 : 2.8
+            let position: (x: CGFloat, y: CGFloat)
+            switch i {
+            case 0: position = (0.045, visibleTop + 16)
+            case 1: position = (0.95, visibleTop + 24)
+            default:
+                position = (CGFloat((i * 43 + 3) % 101) / 100,
+                            emitterY + 6 + travel * CGFloat((i * 59 + 13) % 101) / 100)
+            }
+            return CGRect(x: (size.width - diameter) * position.x, y: position.y,
+                          width: diameter, height: diameter)
+        }
+    }
+
     public var glowSize: CGSize {
         let span = min(880, max(150, size.width * 1.24))
         return CGSize(width: span, height: min(span, max(144, (size.height - visibleTop) * 0.88)))
