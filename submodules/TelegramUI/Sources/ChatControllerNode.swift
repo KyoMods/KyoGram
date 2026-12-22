@@ -3265,11 +3265,8 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                 if floatingTopicsPanelView.superview == nil {
                     self.floatingTopicsPanelContainer.view.addSubview(floatingTopicsPanelView)
                 }
-                switch floatingTopicsPanel.component.location {
-                case .side:
-                    break
-                case .top, .bottom:
-                    ornamentVisibleTop = max(ornamentVisibleTop, floatingTopicsPanelFrame.maxY)
+                if let occupiedBar = (floatingTopicsPanelView as? ChatFloatingTopicsPanel.View)?.horizontalBarFrame {
+                    ornamentVisibleTop = max(ornamentVisibleTop, floatingTopicsPanelFrame.minY + occupiedBar.maxY)
                 }
                 if immediatelyLayoutFloatingTopicsNodeAndAnimateAppearance {
                     floatingTopicsPanelView.frame = floatingTopicsPanelFrame

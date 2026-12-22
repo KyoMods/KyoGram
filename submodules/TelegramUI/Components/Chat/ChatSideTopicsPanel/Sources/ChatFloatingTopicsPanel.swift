@@ -85,6 +85,9 @@ public final class ChatFloatingTopicsPanel: Component {
         private var sharedPanelBackgroundView: GlassBackgroundView?
         private var sidePanel: ComponentView<ChatSidePanelEnvironment>?
         private var topPanel: ComponentView<ChatSidePanelEnvironment>?
+        /// The occupied horizontal bar in this view's coordinates, not its full-height hit-test host.
+        public private(set) var horizontalBarFrame: CGRect?
+
         
         private var component: ChatFloatingTopicsPanel?
         
@@ -222,6 +225,7 @@ public final class ChatFloatingTopicsPanel: Component {
                     containerSize: CGSize(width: availableSize.width - 16.0, height: 8.0 + 40.0)
                 )
                 let topPanelFrame = CGRect(origin: CGPoint(x: 8.0, y: 0.0), size: CGSize(width: availableSize.width - 16.0, height: 8.0 + 40.0))
+                self.horizontalBarFrame = topPanelFrame
                 let topPanelBackgroundFrame = CGRect(origin: CGPoint(x: 16.0, y: 8.0), size: CGSize(width: availableSize.width - 16.0 - 16.0, height: 40.0))
                 currentPanelBackgroundFrame = topPanelBackgroundFrame
                 if let topPanelView = topPanel.view as? ChatSideTopicsPanel.View {
@@ -234,6 +238,7 @@ public final class ChatFloatingTopicsPanel: Component {
                     transition.setFrame(view: topPanelView, frame: topPanelFrame)
                 }
             default:
+                self.horizontalBarFrame = nil
                 if let topPanel = self.topPanel {
                     self.topPanel = nil
                     if let topPanelView = topPanel.view as? ChatSideTopicsPanel.View {
