@@ -22,11 +22,33 @@ ProfileEmojiStatusGlass ProfilePhotoRing ReplyReminder RootDock SearchWeek Setti
 SettingsLandingVisuals TouchSounds WallpaperEffectLayout
 """.split()
 MENU = "FolderRow OrbitGeometry SettingsDiscovery SettingsIndex SettingsLabels SettingsLandingVisuals".split()
+CHAT = "submodules/TelegramUI/Components/ChatControllerInteraction"
+PROFILE = "submodules/TelegramUI/Components/PeerInfo/ProfileModel"
+NOTIFICATIONS = "Telegram/NotificationService"
+SIGNALS = "submodules/SSignalKit/SwiftSignalKit/Source"
+# Just the production Signal primitives required by the notification gate, not the
+# Darwin-only scheduling and timer sources.
+EXTRA_SOURCES = {
+    "Sources/SwiftSignalKit": [
+        f"{SIGNALS}/{name}.swift"
+        for name in ("Atomic", "Bag", "Disposable", "Signal", "Signal_Single", "Signal_Take", "Subscriber")
+    ],
+    "Sources/ChatControllerInteraction": [f"{CHAT}/Sources/KyoTextArrivalWindow.swift"],
+    "Sources/ProfileModel": [f"{PROFILE}/Sources/ProfileNameLines.swift"],
+    "Tests/RuntimePolicyTests": [
+        f"{CHAT}/Tests/KyoTextArrivalWindowTests.swift",
+        f"{PROFILE}/Tests/ProfileNameLinesTests.swift",
+        f"{NOTIFICATIONS}/Sources/NotificationVoiceAttachmentPath.swift",
+        f"{NOTIFICATIONS}/HostTests/NotificationVoiceAttachmentPathTests.swift",
+    ],
+}
 PACKAGE = """// swift-tools-version: 5.7
 import PackageDescription
 let package = Package(name: "KyoGramPortableTests", targets: [
     .target(name: "MergeLists"), .target(name: "AstroSettings"),
-    .testTarget(name: "CoverageTests", dependencies: ["AstroSettings", "MergeLists"])
+    .testTarget(name: "CoverageTests", dependencies: ["AstroSettings", "MergeLists"]),
+    .target(name: "SwiftSignalKit"), .target(name: "ChatControllerInteraction"), .target(name: "ProfileModel"),
+    .testTarget(name: "RuntimePolicyTests", dependencies: ["SwiftSignalKit", "ChatControllerInteraction", "ProfileModel"])
 ])
 """
 
@@ -52,8 +74,14 @@ def main():
             for name in names:
                 file = f"Astro{name}{suffix}.swift"
                 shutil.copyfile(KYO / directory / file, p / "Tests/CoverageTests" / file)
+        for directory, files in EXTRA_SOURCES.items():
+            dest = p / directory
+            dest.mkdir(parents=True)
+            for relative_path in files:
+                source = ROOT / relative_path
+                shutil.copyfile(source, dest / source.name)
         (p / "Package.swift").write_text(PACKAGE)
-        print(f"Running {len(SUITES)} existing XCTest suites on the host (not Simulator).", flush=True)
+        print("Running portable preferences and runtime-policy XCTest suites (not Simulator).", flush=True)
         return subprocess.run([args.swift, "test", "--jobs", str(args.jobs)], cwd=p).returncode
 
 
