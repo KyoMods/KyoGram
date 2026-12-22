@@ -197,9 +197,12 @@ final class ProfileHeaderView: UIView {
     private func invalidateSoftCopyForRingChange() {
         // renderSoftCopy captures avatarView.layer, including its accent ring. A preference
         // or tint change does not change the peer. Keep the two images in sync during collapse.
+        // A pre-baked collapse animation can still be at zero opacity before revealing an
+        // already prepared image. Refresh that copy too; it may appear without another layout.
+        let hasPreparedCopy = self.softCopyIsValid || self.softCopyView.image != nil
         self.softCopyIsValid = false
         self.softCopyView.image = nil
-        if (self.softCopyView.layer.presentation()?.opacity ?? self.softCopyView.layer.opacity) > 0 {
+        if hasPreparedCopy || (self.softCopyView.layer.presentation()?.opacity ?? self.softCopyView.layer.opacity) > 0 {
             self.renderSoftCopy()
         }
     }
