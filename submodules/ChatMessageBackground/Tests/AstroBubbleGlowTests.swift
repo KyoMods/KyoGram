@@ -1,5 +1,7 @@
 import XCTest
 import UIKit
+import AsyncDisplayKit
+import Display
 import TelegramPresentationData
 @testable import ChatMessageBackground
 
@@ -57,8 +59,33 @@ final class AstroBubbleGlowTests: XCTestCase {
         XCTAssertTrue(pixels.contains { $0 > 0 })
     }
 
+    func testReducedTransparencyDrawsOnlyAnOpaqueOutline() throws {
+        let soft = ChatMessageShadowNode.Glow(color: .white, minCornerRadius: 5, maxCornerRadius: 16)
+        let solid = ChatMessageShadowNode.Glow(color: .white, minCornerRadius: 5, maxCornerRadius: 16, solidOutline: true)
+        let smooth = try XCTUnwrap(ChatMessageShadowNode.glowImage(type: .incoming(.Both), glow: soft))
+        let crisp = try XCTUnwrap(ChatMessageShadowNode.glowImage(type: .incoming(.Both), glow: solid))
+        XCTAssertFalse(smooth === crisp)
+        let a = try self.alphaColumn(XCTUnwrap(smooth.cgImage))
+        let b = try self.alphaColumn(XCTUnwrap(crisp.cgImage))
+        XCTAssertEqual(a.count, b.count)
+        XCTAssertGreaterThanOrEqual(b.max() ?? 0, 248)
+        XCTAssertEqual(b[b.count / 2], 0)
+        XCTAssertTrue(zip(a, b).contains { $0.0 > 4 && $0.1 == 0 }, "Accessible outline must not retain the soft shadow")
+    }
+
+    @MainActor
+    private func render(_ layer: CALayer, bounds: CGRect, renderer: UIGraphicsImageRenderer) throws -> CGImage {
+        let host = CALayer()
+        host.frame = bounds
+        host.addSublayer(layer)
+        host.layoutIfNeeded()
+        layer.displayIfNeeded()
+        return try XCTUnwrap(renderer.image { imageContext in host.render(in: imageContext.cgContext) }.cgImage)
+    }
+
     /// Use the real stock fill as the oracle: a barely nonzero shadow pixel is not a visible halo.
     /// The two nine-slice images have different transparent margins but the same bubble geometry.
+    @MainActor
     func testHaloRemainsVisibleJustOutsideStretchedIncomingAndOutgoingShapes() throws {
         let scale: CGFloat = 2
         let format = UIGraphicsImageRendererFormat()
@@ -87,10 +114,19 @@ final class AstroBubbleGlowTests: XCTestCase {
                 for size in [CGSize(width: 92, height: 66), CGSize(width: 244, height: 117)] {
                     let bounds = CGRect(origin: .zero, size: size)
                     let renderer = UIGraphicsImageRenderer(size: size, format: format)
-                    let fillBitmap = try XCTUnwrap(renderer.image { _ in
-                        fill.draw(in: bounds.insetBy(dx: marginX, dy: marginY))
-                    }.cgImage)
-                    let glowBitmap = try XCTUnwrap(renderer.image { _ in halo.draw(in: bounds) }.cgImage)
+                    // UIImage.draw(in:) is not the stretch path used in the client.
+                    let fillView = UIImageView(image: fill)
+                    fillView.frame = bounds.insetBy(dx: marginX, dy: marginY)
+                    let fillBitmap = try self.render(fillView.layer, bounds: bounds, renderer: renderer)
+                    let haloNode = ASImageNode()
+                    haloNode.isLayerBacked = true
+                    haloNode.displaysAsynchronously = false
+                    haloNode.displayWithoutProcessing = true
+                    haloNode.frame = bounds
+                    haloNode.image = halo
+                    let glowBitmap = try self.render(haloNode.layer, bounds: bounds, renderer: renderer)
+                    XCTAssertNotNil(haloNode.layer.contents)
+                    XCTAssertLessThan(haloNode.layer.contentsCenter.width, 1)
                     let fillColumn = try self.alphaColumn(fillBitmap)
                     let glowColumn = try self.alphaColumn(glowBitmap)
                     // If the reference itself is blank, identify the stage and shape.

@@ -494,7 +494,10 @@ public final class ChatMessageShadowNode: ASDisplayNode {
         public let minCornerRadius: CGFloat
         public let maxCornerRadius: CGFloat
 
-        public init(color: UIColor, minCornerRadius: CGFloat, maxCornerRadius: CGFloat) {
+        public let solidOutline: Bool
+
+        public init(color: UIColor, minCornerRadius: CGFloat, maxCornerRadius: CGFloat, solidOutline: Bool = false) {
+            self.solidOutline = solidOutline
             self.color = color
             self.minCornerRadius = minCornerRadius
             self.maxCornerRadius = maxCornerRadius
@@ -526,14 +529,14 @@ public final class ChatMessageShadowNode: ASDisplayNode {
         case .Side: neighbors = .side; shape = 5
         case .Extracted: neighbors = .extracted; shape = 6
         }
-        let tint = glow.color.withAlphaComponent(0.82)
+        let tint = glow.color.withAlphaComponent(glow.solidOutline ? 1.0 : 0.82)
         let key = "\(tint.argb)/\(incoming)/\(shape)/\(glow.minCornerRadius)/\(glow.maxCornerRadius)" as NSString
         if let image = Self.glowCache.object(forKey: key) {
             return image
         }
         // Reuse the renderer's stretched silhouette, including tail, merge geometry and cap insets.
         // The fabric of the main bubble and its text contrast are left intact.
-        let image = messageBubbleImage(maxCornerRadius: glow.maxCornerRadius, minCornerRadius: glow.minCornerRadius, incoming: incoming, fillColor: .clear, strokeColor: .clear, neighbors: neighbors, shadow: PresentationThemeBubbleShadow(color: tint, radius: 7.0, verticalOffset: 0.0), wallpaper: .color(0), knockout: false, extendedEdges: true, onlyShadow: true, shadowRimWidth: 1.6)
+        let image = messageBubbleImage(maxCornerRadius: glow.maxCornerRadius, minCornerRadius: glow.minCornerRadius, incoming: incoming, fillColor: .clear, strokeColor: .clear, neighbors: neighbors, shadow: PresentationThemeBubbleShadow(color: tint, radius: glow.solidOutline ? 0.0 : 7.0, verticalOffset: 0.0), wallpaper: .color(0), knockout: false, extendedEdges: true, onlyShadow: true, shadowRimWidth: 1.6)
         let cost = image.cgImage.map { $0.bytesPerRow * $0.height } ?? 0
         Self.glowCache.setObject(image, forKey: key, cost: cost)
         return image

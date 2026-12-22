@@ -6675,8 +6675,8 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         // Outside both branches on purpose: the animated one only touches the background when the
         // frame CHANGED, and a tear can move while the bubble does not.
         let glow: ChatMessageShadowNode.Glow?
-        if unsupportedZones.isEmpty, !item.bubbleStyle.isBubbleless, !item.presentationData.isPreview,
-           AstroChatEffectsPreferences.shared.usesBubbleGlow(accountId: item.context.account.id.int64, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled) {
+        let glowStyle = AstroChatEffectsPreferences.shared.bubbleGlowStyle(accountId: item.context.account.id.int64, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled)
+        if glowStyle != .off, unsupportedZones.isEmpty, !item.bubbleStyle.isBubbleless, !item.presentationData.isPreview {
             let theme = item.presentationData.theme.theme.chat.message
             let corners = item.presentationData.chatBubbleCorners
             let minRadius = corners.mergeBubbleCorners && corners.mainRadius >= 10.0 ? corners.auxiliaryRadius : corners.mainRadius
@@ -6688,8 +6688,10 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 wallpaper: item.presentationData.theme.wallpaper, accent: accent.rgb,
                 themeIsDark: item.presentationData.theme.theme.overallDarkAppearance
             ).resolve(contentIsDark: wallpaperStats?.isDark, photoBrightness: wallpaperStats?.photoBrightness)
-            let color = UIColor(rgb: palette.glowRGB)
-            glow = ChatMessageShadowNode.Glow(color: color, minCornerRadius: minRadius, maxCornerRadius: corners.mainRadius)
+            // Keep the opt-in shape visible without a translucent or blurred effect.
+            let solid = glowStyle == .solidOutline
+            let color = solid ? (palette.isDark ? UIColor.white : UIColor.black) : UIColor(rgb: palette.glowRGB)
+            glow = ChatMessageShadowNode.Glow(color: color, minCornerRadius: minRadius, maxCornerRadius: corners.mainRadius, solidOutline: solid)
         } else {
             glow = nil
         }
@@ -6706,7 +6708,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         // The extracted list background is not mounted by every history backend.
         // Keep the opt-in halo behind this bubble, rather than behind the whole list.
         let glowImage = glow.flatMap { ChatMessageShadowNode.glowImage(type: shadowType, glow: $0) }
-        strongSelf.shadowNode.setType(type: glowImage == nil ? backgroundType : .none, hasWallpaper: hasWallpaper, graphics: graphics)
+        strongSelf.shadowNode.setType(type: glowImage == nil || glowStyle == .solidOutline ? backgroundType : .none, hasWallpaper: hasWallpaper, graphics: graphics)
         if let glowImage {
             let frame = backgroundFrame.insetBy(dx: -10.0, dy: -10.0)
             let node: ASImageNode

@@ -12,6 +12,10 @@ public enum AstroChatEffect: String, CaseIterable {
     case messageGlassTint
 }
 
+public enum AstroBubbleGlowStyle: Equatable {
+    case off, softHalo, solidOutline
+}
+
 public enum AstroInlineButtonGlass: String, CaseIterable {
     case stock
     case system
@@ -40,7 +44,7 @@ public struct AstroChatEffectsPreferences {
     /// Only changes that alter an already displayed message row participate in its
     /// history diff. Wallpaper and one-shot arrival effects are independent.
     public struct RowAppearance: Equatable {
-        fileprivate let bubbleGlow: Bool
+        fileprivate let bubbleGlow: AstroBubbleGlowStyle
         fileprivate let bubbleTint: Bool
         fileprivate let miniAvatar: Bool
         fileprivate let inlineGlass: AstroInlineButtonGlass
@@ -53,7 +57,7 @@ public struct AstroChatEffectsPreferences {
     public func rowAppearance(accountId: Int64, reduceTransparency: Bool, increaseContrast: Bool) -> RowAppearance {
         let allowsGlass = !reduceTransparency && !increaseContrast
         return RowAppearance(
-            bubbleGlow: allowsGlass && self.isEnabled(.bubbleGlow, accountId: accountId),
+            bubbleGlow: self.bubbleGlowStyle(accountId: accountId, reduceTransparency: reduceTransparency, increaseContrast: increaseContrast),
             bubbleTint: allowsGlass && self.isEnabled(.messageGlassTint, accountId: accountId),
             miniAvatar: self.isEnabled(.authorMiniAvatar, accountId: accountId),
             inlineGlass: allowsGlass ? self.inlineButtonGlass(accountId: accountId) : .stock
@@ -148,7 +152,13 @@ public struct AstroChatEffectsPreferences {
         return !reduceTransparency && !increaseContrast && self.isEnabled(.messageGlassTint, accountId: accountId)
     }
 
+    public func bubbleGlowStyle(accountId: Int64, reduceTransparency: Bool, increaseContrast: Bool) -> AstroBubbleGlowStyle {
+        guard self.isEnabled(.bubbleGlow, accountId: accountId) else { return .off }
+        return reduceTransparency || increaseContrast ? .solidOutline : .softHalo
+    }
+
+    /// Legacy query for translucent glow; the opaque accessible outline is a separate mode.
     public func usesBubbleGlow(accountId: Int64, reduceTransparency: Bool, increaseContrast: Bool) -> Bool {
-        return !reduceTransparency && !increaseContrast && self.isEnabled(.bubbleGlow, accountId: accountId)
+        self.bubbleGlowStyle(accountId: accountId, reduceTransparency: reduceTransparency, increaseContrast: increaseContrast) == .softHalo
     }
 }
