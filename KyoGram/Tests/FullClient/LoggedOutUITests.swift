@@ -24,9 +24,13 @@ final class LoggedOutUITests: XCTestCase {
         // Reopen without entering a number, submitting authentication, or copying any login state.
         XCUIDevice.shared.press(.home)
         let backgrounded = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            app.state == .runningBackground || app.state == .runningBackgroundSuspended
+            // Query the remote process once per poll. Two reads can straddle a state transition.
+            let state = app.state
+            print("After Home: app.state=\(state.rawValue), foreground=\(state == .runningForeground), stopped=\(state == .notRunning)")
+            return state == .runningBackground || state == .runningBackgroundSuspended
         }, object: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [backgrounded], timeout: 10), .completed)
+        XCTAssertEqual(XCTWaiter.wait(for: [backgrounded], timeout: 10), .completed,
+                       "Home did not background the running app; see After Home state samples.")
         app.activate()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15))
         XCTAssertTrue(number.waitForExistence(timeout: 15), "Returning from the background lost the visible phone-entry screen.")
