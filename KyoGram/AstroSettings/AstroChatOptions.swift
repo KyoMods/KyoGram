@@ -185,8 +185,17 @@ public enum AstroMessageMenuPreview {
     public static func textJSON(_ text: String) -> String? {
         guard !text.isEmpty else { return nil }
         // Keep the alert readable. Do not serialize a Message, identifiers or timestamps.
-        let prefix = text.prefix(200)
-        let sample = String(prefix) + (prefix.endIndex == text.endIndex ? "" : "…")
+        // A single Character can be thousands of combining marks. Limit both the
+        // visible character count and the actual text passed to the native alert.
+        let byteLimit = text.utf8.index(text.startIndex, offsetBy: 1024, limitedBy: text.endIndex) ?? text.endIndex
+        var end = text.startIndex
+        for _ in 0..<200 {
+            guard end < byteLimit else { break }
+            let next = text.index(after: end)
+            guard next <= byteLimit else { break }
+            end = next
+        }
+        let sample = String(text[..<end]) + (end == text.endIndex ? "" : "…")
         guard let data = try? JSONSerialization.data(withJSONObject: ["text": sample], options: [.prettyPrinted]) else { return nil }
         return String(data: data, encoding: .utf8)
     }

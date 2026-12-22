@@ -101,6 +101,30 @@ final class AstroChatOptionsTests: XCTestCase {
         XCTAssertEqual(object, ["text": String(text.prefix(200)) + "…"])
     }
 
+    func testJSONPreviewNeverSplitsOrRetainsAnOversizeComposedCharacter() throws {
+        func sample(_ input: String) throws -> String {
+            let json = try XCTUnwrap(AstroMessageMenuPreview.textJSON(input))
+            let object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: String])
+            return try XCTUnwrap(object["text"])
+        }
+
+        // Swift counts this entire decorated letter as one Character. It must not
+        // inflate a short alert or leave loose combining marks at its boundary.
+        let oversized = "e" + String(repeating: "\u{301}", count: 650)
+        XCTAssertEqual(oversized.count, 1)
+        XCTAssertEqual(try sample("hi " + oversized), "hi …")
+        XCTAssertEqual(try sample(oversized), "…")
+
+        // Exactly 1024 UTF-8 bytes ending at a composed-character boundary.
+        let first = "a" + String(repeating: "\u{301}", count: 499)
+        let family = "👨‍👩‍👧‍👦"
+        let exact = first + family
+        XCTAssertEqual(exact.utf8.count, 1024)
+        XCTAssertEqual(try sample(exact), exact)
+        XCTAssertEqual(try sample(exact + "!"), exact + "…")
+        XCTAssertEqual(try sample("a" + exact), "a" + first + "…")
+    }
+
     func testPollCountPreviewPreservesOrderAndDoesNotInventValues() {
         XCTAssertEqual(AstroMessageMenuPreview.visiblePollCountLines([
             ("First", 14), ("Not available", nil), ("No votes", 0), ("Last", 2)
