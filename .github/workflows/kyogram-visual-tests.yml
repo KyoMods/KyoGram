@@ -124,7 +124,7 @@ jobs:
           printf 'KYO_VISUAL_SIM=%s\n' "$simulator" >> "$GITHUB_ENV"
           xcrun simctl boot "$simulator"
           xcrun simctl bootstatus "$simulator" -b
-      - name: Test UIKit components on that simulator
+      - name: Test reported winter, glow and text rendering first
         run: |
           set -euo pipefail
           # The pinned rules_apple runner's explicit destination bypasses its declared 26.5 default.
@@ -134,9 +134,21 @@ jobs:
             --repository_cache="$HOME/astrogram-repository-cache" \
             --nocache_test_results --test_output=errors \
             --test_arg="--destination=platform=ios_simulator,id=$KYO_VISUAL_SIM" \
+            //KyoGram/Tests:KyoWinterRenderingTests \
             //submodules/ChatMessageBackground:ChatMessageBackgroundTests \
+            //submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode:ChatMessageTextBubbleContentNodeTests
+      - name: Test remaining UIKit components on that simulator
+        if: ${{ !cancelled() && env.KYO_VISUAL_SIM != '' }}
+        run: |
+          set -euo pipefail
+          # The pinned rules_apple runner's explicit destination bypasses its declared 26.5 default.
+          unset REUSE_GLOBAL_SIMULATOR
+          bash KyoGram/Tests/FullClient/run_bazel_with_summary.sh "$KYO_BAZEL" --keep_going \
+            --ios_multi_cpus=sim_arm64 --local_test_jobs=1 --jobs=3 \
+            --repository_cache="$HOME/astrogram-repository-cache" \
+            --nocache_test_results --test_output=errors \
+            --test_arg="--destination=platform=ios_simulator,id=$KYO_VISUAL_SIM" \
             //submodules/TelegramUI/Components/Chat/ChatMessageActionButtonsNode:InlineButtonGlassPolicyTests \
-            //submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode:ChatMessageTextBubbleContentNodeTests \
             //submodules/TelegramUI/Components/ChatTitleView:ChatTitleViewTests \
             //KyoGram/Tests:KyoProfileVisualTests \
             //KyoGram/Tests:KyoMediaPreflightTests \
