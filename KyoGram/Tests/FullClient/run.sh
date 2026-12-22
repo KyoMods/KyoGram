@@ -25,7 +25,7 @@ if not any(
 PY
 
 unset REUSE_GLOBAL_SIMULATOR
-exec "$KYO_BAZEL" test \
+exec bash "$(dirname "$0")/run_bazel_with_summary.sh" "$KYO_BAZEL" \
     --ios_multi_cpus=sim_arm64 --local_test_jobs=1 --jobs=3 \
     --//Telegram:disableProvisioningProfiles --define=wr_engine_jsc=1 \
     --repository_cache="$HOME/astrogram-repository-cache" \
