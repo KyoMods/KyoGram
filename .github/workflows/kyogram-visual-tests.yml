@@ -129,7 +129,7 @@ jobs:
           set -euo pipefail
           # The pinned rules_apple runner's explicit destination bypasses its declared 26.5 default.
           unset REUSE_GLOBAL_SIMULATOR
-          "$KYO_BAZEL" test --keep_going \
+          bash KyoGram/Tests/FullClient/run_bazel_with_summary.sh "$KYO_BAZEL" --keep_going \
             --ios_multi_cpus=sim_arm64 --local_test_jobs=1 --jobs=3 \
             --repository_cache="$HOME/astrogram-repository-cache" \
             --nocache_test_results --test_output=errors \
@@ -144,7 +144,10 @@ jobs:
             //KyoGram/Tests:KyoSettingsSearchFieldUITests \
             //KyoGram/Tests:KyoVoiceConversionTests \
             //submodules/TelegramUI/Components/ChatControllerInteraction:ChatControllerInteractionTests \
-            //submodules/TelegramUI/Components/PeerInfo/ProfileModel:ProfileModelTests
+            //submodules/TelegramUI/Components/PeerInfo/ProfileModel:ProfileModelTests \
+            //submodules/ChatListUI:ChatListUITests \
+            //submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode:ChatTextInputPanelNodeTests \
+            //submodules/TelegramUI/Components/Chat/ChatMessageItemCommon:ChatMessageItemCommonTests
       - name: Launch the real KyoGram client without signing in
         if: ${{ !cancelled() && env.KYO_VISUAL_SIM != '' }}
         timeout-minutes: 280
