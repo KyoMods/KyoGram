@@ -184,6 +184,10 @@ public struct AstroWallpaperEffectLayout: Equatable {
     /// alone doesn't describe the part of the chat the moving glow crosses.
     public static func glowRGB(accent: UInt32, surfaceIsDark: Bool, surfaceColors: [UInt32]) -> UInt32 {
         func separation(_ ink: UInt32) -> Int {
+            // The wallpaper renderer paints an actual linear RGB ramp for two stops.
+            if surfaceColors.count == 2, surfaceColors[0] != surfaceColors[1] {
+                return separationFromRamp(ink, start: surfaceColors[0], end: surfaceColors[1])
+            }
             var worst = 255
             for stop in surfaceColors {
                 let red = abs(Int((ink >> 16) & 255) - Int((stop >> 16) & 255))
@@ -211,7 +215,35 @@ public struct AstroWallpaperEffectLayout: Equatable {
             let score = separation(candidate)
             if score > distance { chosen = candidate; distance = score }
         }
+        if distance < 64, surfaceColors.count == 2 {
+            // All the gentle swatches may run close to the gray axis. Only then
+            // try a more saturated accent that stays apart even near mid-gray.
+            let vivid: UInt32 = surfaceIsDark ? 0x54b8ff : 0x246dbb
+            if separation(vivid) > distance { chosen = vivid }
+        }
         return chosen
+    }
+
+    /// Smallest maximum-channel distance to any color of a two-stop gradient.
+    /// Each channel allows an interval of positions t on the ramp at a given
+    /// tolerance. All three intervals and [0, 1] must intersect. Axis gaps
+    /// enforce the endpoints; each pair gives the tolerance for their intervals
+    /// to touch. Three pairs suffice, with no sampling or allocation per row.
+    private static func separationFromRamp(_ color: UInt32, start: UInt32, end: UInt32) -> Int {
+        func channel(_ shift: Int) -> (p: Int, delta: Int) {
+            let a = Int((start >> shift) & 255)
+            return (Int((color >> shift) & 255) - a, Int((end >> shift) & 255) - a)
+        }
+        let r = channel(16), g = channel(8), b = channel(0)
+        func axisGap(_ c: (p: Int, delta: Int)) -> Int {
+            max(0, min(0, c.delta) - c.p, c.p - max(0, c.delta))
+        }
+        func pairGap(_ x: (p: Int, delta: Int), _ y: (p: Int, delta: Int)) -> Int {
+            let span = abs(x.delta) + abs(y.delta)
+            guard span > 0 else { return 0 }
+            return abs(x.p * y.delta - y.p * x.delta) / span
+        }
+        return max(axisGap(r), axisGap(g), axisGap(b), pairGap(r, g), pairGap(g, b), pairGap(b, r))
     }
 }
 

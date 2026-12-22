@@ -139,6 +139,23 @@ final class AstroWallpaperEffectLayoutTests: XCTestCase {
         XCTAssertEqual(accent, AstroWallpaperEffectLayout.glowRGB(accent: accent, surfaceIsDark: true, surfaceColors: [0x121212, 0x393529]))
     }
 
+    func testBubbleGlowAvoidsInteriorColorsOfTwoStopWallpaper() {
+        let stops: [UInt32] = [0x000000, 0xffffff]
+        func ink(_ stops: [UInt32], accent: UInt32) -> UInt32 {
+            AstroWallpaperEffectPalette.Input(accent: accent, themeIsDark: true, surfaceColors: stops)
+                .resolve(contentIsDark: nil).glowRGB
+        }
+        // Neither the midpoint nor this off-center gray is a declared stop.
+        for accent: UInt32 in [0x808080, 0x585858] {
+            let color = ink(stops, accent: accent)
+            XCTAssertEqual(color, ink(stops.reversed(), accent: accent))
+            let channels = [16, 8, 0].map { Int((color >> $0) & 255) }
+            let closest = (0 ... 255).map { gray in channels.map { abs($0 - gray) }.max()! }.min()!
+            XCTAssertGreaterThanOrEqual(closest, 64, "The rim must remain distinct anywhere along the ramp")
+        }
+        XCTAssertEqual(ink(stops, accent: 0x1062ce), 0x1062ce, "Preserve a distinguishable accent")
+    }
+
     func testPhotoMetadataRecolorsGlowWithoutChangingThemeOrLayout() {
         let photo = AstroWallpaperEffectPalette.Input(accent: 0xeeeeee, themeIsDark: false, surfaceColors: [])
         let beforeDownload = photo.resolve(contentIsDark: nil)
