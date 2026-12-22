@@ -1,5 +1,5 @@
 import XCTest
-import UIKit
+import Foundation
 import ChatMessageItemCommon
 
 /// A bubble is at least as wide as its author header, and the header is the name's line: what leads the name, the name,
@@ -50,6 +50,22 @@ final class ChatMessageAuthorNameLineTests: XCTestCase {
         let line = ChatMessageAuthorNameLine(leadingWidth: 0.0, trailingWidth: 8.0, textInsets: self.textInsets, headerInsets: 0.0)
         XCTAssertEqual(line.nameMaximumWidth(contentMaximumWidth: 200.0), 200.0 - 22.0 - 8.0)
         XCTAssertEqual(line.headerWidth(nameWidth: 170.0), 178.0)
+    }
+
+    func testMiniAvatarAndBoostShareAnAlreadyPaddedLine() {
+        let line = ChatMessageAuthorNameLine(leadingWidth: 20 + 5, trailingWidth: 8 + 26,
+            textInsets: self.textInsets, headerInsets: self.textInsets)
+        XCTAssertEqual(line.nameMaximumWidth(contentMaximumWidth: 128), 47)
+        XCTAssertTrue(line.hasRoomForMiniAvatar(contentMaximumWidth: 128))
+    }
+
+    func testMiniAvatarStopsAtTheMeasuredNameWidthThreshold() {
+        for headerInsets: CGFloat in [0, self.textInsets] {
+            let line = ChatMessageAuthorNameLine(leadingWidth: 25 + 20, trailingWidth: 34,
+                textInsets: self.textInsets, headerInsets: headerInsets)
+            XCTAssertTrue(line.hasRoomForMiniAvatar(contentMaximumWidth: 145))
+            XCTAssertFalse(line.hasRoomForMiniAvatar(contentMaximumWidth: 144.5))
+        }
     }
 
     /// A line wider than the content gives the name no width, never a negative one.

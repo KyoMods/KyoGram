@@ -1,5 +1,4 @@
 import Foundation
-import UIKit
 
 /// The author name's line at the top of a bubble: the name, what leads it (the side panel's title avatar, a
 /// verification icon) and what follows it (a gap, the credibility icon, the rank badge, the boost badge, an ad's close
@@ -27,6 +26,11 @@ public struct ChatMessageAuthorNameLine {
     /// The widest the name may be for the header to stay within `contentMaximumWidth`.
     public func nameMaximumWidth(contentMaximumWidth: CGFloat) -> CGFloat {
         return max(0.0, contentMaximumWidth - self.textInsets - self.leadingWidth - self.trailingWidth)
+    }
+
+    /// The line already reserves the mini avatar, badges and the gap following the name.
+    public func hasRoomForMiniAvatar(contentMaximumWidth: CGFloat) -> Bool {
+        return self.nameMaximumWidth(contentMaximumWidth: contentMaximumWidth) >= 44.0
     }
 
     /// The header's width for a name laid out at `nameWidth`.

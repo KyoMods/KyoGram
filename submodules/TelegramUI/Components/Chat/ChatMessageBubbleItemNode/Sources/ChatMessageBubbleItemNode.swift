@@ -3395,7 +3395,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 let nameTextInsets = layoutConstants.text.bubbleInsets.left + layoutConstants.text.bubbleInsets.right
                 if hasTitleAvatar && titleAvatarDiameter == 20.0 {
                     let reserved = ChatMessageAuthorNameLine(leadingWidth: nameAvatarSpaceWidth + verificationIconWidth, trailingWidth: nameTrailingWidth, textInsets: nameTextInsets, headerInsets: bubbleWidthInsets)
-                    if AstroChatEffectsPreferences.miniAvatarNameWidth(availableAfterStockBadges: reserved.nameMaximumWidth(contentMaximumWidth: maximumNodeWidth) + nameAvatarSpaceWidth, extraBadgeWidth: 0.0) == nil {
+                    if !reserved.hasRoomForMiniAvatar(contentMaximumWidth: maximumNodeWidth) {
                         // This decoration must not crowd out the sender's name.
                         hasTitleAvatar = false
                         titleAvatarDiameter = 26.0
