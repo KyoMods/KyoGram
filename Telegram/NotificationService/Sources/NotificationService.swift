@@ -1989,7 +1989,9 @@ private final class NotificationServiceHandler {
                                                             let conversion = convertOpusToAAC(sourcePath: storedPath, allocateTempFile: {
                                                                 return tempFile.path
                                                             })
-                                                            if let path = notificationVoiceAttachmentPath(from: conversion),
+                                                            // Keep the remaining extension time for delivery of the text fallback.
+                                                            let audioBudget = min(5.0, connectionDeadline - CFAbsoluteTimeGetCurrent())
+                                                            if let path = notificationVoiceAttachmentPath(from: conversion, timeoutSeconds: audioBudget),
                                                                let attachment = try? UNNotificationAttachment(identifier: "audio", url: URL(fileURLWithPath: path), options: nil) {
                                                                 content.attachments.append(attachment)
                                                             }
