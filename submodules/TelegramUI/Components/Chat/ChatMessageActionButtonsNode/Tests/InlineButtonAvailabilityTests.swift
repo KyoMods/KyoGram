@@ -22,6 +22,12 @@ final class InlineButtonAvailabilityTests: XCTestCase {
             XCTAssertFalse(input.isEnabled)
             XCTAssertTrue(accessibility.accessibilityTraits.contains(.notEnabled))
             XCTAssertFalse(accessibility.accessibilityActivate())
+            // The component target is a hostless XCTest; UIControl.sendActions dispatches through
+            // UIApplication, which is not the host here. Verify the actual touch target/action,
+            // then call the same entry point (also verifying its own disabled-state guard).
+            XCTAssertEqual(input.actions(forTarget: node, forControlEvent: .touchUpInside),
+                           [NSStringFromSelector(#selector(ChatMessageActionButtonNode.buttonPressed))])
+            node.buttonPressed()
             XCTAssertEqual(pressCount, 0)
 
             let ordinary = ReplyMarkupButton(title: "Choose", titleWhenForwarded: nil, action: .text, style: nil)
@@ -29,13 +35,15 @@ final class InlineButtonAvailabilityTests: XCTestCase {
             XCTAssertTrue(input.isEnabled)
             XCTAssertFalse(accessibility.accessibilityTraits.contains(.notEnabled))
             XCTAssertTrue(accessibility.accessibilityActivate())
-            input.sendActions(for: .touchUpInside)
+            XCTAssertEqual(pressCount, 1)
+            node.buttonPressed()
             XCTAssertEqual(pressCount, 2)
 
             node.updateAction(ordinary, customInfo: .init(isEnabled: false, icon: nil), messageId: messageId)
             XCTAssertFalse(input.isEnabled)
             XCTAssertTrue(accessibility.accessibilityTraits.contains(.notEnabled))
             XCTAssertFalse(accessibility.accessibilityActivate())
+            node.buttonPressed()
             XCTAssertEqual(pressCount, 2)
         }
     }
