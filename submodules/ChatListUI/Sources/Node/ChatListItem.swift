@@ -4322,24 +4322,16 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             let (titleLayout, titleApply) = titleLayout(titleArguments)
             let titleTwinApply = item.tintsText && titleLayout.hasEmojiContent ? makeTitleTwinLayout(TextNodeTint.twinArguments(titleArguments)).1 : nil
         
-            var inputActivitiesSize: CGSize?
-            var inputActivitiesApply: (() -> Void)?
             var chatPeerId: EnginePeer.Id?
             if case let .chatList(index) = item.index {
                 chatPeerId = index.messageIndex.id.peerId
             } else if case let .forum(peerId) = item.chatListLocation {
                 chatPeerId = peerId
             }
-            if let inputActivities = inputActivities, !inputActivities.isEmpty, let chatPeerId {
-                let (size, apply) = inputActivitiesLayout(CGSize(width: rawContentWidth - badgeSize, height: 40.0), item.presentationData, item.presentationData.theme.chatList.messageTextColor, chatPeerId, inputActivities)
-                inputActivitiesSize = size
-                inputActivitiesApply = apply
-            } else {
-                let (size, apply) = inputActivitiesLayout(CGSize(width: rawContentWidth - badgeSize, height: 40.0), item.presentationData, item.presentationData.theme.chatList.messageTextColor, nil, [])
-                inputActivitiesSize = size
-                inputActivitiesApply = apply
-            }
-            
+            let visibleActivities = chatListVisibleInputActivities(inputActivities ?? [], chatPeerId: chatPeerId, participantId: { $0.id })
+            let showsInputActivities = !visibleActivities.isEmpty
+            let (inputActivitiesSize, inputActivitiesApply) = inputActivitiesLayout(CGSize(width: rawContentWidth - badgeSize, height: 40.0), item.presentationData, item.presentationData.theme.chatList.messageTextColor, chatPeerId, visibleActivities)
+
             var online = false
             var animateOnline = false
             var onlineIsVoiceChat = false
@@ -4532,17 +4524,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             let bodyAuthorY = bodyY + titleLayout.size.height - 2.0
             let previewY = bodyAuthorY + (authorLayout.height.isZero ? 0.0 : authorLayout.height - 3.0)
             let previewBottom = max(previewY + textLayout.size.height, bodyAuthorY + authorLayout.height)
-            let typingBottom = bodyAuthorY + (inputActivitiesSize?.height ?? 0.0) + UIScreenPixel
-            // The input activity node returns its 40 pt constraint even when it is hidden.
-            // Hidden typing must not reserve those 40 pt in every chat.
-            let showsInputActivities = inputActivities?.contains(where: {
-                switch $0.1 {
-                case .speakingInGroupCall, .seeingEmojiInteraction:
-                    return false
-                default:
-                    return true
-                }
-            }) ?? false
+            let typingBottom = bodyAuthorY + inputActivitiesSize.height + UIScreenPixel
             let visibleContentBottom = max(bodyY + titleLayout.size.height, showsInputActivities ? typingBottom : previewBottom)
             let rightAccessoryVerticalOffset = floorToScreenPixels(-4.0 * min(1.0, item.presentationData.fontSize.itemListBaseFontSize / 17.0))
             let adaptiveBadgeBottom: CGFloat?
@@ -5632,15 +5614,13 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         }
                         strongSelf.dustNode?.alpha = 1.0
                     }
-                    if let inputActivitiesSize = inputActivitiesSize {
-                        let inputActivitiesFrame = CGRect(origin: CGPoint(x: contentRect.minX, y: authorNodeFrame.minY + UIScreenPixel), size: inputActivitiesSize)
-                        if animateInputActivitiesFrame {
-                            transition.updateFrame(node: strongSelf.inputActivitiesNode, frame: inputActivitiesFrame)
-                        } else {
-                            strongSelf.inputActivitiesNode.frame = inputActivitiesFrame
-                        }
+                    let inputActivitiesFrame = CGRect(origin: CGPoint(x: contentRect.minX, y: authorNodeFrame.minY + UIScreenPixel), size: inputActivitiesSize)
+                    if animateInputActivitiesFrame {
+                        transition.updateFrame(node: strongSelf.inputActivitiesNode, frame: inputActivitiesFrame)
+                    } else {
+                        strongSelf.inputActivitiesNode.frame = inputActivitiesFrame
                     }
-                    inputActivitiesApply?()
+                    inputActivitiesApply()
                     
                     var mediaPreviewOffset = textNodeFrame.origin.offsetBy(dx: 1.0, dy: 1.0 + floor((measureLayout.size.height - contentImageSize.height) / 2.0))
                     
