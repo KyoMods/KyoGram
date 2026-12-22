@@ -526,6 +526,14 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         case empty
         case stars(count: Int, isFilled: Bool, action: (UIView) -> Void, longPressAction: ((UIView) -> Void)?)
         case liveMicrophone(call: AnyObject?, action: (UIView) -> Void)
+
+        fileprivate var slotKind: KyoComposerControls.RightAccessoryKind {
+            switch self {
+            case .empty: return .empty
+            case .stars: return .stars
+            case .liveMicrophone: return .liveMicrophone
+            }
+        }
     }
     
     public var customPlaceholder: String?
@@ -2938,12 +2946,13 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
             mediaKeyboard = false
         }
         let sendButtonIsLaidOut = inputHasText || hasMediaDraft || hasForward || isEditingMedia
+        let accessoryLayout = KyoComposerControls.accessoryLayout(primary: self.customRightAction?.slotKind, secondary: self.customSecondaryRightAction?.slotKind)
         self.kyoReclaimsRecorderSlot = KyoComposerControls.reclaimsRecorderSlot(
             hideRecorder: self.astroHidesRecordingButton,
             recording: isRecording,
             mediaKeyboard: mediaKeyboard || isMediaInputExpanded,
             stopStreaming: interfaceState.canStopIncomingStreamingMessage,
-            anotherAction: sendButtonIsLaidOut || self.keepSendButtonEnabled || self.extendedSearchLayout || hasSlowmodeButton || self.customRightAction != nil || self.customSecondaryRightAction != nil
+            anotherAction: sendButtonIsLaidOut || self.keepSendButtonEnabled || self.extendedSearchLayout || hasSlowmodeButton || accessoryLayout.reservesWidth
         )
 
         let ordinaryConversation: Bool
@@ -3086,6 +3095,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         
         self.mediaActionButtons.micButton.updateMode(mode: interfaceState.interfaceState.mediaRecordingMode, animated: transition.isAnimated)
         
+        self.mediaActionButtons.isHidden = accessoryLayout.hideNativeCluster
         // The layout below reserves the send slot and scales the send button in on exactly this condition.
         self.updateActionButtons(hasText: inputHasText, sendButtonIsLaidOut: sendButtonIsLaidOut, transition: transition)
         
@@ -5582,10 +5592,6 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         
         var hideMicButton = false
         var hideMicButtonBackground = false
-        
-        if self.customRightAction != nil {
-            self.mediaActionButtons.isHidden = true
-        }
         
         var mediaInputIsActive = false
         var keepSendButtonEnabled = self.keepSendButtonEnabled

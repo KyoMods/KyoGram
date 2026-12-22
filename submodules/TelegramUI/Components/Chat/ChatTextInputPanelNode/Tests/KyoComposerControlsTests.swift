@@ -19,6 +19,22 @@ final class KyoComposerControlsTests: XCTestCase {
         XCTAssertEqual(microphoneAndEmpty.secondary, 0)
     }
 
+    func testRemovingCustomActionsRestoresTheRecorderAndEmptySlotsDoNotReserveWidth() {
+        typealias Kind = KyoComposerControls.RightAccessoryKind
+        // Successive updates of one composer, including a live mic supplied in the secondary slot.
+        let updates: [(Kind?, Kind?, Bool, Bool)] = [
+            (.stars, nil, true, true), (nil, .liveMicrophone, false, true),
+            (.empty, .empty, true, false), (nil, .empty, false, false), (nil, nil, false, false)
+        ]
+        for (primary, secondary, expectedHidden, expectedWidth) in updates {
+            let state = KyoComposerControls.accessoryLayout(primary: primary, secondary: secondary)
+            XCTAssertEqual(state.hideNativeCluster, expectedHidden)
+            XCTAssertEqual(state.reservesWidth, expectedWidth)
+            let reclaim = KyoComposerControls.reclaimsRecorderSlot(hideRecorder: true, recording: false, mediaKeyboard: false, stopStreaming: false, anotherAction: state.reservesWidth)
+            XCTAssertEqual(KyoComposerControls.fieldTrailingInset(ordinaryMargin: 8, reclaimRecorderSlot: reclaim), expectedWidth ? 54 : 8)
+        }
+    }
+
     func testTrailingInsetCountsOnlyVisibleAccessories() {
         XCTAssertNil(KyoComposerControls.auxiliaryTrailingInset(liveMicrophoneWidth: nil, starsWidth: nil))
         XCTAssertEqual(KyoComposerControls.auxiliaryTrailingInset(liveMicrophoneWidth: 40, starsWidth: nil), 54)

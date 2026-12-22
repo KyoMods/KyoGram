@@ -16,6 +16,14 @@ enum KyoComposerControls {
                 kinds.firstIndex(of: .liveMicrophone) ?? (secondary == .empty ? 1 : nil))
     }
 
+    /// Re-evaluate on every update of a reused panel. An explicit empty primary
+    /// suppresses the native cluster, but neither empty slot takes up any width.
+    static func accessoryLayout(primary: RightAccessoryKind?, secondary: RightAccessoryKind?) -> (hideNativeCluster: Bool, reservesWidth: Bool) {
+        let showsStars = primary == .stars
+        let showsLiveMicrophone = secondary == .liveMicrophone
+        return (primary != nil, showsStars || showsLiveMicrophone)
+    }
+
     static func auxiliaryTrailingInset(liveMicrophoneWidth: CGFloat?, starsWidth: CGFloat?) -> CGFloat? {
         guard liveMicrophoneWidth != nil || starsWidth != nil else { return nil }
         let interControlSpacing: CGFloat = liveMicrophoneWidth != nil && starsWidth != nil ? 6.0 : 0.0
