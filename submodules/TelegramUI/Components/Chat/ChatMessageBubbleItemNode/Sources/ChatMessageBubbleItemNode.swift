@@ -6339,9 +6339,8 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             strongSelf.bubblelessSelectionCheckCenterY = bubblelessSelectionCheckCenterY
         }
         
-        let offset: CGFloat = params.leftInset + chatMessageSelectionContentOffset(incoming: incoming, bubbleMode: item.presentationData.chatBubbleCorners.bubbleMode)
-        let selectionFrame = CGRect(origin: CGPoint(x: -offset, y: 0.0), size: CGSize(width: params.width, height: layout.contentSize.height))
         if let selectionNode = strongSelf.selectionNode {
+            let selectionFrame = chatMessageSelectionOverlayFrame(rowSize: CGSize(width: params.width, height: layout.contentSize.height), incoming: incoming, bubbleMode: item.presentationData.chatBubbleCorners.bubbleMode)
             selectionNode.frame = selectionFrame
             strongSelf.updateSelectionNodeLayout(selectionNode, size: selectionFrame.size, leftInset: params.leftInset)
         }
@@ -8009,12 +8008,12 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     selected = allSelected
             }
             
-            let offset: CGFloat = chatMessageSelectionContentOffset(incoming: incoming, bubbleMode: item.presentationData.chatBubbleCorners.bubbleMode)
+            let selectionFrame = chatMessageSelectionOverlayFrame(rowSize: self.contentSize, incoming: incoming, bubbleMode: item.presentationData.chatBubbleCorners.bubbleMode)
+            let offset = -selectionFrame.minX
             
             if let selectionNode = self.selectionNode {
                 selectionNode.updateSelected(selected, animated: animated)
                 selectionNode.updateTheme(wallpaper: item.presentationData.theme.wallpaper, theme: item.presentationData.theme.theme, bubbleMode: item.presentationData.chatBubbleCorners.bubbleMode)
-                let selectionFrame = CGRect(origin: CGPoint(x: -offset, y: 0.0), size: CGSize(width: self.contentSize.width, height: self.contentSize.height))
                 
                 selectionNode.frame = selectionFrame
                 self.updateSelectionNodeLayout(selectionNode, size: selectionFrame.size, leftInset: self.safeInsets.left)
@@ -8031,7 +8030,6 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     }
                 })
                 
-                let selectionFrame = CGRect(origin: CGPoint(x: -offset, y: 0.0), size: CGSize(width: self.contentSize.width, height: self.contentSize.height))
                 selectionNode.frame = selectionFrame
                 self.updateSelectionNodeLayout(selectionNode, size: selectionFrame.size, leftInset: self.safeInsets.left)
                 self.insertSubnode(selectionNode, belowSubnode: self.messageAccessibilityArea)

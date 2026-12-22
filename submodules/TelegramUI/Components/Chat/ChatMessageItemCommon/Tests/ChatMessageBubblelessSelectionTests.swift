@@ -19,6 +19,21 @@ final class ChatMessageBubblelessSelectionTests: XCTestCase {
         XCTAssertEqual(chatMessageSelectionContentOffset(incoming: false, bubbleMode: false), -6.0)
     }
 
+    func testSelectionOverlayStaysOnTheRowWhenSafeInsetsOrBubbleModeChange() {
+        for incoming in [true, false] {
+            for bubbleMode in [true, false] {
+                let shift = chatMessageSelectionContentOffset(incoming: incoming, bubbleMode: bubbleMode)
+                for (width, safeLeft): (CGFloat, CGFloat) in [(393, 0), (852, 59), (744, 24)] {
+                    let rowSize = CGSize(width: width, height: 72)
+                    let frame = chatMessageSelectionOverlayFrame(rowSize: rowSize, incoming: incoming, bubbleMode: bubbleMode)
+                    XCTAssertEqual(frame.offsetBy(dx: shift, dy: 0), CGRect(origin: .zero, size: rowSize))
+                    let checkInset: CGFloat = bubbleMode ? 6 : chatMessageBubblelessSelectionCheckX
+                    XCTAssertEqual(frame.minX + shift + safeLeft + checkInset, safeLeft + checkInset)
+                }
+            }
+        }
+    }
+
     func testCheckCentres() {
         XCTAssertEqual(chatMessageBubblelessCheckCenterY(.lead(centerY: 30.0)), 30.0)
         XCTAssertEqual(chatMessageBubblelessCheckCenterY(.forwardHeader(top: 10.0, lineHeight: 18.0)), 19.0)

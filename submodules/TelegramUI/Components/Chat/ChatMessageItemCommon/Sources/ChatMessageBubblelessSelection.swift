@@ -25,6 +25,13 @@ public func chatMessageSelectionContentOffset(incoming: Bool, bubbleMode: Bool) 
     return bubbleMode ? 0.0 : -6.0
 }
 
+/// The overlay spans the whole row. Counter only the transform applied to message content;
+/// ChatMessageSelectionNode already places its check inside the safe area.
+public func chatMessageSelectionOverlayFrame(rowSize: CGSize, incoming: Bool, bubbleMode: Bool) -> CGRect {
+    let shift = chatMessageSelectionContentOffset(incoming: incoming, bubbleMode: bubbleMode)
+    return CGRect(origin: CGPoint(x: -shift, y: 0.0), size: rowSize)
+}
+
 /// What the checkmark centres on without bubbles (spec 5.8).
 public enum ChatMessageBubblelessCheckAnchor {
     /// A run's first message: the lead, the middle of its name and first line.
