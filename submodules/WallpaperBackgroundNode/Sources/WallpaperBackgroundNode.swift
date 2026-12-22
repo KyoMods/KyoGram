@@ -1439,6 +1439,9 @@ public final class WallpaperBackgroundNodeImpl: ASDisplayNode, WallpaperBackgrou
                             strongSelf.updateContentStats(WallpaperContentStats(photo: image))
                         } else {
                             strongSelf.blurredBackgroundContents = nil
+                            // This tuple clears the displayed image. Unlike a nil signal event
+                            // that keeps the previous wallpaper, its old pixel stats are stale.
+                            strongSelf.updateContentStats(nil)
                         }
                         strongSelf.updateBubbles()
                         for edgeEffectNode in strongSelf.edgeEffectNodes {
