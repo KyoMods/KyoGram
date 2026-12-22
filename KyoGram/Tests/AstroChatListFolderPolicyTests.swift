@@ -84,6 +84,28 @@ final class AstroChatListFolderPolicyTests: XCTestCase {
         XCTAssertNil(preferences.rememberedSelection(accountId: 7))
     }
 
+    func testCompactPreviewFlattensRichTextWithoutShiftingAttributes() throws {
+        let marker = NSAttributedString.Key("preview.marker")
+        let prefix = "A👩🏿‍🚀\r\n\u{2028}"
+        let suffix = "B\u{2029}C"
+        let text = NSMutableAttributedString(string: prefix + suffix)
+        let emojiRange = NSRange(location: 1, length: "👩🏿‍🚀".utf16.count)
+        let spoilerRange = NSRange(location: prefix.utf16.count, length: suffix.utf16.count)
+        text.addAttribute(marker, value: "emoji", range: emojiRange)
+        text.addAttribute(marker, value: "spoiler", range: spoilerRange)
+        let folded = try XCTUnwrap(AstroChatListRowSizing.singleLinePreview(text))
+        XCTAssertEqual(folded.string, "A👩🏿‍🚀   B C")
+        XCTAssertEqual(folded.length, text.length)
+        for offset in 0 ..< text.length {
+            XCTAssertEqual(folded.attribute(marker, at: offset, effectiveRange: nil) as? String,
+                           text.attribute(marker, at: offset, effectiveRange: nil) as? String)
+        }
+        XCTAssertEqual(text.string, prefix + suffix)
+        let plain = NSAttributedString(string: "unchanged")
+        XCTAssertTrue(AstroChatListRowSizing.singleLinePreview(plain) === plain)
+        XCTAssertNil(AstroChatListRowSizing.singleLinePreview(nil))
+    }
+
     func testReadingRowsMeasureOnlyTheirRenderedContentAndPreserveAvatar() {
         func row(_ previewBottom: CGFloat) -> CGFloat {
             AstroChatListRowSizing.adaptiveBody(contentBottom: previewBottom, headingBottom: 30, avatarDiameter: 47, verticalPadding: 6, badgeHeight: 0, actionBottom: 0).height

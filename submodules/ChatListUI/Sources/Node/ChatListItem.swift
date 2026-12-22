@@ -4230,9 +4230,12 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             let usesSingleLine = isOrdinaryListRow && item.presentationData.astroAppearance.compactPreview
             let usesReadingLayout = isOrdinaryListRow && item.presentationData.astroAppearance.readingRows
             let usesAdaptiveHeight = usesReadingLayout || usesSingleLine
-            if usesSingleLine, let author = effectiveAuthorTitle {
-                textAttributedString = AstroChatListRowSizing.inlinePreview(author: author, preview: textAttributedString)
-                effectiveAuthorTitle = nil
+            if usesSingleLine {
+                if let author = effectiveAuthorTitle {
+                    textAttributedString = AstroChatListRowSizing.inlinePreview(author: author, preview: textAttributedString)
+                    effectiveAuthorTitle = nil
+                }
+                textAttributedString = AstroChatListRowSizing.singleLinePreview(textAttributedString)
             }
 
             let (authorLayout, authorApply) = authorLayout(item.context, rawContentWidth - badgeSize, item.presentationData.theme, effectiveAuthorTitle, forumThreads, authorTopicArrowColor)

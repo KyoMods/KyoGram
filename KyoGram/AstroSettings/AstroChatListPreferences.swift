@@ -99,6 +99,30 @@ public enum AstroChatListRowSizing {
         return result
     }
 
+    /// Rich previews may retain line breaks to preserve their custom emoji and spoiler ranges.
+    /// Compact previews should use the entire available line, not stop at the first paragraph.
+    /// Replace each break without shifting UTF-16 offsets or discarding attributes.
+    public static func singleLinePreview(_ preview: NSAttributedString?) -> NSAttributedString? {
+        guard let preview else { return nil }
+        let string = preview.string as NSString
+        var searchRange = NSRange(location: 0, length: string.length)
+        var result: NSMutableAttributedString?
+        while searchRange.length > 0 {
+            let range = string.rangeOfCharacter(from: .newlines, range: searchRange)
+            guard range.location != NSNotFound else { break }
+            if result == nil {
+                result = NSMutableAttributedString(attributedString: preview)
+            }
+            result?.replaceCharacters(in: range, with: NSAttributedString(
+                string: String(repeating: " ", count: range.length),
+                attributes: preview.attributes(at: range.location, effectiveRange: nil)
+            ))
+            let next = NSMaxRange(range)
+            searchRange = NSRange(location: next, length: string.length - next)
+        }
+        return result ?? preview
+    }
+
     public struct AdaptiveBody {
         public let height: CGFloat
         public let badgeBottom: CGFloat?
