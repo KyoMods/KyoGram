@@ -147,7 +147,8 @@ jobs:
             //submodules/TelegramUI/Components/PeerInfo/ProfileModel:ProfileModelTests \
             //submodules/ChatListUI:ChatListUITests \
             //submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode:ChatTextInputPanelNodeTests \
-            //submodules/TelegramUI/Components/Chat/ChatMessageItemCommon:ChatMessageItemCommonTests
+            //submodules/TelegramUI/Components/Chat/ChatMessageItemCommon:ChatMessageItemCommonTests \
+            //submodules/TelegramCore:AppleVoiceTranscriptionSourceTests
       - name: Launch the real KyoGram client without signing in
         if: ${{ !cancelled() && env.KYO_VISUAL_SIM != '' }}
         timeout-minutes: 280
