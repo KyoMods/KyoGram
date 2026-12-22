@@ -86,6 +86,34 @@ final class KyoProfileVisualTests: XCTestCase {
 
     #endif
 
+    func testPastedAliasHasIdenticalSingleLineTextOnBothOwnProfileSurfaces() throws {
+        let suite = "KyoAliasTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = AstroProfilePreferences(defaults: defaults)
+        let key = "AstroGram.profile.localAlias.9"
+        let emoji = "👩🏽‍💻"
+        // This is also the read path for aliases saved by earlier releases.
+        defaults.set("Ada\tLovelace\r\n\t" + emoji + "\u{7}", forKey: key)
+        let expected = "Ada Lovelace " + emoji
+        XCTAssertEqual(preferences.alias(accountId: 9), expected)
+        XCTAssertEqual(preferences.ownHeaderAlias(accountId: 9, viewedPeerId: 9, isOwnProfileSurface: true), expected)
+        preferences.setAlias("\u{0}\u{7}\t", accountId: 9)
+        XCTAssertNil(preferences.alias(accountId: 9))
+        XCTAssertNil(defaults.object(forKey: key))
+    }
+
+    func testAliasLengthLimitDoesNotPersistTrailingAlignmentSpace() throws {
+        let suite = "KyoAliasTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let preferences = AstroProfilePreferences(defaults: defaults)
+        let prefix = String(repeating: "я", count: 47)
+        preferences.setAlias(prefix + " remainder", accountId: 9)
+        XCTAssertEqual(defaults.string(forKey: "AstroGram.profile.localAlias.9"), prefix)
+        XCTAssertEqual(preferences.alias(accountId: 9), prefix)
+    }
+
     func testContactAndCreationSwitchesDriveTheSameFactsOnBothProfileScreens() throws {
         let suite = "KyoProfileFactsTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

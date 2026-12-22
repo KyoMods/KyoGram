@@ -193,8 +193,22 @@ public struct AstroProfilePreferences {
 
     private static func normalizedAlias(_ raw: String?) -> String? {
         guard let raw else { return nil }
-        let oneLine = raw.components(separatedBy: .newlines).joined(separator: " ")
-        let value = String(oneLine.trimmingCharacters(in: .whitespacesAndNewlines).prefix(48))
+        // A pasted tab is a layout instruction in a native label, not a visible name
+        // character. Fold runs of tabs/line breaks while keeping ordinary spaces and
+        // complete graphemes (including emoji ZWJ sequences) untouched.
+        var oneLine = ""
+        var separating = false
+        for character in raw {
+            if character.isNewline || character == "\t" {
+                if !separating { oneLine.append(" ") }
+                separating = true
+            } else if !character.unicodeScalars.contains(where: { $0.properties.generalCategory == .control }) {
+                oneLine.append(character)
+                separating = false
+            }
+        }
+        let trimmed = oneLine.trimmingCharacters(in: .whitespacesAndNewlines)
+        let value = String(trimmed.prefix(48)).trimmingCharacters(in: .whitespacesAndNewlines)
         // A name made only of spaces, fillers or variation selectors is not a displayed name.
         // Keep these scalars in meaningful names: e.g. selectors and ZWJ in an emoji sequence.
         guard value.unicodeScalars.contains(where: {
