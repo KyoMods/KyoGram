@@ -25,9 +25,7 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
     private var foregroundActiveAndUnlocked = false
     private var appReduceMotion = false
     private var metrics: AstroWallpaperEffectLayout?
-    private var glowLayout: AstroWallpaperEffectLayout?
-    private var glowMode: AstroWallpaperEffectPresentation?
-    private var glowClock = AstroWallpaperGlowClock()
+    private var glowPlayback = AstroWallpaperGlowPlayback()
     private var paletteInput: AstroWallpaperEffectPalette.Input?
     private var palette: AstroWallpaperEffectPalette?
     private var contentIsDark: Bool?
@@ -148,9 +146,7 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
             glow.removeAllAnimations()
             glow.removeFromSuperlayer()
             self.glow = nil
-            self.glowLayout = nil
-            self.glowMode = nil
-            self.glowClock = AstroWallpaperGlowClock()
+            self.glowPlayback = AstroWallpaperGlowPlayback()
         }
 
         let mode = AstroWallpaperEffectLayout.winterPresentation(
@@ -194,24 +190,13 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
         let ink = UIColor(rgb: palette.glowRGB)
         glow.colors = [ink.withAlphaComponent(palette.isDark ? 0.39 : 0.30).cgColor, ink.withAlphaComponent(palette.isDark ? 0.18 : 0.14).cgColor, ink.withAlphaComponent(0).cgColor]
         let animationKey = "KyoGram.wallpaperGlow"
-        if self.glowLayout != layout || self.glowMode != mode || (mode == .animated && glow.animation(forKey: animationKey) == nil) {
-            let sameLayout = self.glowLayout == layout
-            let frozenPosition = sameLayout && self.glowMode == .animated ? glow.presentation()?.position : nil
-            if !sameLayout {
-                self.glowClock = AstroWallpaperGlowClock()
-            }
-            self.glowLayout = layout
-            self.glowMode = mode
+        if !self.glowPlayback.matches(layout: layout, mode: mode) || (mode == .animated && glow.animation(forKey: animationKey) == nil) {
+            let frame = self.glowPlayback.update(layout: layout, mode: mode,
+                time: glow.convertTime(CACurrentMediaTime(), from: nil),
+                presentedPosition: mode == .still ? glow.presentation()?.position : nil)
             glow.bounds = CGRect(origin: .zero, size: layout.glowSize)
-            glow.position = layout.glowStart
-            let now = glow.convertTime(CACurrentMediaTime(), from: nil)
-            if mode == .still {
-                if let frozenPosition {
-                    self.glowClock.pause(at: now)
-                    glow.position = frozenPosition
-                } else {
-                    self.glowClock = AstroWallpaperGlowClock()
-                }
+            glow.position = frame.position
+            guard let beginTime = frame.animationBeginTime else {
                 glow.removeAnimation(forKey: animationKey)
                 return
             }
@@ -219,7 +204,7 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
             drift.fromValue = NSValue(cgPoint: layout.glowStart)
             drift.toValue = NSValue(cgPoint: layout.glowEnd)
             drift.duration = AstroWallpaperGlowClock.driftDuration
-            drift.beginTime = self.glowClock.animationBeginTime(at: now)
+            drift.beginTime = beginTime
             drift.autoreverses = true
             drift.repeatCount = .infinity
             drift.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)

@@ -26,6 +26,31 @@ final class AstroWallpaperEffectLayoutTests: XCTestCase {
         XCTAssertEqual(clock.animationBeginTime(at: 150), 150)
     }
 
+    func testPinnedHeaderAndRotationDoNotRestartTheWallpaperSweep() throws {
+        let portrait = try XCTUnwrap(AstroWallpaperEffectLayout(size: CGSize(width: 390, height: 844), visibleTop: 94))
+        let pinned = try XCTUnwrap(AstroWallpaperEffectLayout(size: portrait.size, visibleTop: 172))
+        let landscape = try XCTUnwrap(AstroWallpaperEffectLayout(size: CGSize(width: 844, height: 390), visibleTop: 70))
+        var playback = AstroWallpaperGlowPlayback()
+        let start = playback.update(layout: portrait, mode: .animated, time: 20, presentedPosition: nil)
+        XCTAssertEqual(start.animationBeginTime, 20)
+        let resized = playback.update(layout: pinned, mode: .animated, time: 28, presentedPosition: nil)
+        XCTAssertEqual(resized.animationBeginTime, start.animationBeginTime) // already on the return leg
+
+        func sample(_ layout: AstroWallpaperEffectLayout) -> CGPoint {
+            let start = layout.glowStart, end = layout.glowEnd
+            return CGPoint(x: start.x + 0.75 * (end.x - start.x), y: start.y + 0.75 * (end.y - start.y))
+        }
+        let paused = playback.update(layout: pinned, mode: .still, time: 29, presentedPosition: sample(pinned))
+        XCTAssertNil(paused.animationBeginTime)
+        XCTAssertEqual(paused.position.x, sample(pinned).x, accuracy: 0.001)
+        let rotated = playback.update(layout: landscape, mode: .still, time: 71, presentedPosition: nil)
+        XCTAssertNil(rotated.animationBeginTime)
+        XCTAssertEqual(rotated.position.x, sample(landscape).x, accuracy: 0.001)
+        XCTAssertEqual(rotated.position.y, sample(landscape).y, accuracy: 0.001)
+        let resumed = playback.update(layout: landscape, mode: .animated, time: 100, presentedPosition: nil)
+        XCTAssertEqual(resumed.animationBeginTime, 91)
+    }
+
     func testWinterVisibilityTruthTable() {
         // A disabled, covered or critically constrained chat must not build decoration.
         // Reduce Motion / power saving stops motion, not the user's static garland.

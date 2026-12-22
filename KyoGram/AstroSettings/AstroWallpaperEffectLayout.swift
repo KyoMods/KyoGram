@@ -36,6 +36,48 @@ public struct AstroWallpaperGlowClock {
     }
 }
 
+/// Retain the drift phase when the pinned header, size or orientation changes.
+public struct AstroWallpaperGlowPlayback {
+    private var clock = AstroWallpaperGlowClock()
+    private var layout: AstroWallpaperEffectLayout?
+    private var mode: AstroWallpaperEffectPresentation?
+    private var frozenFraction: CGFloat = 0
+
+    public init() {}
+
+    public func matches(layout: AstroWallpaperEffectLayout, mode: AstroWallpaperEffectPresentation) -> Bool {
+        return self.layout == layout && self.mode == mode
+    }
+
+    public mutating func update(layout: AstroWallpaperEffectLayout, mode: AstroWallpaperEffectPresentation,
+                                time: TimeInterval, presentedPosition: CGPoint?) -> (position: CGPoint, animationBeginTime: TimeInterval?) {
+        guard mode != .hidden else {
+            self = Self()
+            return (layout.glowStart, nil)
+        }
+        if mode == .still && self.mode == .animated {
+            if let previous = self.layout, let point = presentedPosition, point.x.isFinite {
+                // Capture the eased visible position on the OLD path, not its raw time fraction.
+                // Eligible layouts have positive width and distinct endpoints.
+                self.frozenFraction = min(1, max(0, (point.x - previous.glowStart.x) / (previous.glowEnd.x - previous.glowStart.x)))
+                self.clock.pause(at: time)
+            } else {
+                // No displayed frame yet (e.g. power changed before first display).
+                self.frozenFraction = 0
+                self.clock = AstroWallpaperGlowClock()
+            }
+        }
+        self.layout = layout
+        self.mode = mode
+        if mode == .animated {
+            return (layout.glowStart, self.clock.animationBeginTime(at: time))
+        }
+        let start = layout.glowStart, end = layout.glowEnd
+        return (CGPoint(x: start.x + (end.x - start.x) * self.frozenFraction,
+                        y: start.y + (end.y - start.y) * self.frozenFraction), nil)
+    }
+}
+
 /// Geometry in chat coordinates; never depends on pixels or a wallpaper resource.
 public struct AstroWallpaperEffectLayout: Equatable {
     public let size: CGSize
