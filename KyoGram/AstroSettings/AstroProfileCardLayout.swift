@@ -37,8 +37,9 @@ public struct AstroProfileCardLayout {
         return 1 - min(1, max(0, contentOffset - 8) / 54)
     }
 
-    public static func placement(width: CGFloat, safeInset: CGFloat, navigationBottom: CGFloat, contentOffset: CGFloat, avatar: CGRect, detailsBottom: CGFloat, availableBottom: CGFloat) -> Placement? {
-        guard [width, safeInset, navigationBottom, contentOffset, avatar.minY, avatar.height, detailsBottom, availableBottom].allSatisfy(\.isFinite),
+    /// Width and side margin belong to the content band. Only its origin is in viewport coordinates.
+    public static func placement(width: CGFloat, safeInset: CGFloat, bandMinX: CGFloat = 0, navigationBottom: CGFloat, contentOffset: CGFloat, avatar: CGRect, detailsBottom: CGFloat, availableBottom: CGFloat) -> Placement? {
+        guard [bandMinX, width, safeInset, navigationBottom, contentOffset, avatar.minY, avatar.height, detailsBottom, availableBottom].allSatisfy(\.isFinite),
               width > 0, safeInset >= 0, navigationBottom >= 0, avatar.height >= 44 else { return nil }
 
         let x = max(16, safeInset)
@@ -51,7 +52,7 @@ public struct AstroProfileCardLayout {
         // Do not dim the card at rest if the host starts a few points scrolled.
         let opacity = Self.opacity(contentOffset: contentOffset)
         guard opacity > 0, cardWidth >= 280, bottom - top >= 52 else { return nil }
-        return Placement(frame: CGRect(x: x, y: top, width: cardWidth, height: bottom - top), opacity: opacity)
+        return Placement(frame: CGRect(x: bandMinX + x, y: top, width: cardWidth, height: bottom - top), opacity: opacity)
     }
 }
 

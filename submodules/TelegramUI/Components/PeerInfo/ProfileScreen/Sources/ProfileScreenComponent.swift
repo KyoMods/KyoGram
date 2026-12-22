@@ -1655,7 +1655,7 @@ final class ProfileScreenComponent: Component {
                     let availableBottom = [layout.buttonFrames.first?.minY, layout.balancePillFrame?.minY,
                         layout.musicIslandFrame?.minY, layout.leadingCardFrames.first?.minY, layout.cardFrame?.minY]
                         .compactMap { $0 }.min() ?? layout.contentBottom
-                    cardPlacement = AstroProfileCardLayout.placement(width: availableSize.width, safeInset: max(16, bandMinX + 16),
+                    cardPlacement = AstroProfileCardLayout.placement(width: bandWidth, safeInset: 16, bandMinX: bandMinX,
                         navigationBottom: environment.navigationHeight, contentOffset: 0, avatar: layout.avatarFrame,
                         detailsBottom: max(layout.statusCenterY + 10, layout.statusBadgeFrame?.maxY ?? 0), availableBottom: availableBottom)
                 } else {
