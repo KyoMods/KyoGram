@@ -26,6 +26,16 @@ final class AstroTouchSoundsTests: XCTestCase {
         XCTAssertTrue(gate.admit(requestedAt: 1.00, now: 1.00))
     }
 
+    func testAnEarlierTapCannotPlayAfterANewerCallbackEvenWhenRateLimited() {
+        var gate = AstroTouchSoundGate()
+        XCTAssertTrue(gate.admit(requestedAt: 0.10, now: 0.11))
+        XCTAssertFalse(gate.admit(requestedAt: 0.25, now: 0.26))
+        // Earlier callback still within 350 ms and outside the previous sound interval.
+        XCTAssertFalse(gate.admit(requestedAt: 0.20, now: 0.35))
+        XCTAssertTrue(gate.admit(requestedAt: 0.36, now: 0.37))
+        XCTAssertFalse(gate.admit(requestedAt: 0.36, now: 0.56))
+    }
+
     func testPreviewDiagnosesTheExistingOutputRestriction() {
         for speakerOnly in [true, false] {
             XCTAssertEqual(AstroTouchSoundBlock.outputRestriction(audioIsBusy: true, usesBuiltInSpeakerOnly: speakerOnly), .audioBusy)

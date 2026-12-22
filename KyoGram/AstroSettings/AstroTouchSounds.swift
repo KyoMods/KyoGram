@@ -73,11 +73,16 @@ public enum AstroTouchSoundBlock: Equatable {
 /// and audio-session guards can complete asynchronously, after the next tap.
 public struct AstroTouchSoundGate {
     private var lastPlayed: TimeInterval?
+    private var newestRequest: TimeInterval?
 
     public init() {}
 
     public mutating func admit(requestedAt: TimeInterval, now: TimeInterval) -> Bool {
         guard requestedAt <= now, now - requestedAt <= 0.35 else { return false }
+        // Account and audio readiness callbacks may arrive out of tap order.
+        // A superseded tap must not play even if the latest tap was rate-limited.
+        if let newestRequest, requestedAt <= newestRequest { return false }
+        self.newestRequest = requestedAt
         if let lastPlayed, now - lastPlayed < 0.18 { return false }
         self.lastPlayed = now
         return true
