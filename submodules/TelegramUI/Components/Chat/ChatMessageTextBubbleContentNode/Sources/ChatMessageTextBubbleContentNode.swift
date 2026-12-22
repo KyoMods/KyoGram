@@ -1195,6 +1195,14 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
     @discardableResult
     public func animateAstroTextArrival() -> Bool {
         guard self.canRenderKyoArrival else { return false }
+        self.applyAstroTextArrival()
+        return true
+    }
+
+    /// The composer already owns a live send transition. Both copies of single-line
+    /// text sit inside this container, so animate their shared surface, not two
+    /// identically placed strings whose individual fades almost cancel each other.
+    private func applyAstroTextArrival() {
         // Async glyph drawing could formerly finish after most of the fade had already played.
         self.textNode.textNode.displayContentsImmediately()
         let layer = self.containerNode.layer
@@ -1216,7 +1224,6 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
         arrival.timingFunction = CAMediaTimingFunction(name: .easeOut)
         // Keep the text, highlights and spoiler coverings together. Model values remain untouched.
         layer.add(arrival, forKey: "KyoGram.textArrival")
-        return true
     }
 
     public func cancelAstroTextArrival() {
@@ -1966,18 +1973,21 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
         if crossfadesFromSource {
             self.containerNode.view.addSubview(sourceView)
 
-            sourceView.layer.animateAlpha(from: 1.0, to: 0.0, duration: smoothTextArrival ? 0.20 : 0.1, removeOnCompletion: false, completion: { [weak sourceView] _ in
+            sourceView.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.1, removeOnCompletion: false, completion: { [weak sourceView] _ in
                 sourceView?.removeFromSuperview()
             })
-            self.textNode.textNode.layer.animateAlpha(from: 0.0, to: 1.0, duration: smoothTextArrival ? 0.22 : 0.08)
+            self.textNode.textNode.layer.animateAlpha(from: 0.0, to: 1.0, duration: 0.08)
         } else {
             // The text is otherwise drawn off the main thread after this frame: with no copy to cover for it, the
             // bubble would fly with no text in it.
-            self.textNode.textNode.displayContentsImmediately()
-            if smoothTextArrival {
-                // One copy only: the input and destination wrap multi-line text differently.
-                self.containerNode.layer.animateAlpha(from: 0.4, to: self.containerNode.alpha, duration: 0.22)
+            if !smoothTextArrival {
+                self.textNode.textNode.displayContentsImmediately()
             }
+        }
+        if smoothTextArrival {
+            // The input snapshot travels with the destination. Keep the original
+            // single/multi-line handoff and bubble flight; reveal the shared text once.
+            self.applyAstroTextArrival()
         }
 
         let offset = CGPoint(

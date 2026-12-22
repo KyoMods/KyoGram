@@ -10,12 +10,12 @@ final class KyoTextArrivalRenderingTests: XCTestCase {
     private let arrivalKey = "KyoGram.textArrival"
 
     @MainActor
-    private func content() throws -> (ChatMessageTextBubbleContentNode, ChatMessageTextBubbleContentNode.ContainerNode, InteractiveTextNode) {
+    private func content(text: String = "Проверка появления текста") throws -> (ChatMessageTextBubbleContentNode, ChatMessageTextBubbleContentNode.ContainerNode, InteractiveTextNode) {
         let row = ChatMessageTextBubbleContentNode()
         let container = try XCTUnwrap(row.subnodes?.compactMap { $0 as? ChatMessageTextBubbleContentNode.ContainerNode }.first)
         let glyphs = try XCTUnwrap(container.subnodes?.compactMap { $0 as? InteractiveTextNode }.first)
         let (layout, apply) = InteractiveTextNode.asyncLayout(glyphs)(InteractiveTextNodeLayoutArguments(
-            attributedString: NSAttributedString(string: "Проверка появления текста", attributes: [.font: UIFont.systemFont(ofSize: 16)]),
+            attributedString: NSAttributedString(string: text, attributes: [.font: UIFont.systemFont(ofSize: 16)]),
             maximumNumberOfLines: 0, truncationType: .end, constrainedSize: CGSize(width: 220, height: 100)
         ))
         XCTAssertTrue(apply(.init(animation: .None, spoilerTextColor: .black, spoilerEffectColor: .gray,
@@ -26,6 +26,28 @@ final class KyoTextArrivalRenderingTests: XCTestCase {
         container.frame = bounds
         glyphs.frame = bounds
         return (row, container, glyphs)
+    }
+
+    @MainActor
+    func testRealComposerFlightRevealsItsSharedTextSurfaceOnlyWhenEnabled() throws {
+        for text in ["Hi", "Line one\nLine two"] {
+            for enabled in [false, true] {
+                let (row, container, _) = try self.content(text: text)
+                let snapshot = UIView(frame: row.bounds)
+                row.animateFrom(sourceView: snapshot, scrollOffset: 0, widthDifference: 0,
+                                transition: .init(horizontal: .immediate, vertical: .immediate),
+                                smoothTextArrival: enabled)
+                let group = container.layer.animation(forKey: self.arrivalKey) as? CAAnimationGroup
+                if enabled {
+                    let effects = try XCTUnwrap(group?.animations).compactMap { $0 as? CABasicAnimation }
+                    XCTAssertTrue(effects.contains { $0.keyPath == "transform.translation.y" && $0.isAdditive })
+                    XCTAssertTrue(effects.contains { $0.keyPath == "opacity" })
+                } else {
+                    XCTAssertNil(group)
+                }
+                XCTAssertEqual(container.layer.opacity, 1)
+            }
+        }
     }
 
     @MainActor
