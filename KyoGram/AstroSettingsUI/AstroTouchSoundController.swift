@@ -213,6 +213,7 @@ func astroTouchSoundController(context: AccountContext) -> ViewController {
     let choice = ValuePromise(preferences.choice(accountId: accountId), ignoreRepeated: true)
     let previewStatus = ValuePromise<AstroTouchSoundPreviewStatus>(.idle, ignoreRepeated: true)
     var previewId: UInt = 0
+    var choiceRequestId: UInt = 0
     let preview = {
         previewId &+= 1
         let requestId = previewId
@@ -231,7 +232,12 @@ func astroTouchSoundController(context: AccountContext) -> ViewController {
         }
     }
     let actions = AstroTouchSoundActions(setChoice: { value in
+        // The account check is asynchronous. A later selection (including Off)
+        // must supersede an earlier one even if its callback arrives first.
+        choiceRequestId &+= 1
+        let requestId = choiceRequestId
         astroWithActiveTouchSoundAccount(context: context) {
+            guard requestId == choiceRequestId else { return }
             preferences.set(value, accountId: accountId)
             choice.set(value)
             if value == .off {
