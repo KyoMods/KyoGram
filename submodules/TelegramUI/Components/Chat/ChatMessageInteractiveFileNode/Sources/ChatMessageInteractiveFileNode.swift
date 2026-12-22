@@ -572,6 +572,8 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
         
         if shouldBeginTranscription {
             if self.transcribeDisposable == nil {
+                // Starting any route releases the previous result's presentation ownership.
+                self.appleSpeechSource = nil
                 self.audioTranscriptionState = .inProgress
                 self.requestUpdateLayout(true)
                 
@@ -638,6 +640,7 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                             let _ = context.engine.messages.storeLocallyTranscribedAudio(messageId: message.id, text: text, isFinal: true, error: nil, expectedVoiceResourceId: file.resource.id).startStandalone()
                         case let .failure(error):
                             guard let arguments = self.arguments else { return }
+                            self.appleSpeechSource = nil
                             self.audioTranscriptionState = .collapsed
                             self.requestUpdateLayout(true)
                             let presentationData = context.sharedContext.currentPresentationData.with { $0 }
@@ -647,7 +650,8 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                     }, completed: { [weak self, weak holder] in
                         guard let self, let holder else { return }
                         if let current = self.transcribeDisposable as? MetaDisposable, current === holder {
-                            self.appleSpeechSource = nil
+                            // The transaction may still skip a replaced voice. Keep a successful
+                            // result tied to its source so the next layout can collapse the spinner.
                             self.transcribeDisposable = nil
                         }
                         holder.dispose()
