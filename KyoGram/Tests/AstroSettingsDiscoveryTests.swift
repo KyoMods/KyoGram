@@ -119,6 +119,21 @@ final class AstroSettingsDiscoveryTests: XCTestCase {
         XCTAssertEqual(rowIDs(rows), [AstroSettingsEntry.profilePreferences.stableId])
     }
 
+    func testEffectTitlesFindTheRealChatEffectsPage() {
+        let expected = [AstroSettingsEntry.chatEffects.stableId]
+        for query in ["снег и гирлянда", "плавное появление текста", "свечение вокруг сообщений",
+                      "мини-аватары", "стеклянные текстовые сообщения", "slide in new message text",
+                      "winter snow and string lights", "accent tint and blur"] {
+            XCTAssertEqual(rowIDs(screen(query)), expected, query)
+        }
+        let localized = AstroSettingsLanguage(languageCode: "fr", resolve: { key, english, _, _ in
+            key == "ChatEffects.WinterSnowAndStringLights" ? "Neige et guirlande" : english
+        })
+        let rows = AstroSettingsScreenEntry.build(rows: fixture, query: "guirlande", group: nil, version: nil, contentSize: "", language: localized)
+        XCTAssertEqual(rowIDs(rows), expected)
+        XCTAssertTrue(rowIDs(screen("снег", rows: [.mediaSettings])).isEmpty)
+    }
+
     func testEachGettableResultHasAnActionAndSharedFootnotesAreNotDuplicated() {
         for row in fixture where !row.isFootnote {
             for label in [row.label.russian, row.label.english] {

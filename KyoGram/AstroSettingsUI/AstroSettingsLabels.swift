@@ -1,5 +1,33 @@
 import AstroSettings
 
+extension AstroChatEffect {
+    var settingsLabel: AstroSettingsLabel {
+        switch self {
+        case .bubbleGlow: return .init("ChatEffects.MessageBubbleGlow", "Message Bubble Glow", "Свечение вокруг сообщений")
+        case .hideDeleteParticles: return .init("ChatEffects.TurnOffDeletionParticles", "Turn Off Deletion Particles", "Отключить частицы при удалении")
+        case .sendLandingPulse: return .init("ChatEffects.TextSendLandingPulse", "Text Send Landing Pulse", "Пружинящая анимация отправки")
+        case .risingMessageText: return .init("ChatEffects.SlideInNewMessageText", "Slide In New Message Text", "Плавное появление текста")
+        case .typingWave: return .init("ChatEffects.WaveTypingIndicator", "Wave Typing Indicator", "Волна в индикаторе набора")
+        case .authorMiniAvatar: return .init("ChatEffects.MiniAvatarsByGroupSenderNames", "Mini Avatars by Group Sender Names", "Мини-аватары рядом с именами в группах")
+        case .wallpaperGlow: return .init("ChatEffects.AnimateWallpaperGlow", "Animate Wallpaper Glow", "Анимированное свечение фона")
+        case .winterWallpaper: return .init("ChatEffects.WinterSnowAndStringLights", "Winter Snow and String Lights", "Снег и гирлянда")
+        case .messageGlassTint: return .init("ChatEffects.TintTranslucentTextBubbles", "Glass text bubbles", "Стеклянные текстовые сообщения")
+        }
+    }
+}
+
+extension AstroInlineButtonGlass {
+    var settingsLabel: AstroSettingsLabel {
+        switch self {
+        case .stock: return .init("ChatEffects.DefaultButtons", "Default Buttons", "Обычные кнопки")
+        case .system: return .init("ChatEffects.SystemGlassWhereAvailable", "System Glass Where Available", "Системный эффект стекла, если доступен")
+        case .tinted: return .init("ChatEffects.AccentTintAndBlur", "Accent Tint and Blur", "Цветной фон с размытием")
+        }
+    }
+}
+
+let astroInlineButtonsHeading = AstroSettingsLabel("ChatEffects.InlineMessageButtons", "INLINE MESSAGE BUTTONS", "Кнопки в сообщениях")
+
 extension AstroSettingsEntry {
     var group: AstroSettingsGroup {
         switch self {
@@ -59,6 +87,8 @@ extension AstroSettingsEntry {
     /// as the destination so localized queries reach the right settings page.
     var routeLabels: [AstroSettingsLabel] {
         switch self {
+        case .chatEffects:
+            return AstroChatEffect.allCases.map(\.settingsLabel) + [astroInlineButtonsHeading] + AstroInlineButtonGlass.allCases.map(\.settingsLabel)
         case .profilePreferences:
             return [
                 .init("Profile.ShowPeerId", "Show Telegram ID", "Показывать ID Telegram"),

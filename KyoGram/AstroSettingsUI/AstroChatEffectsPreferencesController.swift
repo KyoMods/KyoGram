@@ -47,16 +47,11 @@ private enum AstroChatEffectEntry: ItemListNodeEntry {
         let args = arguments as! AstroChatEffectsArguments
         switch self {
         case .glassHeader:
-            return ItemListSectionHeaderItem(presentationData: presentationData, text: language.text("ChatEffects.InlineMessageButtons", "INLINE MESSAGE BUTTONS", "Кнопки в сообщениях"), sectionId: self.section)
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: astroInlineButtonsHeading.display(language), sectionId: self.section)
         case .glassHelp:
             return ItemListTextItem(presentationData: presentationData, text: .plain(language.text("ChatEffects.InlineHelp", "Changes ordinary bot buttons inside and below messages, not text links. Payment, sign-in, permission and specially colored buttons keep their original appearance.", "Меняет обычные кнопки бота внутри сообщения и под ним, но не ссылки в его тексте. Кнопки оплаты, входа, запроса разрешений и кнопки с заданным ботом цветом сохраняют свой вид.")), sectionId: self.section)
         case let .glass(style, selected):
-            let title: String
-            switch style {
-            case .stock: title = language.text("ChatEffects.DefaultButtons", "Default Buttons", "Обычные кнопки")
-            case .system: title = language.text("ChatEffects.SystemGlassWhereAvailable", "System Glass Where Available", "Системный эффект стекла, если доступен")
-            case .tinted: title = language.text("ChatEffects.AccentTintAndBlur", "Accent Tint and Blur", "Цветной фон с размытием")
-            }
+            let title = style.settingsLabel.display(language)
             return ItemListCheckboxItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { args.setGlass(style) })
         case let .effect(effect, enabled):
             return self.effectItem(presentationData: presentationData, effect: effect, enabled: enabled, update: args.setEffect)
@@ -65,35 +60,26 @@ private enum AstroChatEffectEntry: ItemListNodeEntry {
 
     private func effectItem(presentationData: ItemListPresentationData, effect: AstroChatEffect, enabled: Bool, update: @escaping (AstroChatEffect, Bool) -> Void) -> ListViewItem {
         let language = AstroSettingsLanguage(strings: presentationData.strings)
-        let title: String
+        let title = effect.settingsLabel.display(language)
         let description: String
         switch effect {
         case .bubbleGlow:
-            title = language.text("ChatEffects.MessageBubbleGlow", "Message Bubble Glow", "Свечение вокруг сообщений")
             description = language.text("ChatEffects.AddsASubtleThemeColoredHalo", "Adds a subtle theme-colored halo outside chat bubbles. Reopen the chat to refresh the appearance.", "Добавляет мягкое свечение цвета темы вокруг сообщений. Чтобы увидеть изменения, откройте чат заново.")
         case .hideDeleteParticles:
-            title = language.text("ChatEffects.TurnOffDeletionParticles", "Turn Off Deletion Particles", "Отключить частицы при удалении")
             description = language.text("ChatEffects.KeepsTheUsualListTransitionInstead", "Keeps the usual list transition instead of the dust effect when a message is removed.", "При удалении сообщение исчезает как обычно, не рассыпаясь в пыль.")
         case .sendLandingPulse:
-            title = language.text("ChatEffects.TextSendLandingPulse", "Text Send Landing Pulse", "Пружинящая анимация отправки")
             description = language.text("ChatEffects.AddsATinyBounceAtThe", "Adds a tiny bounce at the end of the animation when you send text from the composer.", "В конце отправки текстовое сообщение слегка пружинит.")
         case .risingMessageText:
-            title = language.text("ChatEffects.SlideInNewMessageText", "Slide In New Message Text", "Плавное появление текста")
             description = language.text("ChatEffects.GentlySlidesTheTextIntoIts", "Gently slides the text into its bubble when new messages are animated into the list.", "Текст плавно появляется внутри нового сообщения.")
         case .typingWave:
-            title = language.text("ChatEffects.WaveTypingIndicator", "Wave Typing Indicator", "Волна в индикаторе набора")
             description = language.text("ChatEffects.ChangesTheThreeDotsInThe", "Changes the three dots in the chat title to a wave when someone is typing.", "Когда собеседник печатает, три точки в заголовке чата движутся волной.")
         case .authorMiniAvatar:
-            title = language.text("ChatEffects.MiniAvatarsByGroupSenderNames", "Mini Avatars by Group Sender Names", "Мини-аватары рядом с именами в группах")
             description = language.text("ChatEffects.ShowsASmallAvatarAlongsideAn", "Shows a small avatar alongside an existing sender name on incoming group messages. It doesn't show an avatar for anonymous or forwarded senders. If Telegram already shows the sender’s avatar, no second one is added.", "Показывает маленький аватар рядом с именем отправителя в группе. Не добавляет аватар анонимным авторам и пересланным сообщениям. Если Telegram уже показывает аватар автора, второй не добавляется.")
         case .wallpaperGlow:
-            title = language.text("ChatEffects.AnimateWallpaperGlow", "Animate Wallpaper Glow", "Анимированное свечение фона")
             description = language.text("ChatEffects.AddsASlowGlowBehindMessages", "A slow glow behind messages on any chat wallpaper, including photos and patterns. Motion pauses when the chat is inactive or the device limits effects.", "Мягкое свечение за сообщениями на любых обоях, в том числе с фото и узорами. Анимация приостанавливается вне открытого чата и при ограничении эффектов устройством.")
         case .winterWallpaper:
-            title = language.text("ChatEffects.WinterSnowAndStringLights", "Winter Snow and String Lights", "Снег и гирлянда")
             description = language.text("ChatEffects.AddsSubtleSnowAndAString", "Shows snow and a string of lights on any chat wallpaper. Animation pauses when the chat is inactive or the device limits effects.", "Показывает снег и гирлянду поверх любых обоев чата. Анимация приостанавливается вне открытого чата и при ограничении эффектов устройством.")
         case .messageGlassTint:
-            title = language.text("ChatEffects.TintTranslucentTextBubbles", "Glass text bubbles", "Стеклянные текстовые сообщения")
             description = language.text("ChatEffects.AddsAHintOfYourTheme", "Gives text bubbles a frosted background on any chat wallpaper. Photos and videos keep their original appearance.", "Матовое стекло под текстом на любых обоях чата. Фото и видео не меняются.")
         }
         return ItemListSwitchItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, text: description, value: enabled, sectionId: self.section, style: .blocks, updated: { update(effect, $0) })
