@@ -39,3 +39,29 @@ public struct KyoTextArrivalWindow<ID: Hashable> {
         self.entries.removeAll(keepingCapacity: true)
     }
 }
+
+/// MessageIndex orders equal timestamps by namespace before message id. An
+/// unacknowledged local send therefore sorts after every cloud reply in the
+/// same second. It still bounds older timestamps, but is not a server id.
+public struct KyoTextArrivalFrontier<Index: Comparable> {
+    private var newest: Index?
+    private var newestWithoutPendingSend: Index?
+
+    public init() {}
+
+    public mutating func include(_ index: Index, pendingLocalSend: Bool) {
+        if self.newest.map({ index > $0 }) ?? true {
+            self.newest = index
+        }
+        if !pendingLocalSend && (self.newestWithoutPendingSend.map({ index > $0 }) ?? true) {
+            self.newestWithoutPendingSend = index
+        }
+    }
+
+    public func watermark(for candidate: Index, isCloud: Bool, timestamp: (Index) -> Int32) -> Index? {
+        if isCloud, let newest = self.newest, timestamp(newest) == timestamp(candidate) {
+            return self.newestWithoutPendingSend
+        }
+        return self.newest
+    }
+}

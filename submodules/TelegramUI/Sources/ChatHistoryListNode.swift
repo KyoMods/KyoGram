@@ -4818,13 +4818,21 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                !previous.originalView.holeLater, !transition.historyView.originalView.holeLater,
                AstroChatEffectsPreferences.shared.usesMotionEffect(.risingMessageText, accountId: self.context.account.id.int64,
                     reduceMotion: UIAccessibility.isReduceMotionEnabled || UIAccessibility.isVoiceOverRunning || self.context.sharedContext.currentPresentationData.with { $0.reduceMotion }) {
-                let previousIds = Set(previous.originalView.entries.map { $0.message.id })
-                let previousNewest = previous.originalView.entries.map { $0.message.index }.max()
+                var previousIds = Set<MessageId>()
+                var frontier = KyoTextArrivalFrontier<MessageIndex>()
+                for entry in previous.originalView.entries {
+                    let message = entry.message
+                    previousIds.insert(message.id)
+                    let pending = message.id.namespace == Namespaces.Message.Local && !message.flags.contains(.Incoming)
+                        && !message.flags.intersection([.Unsent, .Sending, .Failed]).isEmpty
+                    frontier.include(message.index, pendingLocalSend: pending)
+                }
                 let arriving = transition.historyView.originalView.entries.compactMap { entry -> MessageId? in
                     let message = entry.message
                     guard message.flags.contains(.Incoming), !message.text.isEmpty,
                           !message.attributes.contains(where: { $0 is TypingDraftMessageAttribute }),
-                          KyoTextArrivalWindow<MessageId>.isNewer(message.id, at: message.index, previousIds: previousIds, previousNewest: previousNewest) else {
+                          KyoTextArrivalWindow<MessageId>.isNewer(message.id, at: message.index, previousIds: previousIds,
+                            previousNewest: frontier.watermark(for: message.index, isCloud: message.id.namespace == Namespaces.Message.Cloud, timestamp: \.timestamp)) else {
                         return nil
                     }
                     return message.id
