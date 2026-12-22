@@ -25,6 +25,7 @@ MENU = "FolderRow OrbitGeometry SettingsDiscovery SettingsIndex SettingsLabels S
 CHAT = "submodules/TelegramUI/Components/ChatControllerInteraction"
 PROFILE = "submodules/TelegramUI/Components/PeerInfo/ProfileModel"
 CHAT_LIST = "submodules/ChatListUI"
+CHAT_COMMON = "submodules/TelegramUI/Components/Chat/ChatMessageItemCommon"
 NOTIFICATIONS = "Telegram/NotificationService"
 SIGNALS = "submodules/SSignalKit/SwiftSignalKit/Source"
 # Just the production Signal primitives required by the notification gate, not the
@@ -37,10 +38,12 @@ EXTRA_SOURCES = {
     "Sources/ChatControllerInteraction": [f"{CHAT}/Sources/KyoTextArrivalWindow.swift"],
     "Sources/ProfileModel": [f"{PROFILE}/Sources/ProfileNameLines.swift"],
     "Sources/ChatListUI": [f"{CHAT_LIST}/Sources/AstroSearchWeekCardLayout.swift"],
+    "Sources/ChatMessageItemCommon": [f"{CHAT_COMMON}/Sources/ChatMessageAuthorNameLine.swift"],
     "Tests/RuntimePolicyTests": [
         f"{CHAT}/Tests/KyoTextArrivalWindowTests.swift",
         f"{PROFILE}/Tests/ProfileNameLinesTests.swift",
         f"{CHAT_LIST}/Tests/AstroSearchWeekCardLayoutTests.swift",
+        f"{CHAT_COMMON}/Tests/ChatMessageAuthorNameLineTests.swift",
         f"{NOTIFICATIONS}/Sources/NotificationVoiceAttachmentPath.swift",
         f"{NOTIFICATIONS}/HostTests/NotificationVoiceAttachmentPathTests.swift",
     ],
@@ -50,8 +53,8 @@ import PackageDescription
 let package = Package(name: "KyoGramPortableTests", targets: [
     .target(name: "MergeLists"), .target(name: "AstroSettings"),
     .testTarget(name: "CoverageTests", dependencies: ["AstroSettings", "MergeLists"]),
-    .target(name: "SwiftSignalKit"), .target(name: "ChatControllerInteraction"), .target(name: "ProfileModel"), .target(name: "ChatListUI"),
-    .testTarget(name: "RuntimePolicyTests", dependencies: ["SwiftSignalKit", "ChatControllerInteraction", "ProfileModel", "ChatListUI"])
+    .target(name: "SwiftSignalKit"), .target(name: "ChatControllerInteraction"), .target(name: "ProfileModel"), .target(name: "ChatListUI"), .target(name: "ChatMessageItemCommon"),
+    .testTarget(name: "RuntimePolicyTests", dependencies: ["SwiftSignalKit", "ChatControllerInteraction", "ProfileModel", "ChatListUI", "ChatMessageItemCommon"])
 ])
 """
 
