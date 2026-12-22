@@ -1,5 +1,19 @@
+import Foundation
 import AstroSettings
 import TelegramCore
+
+// Shared with the actual black dim layer. Pattern intensity controls pattern
+// blending, not photo dimming, and light themes never add this overlay.
+func kyoWallpaperPhotoDimOpacity(wallpaper: TelegramWallpaper, themeIsDark: Bool) -> CGFloat {
+    guard themeIsDark else { return 0 }
+    let intensity: Int32?
+    switch wallpaper {
+    case let .image(_, settings): intensity = settings.intensity
+    case let .file(file) where !file.isPattern: intensity = file.settings.intensity
+    default: return 0
+    }
+    return CGFloat(min(100, max(0, intensity ?? 0))) / 100
+}
 
 /// Both the halo around a message and the glow behind the chat sit over the
 /// displayed wallpaper, not a single gradient stop or a pattern's raw colors.
@@ -15,5 +29,8 @@ public func kyoWallpaperEffectPaletteInput(wallpaper: TelegramWallpaper, accent:
     default:
         colors = []
     }
-    return AstroWallpaperEffectPalette.Input(accent: accent, themeIsDark: themeIsDark, surfaceColors: colors)
+    return AstroWallpaperEffectPalette.Input(
+        accent: accent, themeIsDark: themeIsDark, surfaceColors: colors,
+        photoDimOpacity: kyoWallpaperPhotoDimOpacity(wallpaper: wallpaper, themeIsDark: themeIsDark)
+    )
 }

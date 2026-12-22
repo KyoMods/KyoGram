@@ -28,7 +28,7 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
     private var glowPlayback = AstroWallpaperGlowPlayback()
     private var paletteInput: AstroWallpaperEffectPalette.Input?
     private var palette: AstroWallpaperEffectPalette?
-    private var contentIsDark: Bool?
+    private var contentStats: WallpaperContentStats?
     private var visibleTop: CGFloat = 0
     private var ornamentSpaceAvailable = false
 
@@ -67,12 +67,11 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
             self.reconcile()
         }))
         self.wallpaperStats.set((backgroundNode.contentStatsSignal
-        |> map { $0?.isDark }
         |> distinctUntilChanged
-        |> deliverOnMainQueue).startStrict(next: { [weak self] contentIsDark in
+        |> deliverOnMainQueue).startStrict(next: { [weak self] contentStats in
             guard let self else { return }
-            self.contentIsDark = contentIsDark
-            let palette = self.paletteInput?.resolve(contentIsDark: contentIsDark)
+            self.contentStats = contentStats
+            let palette = self.paletteInput?.resolve(contentIsDark: contentStats?.isDark, photoBrightness: contentStats?.photoBrightness)
             guard self.palette != palette else { return }
             self.palette = palette
             self.reconcile()
@@ -122,7 +121,7 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
         self.metrics = metrics
         self.ornamentSpaceAvailable = ornamentsFit
         self.paletteInput = input
-        self.palette = input.resolve(contentIsDark: self.contentIsDark)
+        self.palette = input.resolve(contentIsDark: self.contentStats?.isDark, photoBrightness: self.contentStats?.photoBrightness)
         self.reconcile()
     }
 

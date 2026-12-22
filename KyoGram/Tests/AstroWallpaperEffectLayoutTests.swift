@@ -121,6 +121,27 @@ final class AstroWallpaperEffectLayoutTests: XCTestCase {
         XCTAssertEqual(photo.resolve(contentIsDark: false), beforeDownload)
     }
 
+    func testBrightPhotoCanBecomeDarkAfterNightDimming() {
+        let dimmed = AstroWallpaperEffectPalette.Input(accent: 0, themeIsDark: true, surfaceColors: [], photoDimOpacity: 0.30)
+        // Both photos have light source pixels; only the 70% sample crosses the threshold.
+        let darker = dimmed.resolve(contentIsDark: false, photoBrightness: 0.70)
+        XCTAssertTrue(darker.isDark)
+        XCTAssertNotEqual(darker.glowRGB, 0)
+        XCTAssertFalse(dimmed.resolve(contentIsDark: false, photoBrightness: 0.90).isDark)
+        let undimmed = AstroWallpaperEffectPalette.Input(accent: 0, themeIsDark: true, surfaceColors: [])
+        XCTAssertFalse(undimmed.resolve(contentIsDark: false, photoBrightness: 0.70).isDark)
+    }
+
+    func testOpaquePhotoDimStaysDarkBeforeAndAfterLightPhotoMetadataArrives() {
+        let input = AstroWallpaperEffectPalette.Input(accent: 0, themeIsDark: true, surfaceColors: [], photoDimOpacity: 1)
+        let waiting = input.resolve(contentIsDark: nil)
+        let delivered = input.resolve(contentIsDark: false, photoBrightness: 1)
+        XCTAssertTrue(delivered.isDark)
+        XCTAssertNotEqual(delivered.glowRGB, 0)
+        XCTAssertEqual(delivered, waiting)
+        XCTAssertEqual(delivered, input.resolve(contentIsDark: false))
+    }
+
     func testSolidAndGradientUseCurrentStopsNotTheLastPhotoStats() {
         for colors: [UInt32] in [[0x232323], [0x232323, 0x4c1021]] {
             let palette = AstroWallpaperEffectPalette.Input(accent: 0xffffff, themeIsDark: false, surfaceColors: colors)

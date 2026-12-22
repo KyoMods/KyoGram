@@ -247,10 +247,17 @@ public protocol WallpaperEdgeEffectNode: ASDisplayNode {
 public struct WallpaperContentStats: Equatable {
     public let isDark: Bool
     public let isSaturated: Bool
+    public let photoBrightness: CGFloat?
     
-    public init(isDark: Bool, isSaturated: Bool) {
+    public init(isDark: Bool, isSaturated: Bool, photoBrightness: CGFloat? = nil) {
         self.isDark = isDark
         self.isSaturated = isSaturated
+        self.photoBrightness = photoBrightness
+    }
+
+    fileprivate init(photo: UIImage) {
+        let brightness = calculateWallpaperBrightness(from: photo)
+        self.init(isDark: brightness <= 0.55, isSaturated: calculateWallpaperSaturation(from: photo) > 0.35, photoBrightness: brightness)
     }
 }
 
@@ -1273,24 +1280,7 @@ public final class WallpaperBackgroundNodeImpl: ASDisplayNode, WallpaperBackgrou
         guard let wallpaper = self.wallpaper, let theme = self.bubbleTheme else {
             return
         }
-        var dimAlpha: Float = 0.0
-        if theme.overallDarkAppearance == true {
-            var intensity: Int32?
-            switch wallpaper {
-            case let .image(_, settings):
-                intensity = settings.intensity
-            case let .file(file):
-                if !file.isPattern {
-                    intensity = file.settings.intensity
-                }
-            default:
-                break
-            }
-            if let intensity, intensity > 0 {
-                dimAlpha = max(0.0, min(1.0, Float(intensity) / 100.0))
-            }
-        }
-        self.dimLayer.opacity = dimAlpha
+        self.dimLayer.opacity = Float(kyoWallpaperPhotoDimOpacity(wallpaper: wallpaper, themeIsDark: theme.overallDarkAppearance))
     }
 
     public func update(wallpaper: TelegramWallpaper, animated: Bool) {
@@ -1419,7 +1409,7 @@ public final class WallpaperBackgroundNodeImpl: ASDisplayNode, WallpaperBackgrou
                     self.contentNode.contents = image.cgImage
                     self.blurredBackgroundContents = generateBlurredContents(image: image, dimColor: wallpaperDimColor)
                     self.wallpaperDisposable.set(nil)
-                    updateContentStats(WallpaperContentStats(isDark: calculateWallpaperBrightness(from: image) <= 0.55, isSaturated: calculateWallpaperSaturation(from: image) > 0.35))
+                    updateContentStats(WallpaperContentStats(photo: image))
                     Queue.mainQueue().justDispatch {
                         self._isReady.set(true)
                     }
@@ -1427,7 +1417,7 @@ public final class WallpaperBackgroundNodeImpl: ASDisplayNode, WallpaperBackgrou
                     self.contentNode.contents = image.cgImage
                     self.blurredBackgroundContents = generateBlurredContents(image: image, dimColor: wallpaperDimColor)
                     self.wallpaperDisposable.set(nil)
-                    self.updateContentStats(WallpaperContentStats(isDark: calculateWallpaperBrightness(from: image) <= 0.55, isSaturated: calculateWallpaperSaturation(from: image) > 0.35))
+                    self.updateContentStats(WallpaperContentStats(photo: image))
                     Queue.mainQueue().justDispatch {
                         self._isReady.set(true)
                     }
@@ -1446,7 +1436,7 @@ public final class WallpaperBackgroundNodeImpl: ASDisplayNode, WallpaperBackgrou
                         strongSelf.contentNode.contents = image.0?.cgImage
                         if let image = image.0 {
                             strongSelf.blurredBackgroundContents = generateBlurredContents(image: image, dimColor: wallpaperDimColor)
-                            strongSelf.updateContentStats(WallpaperContentStats(isDark: calculateWallpaperBrightness(from: image) <= 0.55, isSaturated: calculateWallpaperSaturation(from: image) > 0.35))
+                            strongSelf.updateContentStats(WallpaperContentStats(photo: image))
                         } else {
                             strongSelf.blurredBackgroundContents = nil
                         }

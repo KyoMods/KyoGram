@@ -17,6 +17,22 @@ final class KyoBubbleGlowPaletteTests: XCTestCase {
         XCTAssertEqual(halo([first, first]), accent, "Keep the original accent where it is visible")
     }
 
+    func testNightPhotoDimUsesActualImageAndNonPatternFileSettings() {
+        let image = TelegramWallpaper.image([], WallpaperSettings(intensity: 100))
+        guard case .file(var file) = TelegramWallpaper.emoticonWallpaper(emoticon: "🌙") else {
+            return XCTFail("Expected a file wallpaper fixture")
+        }
+        file.isPattern = false
+        file.settings = WallpaperSettings(intensity: 100)
+        for wallpaper in [image, .file(file)] {
+            let night = kyoWallpaperEffectPaletteInput(wallpaper: wallpaper, accent: 0, themeIsDark: true)
+            XCTAssertTrue(night.resolve(contentIsDark: false).isDark)
+            XCTAssertNotEqual(night.resolve(contentIsDark: false).glowRGB, 0)
+            let day = kyoWallpaperEffectPaletteInput(wallpaper: wallpaper, accent: 0, themeIsDark: false)
+            XCTAssertFalse(day.resolve(contentIsDark: false).isDark)
+        }
+    }
+
     func testBubbleHaloUsesTheDisplayedPatternIntensity() {
         guard case .file(var pattern) = TelegramWallpaper.emoticonWallpaper(emoticon: "🌙") else {
             return XCTFail("Expected a file wallpaper fixture")

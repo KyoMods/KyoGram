@@ -218,16 +218,27 @@ public struct AstroWallpaperEffectPalette: Equatable {
         private let themeIsDark: Bool
         private let surfaceColors: [UInt32]
 
-        public init(accent: UInt32, themeIsDark: Bool, surfaceColors: [UInt32]) {
+        private let photoDimOpacity: CGFloat
+
+        public init(accent: UInt32, themeIsDark: Bool, surfaceColors: [UInt32], photoDimOpacity: CGFloat = 0) {
             self.accent = accent
             self.themeIsDark = themeIsDark
             self.surfaceColors = surfaceColors
+            self.photoDimOpacity = photoDimOpacity
         }
 
-        public func resolve(contentIsDark: Bool?) -> AstroWallpaperEffectPalette {
+        public func resolve(contentIsDark: Bool?, photoBrightness: CGFloat? = nil) -> AstroWallpaperEffectPalette {
             let isDark: Bool
             if self.surfaceColors.isEmpty {
-                isDark = contentIsDark ?? self.themeIsDark
+                if self.photoDimOpacity > 0, let photoBrightness {
+                    // Photo stats describe the original pixels, below the black dim layer.
+                    isDark = photoBrightness * (1 - self.photoDimOpacity) <= 0.55
+                } else if self.photoDimOpacity >= 0.45 {
+                    // Even a white photo is dark behind this much black; works before decoding.
+                    isDark = true
+                } else {
+                    isDark = contentIsDark ?? self.themeIsDark
+                }
             } else {
                 let luma = self.surfaceColors.map(AstroWallpaperEffectLayout.luminance).reduce(0, +)
                 isDark = luma / Double(self.surfaceColors.count) < 0.34
