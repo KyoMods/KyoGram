@@ -95,4 +95,13 @@ final class ChatMessageBubblelessGlassTests: XCTestCase {
         XCTAssertNil(chatMessageBubblelessGlassIconTint(isStyled: false, iconTint: nil, titleColor: title))
         XCTAssertEqual(chatMessageBubblelessGlassIconTint(isStyled: false, iconTint: custom, titleColor: title), custom)
     }
+
+    func testSwitchingBetweenLocalAndStockMaterialRestoresTheIconForeground() {
+        for title in [UIColor.white, UIColor.black] {
+            for originalTint in [nil, UIColor.red] as [UIColor?] {
+                XCTAssertEqual(chatMessageBubblelessGlassIconTint(isStyled: false, usesLocalMaterial: true, iconTint: originalTint, titleColor: title), title)
+                XCTAssertEqual(chatMessageBubblelessGlassIconTint(isStyled: false, usesLocalMaterial: false, iconTint: originalTint, titleColor: title), originalTint)
+            }
+        }
+    }
 }

@@ -441,11 +441,12 @@ final class ChatMessageActionButtonNode: ASDisplayNode {
                 self.glassIconView = iconView
                 glassContentView.addSubview(iconView)
             }
-            // On a styled capsule the type icon takes the title's colour.
-            if let iconTint = chatMessageBubblelessGlassIconTint(isStyled: button.style?.color != nil, iconTint: tintColor, titleColor: titleColor) {
+            // The type icon must stay readable on the same material as the title.
+            if let iconTint = chatMessageBubblelessGlassIconTint(isStyled: button.style?.color != nil, usesLocalMaterial: localStyle != .stock, iconTint: tintColor, titleColor: titleColor) {
                 iconView.image = iconImage.withRenderingMode(.alwaysTemplate)
                 iconView.tintColor = iconTint
             } else {
+                iconView.tintColor = nil
                 iconView.image = iconImage
             }
         } else if let iconView = self.glassIconView {

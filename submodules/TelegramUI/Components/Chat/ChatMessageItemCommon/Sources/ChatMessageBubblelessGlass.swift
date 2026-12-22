@@ -62,10 +62,10 @@ public func chatMessageBubblelessGlassTitleSideInset(iconWidth: CGFloat) -> CGFl
     return chatMessageBubblelessGlassCapsuleHeight * 0.5 + iconWidth * 0.5 + 4.0
 }
 
-/// The tint of an inline button's icon on a glass capsule: on a styled (tinted) capsule the title's colour, as the
-/// theme's icons are drawn in the plain text colour; otherwise the icon's own tint, if any.
-public func chatMessageBubblelessGlassIconTint(isStyled: Bool, iconTint: UIColor?, titleColor: UIColor) -> UIColor? {
-    return isStyled ? titleColor : iconTint
+/// Theme images are precoloured for a stock button. Both semantic capsules and local glass
+/// use a different label colour, so render their icon with the same foreground as the label.
+public func chatMessageBubblelessGlassIconTint(isStyled: Bool, usesLocalMaterial: Bool = false, iconTint: UIColor?, titleColor: UIColor) -> UIColor? {
+    return (isStyled || usesLocalMaterial) ? titleColor : iconTint
 }
 
 /// The horizontal layout of a channel post's comments row as a glass capsule, laid out like a bot's button.
