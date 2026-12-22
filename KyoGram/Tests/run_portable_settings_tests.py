@@ -18,7 +18,7 @@ SUITES = """
 AppearancePreset AppearanceProfiles ChatExcerpt ChatFavoriteReactions ChatListFolderPolicy
 ChatOptions ChatTextScale ContactNotes DeviceChatPins FolderRow LocalMessageHistory
 LocalSendDays OrbitGeometry PreferenceUpgrade PrivacySettings ProfileCardLayout
-ProfileEmojiStatusGlass ProfilePhotoRing ReplyReminder RootDock SearchWeek SettingsDiscovery
+ProfileEmojiStatusGlass ProfilePhotoRing ReplyReminder RootDock SearchWeek Settings SettingsDiscovery
 SettingsLandingVisuals TouchSounds WallpaperEffectLayout
 """.split()
 MENU = "FolderRow OrbitGeometry SettingsDiscovery SettingsIndex SettingsLabels SettingsLandingVisuals".split()
