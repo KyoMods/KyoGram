@@ -83,6 +83,8 @@ def main():
             for name in names:
                 file = f"Astro{name}{suffix}.swift"
                 shutil.copyfile(KYO / directory / file, p / "Tests/CoverageTests" / file)
+        # This suite conditionally compiles its real UIKit cases only on iOS.
+        shutil.copyfile(KYO / "Tests/KyoProfileVisualTests.swift", p / "Tests/CoverageTests/KyoProfileVisualTests.swift")
         for directory, files in EXTRA_SOURCES.items():
             dest = p / directory
             dest.mkdir(parents=True)
