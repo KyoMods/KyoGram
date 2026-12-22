@@ -69,7 +69,7 @@ final class ProfileHeaderView: UIView {
     /// A contact's custom avatar uploading over the avatar (slice 3b), scaled with it.
     private var avatarUploadView: ProfileAvatarUploadView?
     /// The avatar's soft copy (blurred 12 pt, 45 % black; F §3.7's `Art.avatarSoft`), crossfaded in as it is drawn into
-    /// the island. Rendered once per avatar, when the suction first needs it.
+    /// the island. Cached until the avatar or its accent ring changes.
     private let softCopyView = UIImageView()
     /// The soft copy's fade-in when the round avatar takes over from the closing photo; its own alpha follows the scroll.
     private let softCopyRevealView = UIView()
@@ -194,12 +194,31 @@ final class ProfileHeaderView: UIView {
     }
     /// The story viewer has the avatar while it flies (slice 2c).
     var hidesAvatarForStories = false
+    private func invalidateSoftCopyForRingChange() {
+        // renderSoftCopy captures avatarView.layer, including its accent ring. A preference
+        // or tint change does not change the peer. Keep the two images in sync during collapse.
+        self.softCopyIsValid = false
+        self.softCopyView.image = nil
+        if (self.softCopyView.layer.presentation()?.opacity ?? self.softCopyView.layer.opacity) > 0 {
+            self.renderSoftCopy()
+        }
+    }
+
     private func refreshPhotoAccentRing() {
         guard let appearance = self.photoRingAppearance, let avatarView = self.avatar.view,
               let pathFrame = AstroProfilePreferences.ownPhotoAccentRingFrame(size: appearance.size),
               AstroProfilePreferences().usesDecoration(.avatarRing, accountRecordId: appearance.accountRecordId, hasExistingContent: true, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled) else {
-            self.photoAccentRing?.removeFromSuperlayer()
-            self.photoAccentRing = nil
+            if let ring = self.photoAccentRing {
+                ring.removeFromSuperlayer()
+                self.photoAccentRing = nil
+                self.invalidateSoftCopyForRingChange()
+            }
+            return
+        }
+        let frame = CGRect(origin: .zero, size: appearance.size)
+        let stroke = appearance.color.withAlphaComponent(0.86).cgColor
+        if let ring = self.photoAccentRing, ring.superlayer === avatarView.layer,
+           ring.frame == frame, ring.strokeColor == stroke {
             return
         }
         CATransaction.begin()
@@ -215,9 +234,10 @@ final class ProfileHeaderView: UIView {
         }
         // The photo view already scales inside the independent story ring and is hidden
         // with the avatar on photo expansion, story handoff, or full collapse.
-        ring.frame = CGRect(origin: .zero, size: appearance.size)
+        ring.frame = frame
         ring.path = UIBezierPath(ovalIn: pathFrame).cgPath
-        ring.strokeColor = appearance.color.withAlphaComponent(0.86).cgColor
+        ring.strokeColor = stroke
+        self.invalidateSoftCopyForRingChange()
     }
 
     /// The peer's story ring (slice 2c): `AvatarStoryIndicatorComponent` inside the avatar's square, the photo shrunk

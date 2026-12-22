@@ -42,3 +42,8 @@ or tap handling.
    viewport. Colored user profiles should retain their cover and show the
    card; non-user and protected profiles should remain native. No native action
    or privacy text should move behind the card.
+5. On a Dynamic Island phone, scroll My Profile until the avatar starts to blur
+   into the island, then return to the top. Change the photo outline or theme
+   accent without changing the photo. The next collapse should use the new
+   outline, including no outline after disabling it or enabling Reduce
+   Transparency. The story indicator should stay separate.
