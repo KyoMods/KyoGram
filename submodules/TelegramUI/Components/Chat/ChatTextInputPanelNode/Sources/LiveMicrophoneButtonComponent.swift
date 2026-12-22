@@ -37,12 +37,13 @@ final class LiveMicrophoneButtonComponent: Component {
     }
     
     final class View: UIView {
-        private let button = ComponentView<Empty>()
+        private var button = ComponentView<Empty>()
         
         private var component: LiveMicrophoneButtonComponent?
         private weak var state: EmptyComponentState?
         private var isUpdating: Bool = false
         
+        private var callBindingId: UInt64 = 0
         private var callStateDisposable: Disposable?
         private var muteStateDisposable: Disposable?
         private var callState: PresentationGroupCallState?
@@ -63,39 +64,56 @@ final class LiveMicrophoneButtonComponent: Component {
         }
         
         func update(component: LiveMicrophoneButtonComponent, availableSize: CGSize, state: EmptyComponentState, environment: Environment<Empty>, transition: ComponentTransition) -> CGSize {
-            if self.callStateDisposable == nil, let call = component.call as? PresentationGroupCall {
-                self.callStateDisposable = (call.state
-                |> deliverOnMainQueue).startStrict(next: { [weak self] callState in
-                    guard let self else {
-                        return
-                    }
-                    if self.callState != callState {
-                        self.callState = callState
-                        if !self.isUpdating {
-                            self.state?.updated(transition: .spring(duration: 0.4))
-                        }
-                    }
-                })
-            }
-            
-            if self.muteStateDisposable == nil, let call = component.call as? PresentationGroupCall {
-                self.muteStateDisposable = (call.isMuted
-                |> deliverOnMainQueue).startStrict(next: { [weak self] isMuted in
-                    guard let self else {
-                        return
-                    }
-                    if self.isMuted != isMuted {
-                        self.isMuted = isMuted
-                        if !self.isUpdating {
-                            self.state?.updated(transition: .spring(duration: 0.4))
-                        }
-                    }
-                })
-            }
-            
+            let previousCall = self.component?.call
+            let callChanged = previousCall !== component.call
+            if callChanged { self.callBindingId &+= 1 }
+            let bindingId = self.callBindingId
             self.component = component
             self.state = state
-            
+            // Signals can replay synchronously when subscribed. This pass will render
+            // the replayed state, so it must not request a nested component update.
+            self.isUpdating = true
+            defer { self.isUpdating = false }
+
+            if callChanged {
+                // A gesture belongs to the call on which it began. Its old recognizer
+                // must never deliver its release to the next call's button.
+                if self.isPushToTalkActive, let previousCall = previousCall as? PresentationGroupCall {
+                    previousCall.setIsMuted(action: .muted(isPushToTalkActive: false))
+                }
+                self.button.view?.removeFromSuperview()
+                self.button = ComponentView()
+                self.callStateDisposable?.dispose()
+                self.muteStateDisposable?.dispose()
+                self.callStateDisposable = nil
+                self.muteStateDisposable = nil
+                self.callState = nil
+                self.isMuted = false
+                self.isPushToTalkActive = false
+                if let call = component.call as? PresentationGroupCall {
+                    self.callStateDisposable = (call.state
+                    |> deliverOnMainQueue).startStrict(next: { [weak self, weak call] callState in
+                        guard let self, let call, self.callBindingId == bindingId, self.component?.call === call else { return }
+                        if self.callState != callState {
+                            self.callState = callState
+                            if !self.isUpdating {
+                                self.state?.updated(transition: .spring(duration: 0.4))
+                            }
+                        }
+                    })
+                    self.muteStateDisposable = (call.isMuted
+                    |> deliverOnMainQueue).startStrict(next: { [weak self, weak call] isMuted in
+                        guard let self, let call, self.callBindingId == bindingId, self.component?.call === call else { return }
+                        if self.isMuted != isMuted {
+                            self.isMuted = isMuted
+                            if !self.isUpdating {
+                                self.state?.updated(transition: .spring(duration: 0.4))
+                            }
+                        }
+                    })
+                }
+            }
+
             let size = CGSize(width: 40.0, height: 40.0)
             
             let micButtonContent: VideoChatMicButtonComponent.Content
@@ -133,8 +151,8 @@ final class LiveMicrophoneButtonComponent: Component {
                     isCollapsed: true,
                     isCompact: true,
                     customIconScale: 0.45,
-                    updateUnmutedStateIsPushToTalk: { [weak self] unmutedStateIsPushToTalk in
-                        guard let self, let component = self.component, let call = component.call as? PresentationGroupCall else {
+                    updateUnmutedStateIsPushToTalk: { [weak self, weak boundCall = component.call] unmutedStateIsPushToTalk in
+                        guard let self, let call = boundCall as? PresentationGroupCall, self.callBindingId == bindingId, self.component?.call === call else {
                             return
                         }
                         if let unmutedStateIsPushToTalk {
