@@ -966,39 +966,16 @@ public final class WallpaperBackgroundNodeImpl: ASDisplayNode, WallpaperBackgrou
             self.clipsToBounds = true
         }
 
-        deinit {
-        }
-        
-        func update(rect: CGRect, within containerSize: CGSize, transition: ContainedViewLayoutTransition = .immediate) {
-            if self.portalView.view.bounds.size != rect.size {
-                transition.updateFrame(view: self.portalView.view, frame: CGRect(origin: CGPoint(), size: rect.size))
+        override func layout() {
+            super.layout()
+
+            // Consumers only size the node. The portal tracks its source position
+            // automatically, but its own viewport must fill the local bounds.
+            if self.portalView.view.frame != self.bounds {
+                self.portalView.view.frame = self.bounds
             }
         }
 
-        func update(rect: CGRect, within containerSize: CGSize, delay: Double = 0.0, transition: ContainedViewLayoutTransition = .immediate) {
-            if self.portalView.view.bounds.size != rect.size {
-                transition.updateFrame(view: self.portalView.view, frame: CGRect(origin: CGPoint(), size: rect.size), delay: delay)
-            }
-        }
-        
-        func update(rect: CGRect, within containerSize: CGSize, animator: ControlledTransitionAnimator) {
-            if self.portalView.view.bounds.size != rect.size {
-                animator.updateFrame(layer: self.portalView.view.layer, frame: CGRect(origin: CGPoint(), size: rect.size), completion: nil)
-            }
-        }
-
-        func update(rect: CGRect, within containerSize: CGSize, transition: CombinedTransition) {
-            if self.portalView.view.bounds.size != rect.size {
-                transition.updateFrame(layer: self.portalView.view.layer, frame: CGRect(origin: CGPoint(), size: rect.size))
-            }
-        }
-
-        func offset(value: CGPoint, animationCurve: ContainedViewLayoutTransitionCurve, duration: Double) {
-        }
-
-        func offsetSpring(value: CGFloat, duration: Double, damping: CGFloat) {
-        }
-        
         func reloadBindings() {
             self.portalView.reloadPortal()
         }

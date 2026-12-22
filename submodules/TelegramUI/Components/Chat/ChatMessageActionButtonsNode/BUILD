@@ -42,6 +42,7 @@ swift_library(
         ":ChatMessageActionButtonsNode",
         "//submodules/AsyncDisplayKit",
         "//submodules/Display",
+        "//submodules/WallpaperBackgroundNode",
         "//submodules/SSignalKit/SwiftSignalKit",
         "//submodules/TelegramCore",
         "//submodules/TelegramUI/Components/TextLoadingEffect",
