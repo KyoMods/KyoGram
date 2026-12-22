@@ -16,7 +16,7 @@ concurrency:
 jobs:
   visual-component-tests:
     runs-on: xcode-27
-    timeout-minutes: 300
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v5
         with:
@@ -141,10 +141,13 @@ jobs:
             //KyoGram/Tests:KyoProfileVisualTests \
             //KyoGram/Tests:KyoMediaPreflightTests \
             //KyoGram/Tests:AstroPhotoCompressionTests \
-            //KyoGram/Tests:KyoSettingsSearchFieldUITests
+            //KyoGram/Tests:KyoSettingsSearchFieldUITests \
+            //KyoGram/Tests:KyoVoiceConversionTests \
+            //submodules/TelegramUI/Components/ChatControllerInteraction:ChatControllerInteractionTests \
+            //submodules/TelegramUI/Components/PeerInfo/ProfileModel:ProfileModelTests
       - name: Launch the real KyoGram client without signing in
         if: ${{ !cancelled() && env.KYO_VISUAL_SIM != '' }}
-        timeout-minutes: 210
+        timeout-minutes: 280
         run: KyoGram/Tests/FullClient/run.sh
       - name: Remove the disposable simulator
         if: ${{ always() && env.KYO_VISUAL_SIM != '' }}
