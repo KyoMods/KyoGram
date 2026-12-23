@@ -9,9 +9,8 @@ final class AstroWinterWallpaper {
     private let stillFlakes = CAShapeLayer()
     private var snow: CAEmitterLayer?
     private var currentMode: AstroWinterPresentation?
-    private let cableOutline = CAShapeLayer()
-    private let cable = CAShapeLayer()
-    private let lamps = [CAShapeLayer(), CAShapeLayer(), CAShapeLayer()]
+    // A single, cached 26-point strip, not a screen-sized shadow or one layer per lamp.
+    private let garland = CALayer()
     private var snowIsDark: Bool?
     private var currentLayout: AstroWallpaperEffectLayout?
 
@@ -36,17 +35,8 @@ final class AstroWinterWallpaper {
         self.edgeWeight.endPoint = CGPoint(x: 1, y: 0.5)
         self.edgeWeight.locations = [0, 0.08, 0.24, 0.76, 0.92, 1]
         self.flakes.mask = self.edgeWeight
-        self.layer.addSublayer(self.cableOutline)
-        self.layer.addSublayer(self.cable)
-        for lamp in self.lamps {
-            self.layer.addSublayer(lamp)
-        }
-        self.cableOutline.fillColor = UIColor.clear.cgColor
-        self.cableOutline.lineWidth = 3.2
-        self.cableOutline.lineCap = .round
-        self.cable.fillColor = UIColor.clear.cgColor
-        self.cable.lineWidth = 1.5
-        self.cable.lineCap = .round
+        self.garland.name = "KyoGram.winter.garland"
+        self.layer.addSublayer(self.garland)
     }
 
     private func removeEmitter() {
@@ -76,11 +66,6 @@ final class AstroWinterWallpaper {
         self.flakes.frame = self.layer.bounds
         self.edgeWeight.frame = self.flakes.bounds
         self.stillFlakes.frame = self.flakes.bounds
-        self.cableOutline.frame = self.layer.bounds
-        self.cable.frame = self.layer.bounds
-        for lamp in self.lamps {
-            lamp.frame = self.layer.bounds
-        }
         if paletteChanged {
             let center = AstroWallpaperEffectLayout.snowCenterOpacity(surfaceIsDark: isDark)
             self.edgeWeight.colors = [1.0, 0.85, center, center, 0.85, 1.0].map { UIColor(white: 1, alpha: $0).cgColor }
@@ -138,34 +123,162 @@ final class AstroWinterWallpaper {
             self.stillFlakes.path = dots
             self.stillFlakes.fillColor = snowColor.withAlphaComponent(0.82).cgColor
         }
-        let margin: CGFloat = 13.0
-        let width = max(0.0, size.width - 2.0 * margin)
-        let start = layout.garlandY
-        let drape: CGFloat = min(18.0, width * 0.055)
-        let cord = CGMutablePath()
-        cord.move(to: CGPoint(x: margin, y: start))
-        cord.addQuadCurve(to: CGPoint(x: margin + width, y: start), control: CGPoint(x: margin + width * 0.5, y: start + drape))
-        // A two-tone cord stays distinguishable even where a message
-        // bubble or multicolored wallpaper differs from the sampled palette.
-        self.cableOutline.path = cord
-        self.cableOutline.strokeColor = (isDark ? UIColor.black : UIColor.white).withAlphaComponent(0.82).cgColor
-        self.cable.path = cord
-        self.cable.strokeColor = (isDark ? UIColor(rgb: 0xb9e9cf) : UIColor(rgb: 0x315e4d)).withAlphaComponent(0.95).cgColor
-
-        let count = AstroChatEffectsPreferences.winterLightCount(width: size.width)
-        let colors: [UInt32] = isDark ? [0xffcf73, 0x88f0b3, 0xff9faf] : [0xc88722, 0x23875c, 0xbb4455]
-        let paths = self.lamps.map { _ in CGMutablePath() }
-        for index in 0 ..< count {
-            let position = CGFloat(index + 1) / CGFloat(count + 1)
-            let x = margin + width * position
-            let y = start + 2.0 * drape * position * (1.0 - position)
-            paths[index % paths.count].addEllipse(in: CGRect(x: x - 4.3, y: y, width: 8.6, height: 11.0))
+        self.garland.frame = CGRect(x: 0, y: layout.garlandY - 2, width: size.width, height: KyoWinterString.height)
+        if paletteChanged || previousLayout?.size.width != size.width || self.garland.contents == nil {
+            let strand = KyoWinterString(width: size.width)
+            let image = strand.image(isDark: isDark)
+            self.garland.contentsScale = image.scale
+            self.garland.contents = image.cgImage
         }
-        for (index, lamp) in self.lamps.enumerated() {
-            lamp.path = paths[index]
-            lamp.fillColor = UIColor(rgb: colors[index]).cgColor
-            lamp.lineWidth = 1.1
-            lamp.strokeColor = (isDark ? UIColor.black : UIColor.white).withAlphaComponent(0.75).cgColor
+    }
+}
+
+/// Point-space geometry shared by the wire and the hanging glass. The strip starts
+/// 6 pt below the protected top edge. Its full raster fits in the 32 pt minimum viewport.
+struct KyoWinterString {
+    static let height: CGFloat = 26
+    struct Span {
+        let start: CGPoint
+        let end: CGPoint
+        let sag: CGFloat
+
+        var control: CGPoint {
+            CGPoint(x: (start.x + end.x) * 0.5, y: (start.y + end.y) * 0.5 + 2 * sag)
+        }
+
+        func height(at x: CGFloat) -> CGFloat {
+            let t = min(1, max(0, (x - start.x) / (end.x - start.x)))
+            return (1 - t) * start.y + t * end.y + 4 * t * (1 - t) * sag
+        }
+    }
+
+    struct Light {
+        let anchor: CGPoint
+        let tilt: CGFloat
+        let drop: CGFloat
+        let pearl: Bool
+    }
+
+    let width: CGFloat
+    let spans: [Span]
+    let lights: [Light]
+
+    init(width: CGFloat) {
+        self.width = width
+        let inset = min(12, width * 0.1)
+        let left = CGPoint(x: inset, y: 1.8)
+        let right = CGPoint(x: width - inset, y: 1.5)
+        let length = right.x - left.x
+        let spans: [Span]
+        if width >= 240 {
+            let pin = CGPoint(x: left.x + length * 0.46, y: 3)
+            spans = [
+                Span(start: left, end: pin, sag: min(7.6, length * 0.019)),
+                Span(start: pin, end: right, sag: min(9, length * 0.023))
+            ]
+        } else {
+            spans = [Span(start: left, end: right, sag: min(7.5, length * 0.045))]
+        }
+        self.spans = spans
+        let count = AstroChatEffectsPreferences.winterLightCount(width: width)
+        // Slight, repeatable variations in the hang; never jitter on relayout.
+        let spacing: [CGFloat] = [-0.06, 0.08, -0.02, 0.03, -0.09, 0.04, 0.08]
+        let lean: [CGFloat] = [-0.12, 0.08, -0.035, 0.14, -0.08, 0.055, -0.11]
+        let drops: [CGFloat] = [1.5, 2.4, 1.9, 1.4, 2.15]
+        self.lights = (0 ..< count).map { index in
+            let t = (CGFloat(index + 1) + spacing[index % spacing.count]) / CGFloat(count + 1)
+            let x = left.x + length * t
+            let span = spans.count == 2 && x > spans[0].end.x ? spans[1] : spans[0]
+            return Light(anchor: CGPoint(x: x, y: span.height(at: x)), tilt: lean[index % lean.count],
+                         drop: drops[index % drops.count], pearl: index % 5 == 1 || index % 5 == 3)
+        }
+    }
+
+    func image(isDark: Bool) -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.opaque = false
+        if #available(iOS 12.0, *) {
+            format.preferredRange = .standard
+        }
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: self.width, height: Self.height), format: format)
+        return renderer.image { output in
+            let c = output.cgContext
+            let cord = UIColor(rgb: isDark ? 0x697b70 : 0x46584e)
+            let socket = UIColor(rgb: isDark ? 0x879184 : 0x536255)
+            let rim = UIColor(rgb: isDark ? 0xc18d53 : 0x9a744d)
+            let spark = UIColor(rgb: isDark ? 0xfff2d6 : 0xfff6df)
+            let gold = UIColor(rgb: 0xffbd66)
+            let space = CGColorSpaceCreateDeviceRGB()
+            func gradient(_ colors: [UIColor], _ stops: [CGFloat]) -> CGGradient? {
+                CGGradient(colorsSpace: space, colors: colors.map { $0.cgColor } as CFArray, locations: stops)
+            }
+            let halo = gradient([gold.withAlphaComponent(isDark ? 0.26 : 0.16), gold.withAlphaComponent(0.10),
+                                 gold.withAlphaComponent(0)], [0, 0.48, 1])
+            let amber = gradient([UIColor(rgb: 0xe7be82), UIColor(rgb: 0xffe6af), UIColor(rgb: 0xd79c54)], [0, 0.43, 1])
+            let pearl = gradient([UIColor(rgb: 0xe4cfad), UIColor(rgb: 0xfff4da), UIColor(rgb: 0xe4be80)], [0, 0.43, 1])
+            c.setLineCap(.round)
+            c.setLineJoin(.round)
+            let wire = CGMutablePath()
+            wire.move(to: self.spans[0].start)
+            for span in self.spans {
+                wire.addQuadCurve(to: span.end, control: span.control)
+            }
+            // Wallpaper samples are global; a particular strip can match the
+            // wire exactly. A fine, pale under-stroke separates that local edge.
+            c.addPath(wire)
+            c.setStrokeColor(UIColor(rgb: 0xf0efe3).withAlphaComponent(isDark ? 0.26 : 0.32).cgColor)
+            c.setLineWidth(1.75)
+            c.strokePath()
+            c.addPath(wire)
+            c.setStrokeColor(cord.withAlphaComponent(0.88).cgColor)
+            c.setLineWidth(0.9)
+            c.strokePath()
+            // Small pear-shaped envelope, narrower at the neck. Each lamp hangs
+            // under gravity rather than pointing perpendicular to the cord.
+            let glass = CGMutablePath()
+            glass.move(to: CGPoint(x: -1.05, y: 0))
+            glass.addCurve(to: CGPoint(x: -1.9, y: 3.8), control1: CGPoint(x: -1.2, y: 1), control2: CGPoint(x: -2.05, y: 2.45))
+            glass.addCurve(to: CGPoint(x: 0, y: 6.1), control1: CGPoint(x: -1.8, y: 5), control2: CGPoint(x: -0.78, y: 5.95))
+            glass.addCurve(to: CGPoint(x: 1.9, y: 3.8), control1: CGPoint(x: 0.78, y: 5.95), control2: CGPoint(x: 1.8, y: 5))
+            glass.addCurve(to: CGPoint(x: 1.05, y: 0), control1: CGPoint(x: 2.05, y: 2.45), control2: CGPoint(x: 1.2, y: 1))
+            glass.closeSubpath()
+            for light in self.lights {
+                c.saveGState()
+                c.translateBy(x: light.anchor.x, y: light.anchor.y)
+                c.rotate(by: light.tilt)
+                c.setLineWidth(0.85)
+                c.setStrokeColor(cord.cgColor)
+                c.move(to: .zero)
+                c.addLine(to: CGPoint(x: 0, y: light.drop))
+                c.strokePath()
+                c.translateBy(x: 0, y: light.drop + 1.1)
+                if let halo {
+                    let center = CGPoint(x: 0, y: 3.3)
+                    c.drawRadialGradient(halo, startCenter: center, startRadius: 0, endCenter: center, endRadius: 6.5, options: [])
+                }
+                c.setFillColor(socket.cgColor)
+                c.fill(CGRect(x: -1.2, y: -1.35, width: 2.4, height: 1.6))
+                c.saveGState()
+                c.addPath(glass)
+                c.clip()
+                c.setFillColor(gold.cgColor)
+                c.fill(CGRect(x: -2.2, y: 0, width: 4.4, height: 6.3))
+                if let tint = light.pearl ? pearl : amber {
+                    c.drawLinearGradient(tint, start: CGPoint(x: -1.7, y: 1), end: CGPoint(x: 2, y: 4),
+                                         options: [.drawsBeforeStartLocation, .drawsAfterEndLocation])
+                }
+                c.restoreGState()
+                c.addPath(glass)
+                c.setLineWidth(0.45)
+                c.setStrokeColor(rim.withAlphaComponent(isDark ? 0.65 : 0.9).cgColor)
+                c.strokePath()
+                c.setStrokeColor(spark.cgColor)
+                c.setLineWidth(0.6)
+                c.move(to: CGPoint(x: -0.95, y: 3.45))
+                c.addQuadCurve(to: CGPoint(x: -0.68, y: 1.8), control: CGPoint(x: -1.06, y: 2.65))
+                c.strokePath()
+                c.restoreGState()
+            }
         }
     }
 }
