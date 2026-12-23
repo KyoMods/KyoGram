@@ -1169,7 +1169,7 @@ public final class ChatInputTextView: ChatInputTextViewImpl, UITextViewDelegate,
         self.typingFadeLink = SharedDisplayLinkDriver.shared.add { [weak self] _ in
             guard let self, let current = manager.typingFade else { return }
             guard manager.typingFadeClock() < current.started + 0.18, self.window != nil, self.markedTextRange == nil, NSMaxRange(current.range) <= self.textStorage.length,
-                  !UIAccessibility.isReduceMotionEnabled, !UIAccessibility.isVoiceOverRunning else {
+                  !UIAccessibility.isReduceMotionEnabled, !UIAccessibility.isVoiceOverRunning, self.isTypedCharacterFadeEnabled?() == true else {
                 self.endTypingFade()
                 return
             }
