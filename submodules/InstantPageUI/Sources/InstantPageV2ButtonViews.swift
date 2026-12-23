@@ -143,7 +143,8 @@ final class InstantPageV2ButtonPillView: UIView {
     /// Live only while the tapped action is in flight. Nilled at the *start* of the fade-out, so the
     /// upkeep in `updateLoadingEffectLayout` cannot fight the removal animation.
     private var loadingEffectView: TextLoadingEffectView?
-    private var progressDisposable: Disposable?
+    private weak var fadingLoadingEffectView: TextLoadingEffectView?
+    private var progressDisposable: MetaDisposable?
 
     /// Fired on tap with a fresh progress promise. Mirrors `ChatMessageActionButtonNode.pressed`:
     /// the view that was tapped creates the promise and subscribes to it itself, so a loading state
@@ -177,6 +178,10 @@ final class InstantPageV2ButtonPillView: UIView {
     }
 
     func update(attachment: InstantPageInlineButtonAttachment, theme: InstantPageTheme) {
+        if self.attachment.button != attachment.button {
+            self.isPressed = false
+            self.resetProgress()
+        }
         self.attachment = attachment
         self.theme = theme
         self.isDisabled = attachment.button.action == .disabled
@@ -277,7 +282,7 @@ final class InstantPageV2ButtonPillView: UIView {
         self.applyColors()
     }
 
-    @objc private func tapped() {
+    @objc func tapped() {
         // A disabled button is inert: a forward stripped its behaviour.
         if self.isDisabled {
             return
@@ -285,17 +290,27 @@ final class InstantPageV2ButtonPillView: UIView {
         guard let onButtonTapped = self.onButtonTapped else {
             return
         }
+        self.resetProgress()
+        let binding = MetaDisposable()
+        self.progressDisposable = binding
         let progressPromise = Promise<Bool>()
         onButtonTapped(self.attachment.button, progressPromise)
-
-        self.progressDisposable?.dispose()
-        self.progressDisposable = (progressPromise.get()
-        |> deliverOnMainQueue).startStrict(next: { [weak self] isLoading in
-            guard let self else {
-                return
-            }
+        // The host can replace this button during the callback, before the
+        // subscription is installed. Ignore that operation and queued old values.
+        guard self.progressDisposable === binding else { return }
+        binding.set((progressPromise.get() |> deliverOnMainQueue).startStrict(next: { [weak self, weak binding] isLoading in
+            guard let self, let binding, self.progressDisposable === binding else { return }
             self.updateIsLoading(isLoading: isLoading)
-        })
+        }))
+    }
+
+    private func resetProgress() {
+        self.progressDisposable?.dispose()
+        self.progressDisposable = nil
+        self.loadingEffectView?.removeFromSuperview()
+        self.loadingEffectView = nil
+        self.fadingLoadingEffectView?.removeFromSuperview()
+        self.fadingLoadingEffectView = nil
     }
 
     // MARK: - Loading effect
@@ -305,6 +320,8 @@ final class InstantPageV2ButtonPillView: UIView {
     private func updateIsLoading(isLoading: Bool) {
         if isLoading {
             if self.loadingEffectView == nil {
+                self.fadingLoadingEffectView?.removeFromSuperview()
+                self.fadingLoadingEffectView = nil
                 let loadingEffectView = TextLoadingEffectView(frame: CGRect())
                 self.loadingEffectView = loadingEffectView
                 // Below the label, so the sweep passes under the text rather than washing over it.
@@ -314,6 +331,7 @@ final class InstantPageV2ButtonPillView: UIView {
         } else {
             if let loadingEffectView = self.loadingEffectView {
                 self.loadingEffectView = nil
+                self.fadingLoadingEffectView = loadingEffectView
                 loadingEffectView.layer.animateAlpha(from: 1.0, to: 0.0, duration: 0.2, removeOnCompletion: false, completion: { [weak loadingEffectView] _ in
                     loadingEffectView?.removeFromSuperview()
                 })
@@ -426,10 +444,8 @@ final class InstantPageV2ButtonRowView: UIView, InstantPageItemView {
     /// would wipe the shimmer the tap had just started. All row pills are built with the same
     /// `isInline: false`, so a positional swap is safe.
     ///
-    /// This matches `ChatMessageActionButtonsNode.asyncLayout`, which likewise reuses its button
-    /// nodes by position, and inherits the same consequence: an edit that replaces a row's buttons
-    /// while keeping the count carries an in-flight effect onto whichever button now occupies the
-    /// slot.
+    /// A reused pill keeps its indicator for the same button; replacing the model in the
+    /// same slot (including another action with the same title) cancels the old operation's UI.
     private func rebuild() {
         if self.pillViews.count == self.item.buttons.count {
             for (index, pill) in self.pillViews.enumerated() {

@@ -1,6 +1,8 @@
 import XCTest
 import UIKit
 import Display
+import SwiftSignalKit
+import TextLoadingEffect
 import TelegramCore
 import TelegramUIPreferences
 @testable import InstantPageUI
@@ -115,6 +117,49 @@ final class InstantPageButtonHighlightTests: XCTestCase {
                 }
             }
         }
+    }
+
+    @MainActor
+    func testRichButtonRowKeepsProgressOnRelayoutButNotOnActionReplacement() throws {
+        let theme = self.theme(isDark: false, isIncoming: true, chatButtonGlassTint: { _ in .clear })
+        func rowItem(_ payload: String, width: CGFloat = 88) -> InstantPageV2ButtonRowItem {
+            let frame = CGRect(x: 0, y: 0, width: width, height: 40)
+            let button = InstantPageButton(text: .plain("Copy"), action: .copyText(payload: payload), color: nil)
+            let entry = InstantPageInlineButtonAttachment(button: button, labelString: NSAttributedString(string: "Copy"), size: frame.size, ascent: 20, descent: 8, horizontalPadding: 8)
+            return InstantPageV2ButtonRowItem(frame: frame, buttons: [(entry, frame)])
+        }
+        let row = InstantPageV2ButtonRowView(item: rowItem("old"), theme: theme)
+        let pill = try XCTUnwrap(row.pillViews.first)
+        func shimmer() -> TextLoadingEffectView? { pill.subviews.compactMap { $0 as? TextLoadingEffectView }.first }
+        func flush() {
+            let flushed = expectation(description: "UI progress delivered")
+            DispatchQueue.main.async { flushed.fulfill() }
+            wait(for: [flushed], timeout: 1)
+        }
+        let old = ValuePromise<Bool>(true)
+        row.onButtonTapped = { _, progress in progress.set(old.get()) }
+        pill.tapped()
+        flush()
+        let original = try XCTUnwrap(shimmer())
+        row.update(item: rowItem("old", width: 134), theme: theme)
+        XCTAssertTrue(row.pillViews.first === pill)
+        XCTAssertTrue(shimmer() === original)
+        row.update(item: rowItem("new"), theme: theme)
+        XCTAssertTrue(row.pillViews.first === pill)
+        XCTAssertNil(shimmer())
+        old.set(false)
+        old.set(true)
+        flush()
+        XCTAssertNil(shimmer())
+
+        row.onButtonTapped = { _, progress in
+            row.update(item: rowItem("replaced during tap"), theme: theme)
+            progress.set(.single(true))
+        }
+        pill.tapped()
+        flush()
+        XCTAssertNil(shimmer())
+        row.onButtonTapped = nil
     }
 
     private func rgba(_ color: UIColor) -> (r: CGFloat, g: CGFloat, b: CGFloat, a: CGFloat) {
