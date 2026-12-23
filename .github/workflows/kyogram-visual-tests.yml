@@ -136,7 +136,9 @@ jobs:
             --test_arg="--destination=platform=ios_simulator,id=$KYO_VISUAL_SIM" \
             //KyoGram/Tests:KyoWinterRenderingTests \
             //submodules/ChatMessageBackground:ChatMessageBackgroundTests \
-            //submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode:ChatMessageTextBubbleContentNodeTests
+            //submodules/TelegramUI/Components/Chat/ChatMessageTextBubbleContentNode:ChatMessageTextBubbleContentNodeTests \
+            //submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode:ChatMessageBubbleItemNodeTests \
+            //submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode:ChatTextInputPanelNodeTests
       - name: Test remaining UIKit components on that simulator
         if: ${{ !cancelled() && env.KYO_VISUAL_SIM != '' }}
         run: |
@@ -158,7 +160,6 @@ jobs:
             //submodules/TelegramUI/Components/ChatControllerInteraction:ChatControllerInteractionTests \
             //submodules/TelegramUI/Components/PeerInfo/ProfileModel:ProfileModelTests \
             //submodules/ChatListUI:ChatListUITests \
-            //submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode:ChatTextInputPanelNodeTests \
             //submodules/TelegramUI/Components/Chat/ChatMessageItemCommon:ChatMessageItemCommonTests \
             //submodules/TelegramCore:AppleVoiceTranscriptionSourceTests
       - name: Launch the real KyoGram client without signing in
