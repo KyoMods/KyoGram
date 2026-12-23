@@ -108,11 +108,25 @@ final class AstroSearchWeekWidget: UIView {
         )
     }
 
-    /// Keep a full search-result row visible above the keyboard even with the largest accessibility text.
-    static func fits(topInset: CGFloat, resultsEnd: CGFloat, filterTop: CGFloat?, traits: UITraitCollection) -> Bool {
+    /// Before attaching a widget, use the same header strings and width as its real
+    /// layout. Only measure strings if the keyboard leaves room for one header row
+    /// but not two. When the widget is already visible the caller uses its own height.
+    static func fits(width: CGFloat, topInset: CGFloat, resultsEnd: CGFloat, filterTop: CGFloat?, traits: UITraitCollection, languageCode: String, now: Date = Date()) -> Bool {
+        guard width > 0 else { return false }
         let fonts = self.fonts(for: traits)
-        let stacked = AstroSearchWeekCardLayout(width: 0, clockHeight: ceil(fonts.clock.lineHeight), dateHeight: ceil(fonts.date.lineHeight), clockWidth: 0, dateWidth: 0, weekdayHeight: ceil(fonts.weekday.lineHeight), numberHeight: ceil(fonts.number.lineHeight), accessibilitySize: true, rightToLeft: false)
-        return AstroSearchWeekCardLayout.canShow(cardHeight: stacked.height, topInset: topInset, resultsEnd: resultsEnd, filterTop: filterTop)
+        func fitsHeader(clockWidth: CGFloat, dateWidth: CGFloat, stacked: Bool) -> Bool {
+            let layout = AstroSearchWeekCardLayout(width: width, clockHeight: ceil(fonts.clock.lineHeight), dateHeight: ceil(fonts.date.lineHeight), clockWidth: clockWidth, dateWidth: dateWidth, weekdayHeight: ceil(fonts.weekday.lineHeight), numberHeight: ceil(fonts.number.lineHeight), accessibilitySize: stacked, rightToLeft: false)
+            return AstroSearchWeekCardLayout.canShow(cardHeight: layout.height, topInset: topInset, resultsEnd: resultsEnd, filterTop: filterTop)
+        }
+        if fitsHeader(clockWidth: 0, dateWidth: 0, stacked: true) { return true }
+        guard !traits.preferredContentSizeCategory.isAccessibilityCategory,
+              fitsHeader(clockWidth: 0, dateWidth: 0, stacked: false) else { return false }
+        let header = self.header(now: now, calendar: .autoupdatingCurrent, locale: Locale(identifier: languageCode))
+        return fitsHeader(clockWidth: self.textWidth(header.clock, font: fonts.clock), dateWidth: self.textWidth(header.date, font: fonts.date), stacked: false)
+    }
+
+    private static func textWidth(_ text: String?, font: UIFont) -> CGFloat {
+        return ceil(((text ?? "") as NSString).size(withAttributes: [.font: font]).width) + 1
     }
 
     private func updateFonts() {
@@ -126,7 +140,7 @@ final class AstroSearchWeekWidget: UIView {
         }
     }
 
-    func update(theme: PresentationTheme, languageCode: String) {
+    func update(theme: PresentationTheme, languageCode: String, now: Date = Date()) {
         let locale = Locale(identifier: languageCode)
         guard self.theme !== theme || self.locale != locale else { return }
         self.theme = theme
@@ -137,11 +151,11 @@ final class AstroSearchWeekWidget: UIView {
         self.layer.borderWidth = 1 / max(1, self.traitCollection.displayScale)
         self.clockLabel.textColor = theme.list.itemPrimaryTextColor
         self.dateLabel.textColor = theme.list.itemSecondaryTextColor
-        self.render(now: Date())
+        self.render(now: now)
     }
 
     private func layoutMetrics(width: CGFloat) -> AstroSearchWeekCardLayout {
-        return AstroSearchWeekCardLayout(width: width, clockHeight: ceil(self.clockLabel.font.lineHeight), dateHeight: ceil(self.dateLabel.font.lineHeight), clockWidth: ceil(self.clockLabel.intrinsicContentSize.width) + 1, dateWidth: ceil(self.dateLabel.intrinsicContentSize.width) + 1, weekdayHeight: ceil(self.days[0].weekday.font.lineHeight), numberHeight: ceil(self.days[0].number.font.lineHeight), accessibilitySize: self.traitCollection.preferredContentSizeCategory.isAccessibilityCategory, rightToLeft: self.effectiveUserInterfaceLayoutDirection == .rightToLeft)
+        return AstroSearchWeekCardLayout(width: width, clockHeight: ceil(self.clockLabel.font.lineHeight), dateHeight: ceil(self.dateLabel.font.lineHeight), clockWidth: Self.textWidth(self.clockLabel.text, font: self.clockLabel.font), dateWidth: Self.textWidth(self.dateLabel.text, font: self.dateLabel.font), weekdayHeight: ceil(self.days[0].weekday.font.lineHeight), numberHeight: ceil(self.days[0].number.font.lineHeight), accessibilitySize: self.traitCollection.preferredContentSizeCategory.isAccessibilityCategory, rightToLeft: self.effectiveUserInterfaceLayoutDirection == .rightToLeft)
     }
 
     func preferredHeight(for width: CGFloat) -> CGFloat {
@@ -170,10 +184,7 @@ final class AstroSearchWeekWidget: UIView {
         RunLoop.main.add(timer, forMode: .common)
     }
 
-    private func render(now: Date) {
-        guard let theme = self.theme, let locale = self.locale else { return }
-        let calendar = Calendar.autoupdatingCurrent
-        let dates = AstroSearchWeek.days(containing: now, calendar: calendar)
+    private static func header(now: Date, calendar: Calendar, locale: Locale) -> (clock: String, date: String, formatter: DateFormatter) {
         let date = DateFormatter()
         date.locale = locale
         date.calendar = calendar
@@ -184,9 +195,18 @@ final class AstroSearchWeekWidget: UIView {
         time.calendar = calendar
         time.timeZone = calendar.timeZone
         time.timeStyle = .short
+        return (time.string(from: now), date.string(from: now), date)
+    }
+
+    private func render(now: Date) {
+        guard let theme = self.theme, let locale = self.locale else { return }
+        let calendar = Calendar.autoupdatingCurrent
+        let dates = AstroSearchWeek.days(containing: now, calendar: calendar)
+        let header = Self.header(now: now, calendar: calendar, locale: locale)
+        let date = header.formatter
         let oldHeight = self.bounds.width > 0 ? self.preferredHeight(for: self.bounds.width) : nil
-        self.clockLabel.text = time.string(from: now)
-        self.dateLabel.text = date.string(from: now)
+        self.clockLabel.text = header.clock
+        self.dateLabel.text = header.date
         let number = DateFormatter()
         number.locale = locale
         number.calendar = calendar

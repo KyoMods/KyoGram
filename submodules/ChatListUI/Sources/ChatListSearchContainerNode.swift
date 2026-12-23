@@ -588,6 +588,7 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
                 let previousTheme = strongSelf.presentationData.theme
                 strongSelf.presentationData = presentationData
                 strongSelf.astroWeekWidget?.update(theme: presentationData.theme, languageCode: presentationData.strings.primaryComponent.languageCode)
+                strongSelf.astroRefreshWeekLayoutIfNeeded()
 
                 if previousTheme !== presentationData.theme {
                     strongSelf.updateTheme(theme: presentationData.theme)
@@ -834,6 +835,13 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
         }
     }
     
+    private func astroWeekHorizontalLayout(_ layout: ContainerViewLayout) -> (x: CGFloat, width: CGFloat) {
+        let left = layout.safeInsets.left + 12
+        let available = max(0, layout.size.width - left - layout.safeInsets.right - 12)
+        let width = min(520, available)
+        return (left + floor((available - width) / 2), width)
+    }
+
     private func astroShouldShowWeek(layout: ContainerViewLayout, navigationBarHeight: CGFloat) -> Bool {
         guard case .chatList(.root) = self.location, self.requestPeerType == nil, self.peersFilter.isEmpty,
               self.searchQueryValue == nil, self.searchOptionsValue == nil,
@@ -843,7 +851,12 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
         let topInset = navigationBarHeight + self.additionalTopInset
         let resultsEnd = layout.size.height - self.searchResultsBottomInset(layout: layout, selectionInset: nil)
         let filterTop = self.displaySearchFilters ? self.filterContainerFrame(layout: layout).minY : nil
-        return AstroSearchWeekWidget.fits(topInset: topInset, resultsEnd: resultsEnd, filterTop: filterTop, traits: self.view.traitCollection)
+        let width = self.astroWeekHorizontalLayout(layout).width
+        guard width > 0 else { return false }
+        if let widget = self.astroWeekWidget {
+            return AstroSearchWeekCardLayout.canShow(cardHeight: widget.preferredHeight(for: width), topInset: topInset, resultsEnd: resultsEnd, filterTop: filterTop)
+        }
+        return AstroSearchWeekWidget.fits(width: width, topInset: topInset, resultsEnd: resultsEnd, filterTop: filterTop, traits: self.view.traitCollection, languageCode: self.presentationData.strings.primaryComponent.languageCode)
     }
 
     private func astroRefreshWeekLayoutIfNeeded() {
@@ -934,11 +947,8 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
                 self.view.addSubview(widget)
             }
             widget.update(theme: self.presentationData.theme, languageCode: self.presentationData.strings.primaryComponent.languageCode)
-            let left = layout.safeInsets.left + 12
-            let availableWidth = max(0, layout.size.width - left - layout.safeInsets.right - 12)
-            let width = min(520, availableWidth)
+            let (x, width) = self.astroWeekHorizontalLayout(layout)
             let height = widget.preferredHeight(for: width)
-            let x = left + floor((availableWidth - width) / 2)
             transition.updateFrame(view: widget, frame: CGRect(x: x, y: topInset + 2, width: width, height: height))
             topInset += height + AstroSearchWeekCardLayout.spacingAfterCard
         } else if let widget = self.astroWeekWidget {
