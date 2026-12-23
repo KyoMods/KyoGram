@@ -3,6 +3,22 @@ import XCTest
 @testable import ChatInputTextNode
 
 final class KyoTypedCharacterFadeTests: XCTestCase {
+    func testFadeTracksCommittedGraphemesNotOldTextOrIMEComposition() {
+        func insertion(_ typed: String, at caret: Int, in length: Int, result: String, selectedLength: Int = 0) -> NSRange? {
+            let range = NSRange(location: caret, length: selectedLength)
+            return KyoTypedCharacterInsertion(replacement: typed, range: range, selection: range, oldLength: length)?.committedRange(in: result as NSString)
+        }
+        XCTAssertEqual(insertion("👋🏽", at: 2, in: 3, result: "😀👋🏽x"), NSRange(location: 2, length: 4))
+        XCTAssertEqual(insertion("ح", at: 1, in: 2, result: "احج"), NSRange(location: 1, length: 1))
+        XCTAssertEqual(insertion("Б", at: 0, in: 0, result: "Б"), NSRange(location: 0, length: 1))
+        XCTAssertNil(insertion("\u{301}", at: 1, in: 1, result: "e\u{301}"), "never repaint the preceding character")
+        XCTAssertNil(insertion("е", at: 0, in: 1, result: "е", selectedLength: 1))
+        XCTAssertNil(insertion("е", at: 1, in: 1, result: "ат"), "the editor committed a different change")
+        for value in ["", "ab", " ", "\n", "\r\n", "\u{fffc}"] {
+            XCTAssertNil(insertion(value, at: 1, in: 1, result: "A" + value))
+        }
+    }
+
     @MainActor private func composer(_ enabled: Bool) -> ChatInputTextView {
         let view = ChatInputTextView(disableTiling: true)
         view.frame = CGRect(x: 0, y: 0, width: 240, height: 80)
