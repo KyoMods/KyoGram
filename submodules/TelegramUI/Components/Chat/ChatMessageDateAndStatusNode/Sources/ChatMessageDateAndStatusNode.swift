@@ -308,7 +308,7 @@ public class ChatMessageDateAndStatusNode: ASDisplayNode {
             self.availableReactions = availableReactions
             self.savedMessageTags = savedMessageTags
             self.constrainedSize = constrainedSize
-            let hideReactionChips = !areReactionsTags && AstroChatOptions().contains(.hideReactionChips, accountId: context.account.peerId.toInt64())
+            let hideReactionChips = !chatMessageShowsReactionChips(accountId: context.account.peerId.toInt64(), areTags: areReactionsTags)
             self.reactions = hideReactionChips ? [] : reactions
             self.reactionPeers = hideReactionChips ? [] : reactionPeers
             self.displayAllReactionPeers = !hideReactionChips && displayAllReactionPeers
@@ -1581,6 +1581,27 @@ public class ChatMessageDateAndStatusNode: ASDisplayNode {
             }
         }
         return nil
+    }
+}
+
+private func chatMessageShowsReactionChips(accountId: Int64, areTags: Bool, options: AstroChatOptions = AstroChatOptions()) -> Bool {
+    areTags || !options.contains(.hideReactionChips, accountId: accountId)
+}
+
+/// These nodes lay out their buttons outside the date/status node. Omitting their
+/// attribute here removes the row and its hit targets, not just its pictures.
+public struct ChatMediaReactionPresentation {
+    public let showsChips: Bool
+    public let standalone: ReactionsMessageAttribute?
+
+    public init(message: EngineRawMessage, accountPeerId: EnginePeer.Id, isPremium: Bool, forceInline: Bool, options: AstroChatOptions = AstroChatOptions()) {
+        let areTags = message.areReactionsTags(accountPeerId: accountPeerId)
+        self.showsChips = chatMessageShowsReactionChips(accountId: accountPeerId.toInt64(), areTags: areTags, options: options)
+        if self.showsChips, !shouldDisplayInlineDateReactions(message: EngineMessage(message), isPremium: isPremium, forceInline: forceInline) {
+            self.standalone = mergedMessageReactions(attributes: message.attributes, isTags: areTags)
+        } else {
+            self.standalone = nil
+        }
     }
 }
 

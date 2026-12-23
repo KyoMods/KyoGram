@@ -3098,13 +3098,26 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
             rowAppearance = .single(nil)
         }
 
-        let wideChannelPosts: Signal<Bool, NoError>
-        if case .bubbles = self.mode, case let .peer(peerId) = self.chatLocation, peerId.namespace == Namespaces.Peer.CloudChannel {
-            wideChannelPosts = astroHistoryOption(.wideChannelPosts, accountId: account.peerId.toInt64())
+        let rowOptions: Signal<AstroChatOptions.HistoryRowAppearance?, NoError>
+        if case .bubbles = self.mode {
+            let includeWideChannelPosts: Bool
+            if case let .peer(peerId) = self.chatLocation, peerId.namespace == Namespaces.Peer.CloudChannel {
+                includeWideChannelPosts = true
+            } else {
+                includeWideChannelPosts = false
+            }
+            rowOptions = Signal { subscriber in
+                let observer = AstroChatOptions().observeHistoryRowAppearance(accountId: account.peerId.toInt64(), includeWideChannelPosts: includeWideChannelPosts) { appearance in
+                    subscriber.putNext(appearance)
+                }
+                return ActionDisposable { NotificationCenter.default.removeObserver(observer) }
+            }
+            |> runOn(.mainQueue())
+            |> distinctUntilChanged
         } else {
-            wideChannelPosts = .single(false)
+            rowOptions = .single(nil)
         }
-        var previousWideChannelPosts: Bool?
+        var previousRowOptions: AstroChatOptions.HistoryRowAppearance?
         var previousRowAppearance: AstroChatEffectsPreferences.RowAppearance?
         var didSetPresentationData = false
         self.presentationDataDisposable = (combineLatest(queue: .mainQueue(),
@@ -3112,10 +3125,10 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
             appConfiguration |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_beginPresentationDataManagement_appConfiguration"),
             deviceTextScale,
             accessibilitySize,
-            combineLatest(rowAppearance, wideChannelPosts)
+            combineLatest(rowAppearance, rowOptions)
         )
         |> deliverOnMainQueue).startStrict(next: { [weak self] presentationData, appConfiguration, scopedScale, accessibilitySize, appearance in
-            let (rowAppearance, wideChannelPosts) = appearance
+            let (rowAppearance, rowOptions) = appearance
             if let strongSelf = self {
                 let previousTheme = strongSelf.currentPresentationData.theme.theme
                 let previousFontSize = strongSelf.currentPresentationData.fontSize
@@ -3135,7 +3148,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                 }
 
                 let current = strongSelf.currentPresentationData
-                if !didSetPresentationData || previousRowAppearance != rowAppearance || previousWideChannelPosts != wideChannelPosts ||
+                if !didSetPresentationData || previousRowAppearance != rowAppearance || previousRowOptions != rowOptions ||
                     previousTheme !== presentationData.theme || previousStrings !== presentationData.strings ||
                     previousWallpaper != presentationData.chatWallpaper || previousAnimatedEmojiScale != animatedEmojiConfig.scale ||
                     previousFontSize != resolvedFont || current.dateTimeFormat != presentationData.dateTimeFormat ||
@@ -3143,7 +3156,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                     current.chatBubbleCorners != presentationData.chatBubbleCorners {
                     didSetPresentationData = true
                     previousRowAppearance = rowAppearance
-                    previousWideChannelPosts = wideChannelPosts
+                    previousRowOptions = rowOptions
                     
                     let themeData = ChatPresentationThemeData(theme: presentationData.theme, wallpaper: presentationData.chatWallpaper)
                     let chatPresentationData = ChatPresentationData(theme: themeData, fontSize: resolvedFont, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameDisplayOrder: presentationData.nameDisplayOrder, disableAnimations: true, largeEmoji: presentationData.largeEmoji, chatBubbleCorners: presentationData.chatBubbleCorners, animatedEmojiScale: animatedEmojiConfig.scale)

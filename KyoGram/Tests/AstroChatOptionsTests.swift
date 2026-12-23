@@ -62,6 +62,46 @@ final class AstroChatOptionsTests: XCTestCase {
         wait(for: [received], timeout: 1)
     }
 
+    func testOpenHistoryRelayoutUsesTheSameSettingsWritesAsTheMenu() throws {
+        let suite = "KyoGram.rowAppearance.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let store = AstroChatOptions(defaults: defaults)
+        var channel: [AstroChatOptions.HistoryRowAppearance] = []
+        var direct: [AstroChatOptions.HistoryRowAppearance] = []
+        let channelObserver = store.observeHistoryRowAppearance(accountId: 7, includeWideChannelPosts: true) { channel.append($0) }
+        let directObserver = store.observeHistoryRowAppearance(accountId: 7, includeWideChannelPosts: false) { direct.append($0) }
+        defer { [channelObserver, directObserver].forEach(NotificationCenter.default.removeObserver) }
+        let stock = try XCTUnwrap(channel.first)
+        XCTAssertEqual(channel, [stock]); XCTAssertEqual(direct, [stock])
+
+        for flag: AstroChatOption in [.hideReactionChips, .hideStickerTimes, .timestampSeconds, .exactViewCounts] {
+            let count = channel.count
+            store.set(flag, enabled: true, accountId: 7)
+            XCTAssertEqual(channel.count, count + 1)
+            XCTAssertEqual(direct, channel)
+            XCTAssertNotEqual(channel.last, stock)
+            store.set(flag, enabled: true, accountId: 7)
+            store.set(flag, enabled: false, accountId: 7)
+            XCTAssertEqual(channel.count, count + 2)
+            XCTAssertEqual(direct.last, stock); XCTAssertEqual(channel.last, stock)
+        }
+        let count = channel.count
+        store.set(.wideChannelPosts, enabled: true, accountId: 7)
+        XCTAssertEqual(direct.count, count); XCTAssertEqual(channel.count, count + 1)
+        XCTAssertNotEqual(channel.last, direct.last)
+        store.set(.wideChannelPosts, enabled: false, accountId: 7)
+        store.setStickerSize(.large, accountId: 7)
+        XCTAssertNotEqual(direct.last, stock)
+        store.setStickerSize(.large, accountId: 7)
+        store.setStickerSize(.regular, accountId: 7)
+        XCTAssertEqual(channel.last, stock); XCTAssertEqual(direct.last, stock)
+        store.set(.timestampSeconds, enabled: true, accountId: 99)
+        store.setStickerSize(.large, accountId: 99)
+        store.set(.confirmGIFs, enabled: true, accountId: 7)
+        XCTAssertEqual(channel.count, count + 4); XCTAssertEqual(direct.count, count + 2)
+    }
+
     func testRememberedForwardOptionsRemainLocalAndCannotApplyUnsupportedChoices() throws {
         let suite = "AstroChatOptionsTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))

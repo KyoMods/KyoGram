@@ -121,6 +121,35 @@ public struct AstroChatOptions {
             userInfo: ["accountId": accountId, "option": option.rawValue])
     }
 
+    /// Local settings read when existing history rows are measured, not by Telegram's theme stream.
+    public struct HistoryRowAppearance: Equatable {
+        fileprivate let enabled: Set<AstroChatOption>
+        fileprivate let stickerSize: AstroStickerSize
+    }
+
+    private static let historyRowFlags: Set<AstroChatOption> = [.hideReactionChips, .hideStickerTimes, .timestampSeconds, .exactViewCounts]
+
+    /// Register before reading the initial snapshot so toggles cannot be lost. The history
+    /// diff compares snapshots, and never needs to treat a display change as a message arrival.
+    public func observeHistoryRowAppearance(accountId: Int64, includeWideChannelPosts: Bool, update: @escaping (HistoryRowAppearance) -> Void) -> NSObjectProtocol {
+        var relevant = Self.historyRowFlags
+        if includeWideChannelPosts { relevant.insert(.wideChannelPosts) }
+        let flags = relevant
+        let publish = {
+            update(HistoryRowAppearance(enabled: Set(flags.filter { self.contains($0, accountId: accountId) }), stickerSize: self.stickerSize(accountId: accountId)))
+        }
+        let observer = NotificationCenter.default.addObserver(forName: Self.optionDidChange, object: nil, queue: .main) { notification in
+            guard notification.userInfo?["accountId"] as? Int64 == accountId else { return }
+            if let raw = notification.userInfo?["option"] as? Int, let flag = AstroChatOption(rawValue: raw), flags.contains(flag) {
+                publish()
+            } else if notification.userInfo?["stickerSize"] as? Int != nil {
+                publish()
+            }
+        }
+        publish()
+        return observer
+    }
+
     /// Width inside a regular broadcast post. The caller has already subtracted safe-area insets.
     /// The stock share/comments control is 30pt wide and sits 8pt beyond the bubble.
     public static func channelPostContentWidth(safeWidth: CGFloat, edgeInset: CGFloat, contentInsets: CGFloat,
@@ -172,7 +201,10 @@ public struct AstroChatOptions {
     }
 
     public func setStickerSize(_ value: AstroStickerSize, accountId: Int64) {
+        guard self.stickerSize(accountId: accountId) != value else { return }
         self.defaults.set(value.rawValue, forKey: "AstroGram.StickerSize.\(accountId)")
+        NotificationCenter.default.post(name: Self.optionDidChange, object: nil,
+            userInfo: ["accountId": accountId, "stickerSize": value.rawValue])
     }
 
     public func permitsNextUnreadNavigation(isTopic: Bool, accountId: Int64) -> Bool {
