@@ -71,7 +71,7 @@
 "KyoGram.ChatEffects.AccentTintAndBlur" = "خلفية ملوّنة وضبابية";
 "KyoGram.ChatEffects.AddsAHintOfYourTheme" = "خلفية زجاجية مصنفرة للرسائل النصية مع أي خلفية دردشة. لا تتغير الصور ومقاطع الفيديو.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "توهج بطيء خلف الرسائل على أي خلفية، بما فيها الصور والنقوش. تتوقف الحركة عندما لا تكون المحادثة نشطة أو عندما يحد الجهاز من المؤثرات.";
-"KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "يضيف هالة خفيفة بلون السمة حول الرسائل. أعد فتح المحادثة لرؤية التغيير.";
+"KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "يضيف هالة خفيفة بلون السمة حول الرسائل.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "ترتد الرسالة النصية قليلًا في نهاية حركة الإرسال.";
 "KyoGram.ChatEffects.AddsSubtleSnowAndAString" = "يعرض ثلجاً وسلسلة أضواء على أي خلفية للمحادثة. تتوقف الحركة عندما لا تكون المحادثة نشطة أو عندما يحد الجهاز من المؤثرات.";
 "KyoGram.ChatEffects.AnimateWallpaperGlow" = "توهج متحرك للخلفية";

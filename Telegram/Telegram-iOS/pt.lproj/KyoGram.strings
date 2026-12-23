@@ -69,7 +69,7 @@
 "KyoGram.ChatEffects.AccentTintAndBlur" = "Cor de destaque e desfoque";
 "KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Aplica um efeito de vidro fosco às mensagens de texto em qualquer fundo de conversa. As fotos e os vídeos não mudam.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "Um brilho suave atrás das mensagens sobre qualquer papel de parede, incluindo fotos e padrões. A animação pausa se o chat estiver inativo ou se o dispositivo limitar os efeitos.";
-"KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Adiciona um halo sutil da cor do tema ao redor dos balões. Abra o chat novamente para atualizar a aparência.";
+"KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Adiciona um halo sutil da cor do tema ao redor dos balões.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "Adiciona um pequeno ressalto ao final da animação ao enviar texto pelo campo de digitação.";
 "KyoGram.ChatEffects.AddsSubtleSnowAndAString" = "Mostra neve e um cordão de luzes em qualquer papel de parede do chat. A animação pausa se o chat estiver inativo ou se o dispositivo limitar os efeitos.";
 "KyoGram.ChatEffects.AnimateWallpaperGlow" = "Animar o brilho do fundo";

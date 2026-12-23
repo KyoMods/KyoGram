@@ -69,7 +69,7 @@
 "KyoGram.ChatEffects.AccentTintAndBlur" = "Accentkleur en vervaging";
 "KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Geeft tekstberichten een matglaseffect op elke chatachtergrond. Foto’s en video’s veranderen niet.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "Een zachte gloed achter berichten op elke chatachtergrond, ook foto’s en patronen. De animatie pauzeert als de chat niet actief is of het apparaat effecten beperkt.";
-"KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Voegt een subtiele gloed in de themakleur toe rond berichtballonnen. Open de chat opnieuw om de weergave te vernieuwen.";
+"KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Voegt een subtiele gloed in de themakleur toe rond berichtballonnen.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "Laat een tekstbericht aan het eind van de verzendanimatie licht stuiteren.";
 "KyoGram.ChatEffects.AddsSubtleSnowAndAString" = "Toont sneeuw en een lichtsnoer op elke chatachtergrond. De animatie pauzeert als de chat niet actief is of het apparaat effecten beperkt.";
 "KyoGram.ChatEffects.AnimateWallpaperGlow" = "Achtergrondgloed animeren";

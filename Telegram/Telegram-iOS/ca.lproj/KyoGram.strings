@@ -69,7 +69,7 @@
 "KyoGram.ChatEffects.AccentTintAndBlur" = "Color d’accent i desenfocament";
 "KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Aplica un efecte de vidre esmerilat als missatges de text amb qualsevol fons de xat. Les fotos i els vídeos no canvien.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "Una resplendor suau darrere dels missatges sobre qualsevol fons, incloent-hi fotos i patrons. L’animació s’atura si el xat no està actiu o si el dispositiu limita els efectes.";
-"KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Afegeix un halo suau del color del tema al voltant de les bafarades del xat. Torna a obrir el xat per veure el canvi.";
+"KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Afegeix un halo suau del color del tema al voltant de les bafarades del xat.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "Afegeix un petit rebot al final de l’animació quan envies text des del camp de missatge.";
 "KyoGram.ChatEffects.AddsSubtleSnowAndAString" = "Mostra neu i una garlanda de llums sobre qualsevol fons de xat. L’animació s’atura si el xat no està actiu o si el dispositiu limita els efectes.";
 "KyoGram.ChatEffects.AnimateWallpaperGlow" = "Resplendor animada del fons";

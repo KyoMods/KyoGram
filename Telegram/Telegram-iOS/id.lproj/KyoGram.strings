@@ -69,7 +69,7 @@
 "KyoGram.ChatEffects.AccentTintAndBlur" = "Rona Aksen dan Buram";
 "KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Memberi efek kaca buram pada pesan teks di semua latar obrolan. Foto dan video tidak berubah.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "Cahaya lembut di belakang pesan pada semua latar obrolan, termasuk foto dan pola. Animasi dijeda saat obrolan tidak aktif atau perangkat membatasi efek.";
-"KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Menambahkan lingkar cahaya halus berwarna tema di sekitar gelembung obrolan. Buka kembali obrolan untuk memperbarui tampilan.";
+"KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Menambahkan lingkar cahaya halus berwarna tema di sekitar gelembung obrolan.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "Menambahkan pantulan kecil di akhir animasi saat Anda mengirim teks dari kolom tulis.";
 "KyoGram.ChatEffects.AddsSubtleSnowAndAString" = "Menampilkan salju dan untaian lampu pada semua latar obrolan. Animasi dijeda saat obrolan tidak aktif atau perangkat membatasi efek.";
 "KyoGram.ChatEffects.AnimateWallpaperGlow" = "Animasikan Cahaya Latar";

@@ -69,7 +69,7 @@
 "KyoGram.ChatEffects.AccentTintAndBlur" = "ته‌رنگ اصلی و محوشدگی";
 "KyoGram.ChatEffects.AddsAHintOfYourTheme" = "پس‌زمینهٔ پیام‌های متنی را روی هر تصویر زمینهٔ گفتگو به شیشهٔ مات تبدیل می‌کند. عکس‌ها و ویدیوها تغییری نمی‌کنند.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "درخششی آرام پشت پیام‌ها روی هر پس‌زمینهٔ گفتگو، از جمله عکس و الگو. وقتی گفتگو فعال نیست یا دستگاه جلوه‌ها را محدود می‌کند، حرکت متوقف می‌شود.";
-"KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "هاله‌ای ملایم به رنگ پوسته دور حباب‌های پیام می‌افزاید. برای دیدن تغییر، گفتگو را دوباره باز کنید.";
+"KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "هاله‌ای ملایم به رنگ پوسته دور حباب‌های پیام می‌افزاید.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "وقتی از کادر نوشتن متن می‌فرستید، جهشی کوچک در پایان پویانمایی ارسال می‌افزاید.";
 "KyoGram.ChatEffects.AddsSubtleSnowAndAString" = "روی هر پس‌زمینهٔ گفتگو برف و ریسهٔ نور نشان می‌دهد. وقتی گفتگو فعال نیست یا دستگاه جلوه‌ها را محدود می‌کند، حرکت متوقف می‌شود.";
 "KyoGram.ChatEffects.AnimateWallpaperGlow" = "متحرک‌کردن درخشش پس‌زمینه";

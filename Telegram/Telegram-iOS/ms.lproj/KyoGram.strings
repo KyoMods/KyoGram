@@ -69,7 +69,7 @@
 "KyoGram.ChatEffects.AccentTintAndBlur" = "Rona Aksen dan Kabur";
 "KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Memberikan kesan kaca kabur pada mesej teks dengan sebarang latar sembang. Foto dan video tidak berubah.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "Cahaya lembut di belakang mesej pada sebarang latar sembang, termasuk foto dan corak. Animasi dijeda apabila sembang tidak aktif atau peranti mengehadkan kesan.";
-"KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Menambahkan lingkaran cahaya halus mengikut warna tema di sekeliling gelembung sembang. Buka semula sembang untuk mengemas kini penampilan.";
+"KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Menambahkan lingkaran cahaya halus mengikut warna tema di sekeliling gelembung sembang.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "Menambahkan lantunan kecil pada penghujung animasi apabila anda menghantar teks dari medan taip.";
 "KyoGram.ChatEffects.AddsSubtleSnowAndAString" = "Memaparkan salji dan untaian lampu pada sebarang latar sembang. Animasi dijeda apabila sembang tidak aktif atau peranti mengehadkan kesan.";
 "KyoGram.ChatEffects.AnimateWallpaperGlow" = "Animasikan Kilauan Latar";

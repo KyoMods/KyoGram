@@ -69,7 +69,7 @@
 "KyoGram.ChatEffects.AccentTintAndBlur" = "Kolor akcentu i rozmycie";
 "KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Nadaje wiadomościom tekstowym efekt matowego szkła na każdym tle czatu. Zdjęcia i filmy pozostają bez zmian.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "Subtelna poświata za wiadomościami na każdym tle czatu, także na zdjęciach i wzorach. Animacja zatrzymuje się, gdy czat jest nieaktywny lub urządzenie ogranicza efekty.";
-"KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Dodaje subtelną poświatę w kolorze motywu wokół dymków. Otwórz czat ponownie, aby ją zobaczyć.";
+"KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Dodaje subtelną poświatę w kolorze motywu wokół dymków.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "Na końcu animacji wysyłana wiadomość tekstowa delikatnie się odbija.";
 "KyoGram.ChatEffects.AddsSubtleSnowAndAString" = "Pokazuje śnieg i sznur lampek na każdym tle czatu. Animacja zatrzymuje się, gdy czat jest nieaktywny lub urządzenie ogranicza efekty.";
 "KyoGram.ChatEffects.AnimateWallpaperGlow" = "Animowana poświata tapety";

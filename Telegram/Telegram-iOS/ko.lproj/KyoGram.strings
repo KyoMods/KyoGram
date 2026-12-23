@@ -69,7 +69,7 @@
 "KyoGram.ChatEffects.AccentTintAndBlur" = "강조 색상 및 흐림 효과";
 "KyoGram.ChatEffects.AddsAHintOfYourTheme" = "채팅 배경에 관계없이 텍스트 말풍선에 반투명 유리 효과를 적용합니다. 사진과 동영상은 그대로 유지됩니다.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "사진과 패턴을 포함한 모든 채팅 배경에서 메시지 뒤에 은은한 빛을 표시합니다. 채팅이 비활성 상태이거나 기기가 효과를 제한하면 움직임이 멈춥니다.";
-"KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "채팅 말풍선 주변에 테마 색상의 은은한 빛을 더합니다. 효과를 보려면 채팅을 다시 여세요.";
+"KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "채팅 말풍선 주변에 테마 색상의 은은한 빛을 더합니다.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "입력창에서 텍스트를 보내는 애니메이션이 끝날 때 가볍게 튕기는 효과를 더합니다.";
 "KyoGram.ChatEffects.AddsSubtleSnowAndAString" = "모든 채팅 배경에 눈과 전구 장식을 표시합니다. 채팅이 비활성 상태이거나 기기가 효과를 제한하면 움직임이 멈춥니다.";
 "KyoGram.ChatEffects.AnimateWallpaperGlow" = "배경화면에 움직이는 빛 효과";

@@ -71,7 +71,7 @@
 "KyoGram.ChatEffects.AccentTintAndBlur" = "Кольорове тло з розмиттям";
 "KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Матове скло під текстом на будь-яких шпалерах чату. Фото й відео залишаються без змін.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "М’яке світіння за повідомленнями на будь-яких шпалерах, зокрема фото й візерунках. Анімація призупиняється, коли чат неактивний або пристрій обмежує ефекти.";
-"KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Додає м’яке сяйво кольору теми навколо повідомлень. Щоб побачити зміни, відкрийте чат знову.";
+"KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Додає м’яке сяйво кольору теми навколо повідомлень.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "Наприкінці надсилання текстове повідомлення злегка підстрибує.";
 "KyoGram.ChatEffects.AddsSubtleSnowAndAString" = "Показує сніг і гірлянду на будь-яких шпалерах чату. Анімація призупиняється, коли чат неактивний або пристрій обмежує ефекти.";
 "KyoGram.ChatEffects.AnimateWallpaperGlow" = "Анімоване сяйво тла";

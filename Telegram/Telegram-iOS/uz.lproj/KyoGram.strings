@@ -69,7 +69,7 @@
 "KyoGram.ChatEffects.AccentTintAndBlur" = "Aksent Tusi va Xiralashtirish";
 "KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Har qanday chat fonida matnli xabarlarga xira shisha effektini beradi. Rasm va videolar o‘zgarmaydi.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "Surat yoki naqshli fonlarda ham, istalgan chat fonida xabarlar ortida mayin nur ko‘rinadi. Chat faol bo‘lmasa yoki qurilma effektlarni cheklasa, animatsiya to‘xtab turadi.";
-"KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Chat pufakchalari atrofiga mavzu rangida yengil nur qo‘shadi. Ko‘rinishni yangilash uchun chatni qayta oching.";
+"KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Chat pufakchalari atrofiga mavzu rangida yengil nur qo‘shadi.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "Yozish maydonidan matn yuborilganda animatsiya oxiriga yengil sakrash qo‘shadi.";
 "KyoGram.ChatEffects.AddsSubtleSnowAndAString" = "Istalgan chat fonida qor va chiroqlar shodasini ko‘rsatadi. Chat faol bo‘lmasa yoki qurilma effektlarni cheklasa, animatsiya to‘xtab turadi.";
 "KyoGram.ChatEffects.AnimateWallpaperGlow" = "Fon Yaltirashini Harakatlantirish";

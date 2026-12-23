@@ -69,7 +69,7 @@
 "KyoGram.ChatEffects.AccentTintAndBlur" = "Vurgu Rengi ve Bulanıklık";
 "KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Her sohbet arka planında metin balonlarına buzlu cam görünümü verir. Fotoğraf ve videolar değişmez.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "Fotoğraf ve desenler dahil her sohbet arka planında mesajların arkasına hafif bir parıltı ekler. Sohbet etkin değilken veya cihaz efektleri sınırladığında animasyon duraklar.";
-"KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Sohbet balonlarının çevresine tema renginde hafif bir hale ekler. Görünümü yenilemek için sohbeti yeniden açın.";
+"KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Sohbet balonlarının çevresine tema renginde hafif bir hale ekler.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "Yazma alanından metin gönderdiğinizde animasyonun sonuna hafif bir sıçrama ekler.";
 "KyoGram.ChatEffects.AddsSubtleSnowAndAString" = "Her sohbet arka planında kar ve ışık dizisi gösterir. Sohbet etkin değilken veya cihaz efektleri sınırladığında animasyon duraklar.";
 "KyoGram.ChatEffects.AnimateWallpaperGlow" = "Hareketli Duvar Kâğıdı Işıltısı";

@@ -69,7 +69,7 @@
 "KyoGram.ChatEffects.AccentTintAndBlur" = "Teinte d’accent et flou";
 "KyoGram.ChatEffects.AddsAHintOfYourTheme" = "Applique un effet de verre dépoli aux messages texte sur tous les fonds de discussion. Les photos et vidéos restent inchangées.";
 "KyoGram.ChatEffects.AddsASlowGlowBehindMessages" = "Une lueur douce derrière les messages, sur tout fond de discussion, photos et motifs compris. L’animation se suspend si la discussion est inactive ou si l’appareil limite les effets.";
-"KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Ajoute un léger halo de la couleur du thème autour des bulles. Rouvrez la discussion pour actualiser l’apparence.";
+"KyoGram.ChatEffects.AddsASubtleThemeColoredHalo" = "Ajoute un léger halo de la couleur du thème autour des bulles.";
 "KyoGram.ChatEffects.AddsATinyBounceAtThe" = "Ajoute un léger rebond à la fin de l’animation lorsque vous envoyez du texte depuis la zone de saisie.";
 "KyoGram.ChatEffects.AddsSubtleSnowAndAString" = "Affiche de la neige et une guirlande lumineuse sur tout fond de discussion. L’animation se suspend si la discussion est inactive ou si l’appareil limite les effets.";
 "KyoGram.ChatEffects.AnimateWallpaperGlow" = "Animer le halo du fond d’écran";

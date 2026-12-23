@@ -64,7 +64,7 @@ private enum AstroChatEffectEntry: ItemListNodeEntry {
         let description: String
         switch effect {
         case .bubbleGlow:
-            description = language.text("ChatEffects.AddsASubtleThemeColoredHalo", "Adds a subtle theme-colored halo outside chat bubbles. Reopen the chat to refresh the appearance.", "Добавляет мягкое свечение цвета темы вокруг сообщений. Чтобы увидеть изменения, откройте чат заново.")
+            description = language.text("ChatEffects.AddsASubtleThemeColoredHalo", "Adds a subtle theme-colored halo outside chat bubbles.", "Добавляет мягкое свечение цвета темы вокруг сообщений.")
         case .hideDeleteParticles:
             description = language.text("ChatEffects.KeepsTheUsualListTransitionInstead", "Keeps the usual list transition instead of the dust effect when a message is removed.", "При удалении сообщение исчезает как обычно, не рассыпаясь в пыль.")
         case .sendLandingPulse:
