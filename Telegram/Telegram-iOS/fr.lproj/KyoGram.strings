@@ -76,7 +76,7 @@
 "KyoGram.ChatEffects.ChangesTheThreeDotsInThe" = "Transforme les trois points du titre de la discussion en vague lorsque quelqu’un écrit.";
 "KyoGram.ChatEffects.ChatEffects" = "Effets de discussion";
 "KyoGram.ChatEffects.DefaultButtons" = "Boutons par défaut";
-"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "Fait glisser doucement le texte dans sa bulle quand un nouveau message apparaît dans la liste.";
+"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "Les nouveaux caractères apparaissent en douceur pendant la saisie. Le texte des nouveaux messages glisse aussi doucement dans sa bulle.";
 "KyoGram.ChatEffects.InlineMessageButtons" = "Boutons intégrés aux messages";
 "KyoGram.ChatEffects.KeepsTheUsualListTransitionInstead" = "Conserve la transition habituelle de la liste, sans effet de poussière lorsqu’un message est supprimé.";
 "KyoGram.ChatEffects.MessageBubbleGlow" = "Halo autour des bulles";

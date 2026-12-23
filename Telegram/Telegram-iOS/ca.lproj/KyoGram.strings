@@ -76,7 +76,7 @@
 "KyoGram.ChatEffects.ChangesTheThreeDotsInThe" = "Quan algú escriu, fa que els tres punts del títol del xat es moguin en forma d’ona.";
 "KyoGram.ChatEffects.ChatEffects" = "Efectes del xat";
 "KyoGram.ChatEffects.DefaultButtons" = "Botons per defecte";
-"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "El text llisca suaument dins la bafarada quan els missatges nous apareixen a la llista.";
+"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "Els caràcters nous apareixen suaument mentre escrius al camp d’entrada. El text dels missatges nous també llisca suaument dins la bafarada.";
 "KyoGram.ChatEffects.InlineMessageButtons" = "BOTONS DINS DELS MISSATGES";
 "KyoGram.ChatEffects.KeepsTheUsualListTransitionInstead" = "En suprimir un missatge fa servir la transició normal de la llista en lloc de l’efecte de pols.";
 "KyoGram.ChatEffects.MessageBubbleGlow" = "Resplendor de les bafarades";

@@ -76,7 +76,7 @@
 "KyoGram.ChatEffects.ChangesTheThreeDotsInThe" = "Kimdir yozganda chat sarlavhasidagi uch nuqta to‘lqin shaklida harakatlanadi.";
 "KyoGram.ChatEffects.ChatEffects" = "Chat Effektlari";
 "KyoGram.ChatEffects.DefaultButtons" = "Standart Tugmalar";
-"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "Yangi xabar ro‘yxatga animatsiya bilan qo‘shilganda matn pufakchaga asta sirg‘alib kiradi.";
+"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "Yozish maydonida yangi belgilar ravon paydo bo‘ladi. Yangi xabar matni ham pufakchaga asta sirg‘alib kiradi.";
 "KyoGram.ChatEffects.InlineMessageButtons" = "XABAR ICHIDAGI TUGMALAR";
 "KyoGram.ChatEffects.KeepsTheUsualListTransitionInstead" = "Xabar olib tashlanganda chang effekti o‘rniga odatdagi ro‘yxat o‘tishi qoladi.";
 "KyoGram.ChatEffects.MessageBubbleGlow" = "Xabar Pufakchasi Yaltirashi";

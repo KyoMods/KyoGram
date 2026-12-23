@@ -76,7 +76,7 @@
 "KyoGram.ChatEffects.ChangesTheThreeDotsInThe" = "هنگام تایپ‌کردن، سه نقطهٔ عنوان گفتگو را به موج تبدیل می‌کند.";
 "KyoGram.ChatEffects.ChatEffects" = "جلوه‌های گفتگو";
 "KyoGram.ChatEffects.DefaultButtons" = "دکمه‌های پیش‌فرض";
-"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "وقتی پیام تازه در فهرست ظاهر می‌شود، متن آن به‌آرامی به داخل حباب می‌لغزد.";
+"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "نویسه‌های تازه هنگام تایپ در کادر ورود متن به‌آرامی ظاهر می‌شوند. متن پیام‌های تازه نیز به‌آرامی در حباب پیام ظاهر می‌شود.";
 "KyoGram.ChatEffects.InlineMessageButtons" = "دکمه‌های داخل پیام";
 "KyoGram.ChatEffects.KeepsTheUsualListTransitionInstead" = "هنگام حذف پیام، به‌جای جلوهٔ غبار از گذار معمول فهرست استفاده می‌کند.";
 "KyoGram.ChatEffects.MessageBubbleGlow" = "درخشش حباب‌های پیام";

@@ -76,7 +76,7 @@
 "KyoGram.ChatEffects.ChangesTheThreeDotsInThe" = "Laat de drie stippen in de chattitel golven als iemand aan het typen is.";
 "KyoGram.ChatEffects.ChatEffects" = "Chateffecten";
 "KyoGram.ChatEffects.DefaultButtons" = "Standaardknoppen";
-"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "Laat tekst zacht in de berichtballon schuiven wanneer een nieuw bericht in de lijst verschijnt.";
+"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "Nieuwe tekens verschijnen vloeiend tijdens het typen in het invoerveld. De tekst van nieuwe berichten schuift ook zachtjes in de berichtballon.";
 "KyoGram.ChatEffects.InlineMessageButtons" = "Knoppen in berichten";
 "KyoGram.ChatEffects.KeepsTheUsualListTransitionInstead" = "Gebruikt de gewone lijstanimatie in plaats van het stofeffect wanneer je een bericht verwijdert.";
 "KyoGram.ChatEffects.MessageBubbleGlow" = "Gloed rond berichtballonnen";

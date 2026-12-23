@@ -76,7 +76,7 @@
 "KyoGram.ChatEffects.ChangesTheThreeDotsInThe" = "Wenn jemand tippt, werden die drei Punkte im Chattitel als Welle angezeigt.";
 "KyoGram.ChatEffects.ChatEffects" = "Chat-Effekte";
 "KyoGram.ChatEffects.DefaultButtons" = "Standardschaltflächen";
-"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "Der Text gleitet sanft in die Sprechblase, wenn die neue Nachricht in der Liste erscheint.";
+"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "Neu eingegebene Zeichen erscheinen sanft im Eingabefeld. Auch der Text neuer Nachrichten gleitet sanft in die Sprechblase.";
 "KyoGram.ChatEffects.InlineMessageButtons" = "Schaltflächen in Nachrichten";
 "KyoGram.ChatEffects.KeepsTheUsualListTransitionInstead" = "Verwendet beim Löschen einer Nachricht den üblichen Listenübergang statt des Staubeffekts.";
 "KyoGram.ChatEffects.MessageBubbleGlow" = "Leuchtende Sprechblasen";

@@ -76,7 +76,7 @@
 "KyoGram.ChatEffects.ChangesTheThreeDotsInThe" = "Biri yazarken sohbet başlığındaki üç nokta dalga şeklinde hareket eder.";
 "KyoGram.ChatEffects.ChatEffects" = "Sohbet Efektleri";
 "KyoGram.ChatEffects.DefaultButtons" = "Varsayılan Düğmeler";
-"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "Yeni mesaj listeye animasyonla eklenirken metni yavaşça balonun içine kaydırır.";
+"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "Yeni karakterler giriş alanına yazarken yumuşakça belirir. Yeni mesajların metni de sohbet balonuna yumuşakça kayar.";
 "KyoGram.ChatEffects.InlineMessageButtons" = "MESAJ İÇİ DÜĞMELER";
 "KyoGram.ChatEffects.KeepsTheUsualListTransitionInstead" = "Mesaj silindiğinde toz efekti yerine standart liste geçişini kullanır.";
 "KyoGram.ChatEffects.MessageBubbleGlow" = "Mesaj Balonu Işıltısı";

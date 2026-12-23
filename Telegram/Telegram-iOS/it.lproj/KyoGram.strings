@@ -76,7 +76,7 @@
 "KyoGram.ChatEffects.ChangesTheThreeDotsInThe" = "Mentre qualcuno scrive, anima a onda i tre puntini nel titolo della chat.";
 "KyoGram.ChatEffects.ChatEffects" = "Effetti delle chat";
 "KyoGram.ChatEffects.DefaultButtons" = "Pulsanti predefiniti";
-"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "Il testo scorre delicatamente nel fumetto mentre i nuovi messaggi compaiono nella chat.";
+"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "I nuovi caratteri appaiono gradualmente mentre scrivi nel campo di testo. Anche il testo dei nuovi messaggi scorre delicatamente nel fumetto.";
 "KyoGram.ChatEffects.InlineMessageButtons" = "PULSANTI NEI MESSAGGI";
 "KyoGram.ChatEffects.KeepsTheUsualListTransitionInstead" = "Quando elimini un messaggio, usa la transizione normale dell'elenco invece dell'effetto polvere.";
 "KyoGram.ChatEffects.MessageBubbleGlow" = "Bagliore dei fumetti";

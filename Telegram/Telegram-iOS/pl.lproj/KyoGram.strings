@@ -76,7 +76,7 @@
 "KyoGram.ChatEffects.ChangesTheThreeDotsInThe" = "Kiedy ktoś pisze, trzy kropki w nagłówku czatu układają się w falę.";
 "KyoGram.ChatEffects.ChatEffects" = "Efekty czatu";
 "KyoGram.ChatEffects.DefaultButtons" = "Domyślne przyciski";
-"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "Tekst delikatnie wsuwa się do dymka, gdy na liście pojawia się nowa wiadomość.";
+"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "Nowe znaki płynnie pojawiają się podczas pisania w polu tekstowym. Tekst nowych wiadomości również delikatnie wsuwa się do dymka.";
 "KyoGram.ChatEffects.InlineMessageButtons" = "Przyciski w wiadomościach";
 "KyoGram.ChatEffects.KeepsTheUsualListTransitionInstead" = "Zachowuje zwykłą animację listy zamiast efektu rozsypywania się przy usuwaniu wiadomości.";
 "KyoGram.ChatEffects.MessageBubbleGlow" = "Poświata dymków wiadomości";

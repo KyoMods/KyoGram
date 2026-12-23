@@ -76,7 +76,7 @@
 "KyoGram.ChatEffects.ChangesTheThreeDotsInThe" = "Convierte en una onda los tres puntos del título del chat cuando alguien está escribiendo.";
 "KyoGram.ChatEffects.ChatEffects" = "Efectos de chat";
 "KyoGram.ChatEffects.DefaultButtons" = "Botones predeterminados";
-"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "Desliza suavemente el texto hacia su burbuja cuando aparecen mensajes nuevos en la lista.";
+"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "Los caracteres nuevos aparecen suavemente al escribir en el campo de entrada. El texto de los mensajes nuevos también entra suavemente en la burbuja.";
 "KyoGram.ChatEffects.InlineMessageButtons" = "BOTONES DENTRO DE LOS MENSAJES";
 "KyoGram.ChatEffects.KeepsTheUsualListTransitionInstead" = "Mantiene la transición habitual de la lista en lugar del efecto de polvo al eliminar un mensaje.";
 "KyoGram.ChatEffects.MessageBubbleGlow" = "Resplandor en las burbujas de mensajes";

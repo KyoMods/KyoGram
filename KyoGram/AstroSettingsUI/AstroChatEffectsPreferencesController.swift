@@ -70,7 +70,7 @@ private enum AstroChatEffectEntry: ItemListNodeEntry {
         case .sendLandingPulse:
             description = language.text("ChatEffects.AddsATinyBounceAtThe", "Adds a tiny bounce at the end of the animation when you send text from the composer.", "В конце отправки текстовое сообщение слегка пружинит.")
         case .risingMessageText:
-            description = language.text("ChatEffects.GentlySlidesTheTextIntoIts", "Gently slides the text into its bubble when new messages are animated into the list.", "Текст плавно появляется внутри нового сообщения.")
+            description = language.text("ChatEffects.GentlySlidesTheTextIntoIts", "Newly typed characters appear smoothly in the composer. Text in new message bubbles also slides in gently.", "Новые символы плавно появляются при наборе в поле ввода. Текст нового сообщения также плавно появляется в пузыре.")
         case .typingWave:
             description = language.text("ChatEffects.ChangesTheThreeDotsInThe", "Changes the three dots in the chat title to a wave when someone is typing.", "Когда собеседник печатает, три точки в заголовке чата движутся волной.")
         case .authorMiniAvatar:

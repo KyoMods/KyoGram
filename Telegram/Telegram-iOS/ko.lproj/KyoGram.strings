@@ -76,7 +76,7 @@
 "KyoGram.ChatEffects.ChangesTheThreeDotsInThe" = "상대가 입력할 때 채팅 제목의 점 세 개가 물결처럼 움직입니다.";
 "KyoGram.ChatEffects.ChatEffects" = "채팅 효과";
 "KyoGram.ChatEffects.DefaultButtons" = "기본 버튼";
-"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "새 메시지가 채팅 목록에 나타날 때 글자가 말풍선 안으로 부드럽게 들어옵니다.";
+"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "입력란에 새로 입력하는 글자가 부드럽게 나타납니다. 새 메시지의 텍스트도 말풍선 안에 부드럽게 나타납니다.";
 "KyoGram.ChatEffects.InlineMessageButtons" = "메시지 안의 버튼";
 "KyoGram.ChatEffects.KeepsTheUsualListTransitionInstead" = "메시지를 삭제할 때 먼지 효과 대신 기본 목록 전환 효과를 사용합니다.";
 "KyoGram.ChatEffects.MessageBubbleGlow" = "메시지 말풍선 빛 효과";

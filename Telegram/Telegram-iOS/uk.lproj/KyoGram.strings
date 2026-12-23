@@ -78,7 +78,7 @@
 "KyoGram.ChatEffects.ChangesTheThreeDotsInThe" = "Коли співрозмовник друкує, три крапки в заголовку чату рухаються хвилею.";
 "KyoGram.ChatEffects.ChatEffects" = "Ефекти в чатах";
 "KyoGram.ChatEffects.DefaultButtons" = "Звичайні кнопки";
-"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "Текст плавно з’являється всередині нового повідомлення.";
+"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "Нові символи плавно з’являються під час введення в полі тексту. Текст нового повідомлення також плавно з’являється в бульбашці.";
 "KyoGram.ChatEffects.InlineMessageButtons" = "Кнопки в повідомленнях";
 "KyoGram.ChatEffects.KeepsTheUsualListTransitionInstead" = "Під час видалення повідомлення зникає як звичайно, не розсипаючись на частинки.";
 "KyoGram.ChatEffects.MessageBubbleGlow" = "Сяйво навколо повідомлень";

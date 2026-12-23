@@ -76,7 +76,7 @@
 "KyoGram.ChatEffects.ChangesTheThreeDotsInThe" = "Menjadikan tiga titik pada tajuk sembang beralun apabila seseorang menaip.";
 "KyoGram.ChatEffects.ChatEffects" = "Kesan Sembang";
 "KyoGram.ChatEffects.DefaultButtons" = "Butang Lalai";
-"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "Meluncurkan teks perlahan-lahan ke dalam gelembungnya apabila mesej baharu muncul dalam senarai.";
+"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "Aksara baharu muncul dengan lancar ketika ditaip dalam medan input. Teks mesej baharu juga muncul dengan lembut dalam gelembungnya.";
 "KyoGram.ChatEffects.InlineMessageButtons" = "BUTANG DALAM MESEJ";
 "KyoGram.ChatEffects.KeepsTheUsualListTransitionInstead" = "Menggunakan peralihan senarai biasa dan bukannya kesan debu apabila mesej dipadam.";
 "KyoGram.ChatEffects.MessageBubbleGlow" = "Kilauan di Sekeliling Gelembung Mesej";

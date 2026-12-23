@@ -76,7 +76,7 @@
 "KyoGram.ChatEffects.ChangesTheThreeDotsInThe" = "Калі нехта набірае тэкст, тры кропкі ў загалоўку рухаюцца хваляй.";
 "KyoGram.ChatEffects.ChatEffects" = "Эфекты ў чатах";
 "KyoGram.ChatEffects.DefaultButtons" = "Звычайныя кнопкі";
-"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "Тэкст плаўна з’яўляецца ўнутры новага паведамлення ў спісе.";
+"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "Новыя сімвалы плаўна з’яўляюцца пры наборы ў полі ўводу. Тэкст новага паведамлення таксама плаўна з’яўляецца ў бурбалцы.";
 "KyoGram.ChatEffects.InlineMessageButtons" = "Кнопкі ў паведамленнях";
 "KyoGram.ChatEffects.KeepsTheUsualListTransitionInstead" = "Пры выдаленні застаецца звычайны пераход спісу замест эфекту пылу.";
 "KyoGram.ChatEffects.MessageBubbleGlow" = "Свячэнне вакол паведамленняў";

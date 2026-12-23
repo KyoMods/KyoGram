@@ -78,7 +78,7 @@
 "KyoGram.ChatEffects.ChangesTheThreeDotsInThe" = "تتحرك النقاط الثلاث في عنوان المحادثة على شكل موجة عند كتابة الطرف الآخر.";
 "KyoGram.ChatEffects.ChatEffects" = "تأثيرات المحادثات";
 "KyoGram.ChatEffects.DefaultButtons" = "الأزرار الافتراضية";
-"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "يظهر النص بسلاسة داخل الرسالة الجديدة.";
+"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "تظهر الأحرف الجديدة بسلاسة أثناء الكتابة في حقل الإدخال. ويظهر النص بسلاسة داخل فقاعات الرسائل الجديدة أيضًا.";
 "KyoGram.ChatEffects.InlineMessageButtons" = "الأزرار داخل الرسائل";
 "KyoGram.ChatEffects.KeepsTheUsualListTransitionInstead" = "تختفي الرسالة كالمعتاد عند حذفها دون أن تتفتت إلى جزيئات.";
 "KyoGram.ChatEffects.MessageBubbleGlow" = "توهج حول الرسائل";

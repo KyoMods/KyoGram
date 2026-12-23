@@ -76,7 +76,7 @@
 "KyoGram.ChatEffects.ChangesTheThreeDotsInThe" = "Membuat tiga titik di judul obrolan bergelombang saat seseorang mengetik.";
 "KyoGram.ChatEffects.ChatEffects" = "Efek Obrolan";
 "KyoGram.ChatEffects.DefaultButtons" = "Tombol Bawaan";
-"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "Menggeser teks perlahan ke dalam gelembungnya saat pesan baru muncul dalam daftar.";
+"KyoGram.ChatEffects.GentlySlidesTheTextIntoIts" = "Karakter yang baru diketik muncul dengan halus di kolom input. Teks pesan baru juga meluncur perlahan ke dalam gelembungnya.";
 "KyoGram.ChatEffects.InlineMessageButtons" = "TOMBOL DI DALAM PESAN";
 "KyoGram.ChatEffects.KeepsTheUsualListTransitionInstead" = "Menggunakan transisi daftar biasa, bukan efek debu, saat pesan dihapus.";
 "KyoGram.ChatEffects.MessageBubbleGlow" = "Cahaya di Sekitar Gelembung Pesan";
