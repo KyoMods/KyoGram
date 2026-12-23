@@ -157,7 +157,6 @@ public final class AstroOwnProfileBubbles {
                 bubble = self.bubbles[index]
             } else {
                 bubble = CALayer()
-                bubble.borderWidth = 1.0
                 container.addSublayer(bubble)
                 self.bubbles.append(bubble)
                 let drift = CABasicAnimation(keyPath: "transform.translation.y")
@@ -169,10 +168,7 @@ public final class AstroOwnProfileBubbles {
                 drift.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
                 bubble.add(drift, forKey: "KyoGram.profileBubbleDrift")
             }
-            bubble.frame = frame
-            bubble.cornerRadius = frame.width * 0.5
-            bubble.borderColor = tint.withAlphaComponent(0.56).cgColor
-            bubble.backgroundColor = tint.withAlphaComponent(0.14).cgColor
+            AstroProfilePreferences.paintFloatingBubble(bubble, frame: frame, tint: tint)
         }
         CATransaction.commit()
     }

@@ -7,14 +7,60 @@ import XCTest
 
 /// Exercises the UIKit surface used by both profile implementations, not a reference drawing.
 final class KyoProfileVisualTests: XCTestCase {
+    func testOwnProfileRimOnPlainCoversKeepsVisibleAccentAndRecoversInvisibleOnes() {
+        typealias RGB = (CGFloat, CGFloat, CGFloat)
+        let black: RGB = (0, 0, 0), white: RGB = (1, 1, 1), nearBlack: RGB = (0.03, 0.03, 0.03)
+        XCTAssertEqual(AstroProfilePreferences.bubbleInk(accent: black, surface: black, coloredCover: false), .white)
+        XCTAssertEqual(AstroProfilePreferences.bubbleInk(accent: nearBlack, surface: black, coloredCover: false), .white)
+        XCTAssertEqual(AstroProfilePreferences.bubbleInk(accent: white, surface: white, coloredCover: false), .black)
+        XCTAssertEqual(AstroProfilePreferences.bubbleInk(accent: (0.10, 0.40, 0.92), surface: white, coloredCover: false), .accent)
+        XCTAssertEqual(AstroProfilePreferences.bubbleInk(accent: (0.10, 0.70, 0.92), surface: black, coloredCover: false), .accent)
+    }
+
     #if canImport(UIKit)
     @MainActor
     func testBubbleTintFollowsTheVisibleCoverNotTheCurrentAccent() {
         let accent = UIColor(red: 0.1, green: 0.15, blue: 0.22, alpha: 1)
-        XCTAssertEqual(AstroProfilePreferences.bubbleTint(accent: accent, cover: nil), accent)
-        XCTAssertEqual(AstroProfilePreferences.bubbleTint(accent: accent, cover: accent), .white)
-        XCTAssertEqual(AstroProfilePreferences.bubbleTint(accent: .white, cover: .white), .black)
-        XCTAssertEqual(AstroProfilePreferences.bubbleTint(accent: .yellow, cover: .yellow), .black)
+        XCTAssertEqual(AstroProfilePreferences.bubbleTint(accent: .black, cover: nil, plainSurface: .black), .white)
+        XCTAssertEqual(AstroProfilePreferences.bubbleTint(accent: .white, cover: nil, plainSurface: .white), .black)
+        XCTAssertEqual(AstroProfilePreferences.bubbleTint(accent: accent, cover: nil, plainSurface: .white), accent)
+        XCTAssertEqual(AstroProfilePreferences.bubbleTint(accent: accent, cover: accent, plainSurface: .white), .white)
+        XCTAssertEqual(AstroProfilePreferences.bubbleTint(accent: .white, cover: .white, plainSurface: .black), .black)
+        XCTAssertEqual(AstroProfilePreferences.bubbleTint(accent: .yellow, cover: .yellow, plainSurface: .black), .black)
+    }
+
+    @MainActor
+    func testOwnProfileBubblePaintChangesPixelsEvenWhenPlainAccentMatchesThePage() throws {
+        for surface: UIColor in [.black, .white] {
+            let frame = CGRect(x: 0, y: 0, width: 40, height: 40)
+            let root = CALayer()
+            root.frame = frame
+            root.backgroundColor = surface.cgColor
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            format.opaque = true
+            let renderer = UIGraphicsImageRenderer(size: frame.size, format: format)
+            func pixels() throws -> [UInt8] {
+                let image = try XCTUnwrap(renderer.image { root.render(in: $0.cgContext) }.cgImage)
+                var bytes = [UInt8](repeating: 0, count: 40 * 40 * 4)
+                try bytes.withUnsafeMutableBytes { storage in
+                    let context = try XCTUnwrap(CGContext(data: storage.baseAddress, width: 40, height: 40,
+                        bitsPerComponent: 8, bytesPerRow: 160, space: CGColorSpaceCreateDeviceRGB(),
+                        bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+                    context.draw(image, in: frame)
+                }
+                return bytes
+            }
+            let before = try pixels()
+            let bubble = CALayer()
+            let tint = AstroProfilePreferences.bubbleTint(accent: surface, cover: nil, plainSurface: surface)
+            AstroProfilePreferences.paintFloatingBubble(bubble, frame: frame.insetBy(dx: 4, dy: 4), tint: tint)
+            root.addSublayer(bubble)
+            let after = try pixels()
+            let changed = stride(from: 0, to: after.count, by: 4).filter { abs(Int(after[$0]) - Int(before[$0])) >= 8 }
+            XCTAssertGreaterThan(changed.count, 200)
+            XCTAssertEqual(Array(before.prefix(4)), Array(after.prefix(4)), "No paint outside the bubble")
+        }
     }
 
     @MainActor

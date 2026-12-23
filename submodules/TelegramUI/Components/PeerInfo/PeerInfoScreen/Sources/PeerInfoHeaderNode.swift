@@ -2652,7 +2652,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             // Trace the avatar's visible band, never the editable content, badges, or name area.
             let top = max(apparentAvatarFrame.minY, navigationHeight + 2.0)
             let bottom = min(apparentAvatarFrame.maxY, apparentBackgroundHeight)
-            self.astroProfileBubbleTint = AstroProfilePreferences.bubbleTint(accent: presentationData.theme.list.itemAccentColor, cover: bubbleCover)
+            self.astroProfileBubbleTint = AstroProfilePreferences.bubbleTint(accent: presentationData.theme.list.itemAccentColor, cover: bubbleCover, plainSurface: presentationData.theme.list.blocksBackgroundColor)
             self.astroProfileBubbleRegion = CGRect(x: bannerInset, y: top - bannerFrame.minY, width: width, height: max(0.0, bottom - top))
         } else {
             self.astroProfileBubbleRegion = nil

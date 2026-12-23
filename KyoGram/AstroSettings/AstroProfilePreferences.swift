@@ -131,18 +131,54 @@ public struct AstroProfilePreferences {
             && self.decoration(.floatingBubbles, accountRecordId: accountRecordId)
     }
 
-    #if canImport(UIKit)
-    /// Plain covers keep the selected accent. Pick a contrasting rim for a coloured
-    /// cover, including a light cover where the old white rim could disappear.
-    public static func bubbleTint(accent: UIColor, cover: UIColor?) -> UIColor {
-        guard let cover else { return accent }
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0
-        guard cover.getRed(&r, green: &g, blue: &b, alpha: nil) else { return accent }
-        func linear(_ value: CGFloat) -> CGFloat {
-            return value <= 0.04045 ? value / 12.92 : pow((value + 0.055) / 1.055, 2.4)
+    /// The accent is painted as a translucent 1 pt rim. Compare its *painted*
+    /// luminance with the real surface, not the opaque source colour.
+    public static let bubbleRimOpacity: CGFloat = 0.56
+    public enum BubbleInk { case accent, black, white }
+    public static func bubbleInk(accent: (CGFloat, CGFloat, CGFloat), surface: (CGFloat, CGFloat, CGFloat), coloredCover: Bool) -> BubbleInk {
+        typealias RGB = (CGFloat, CGFloat, CGFloat)
+        func luminance(_ color: RGB) -> CGFloat {
+            func linear(_ v: CGFloat) -> CGFloat {
+                let v = min(1, max(0, v))
+                return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * linear(color.0) + 0.7152 * linear(color.1) + 0.0722 * linear(color.2)
         }
-        let luminance = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
-        return (luminance + 0.05) / 0.05 >= 1.05 / (luminance + 0.05) ? .black : .white
+        let base = luminance(surface) + 0.05
+        func rimContrast(_ ink: RGB) -> CGFloat {
+            let a = Self.bubbleRimOpacity
+            let painted = luminance((a * ink.0 + (1 - a) * surface.0, a * ink.1 + (1 - a) * surface.1, a * ink.2 + (1 - a) * surface.2)) + 0.05
+            return max(base, painted) / min(base, painted)
+        }
+        // Coloured/patterned covers keep their existing neutral rim.
+        if coloredCover { return base / 0.05 >= 1.05 / base ? .black : .white }
+        if rimContrast(accent) >= 1.5 { return .accent }
+        return rimContrast((0, 0, 0)) > rimContrast((1, 1, 1)) ? .black : .white
+    }
+
+    #if canImport(UIKit)
+    public static func bubbleTint(accent: UIColor, cover: UIColor?, plainSurface: UIColor) -> UIColor {
+        func rgb(_ color: UIColor) -> (CGFloat, CGFloat, CGFloat)? {
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0
+            if color.getRed(&r, green: &g, blue: &b, alpha: nil) { return (r, g, b) }
+            if color.getWhite(&r, alpha: nil) { return (r, r, r) }
+            return nil
+        }
+        guard let surface = rgb(cover ?? plainSurface), let accentRGB = rgb(accent) else { return accent }
+        switch Self.bubbleInk(accent: accentRGB, surface: surface, coloredCover: cover != nil) {
+        case .black: return .black
+        case .white: return .white
+        case .accent: return accent
+        }
+    }
+
+    /// Paint the production bubble, leaving its motion and attachment with the profile host.
+    public static func paintFloatingBubble(_ layer: CALayer, frame: CGRect, tint: UIColor) {
+        layer.frame = frame
+        layer.cornerRadius = frame.width * 0.5
+        layer.borderWidth = 1.0
+        layer.borderColor = tint.withAlphaComponent(Self.bubbleRimOpacity).cgColor
+        layer.backgroundColor = tint.withAlphaComponent(0.14).cgColor
     }
     #endif
 
