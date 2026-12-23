@@ -2,6 +2,11 @@ name: KyoGram visual component tests
 
 on:
   workflow_dispatch:
+    inputs:
+      smoke_only:
+        description: Run only the full-client launch on a clean runner
+        type: boolean
+        default: false
   push:
     branches: [update/telegram-13.5]
     paths: [.github/workflows/kyogram-visual-tests.yml]
@@ -14,7 +19,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  visual-component-tests:
+  visual-tests:
+    name: KyoGram ${{ matrix.suite }}
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(github.event_name == 'workflow_dispatch' && inputs.smoke_only && '["full-client"]' || '["components","full-client"]') }}
     runs-on: xcode-27
     timeout-minutes: 360
     steps:
@@ -77,7 +87,10 @@ jobs:
               aps_environment='production',
               path='build-input/configuration-repository/variables.bzl')
           PY
+      - name: Report available disk space
+        run: df -h . "$HOME"
       - name: Test wallpaper policy, layout and setting changes
+        if: ${{ matrix.suite == 'components' }}
         run: |
           set -euo pipefail
           "$KYO_BAZEL" test \
@@ -126,6 +139,7 @@ jobs:
           xcrun simctl boot "$simulator"
           xcrun simctl bootstatus "$simulator" -b
       - name: Test reported winter, glow and text rendering first
+        if: ${{ matrix.suite == 'components' }}
         run: |
           set -euo pipefail
           # The pinned rules_apple runner's explicit destination bypasses its declared 26.5 default.
@@ -141,7 +155,7 @@ jobs:
             //submodules/TelegramUI/Components/Chat/ChatMessageBubbleItemNode:ChatMessageBubbleItemNodeTests \
             //submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode:ChatTextInputPanelNodeTests
       - name: Test remaining UIKit components on that simulator
-        if: ${{ !cancelled() && env.KYO_VISUAL_SIM != '' }}
+        if: ${{ !cancelled() && matrix.suite == 'components' && env.KYO_VISUAL_SIM != '' }}
         run: |
           set -euo pipefail
           # The pinned rules_apple runner's explicit destination bypasses its declared 26.5 default.
@@ -167,9 +181,12 @@ jobs:
             //submodules/TelegramUI/Components/Chat/ChatMessageItemCommon:ChatMessageItemCommonTests \
             //submodules/TelegramCore:AppleVoiceTranscriptionSourceTests
       - name: Launch the real KyoGram client without signing in
-        if: ${{ !cancelled() && env.KYO_VISUAL_SIM != '' }}
+        if: ${{ matrix.suite == 'full-client' && env.KYO_VISUAL_SIM != '' }}
         timeout-minutes: 280
         run: KyoGram/Tests/FullClient/run.sh
+      - name: Report remaining disk space
+        if: ${{ !cancelled() }}
+        run: df -h . "$HOME"
       - name: Remove the disposable simulator
         if: ${{ always() && env.KYO_VISUAL_SIM != '' }}
         run: |
