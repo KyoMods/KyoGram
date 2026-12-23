@@ -1521,6 +1521,9 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         // `chatInputTextNode(shouldChangeTextIn:)`; the native editor never calls that delegate, so it fires
         // this hook instead (and gates out caret moves / programmatic content sets — see the node).
         richTextInputNode.onTypingActivity = { [weak self] in self?.updateActivity() }
+        if let native = richTextInputNode as? RichTextEditorChatInputNode {
+            native.isTypedCharacterFadeEnabled = { [weak self] in self?.isTypedCharacterFadeEnabled ?? false }
+        }
         richTextInputNode.inputHitTestSlop = UIEdgeInsets(top: -5.0, left: -12.0, bottom: -5.0, right: -5.0)
         richTextInputNode.keyboardAppearance = keyboardAppearance
         richTextInputNode.inputTintColor = tintColor

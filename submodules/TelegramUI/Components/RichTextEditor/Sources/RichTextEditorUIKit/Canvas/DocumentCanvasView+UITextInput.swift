@@ -712,7 +712,12 @@ extension DocumentCanvasView: UIKeyInput {
             editing(coalescing: .typing) { applyLeafReplaceOutcome(globalFrom: selFrom, globalTo: selTo, text: text) }
             return
         }
+        let insertionStart = head
+        let sizeBefore = documentSize
         editing(coalescing: .typing) { applyReplaceOutcome(globalFrom: selFrom, globalTo: selTo, text: text) }
+        if isTypedCharacterFadeEnabled?() == true {
+            showCommittedGlyph(text, at: insertionStart, previousSize: sizeBefore)
+        }
     }
 
     /// The number of UTF-16 units the composed character sequence (grapheme cluster) immediately

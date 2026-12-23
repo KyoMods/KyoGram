@@ -61,6 +61,8 @@ func makeBox(for block: Block, mapper: AttributedStringMapper,
 /// this one free of them (spec: "the legacy class must not acquire them"). Members are marked
 /// `final` individually wherever the compiler allows, to keep the devirtualization loss small.
 class DocumentCanvasView: UIView {
+    final var isTypedCharacterFadeEnabled: (() -> Bool)?
+    final var typedGlyphFade: RichTypedGlyphFade?
     let root = BlockStack()
     final var boxes: [CanvasBlock] { get { root.boxes } set { root.boxes = newValue } }
     final var mapper: AttributedStringMapper
@@ -478,6 +480,8 @@ class DocumentCanvasView: UIView {
 
     /// Records a document content mutation. Content changes geometry, so this bumps both counters.
     final func bumpDocumentRevision() {
+        typedGlyphFade?.cancel()
+        typedGlyphFade = nil
         documentRevision &+= 1
         layoutGeneration &+= 1
     }
@@ -1395,6 +1399,8 @@ class DocumentCanvasView: UIView {
     /// gated on the resign succeeding. `ResponderRouterTests
     /// .test_resignFirstResponder_whenNeverFocused_stillRunsThePreResignTeardown` pins that half.
     final func legacyWillResignFirstResponder() {
+        typedGlyphFade?.cancel()
+        typedGlyphFade = nil
         finalizeMarkedText()
         breakUndoCoalescing()   // losing focus ends any open typing/deleting run (matches native)
         cancelFloatingCursor()  // tear down any in-flight floating-cursor gesture (display link retains self)
@@ -1800,6 +1806,10 @@ class DocumentCanvasView: UIView {
         // repaint, leaving the pre-split full-text bitmap. Detect the instance swap and force a repaint;
         // the signature gate below still covers the common same-instance cases (scroll, typing in place).
         let boxInstanceChanged = view.box !== box
+        if let fade = typedGlyphFade, fade.host === view, boxInstanceChanged || view.bounds.size != box.blockViewFrame.size {
+            fade.cancel()
+            typedGlyphFade = nil
+        }
         view.box = box
         view.frame = box.blockViewFrame                                  // image: full drawn extent; table: visible window
         if let t = box as? TableBlockBox, let tv = view as? TableBackingView, !fresh {

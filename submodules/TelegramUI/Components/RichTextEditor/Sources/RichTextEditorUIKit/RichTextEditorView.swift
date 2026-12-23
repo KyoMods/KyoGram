@@ -46,6 +46,12 @@ public final class RichTextEditorView: UIView, UIScrollViewDelegate {
     /// measured height hugs the actual text and the host owns the minimum field height.
     public var minimumContentHeight: CGFloat = 44
 
+    /// Optional host policy; consulted only for a newly committed character, never a document reload.
+    public var isTypedCharacterFadeEnabled: (() -> Bool)? {
+        get { canvas.isTypedCharacterFadeEnabled }
+        set { canvas.isTypedCharacterFadeEnabled = newValue }
+    }
+
     /// Enables OS spelling underlines + tap-to-correct (default on). Set false to disable entirely.
     public var isSpellCheckingEnabled: Bool {
         get { canvas.isSpellCheckingEnabled }

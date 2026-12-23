@@ -101,6 +101,8 @@ swift_library(
     ]),
     deps = [
         ":ChatTextInputPanelNode",
+        "//submodules/TelegramUI/Components/RichTextEditor:RichTextEditorCore",
+        "//submodules/TelegramUI/Components/RichTextEditor:RichTextEditorUIKit",
         "//submodules/TelegramUI/Components/Chat/ChatInputPanelNode",
         "//submodules/TelegramUI/Components/Chat/ChatInputTextNode",
         "//submodules/TextFormat",
