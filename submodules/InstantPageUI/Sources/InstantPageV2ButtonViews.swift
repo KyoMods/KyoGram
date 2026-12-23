@@ -76,6 +76,42 @@ private final class InstantPageV2ButtonPillContentView: UIView {
     }
 }
 
+/// A label belongs to its bubble, not to the app's day/night palette. In a day-blue
+/// outgoing bubble both the label and the native highlighted tint can be white.
+private func chatButtonGlassAppearance(label: UIColor, highlight: UIColor, traits: UITraitCollection, fallbackDark: Bool) -> (dark: Bool, pressedTint: UIColor) {
+    func rgba(_ color: UIColor) -> (CGFloat, CGFloat, CGFloat, CGFloat)? {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        guard color.resolvedColor(with: traits).getRed(&r, green: &g, blue: &b, alpha: &a) else { return nil }
+        return (r, g, b, a)
+    }
+    func linear(_ component: CGFloat) -> CGFloat {
+        let v = min(1, max(0, component))
+        return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+    }
+    func luminance(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat) -> CGFloat {
+        return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+    }
+    guard let (r, g, b, _) = rgba(label) else { return (fallbackDark, highlight) }
+    let ink = luminance(r, g, b)
+    // Pick the material opposite the actual ink. Of black and white, at least
+    // one has a contrast ratio above 4.5:1 against any opaque sRGB label.
+    let dark = (ink + 0.05) / 0.05 >= 1.05 / (ink + 0.05)
+    func keepsContrast(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ alpha: CGFloat) -> Bool {
+        // Bound the composed background over ANY underlying material, not just
+        // over today's wallpaper. A passing tint retains its native press colour.
+        let linearFill = luminance(r, g, b) * alpha
+        let lo = min(linearFill, luminance(r * alpha, g * alpha, b * alpha))
+        let hi = max(linearFill + (1 - alpha), luminance(r * alpha + (1 - alpha), g * alpha + (1 - alpha), b * alpha + (1 - alpha)))
+        return (ink + 0.05) / (hi + 0.05) >= 4.5 || (lo + 0.05) / (ink + 0.05) >= 4.5
+    }
+    if let (r, g, b, a) = rgba(highlight), keepsContrast(r, g, b, a) {
+        return (dark, highlight)
+    }
+    let pole: CGFloat = dark ? 0 : 1
+    let alpha: CGFloat = keepsContrast(pole, pole, pole, 0.85) ? 0.85 : 1
+    return (dark, UIColor(white: pole, alpha: alpha))
+}
+
 /// One button pill: the rounded fill is the view's own `backgroundColor` + corner radius, and a child
 /// `InstantPageV2ButtonPillContentView` paints the pre-laid-out label on top. Used directly for an
 /// inline `RichText.textButton` and as the child of a block-level button row.
@@ -180,12 +216,12 @@ final class InstantPageV2ButtonPillView: UIView {
                 self.insertSubview(backdrop, at: 0)
                 self.glassBackdrop = backdrop
             }
-            let dark = self.theme.type == .dark
-            if self.glassIsDark != dark {
-                backdrop.effect = UIBlurEffect(style: dark ? .systemThinMaterialDark : .systemThinMaterialLight)
-                self.glassIsDark = dark
+            let appearance = chatButtonGlassAppearance(label: colors.label, highlight: self.theme.panelHighlightedBackgroundColor, traits: self.traitCollection, fallbackDark: self.theme.type == .dark)
+            if self.glassIsDark != appearance.dark {
+                backdrop.effect = UIBlurEffect(style: appearance.dark ? .systemThinMaterialDark : .systemThinMaterialLight)
+                self.glassIsDark = appearance.dark
             }
-            backdrop.contentView.backgroundColor = self.isPressed ? self.theme.panelHighlightedBackgroundColor : tint
+            backdrop.contentView.backgroundColor = self.isPressed ? appearance.pressedTint : tint
             self.backgroundColor = .clear
             self.layer.borderColor = colors.label.withAlphaComponent(0.28).cgColor
             self.layer.borderWidth = 0.75

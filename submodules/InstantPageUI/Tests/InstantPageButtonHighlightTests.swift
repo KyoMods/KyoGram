@@ -17,7 +17,7 @@ final class InstantPageButtonHighlightTests: XCTestCase {
     /// The colours `ChatMessageRichDataBubbleContentNode` hands the renderer: an incoming bubble tints
     /// `danger`/`success` at 15%, an outgoing one fills them solid; `primary` is solid in both, and in an
     /// outgoing bubble it is the theme's `accentControlColor` (white in Night), which `primaryFill` stands in for.
-    private func theme(isDark: Bool, isIncoming: Bool, primaryFill: UIColor? = nil, chatButtonGlassTint: ((InstantPageButton) -> UIColor?)? = nil) -> InstantPageTheme {
+    private func theme(isDark: Bool, isIncoming: Bool, primaryFill: UIColor? = nil, chatButtonGlassTint: ((InstantPageButton) -> UIColor?)? = nil, ordinaryInk: UIColor? = nil) -> InstantPageTheme {
         return InstantPageTheme(
             type: isDark ? .dark : .light,
             pageBackgroundColor: .clear,
@@ -29,10 +29,10 @@ final class InstantPageButtonHighlightTests: XCTestCase {
             linkHighlightColor: .clear,
             markerColor: .clear,
             panelBackgroundColor: UIColor(rgb: 0x007aff).withMultipliedAlpha(0.1),
-            panelHighlightedBackgroundColor: self.accentHighlight,
+            panelHighlightedBackgroundColor: ordinaryInk?.withAlphaComponent(0.8) ?? self.accentHighlight,
             panelPrimaryColor: .black,
             panelSecondaryColor: .gray,
-            panelAccentColor: .blue,
+            panelAccentColor: ordinaryInk ?? .blue,
             tableBorderColor: .clear,
             tableHeaderColor: .clear,
             controlColor: .blue,
@@ -47,6 +47,7 @@ final class InstantPageButtonHighlightTests: XCTestCase {
             buttonSuccessForegroundColor: isIncoming ? self.success : .white,
             checkboxFill: primaryFill ?? self.primary,
             checkboxForeground: .white,
+            neutralButtonForegroundColor: ordinaryInk ?? .black,
             chatButtonGlassTint: chatButtonGlassTint
         )
     }
@@ -85,6 +86,34 @@ final class InstantPageButtonHighlightTests: XCTestCase {
             }
             pill.update(attachment: item, theme: stock)
             XCTAssertTrue(backdrops().isEmpty)
+        }
+    }
+
+    @MainActor
+    func testGlassPillInkSurvivesPressAndReuseAcrossOutgoingAndIncomingBubbles() throws {
+        guard !UIAccessibility.isReduceTransparencyEnabled, !UIAccessibility.isDarkerSystemColorsEnabled else {
+            throw XCTSkip("Accessibility keeps the stock surface")
+        }
+        let item = InstantPageInlineButtonAttachment(button: InstantPageButton(text: .plain("Copy"), action: .copyText(payload: "hello"), color: nil, isLink: false), labelString: NSAttributedString(string: "Copy"), size: CGSize(width: 72, height: 28), ascent: 20, descent: 8, horizontalPadding: 8)
+        for tint in [UIColor.clear, UIColor.blue.withAlphaComponent(0.26)] {
+            let outgoing = self.theme(isDark: false, isIncoming: false, chatButtonGlassTint: { _ in tint }, ordinaryInk: .white)
+            let incoming = self.theme(isDark: false, isIncoming: true, chatButtonGlassTint: { _ in tint }, ordinaryInk: .black)
+            for inline in [false, true] {
+                let pill = InstantPageV2ButtonPillView(attachment: item, theme: outgoing, isInline: inline)
+                let backdrop = try XCTUnwrap(pill.subviews.compactMap { $0 as? UIVisualEffectView }.first)
+                for (theme, pole) in [(outgoing, CGFloat(0)), (incoming, CGFloat(1)), (outgoing, CGFloat(0))] {
+                    pill.update(attachment: item, theme: theme)
+                    XCTAssertEqual(backdrop.contentView.backgroundColor, tint)
+                    pill.touchesBegan([], with: nil)
+                    let pressed = self.rgba(try XCTUnwrap(backdrop.contentView.backgroundColor))
+                    XCTAssertEqual(pressed.r, pole, accuracy: 0.001)
+                    XCTAssertEqual(pressed.g, pole, accuracy: 0.001)
+                    XCTAssertEqual(pressed.b, pole, accuracy: 0.001)
+                    XCTAssertEqual(pressed.a, 0.85, accuracy: 0.001)
+                    pill.touchesCancelled([], with: nil)
+                    XCTAssertEqual(backdrop.contentView.backgroundColor, tint)
+                }
+            }
         }
     }
 
