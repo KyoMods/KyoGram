@@ -267,7 +267,7 @@ public struct AstroWallpaperEffectPalette: Equatable {
             self.photoDimOpacity = photoDimOpacity
         }
 
-        public func resolve(contentIsDark: Bool?, photoBrightness: CGFloat? = nil) -> AstroWallpaperEffectPalette {
+        public func resolve(contentIsDark: Bool?, photoBrightness: CGFloat? = nil, flatPhotoRGB: UInt32? = nil) -> AstroWallpaperEffectPalette {
             let isDark: Bool
             if self.surfaceColors.isEmpty {
                 if self.photoDimOpacity > 0, let photoBrightness {
@@ -283,12 +283,24 @@ public struct AstroWallpaperEffectPalette: Equatable {
                 let luma = self.surfaceColors.map(AstroWallpaperEffectLayout.luminance).reduce(0, +)
                 isDark = luma / Double(self.surfaceColors.count) < 0.34
             }
+            let glowSurfaces: [UInt32]
+            if self.surfaceColors.isEmpty, let flatPhotoRGB {
+                // A uniform photo is as capable of hiding a same-color wash as a
+                // declared color wallpaper. Compare against its *displayed* color.
+                let brightness = min(1, max(0, 1 - self.photoDimOpacity))
+                func component(_ shift: Int) -> UInt32 {
+                    return UInt32((CGFloat((flatPhotoRGB >> shift) & 255) * brightness).rounded()) << shift
+                }
+                glowSurfaces = [component(16) | component(8) | component(0)]
+            } else {
+                glowSurfaces = self.surfaceColors
+            }
             return AstroWallpaperEffectPalette(
                 isDark: isDark,
                 glowRGB: AstroWallpaperEffectLayout.glowRGB(
                     accent: self.accent,
                     surfaceIsDark: isDark,
-                    surfaceColors: self.surfaceColors
+                    surfaceColors: glowSurfaces
                 )
             )
         }

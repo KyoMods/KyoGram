@@ -73,7 +73,7 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
         |> deliverOnMainQueue).startStrict(next: { [weak self] contentStats in
             guard let self else { return }
             self.contentStats = contentStats
-            let palette = self.paletteInput?.resolve(contentIsDark: contentStats?.isDark, photoBrightness: contentStats?.photoBrightness)
+            let palette = self.paletteInput?.resolve(wallpaperStats: contentStats)
             guard self.palette != palette else { return }
             self.palette = palette
             self.reconcile()
@@ -126,7 +126,7 @@ final class AstroChatWallpaperDecoration: ASDisplayNode {
         self.winterMetrics = winterMetrics
         self.ornamentSpaceAvailable = ornamentsFit
         self.paletteInput = input
-        self.palette = input.resolve(contentIsDark: self.contentStats?.isDark, photoBrightness: self.contentStats?.photoBrightness)
+        self.palette = input.resolve(wallpaperStats: self.contentStats)
         self.reconcile()
     }
 

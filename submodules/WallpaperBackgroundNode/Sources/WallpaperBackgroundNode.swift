@@ -140,9 +140,9 @@ private func calculateWallpaperBrightness(from image: UIImage) -> CGFloat {
     return totalLuminance / CGFloat(pixelCount)
 }
 
-private func calculateWallpaperSaturation(from image: UIImage) -> CGFloat {
+private func wallpaperPhotoColors(_ image: UIImage) -> (saturation: CGFloat, flatRGB: UInt32?) {
     guard let cgImage = image.cgImage else {
-        return 0.0
+        return (0.0, nil)
     }
 
     let targetSize = CGSize(width: 10.0, height: 10.0)
@@ -163,16 +163,26 @@ private func calculateWallpaperSaturation(from image: UIImage) -> CGFloat {
         space: CGColorSpaceCreateDeviceRGB(),
         bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
     ) else {
-        return 0.0
+        return (0.0, nil)
     }
 
     context.draw(cgImage, in: CGRect(origin: .zero, size: targetSize))
 
+    // Reuse the full-image sample already decoded for saturation. A representative
+    // pixel is meaningful for flat/near-flat photos, not a multicolored scene.
+    let first = (Int(pixelData[0]), Int(pixelData[1]), Int(pixelData[2]))
+    var isFlat = true
     var totalWeightedSaturation: CGFloat = 0.0
     let pixelCount = width * height
 
     for i in 0 ..< pixelCount {
         let offset = i * bytesPerPixel
+        if isFlat {
+            isFlat = pixelData[offset + 3] == 255
+                && abs(Int(pixelData[offset]) - first.0) <= 8
+                && abs(Int(pixelData[offset + 1]) - first.1) <= 8
+                && abs(Int(pixelData[offset + 2]) - first.2) <= 8
+        }
         let r = CGFloat(pixelData[offset]) / 255.0
         let g = CGFloat(pixelData[offset + 1]) / 255.0
         let b = CGFloat(pixelData[offset + 2]) / 255.0
@@ -182,7 +192,8 @@ private func calculateWallpaperSaturation(from image: UIImage) -> CGFloat {
         totalWeightedSaturation += weightedSaturation
     }
 
-    return totalWeightedSaturation / CGFloat(pixelCount)
+    let flatRGB = isFlat ? UInt32((first.0 << 16) | (first.1 << 8) | first.2) : nil
+    return (totalWeightedSaturation / CGFloat(pixelCount), flatRGB)
 }
 
 public enum WallpaperBubbleType {
@@ -248,16 +259,19 @@ public struct WallpaperContentStats: Equatable {
     public let isDark: Bool
     public let isSaturated: Bool
     public let photoBrightness: CGFloat?
+    public let flatPhotoRGB: UInt32?
     
-    public init(isDark: Bool, isSaturated: Bool, photoBrightness: CGFloat? = nil) {
+    public init(isDark: Bool, isSaturated: Bool, photoBrightness: CGFloat? = nil, flatPhotoRGB: UInt32? = nil) {
         self.isDark = isDark
         self.isSaturated = isSaturated
         self.photoBrightness = photoBrightness
+        self.flatPhotoRGB = flatPhotoRGB
     }
 
-    fileprivate init(photo: UIImage) {
+    public init(photo: UIImage) {
         let brightness = calculateWallpaperBrightness(from: photo)
-        self.init(isDark: brightness <= 0.55, isSaturated: calculateWallpaperSaturation(from: photo) > 0.35, photoBrightness: brightness)
+        let colors = wallpaperPhotoColors(photo)
+        self.init(isDark: brightness <= 0.55, isSaturated: colors.saturation > 0.35, photoBrightness: brightness, flatPhotoRGB: colors.flatRGB)
     }
 }
 

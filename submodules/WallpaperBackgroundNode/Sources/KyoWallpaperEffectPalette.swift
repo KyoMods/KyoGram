@@ -34,3 +34,9 @@ public func kyoWallpaperEffectPaletteInput(wallpaper: TelegramWallpaper, accent:
         photoDimOpacity: kyoWallpaperPhotoDimOpacity(wallpaper: wallpaper, themeIsDark: themeIsDark)
     )
 }
+
+public extension AstroWallpaperEffectPalette.Input {
+    func resolve(wallpaperStats: WallpaperContentStats?) -> AstroWallpaperEffectPalette {
+        return self.resolve(contentIsDark: wallpaperStats?.isDark, photoBrightness: wallpaperStats?.photoBrightness, flatPhotoRGB: wallpaperStats?.flatPhotoRGB)
+    }
+}

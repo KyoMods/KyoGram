@@ -166,6 +166,31 @@ final class AstroWallpaperEffectLayoutTests: XCTestCase {
         XCTAssertEqual(photo.resolve(contentIsDark: false), beforeDownload)
     }
 
+    func testUniformPhotoAndMatchingAccentDoNotCompositeToAnInvisibleGlow() {
+        let photo: UInt32 = 0x6699aa
+        let input = AstroWallpaperEffectPalette.Input(accent: photo, themeIsDark: false, surfaceColors: [])
+        let prior = input.resolve(contentIsDark: true, photoBrightness: 0.548)
+        XCTAssertEqual(prior.glowRGB, photo, "No representative color for an undecoded or varied photo")
+        let visible = input.resolve(contentIsDark: true, photoBrightness: 0.548, flatPhotoRGB: photo)
+        let channelDelta = [0, 8, 16].map { shift in
+            abs(Int((visible.glowRGB >> shift) & 255) - Int((photo >> shift) & 255))
+        }.max()!
+        // The dark-wallpaper radial center (39% opacity) must change a visible channel.
+        XCTAssertGreaterThanOrEqual(Double(channelDelta) * 0.39, 20)
+        XCTAssertTrue(visible.isDark, "Keep snow and the rest of the palette unchanged")
+
+        let colored = AstroWallpaperEffectPalette.Input(accent: photo, themeIsDark: false, surfaceColors: [0xffffff])
+        XCTAssertEqual(colored.resolve(contentIsDark: false, flatPhotoRGB: photo),
+                       colored.resolve(contentIsDark: false), "A stale photo sample cannot replace declared colors")
+    }
+
+    func testUniformPhotoMatchingTheAccentOnlyAfterDimming() {
+        let accent: UInt32 = 0x999999 // white at 60%, above the existing dark-photo threshold
+        let input = AstroWallpaperEffectPalette.Input(accent: accent, themeIsDark: true, surfaceColors: [], photoDimOpacity: 0.40)
+        XCTAssertEqual(input.resolve(contentIsDark: false, photoBrightness: 1.0).glowRGB, accent)
+        XCTAssertNotEqual(input.resolve(contentIsDark: false, photoBrightness: 1.0, flatPhotoRGB: 0xffffff).glowRGB, accent)
+    }
+
     func testBrightPhotoCanBecomeDarkAfterNightDimming() {
         let dimmed = AstroWallpaperEffectPalette.Input(accent: 0, themeIsDark: true, surfaceColors: [], photoDimOpacity: 0.30)
         // Both photos have light source pixels; only the 70% sample crosses the threshold.
