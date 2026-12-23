@@ -572,7 +572,7 @@ final class AstroSettingsTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: suite) }
         let profile = AstroProfilePreferences(defaults: defaults)
         func plays(_ id: Int64 = 10, ownVisible: Bool = true, unlockedActivePrimary: Bool = true, accessibility: Bool = false, power: Bool = false) -> Bool {
-            return profile.playsOwnProfileBubbles(accountRecordId: id, ownVisibleProfile: ownVisible, primaryActiveAndUnlocked: unlockedActivePrimary, accessibilityPrefersStill: accessibility, powerPrefersStill: power)
+            return profile.ownProfileBubbleMode(accountRecordId: id, ownVisibleProfile: ownVisible, primaryActiveAndUnlocked: unlockedActivePrimary, allowsTransparency: true, prefersStill: accessibility || power) == .animated
         }
         XCTAssertFalse(plays())
         profile.setDecoration(.floatingBubbles, enabled: true, accountRecordId: 10)

@@ -126,9 +126,12 @@ public struct AstroProfilePreferences {
         }
     }
 
-    public func playsOwnProfileBubbles(accountRecordId: Int64, ownVisibleProfile: Bool, primaryActiveAndUnlocked: Bool, accessibilityPrefersStill: Bool, powerPrefersStill: Bool) -> Bool {
-        return ownVisibleProfile && primaryActiveAndUnlocked && !accessibilityPrefersStill && !powerPrefersStill
-            && self.decoration(.floatingBubbles, accountRecordId: accountRecordId)
+    public enum BubbleMode { case hidden, still, animated }
+
+    public func ownProfileBubbleMode(accountRecordId: Int64, ownVisibleProfile: Bool, primaryActiveAndUnlocked: Bool, allowsTransparency: Bool, prefersStill: Bool) -> BubbleMode {
+        guard ownVisibleProfile, primaryActiveAndUnlocked, allowsTransparency,
+              self.decoration(.floatingBubbles, accountRecordId: accountRecordId) else { return .hidden }
+        return prefersStill ? .still : .animated
     }
 
     /// The accent is painted as a translucent 1 pt rim. Compare its *painted*
@@ -179,6 +182,24 @@ public struct AstroProfilePreferences {
         layer.borderWidth = 1.0
         layer.borderColor = tint.withAlphaComponent(Self.bubbleRimOpacity).cgColor
         layer.backgroundColor = tint.withAlphaComponent(0.14).cgColor
+    }
+
+    /// Called for existing layers too: entering Low Power Mode must stop drift
+    /// immediately and leaving it must resume without stacking animations.
+    public static func updateFloatingBubbleDrift(_ layer: CALayer, index: Int, animated: Bool) {
+        let key = "KyoGram.profileBubbleDrift"
+        if !animated {
+            if layer.animation(forKey: key) != nil { layer.removeAnimation(forKey: key) }
+        } else if layer.animation(forKey: key) == nil {
+            let drift = CABasicAnimation(keyPath: "transform.translation.y")
+            drift.fromValue = 0.0
+            drift.toValue = index.isMultiple(of: 2) ? -6.0 : 6.0
+            drift.duration = 4.8 + Double(index) * 0.73
+            drift.autoreverses = true
+            drift.repeatCount = .infinity
+            drift.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            layer.add(drift, forKey: key)
+        }
     }
     #endif
 

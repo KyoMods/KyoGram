@@ -123,12 +123,15 @@ public final class AstroOwnProfileBubbles {
         self.synchronizeHost()
         let thermal = ProcessInfo.processInfo.thermalState
         let powerPrefersStill = ProcessInfo.processInfo.isLowPowerModeEnabled || thermal == .serious || thermal == .critical
-        let accessibilityPrefersStill = self.appReduceMotion || UIAccessibility.isReduceMotionEnabled || UIAccessibility.isReduceTransparencyEnabled || UIAccessibility.isDarkerSystemColorsEnabled
+        let mode = AstroProfilePreferences().ownProfileBubbleMode(accountRecordId: self.accountRecordId, ownVisibleProfile: self.region != nil,
+            primaryActiveAndUnlocked: self.primaryActiveAndUnlocked,
+            allowsTransparency: !UIAccessibility.isReduceTransparencyEnabled && !UIAccessibility.isDarkerSystemColorsEnabled,
+            prefersStill: self.appReduceMotion || UIAccessibility.isReduceMotionEnabled || powerPrefersStill)
         guard let backdrop = self.backdrop, let window = backdrop.window, let scene = window.windowScene,
               self.hostActivity.allowsMotion(currentWindowVisible: !window.isHidden, currentSceneActive: scene.activationState == .foregroundActive),
               let tint = self.tint, let region = self.region,
               region.origin.x.isFinite, region.origin.y.isFinite,
-              AstroProfilePreferences().playsOwnProfileBubbles(accountRecordId: self.accountRecordId, ownVisibleProfile: true, primaryActiveAndUnlocked: self.primaryActiveAndUnlocked, accessibilityPrefersStill: accessibilityPrefersStill, powerPrefersStill: powerPrefersStill) else {
+              mode != .hidden else {
             self.remove()
             return
         }
@@ -159,15 +162,8 @@ public final class AstroOwnProfileBubbles {
                 bubble = CALayer()
                 container.addSublayer(bubble)
                 self.bubbles.append(bubble)
-                let drift = CABasicAnimation(keyPath: "transform.translation.y")
-                drift.fromValue = 0.0
-                drift.toValue = index.isMultiple(of: 2) ? -6.0 : 6.0
-                drift.duration = 4.8 + Double(index) * 0.73
-                drift.autoreverses = true
-                drift.repeatCount = .infinity
-                drift.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-                bubble.add(drift, forKey: "KyoGram.profileBubbleDrift")
             }
+            AstroProfilePreferences.updateFloatingBubbleDrift(bubble, index: index, animated: mode == .animated)
             AstroProfilePreferences.paintFloatingBubble(bubble, frame: frame, tint: tint)
         }
         CATransaction.commit()

@@ -17,6 +17,27 @@ final class KyoProfileVisualTests: XCTestCase {
         XCTAssertEqual(AstroProfilePreferences.bubbleInk(accent: (0.10, 0.70, 0.92), surface: black, coloredCover: false), .accent)
     }
 
+    func testOwnProfileKeepsStillBubblesWhilePowerOrMotionPausesTheirDrift() throws {
+        let suite = "KyoProfileBubbleMode.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let prefs = AstroProfilePreferences(defaults: defaults)
+        func mode(_ id: Int64 = 10, visible: Bool = true, activeUnlocked: Bool = true, transparency: Bool = true,
+                  still: Bool = false) -> AstroProfilePreferences.BubbleMode {
+            return prefs.ownProfileBubbleMode(accountRecordId: id, ownVisibleProfile: visible, primaryActiveAndUnlocked: activeUnlocked, allowsTransparency: transparency, prefersStill: still)
+        }
+        XCTAssertEqual(mode(still: true), .hidden)
+        prefs.setDecoration(.floatingBubbles, enabled: true, accountRecordId: 10)
+        XCTAssertEqual(mode(still: true), .still)
+        XCTAssertEqual(mode(), .animated)
+        for still in [true, false] {
+            XCTAssertEqual(mode(11, still: still), .hidden)
+            XCTAssertEqual(mode(visible: false, still: still), .hidden)
+            XCTAssertEqual(mode(activeUnlocked: false, still: still), .hidden)
+            XCTAssertEqual(mode(transparency: false, still: still), .hidden)
+        }
+    }
+
     #if canImport(UIKit)
     @MainActor
     func testBubbleTintFollowsTheVisibleCoverNotTheCurrentAccent() {
@@ -60,6 +81,19 @@ final class KyoProfileVisualTests: XCTestCase {
             let changed = stride(from: 0, to: after.count, by: 4).filter { abs(Int(after[$0]) - Int(before[$0])) >= 8 }
             XCTAssertGreaterThan(changed.count, 200)
             XCTAssertEqual(Array(before.prefix(4)), Array(after.prefix(4)), "No paint outside the bubble")
+        }
+    }
+
+    @MainActor
+    func testProfileBubblePausesAndResumesOnSamePaintedLayer() {
+        let bubble = CALayer()
+        AstroProfilePreferences.paintFloatingBubble(bubble, frame: CGRect(x: 4, y: 8, width: 23, height: 23), tint: .white)
+        let ink = bubble.borderColor
+        for animated in [false, true, true, false, false, true] {
+            AstroProfilePreferences.updateFloatingBubbleDrift(bubble, index: 1, animated: animated)
+            XCTAssertEqual(bubble.animationKeys()?.count ?? 0, animated ? 1 : 0)
+            XCTAssertEqual(bubble.borderColor, ink)
+            XCTAssertEqual(bubble.frame.width, 23)
         }
     }
 
