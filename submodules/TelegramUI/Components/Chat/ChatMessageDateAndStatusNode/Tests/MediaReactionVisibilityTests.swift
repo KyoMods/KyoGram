@@ -1,7 +1,6 @@
 import AstroSettings
 import ChatMessageDateAndStatusNode
 import Foundation
-import Postbox
 import TelegramCore
 import XCTest
 
@@ -11,19 +10,21 @@ final class MediaReactionVisibilityTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let options = AstroChatOptions(defaults: defaults)
-        func peer(_ id: Int64) -> PeerId { PeerId(namespace: Namespaces.Peer.CloudUser, id: PeerId.Id._internalFromInt64Value(id)) }
+        func peer(_ id: Int64) -> EnginePeer.Id {
+            EnginePeer.Id(namespace: Namespaces.Peer.CloudUser, id: ._internalFromInt64Value(id))
+        }
         let account = peer(500)
-        func message(_ chat: PeerId, tags: Bool) -> Message {
+        func message(_ chat: EnginePeer.Id, tags: Bool) -> EngineMessage {
             let reactions = ReactionsMessageAttribute(canViewList: true, isTags: tags,
                 reactions: [MessageReaction(value: .builtin("🎉"), count: 4, chosenOrder: nil)], recentPeers: [], topPeers: [])
-            return Message(stableId: 1, stableVersion: 0, id: MessageId(peerId: chat, namespace: Namespaces.Message.Cloud, id: 1),
+            return EngineMessage(stableId: 1, stableVersion: 0, id: .init(peerId: chat, namespace: Namespaces.Message.Cloud, id: 1),
                 globallyUniqueId: nil, groupingKey: nil, groupInfo: nil, threadId: nil, timestamp: 1000, flags: [.Incoming],
-                tags: MessageTags(), globalTags: GlobalMessageTags(), localTags: LocalMessageTags(), customTags: [], forwardInfo: nil, author: nil, text: "", attributes: [reactions],
-                media: [], peers: SimpleDictionary(), associatedMessages: SimpleDictionary(), associatedMessageIds: [], associatedMedia: [:],
+                tags: [], globalTags: [], localTags: [], customTags: [], forwardInfo: nil, author: nil, text: "", attributes: [reactions],
+                media: [], peers: [:], associatedMessages: [:], associatedMessageIds: [], associatedMedia: [:],
                 associatedThreadInfo: nil, associatedStories: [:])
         }
-        func layout(_ message: Message, as user: PeerId) -> ChatMediaReactionPresentation {
-            ChatMediaReactionPresentation(message: message, accountPeerId: user, isPremium: false, forceInline: false, options: options)
+        func layout(_ message: EngineMessage, as user: EnginePeer.Id) -> ChatMediaReactionPresentation {
+            ChatMediaReactionPresentation(message: message._asMessage(), accountPeerId: user, isPremium: false, forceInline: false, options: options)
         }
         let ordinary = message(peer(501), tags: false)
         let saved = message(account, tags: true)

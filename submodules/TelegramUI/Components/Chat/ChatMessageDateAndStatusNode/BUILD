@@ -44,7 +44,6 @@ swift_library(
     deps = [
         ":ChatMessageDateAndStatusNode",
         "//KyoGram/AstroSettings",
-        "//submodules/Postbox",
         "//submodules/TelegramCore",
     ],
 )

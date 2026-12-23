@@ -48,15 +48,20 @@ final class KyoSettingsSearchFieldUITests: XCTestCase {
     func testFocusMovesTheRealLoupeAndReduceMotionCancelsTheReturnTransition() throws {
         // Test an attached responder: geometry/policy alone cannot distinguish
         // the intended movement from a jump to the same final coordinates.
-        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
-        let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
-        let previousKey = scene?.windows.first(where: { $0.isKeyWindow })
-        let window: UIWindow
-        if let scene {
-            window = UIWindow(windowScene: scene)
-        } else {
-            window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        // The real app's keyboard/editing callbacks need a live application.
+        // An unhosted logic-test process cannot supply one, even if a test
+        // constructs a UIWindow(frame:). Use only our foreground host scene.
+        func foregroundScene() -> UIWindowScene? {
+            UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+                .first { $0.activationState == .foregroundActive && $0.windows.contains(where: { $0.isKeyWindow }) }
         }
+        let deadline = ProcessInfo.processInfo.systemUptime + 5.0
+        while foregroundScene() == nil && ProcessInfo.processInfo.systemUptime < deadline {
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.02))
+        }
+        let scene = try XCTUnwrap(foregroundScene(), "The hosted keyboard test requires an active window scene")
+        let previousKey = try XCTUnwrap(scene.windows.first(where: { $0.isKeyWindow }))
+        let window = UIWindow(windowScene: scene)
         let host = UIViewController()
         window.rootViewController = host
         let field = AstroSettingsSearchField(frame: CGRect(x: 16, y: 24, width: 350, height: 44))
@@ -69,7 +74,7 @@ final class KyoSettingsSearchFieldUITests: XCTestCase {
         defer {
             field.resignFirstResponder()
             window.isHidden = true
-            previousKey?.makeKey()
+            previousKey.makeKey()
         }
 
         func relayout() {
@@ -84,6 +89,11 @@ final class KyoSettingsSearchFieldUITests: XCTestCase {
         CATransaction.flush()
         let centered = field.loupe.layer.position
         XCTAssertNil(field.loupe.layer.animation(forKey: motionKey))
+        // Inspect animations on this isolated field without racing their 220 ms
+        // lifetime against the simulator's keyboard startup or CI scheduling.
+        let localTime = field.layer.convertTime(CACurrentMediaTime(), from: nil)
+        field.layer.speed = 0
+        field.layer.timeOffset = localTime
         XCTAssertTrue(field.becomeFirstResponder())
         relayout()
         let leading = field.loupe.layer.position

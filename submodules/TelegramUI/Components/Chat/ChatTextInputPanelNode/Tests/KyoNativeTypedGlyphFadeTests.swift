@@ -10,12 +10,13 @@ final class KyoNativeTypedGlyphFadeTests: XCTestCase {
 
     /// Drive UIKeyInput on the actual editor canvas, through the same relayout callbacks used by the composer.
     @MainActor func testNativeKeyboardRevealsOnlyTheCommittedGrapheme() throws {
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 96))
-        window.rootViewController = UIViewController()
-        window.makeKeyAndVisible()
-        defer { window.isHidden = true }
-        let editor = RichTextEditorView(frame: window.bounds)
-        window.rootViewController?.view.addSubview(editor)
+        let surface = try kyoComposerTestSurface()
+        let editor = RichTextEditorView(frame: CGRect(x: 0, y: 0, width: 320, height: 96))
+        surface.addSubview(editor)
+        defer {
+            editor.endEditing(true)
+            editor.removeFromSuperview()
+        }
         editor.document = Document(blocks: [.paragraph(ParagraphBlock(id: BlockID("p"), runs: [TextRun(text: "А")]))])
         editor.onChange = { [weak editor] in
             guard let editor else { return }
@@ -27,7 +28,8 @@ final class KyoNativeTypedGlyphFadeTests: XCTestCase {
         }
         editor.moveCaretToDocumentEnd()
         editor.layoutIfNeeded()
-        let input = try XCTUnwrap(walk(editor).compactMap { $0 as? UITextInput }.first)
+        XCTAssertTrue(editor.becomeFirstResponder(), "the hosted editor must acquire keyboard focus")
+        let input = try XCTUnwrap(walk(editor).first(where: { $0.isFirstResponder }) as? UITextInput)
         func mask() -> CALayer? {
             walk(editor).compactMap { $0.layer.mask }.first { mask in
                 mask.sublayers?.first?.animation(forKey: "KyoTypedGlyphFade") != nil

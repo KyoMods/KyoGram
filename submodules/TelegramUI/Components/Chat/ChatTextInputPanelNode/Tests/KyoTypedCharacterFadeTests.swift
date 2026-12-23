@@ -19,9 +19,10 @@ final class KyoTypedCharacterFadeTests: XCTestCase {
         }
     }
 
-    @MainActor private func composer(_ enabled: Bool) -> ChatInputTextView {
+    @MainActor private func composer(_ enabled: Bool, in surface: UIView) -> ChatInputTextView {
         let view = ChatInputTextView(disableTiling: true)
         view.frame = CGRect(x: 0, y: 0, width: 240, height: 80)
+        surface.addSubview(view)
         view.textContainer.size = view.bounds.size
         view.isTypedCharacterFadeEnabled = { enabled }
         let attributes: [NSAttributedString.Key: Any] = [.font: UIFont.monospacedSystemFont(ofSize: 24, weight: .regular), .foregroundColor: UIColor.black]
@@ -49,9 +50,17 @@ final class KyoTypedCharacterFadeTests: XCTestCase {
     }
 
     @MainActor func testKeyboardInsertionFadesOnlyTheNewGlyphWithoutChangingTheDraft() throws {
-        let stock = self.composer(false)
+        let surface = try kyoComposerTestSurface()
+        let stock = self.composer(false, in: surface)
+        defer { stock.removeFromSuperview() }
+        XCTAssertTrue(stock.becomeFirstResponder())
         stock.insertText("Б")
-        let animated = self.composer(true)
+        let animated = self.composer(true, in: surface)
+        defer {
+            animated.resignFirstResponder()
+            animated.removeFromSuperview()
+        }
+        XCTAssertTrue(animated.becomeFirstResponder())
         var time: CFTimeInterval = 10
         animated.typedCharacterFadeClock = { time }
         animated.insertText("Б")
@@ -74,9 +83,16 @@ final class KyoTypedCharacterFadeTests: XCTestCase {
     }
 
     @MainActor func testReplacementAndBulkInsertLeaveOriginalInkAndSelection() throws {
-        let stock = self.composer(false)
-        let animated = self.composer(true)
+        let surface = try kyoComposerTestSurface()
+        let stock = self.composer(false, in: surface)
+        let animated = self.composer(true, in: surface)
+        defer {
+            animated.resignFirstResponder()
+            animated.removeFromSuperview()
+            stock.removeFromSuperview()
+        }
         for field in [stock, animated] {
+            XCTAssertTrue(field.becomeFirstResponder())
             field.selectedRange = NSRange(location: 0, length: 1)
             field.insertText("Ж")
             field.insertText("Test")

@@ -127,6 +127,8 @@ ios_unit_test(
     name = "ChatTextInputPanelNodeTests",
     minimum_os_version = "15.0",
     runner = ":ChatTextInputPanelNodeTestRunner",
+    # A hostless xctest has no foreground scene for UITextInput or display links.
+    test_host = "//Tests/ComposerHarness:ComposerHarness",
     deps = [
         ":ChatTextInputPanelNodeTestsLib",
     ],

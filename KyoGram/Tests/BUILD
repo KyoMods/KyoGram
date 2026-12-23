@@ -155,6 +155,9 @@ ios_unit_test(
     name = "AstroDetailedThemeTests",
     minimum_os_version = "15.0",
     runner = ":AstroPhotoCompressionTestRunner",
+    # defaultPresentationData reads the production English strings and generated index
+    # from the application bundle, not from the injected XCTest bundle.
+    test_host = "//Tests/ComposerHarness:ComposerHarness",
     deps = [":AstroDetailedThemeTestsLib"],
 )
 
@@ -225,6 +228,8 @@ ios_unit_test(
     name = "KyoSettingsSearchFieldUITests",
     minimum_os_version = "15.0",
     runner = ":AstroPhotoCompressionTestRunner",
+    # Becoming first responder needs UIApplicationMain and a foreground UIWindowScene.
+    test_host = "//Tests/ComposerHarness:ComposerHarness",
     deps = [":KyoSettingsSearchFieldUITestsLib"],
 )
 

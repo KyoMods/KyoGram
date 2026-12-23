@@ -9,6 +9,13 @@ import XCTest
 /// Exercise the app's two-stage transform and native per-chat replacement,
 /// not a copy of the color/precedence rules.
 final class AstroDetailedThemeRendererTests: XCTestCase {
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        // Fail with the missing resource's name before the production loader force-unwraps it.
+        _ = try XCTUnwrap(Bundle.main.url(forResource: "Localizable", withExtension: "strings", subdirectory: nil, localization: "en"), "Missing en.lproj/Localizable.strings in the theme test host")
+        _ = try XCTUnwrap(Bundle.main.url(forResource: "PresentationStrings", withExtension: "data"), "Missing generated PresentationStrings.data in the theme test host")
+    }
+
     func testCompactBubblePreferenceUpdatesAnOpenNativeChatWithoutReplacingItsTheme() {
         let baseline = defaultPresentationData()
         let settings = PresentationThemeSettings.defaultSettings

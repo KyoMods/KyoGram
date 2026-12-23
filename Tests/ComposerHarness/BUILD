@@ -200,7 +200,11 @@ ios_application(
         "//Tests/Common:Main",
         ":ComposerHarnessLib",
     ],
-    visibility = ["//Tests:__subpackages__"],
+    visibility = [
+        "//Tests:__subpackages__",
+        "//KyoGram/Tests:__pkg__",
+        "//submodules/TelegramUI/Components/Chat/ChatTextInputPanelNode:__pkg__",
+    ],
 )
 
 swift_library(
