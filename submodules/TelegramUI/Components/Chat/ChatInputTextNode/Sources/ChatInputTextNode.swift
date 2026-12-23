@@ -390,9 +390,46 @@ private final class ChatInputLegacyLayoutManager: NSLayoutManager {
     var transientColorRuns: [(range: NSRange, color: UIColor)] = []
     private var overrideColor: UIColor?
 
+    // Independent of the dictation color overlay. Only the ink of the newly typed glyph fades;
+    // text storage, selection, caret, layout metrics and the rendering of adjacent glyphs stay native.
+    var typingFade: (range: NSRange, started: CFTimeInterval)?
+    var typingFadeClock: () -> CFTimeInterval = CACurrentMediaTime
+
     override func drawGlyphs(forGlyphRange glyphsToShow: NSRange, at origin: CGPoint) {
-        guard UIGraphicsGetCurrentContext() != nil, !self.transientColorRuns.isEmpty else {
+        guard let context = UIGraphicsGetCurrentContext() else {
             super.drawGlyphs(forGlyphRange: glyphsToShow, at: origin)
+            return
+        }
+        if self.transientColorRuns.isEmpty {
+            guard let fade = self.typingFade, let storage = self.textStorage, NSMaxRange(fade.range) <= storage.length else {
+                super.drawGlyphs(forGlyphRange: glyphsToShow, at: origin)
+                return
+            }
+            let progress = CGFloat(max(0, self.typingFadeClock() - fade.started) / 0.18)
+            guard progress < 1 else {
+                super.drawGlyphs(forGlyphRange: glyphsToShow, at: origin)
+                return
+            }
+            var actual = NSRange()
+            let glyphs = self.glyphRange(forCharacterRange: fade.range, actualCharacterRange: &actual)
+            let overlap = NSIntersectionRange(glyphsToShow, glyphs)
+            // Do not dim preceding letters that shape into the same ligature / composed glyph.
+            guard actual == fade.range, overlap.length != 0 else {
+                super.drawGlyphs(forGlyphRange: glyphsToShow, at: origin)
+                return
+            }
+            if overlap.location > glyphsToShow.location {
+                super.drawGlyphs(forGlyphRange: NSRange(location: glyphsToShow.location, length: overlap.location - glyphsToShow.location), at: origin)
+            }
+            context.saveGState()
+            context.setAlpha(1 - 0.82 * (1 - progress) * (1 - progress))
+            context.beginTransparencyLayer(auxiliaryInfo: nil)
+            super.drawGlyphs(forGlyphRange: overlap, at: origin)
+            context.endTransparencyLayer()
+            context.restoreGState()
+            if NSMaxRange(overlap) < NSMaxRange(glyphsToShow) {
+                super.drawGlyphs(forGlyphRange: NSRange(location: NSMaxRange(overlap), length: NSMaxRange(glyphsToShow) - NSMaxRange(overlap)), at: origin)
+            }
             return
         }
         // Draw the range in pieces: plain text as is, painted runs with their color.
@@ -1090,6 +1127,81 @@ public final class ChatInputTextView: ChatInputTextViewImpl, UITextViewDelegate,
         }
     }
     
+    /// Nil outside the KyoGram chat composer. The host resolves the current account and motion preferences.
+    public var isTypedCharacterFadeEnabled: (() -> Bool)?
+    // Internal so the native pixel test can advance presentation time without sleeping.
+    var typedCharacterFadeClock: () -> CFTimeInterval = CACurrentMediaTime {
+        didSet { (self.displayInternal as? ChatInputTextLegacyInternal)?.customLayoutManager.typingFadeClock = self.typedCharacterFadeClock }
+    }
+    private var typingFadeCandidate: KyoTypedCharacterInsertion?
+    private var typingFadeLink: SharedDisplayLinkDriver.Link?
+    private var isPastingText = false
+    private var isSettingMarkedText = false
+
+    private func prepareTypingFade(range: NSRange, replacement: String) {
+        self.typingFadeCandidate = nil
+        guard !self.isPastingText, !self.isSettingMarkedText, self.markedTextRange == nil, !self.appliesTextInPlace,
+              !self.isSecureTextEntry, !UIAccessibility.isVoiceOverRunning, !UIAccessibility.isReduceMotionEnabled,
+              self.isTypedCharacterFadeEnabled?() == true else { return }
+        self.typingFadeCandidate = KyoTypedCharacterInsertion(replacement: replacement, range: range, selection: self.selectedRange, oldLength: self.textStorage.length)
+    }
+
+    private func endTypingFade() {
+        self.typingFadeLink?.invalidate()
+        self.typingFadeLink = nil
+        guard let manager = (self.displayInternal as? ChatInputTextLegacyInternal)?.customLayoutManager,
+              let previous = manager.typingFade else { return }
+        manager.typingFade = nil
+        let valid = NSIntersectionRange(previous.range, NSRange(location: 0, length: self.textStorage.length))
+        if valid.length != 0 { manager.invalidateDisplay(forCharacterRange: valid) }
+    }
+
+    private func finishTypingEdit(_ insertion: KyoTypedCharacterInsertion?) {
+        self.endTypingFade()
+        guard let insertion, !self.isSettingMarkedText, self.markedTextRange == nil,
+              let range = insertion.committedRange(in: self.textStorage.string as NSString),
+              let manager = (self.displayInternal as? ChatInputTextLegacyInternal)?.customLayoutManager,
+              manager.transientColorRuns.isEmpty,
+              self.textStorage.attribute(.attachment, at: range.location, effectiveRange: nil) == nil,
+              self.textStorage.attribute(ChatTextInputAttributes.spoiler, at: range.location, effectiveRange: nil) == nil else { return }
+        manager.typingFade = (range, manager.typingFadeClock())
+        manager.invalidateDisplay(forCharacterRange: range)
+        self.typingFadeLink = SharedDisplayLinkDriver.shared.add { [weak self] _ in
+            guard let self, let current = manager.typingFade else { return }
+            guard manager.typingFadeClock() < current.started + 0.18, self.window != nil, self.markedTextRange == nil, NSMaxRange(current.range) <= self.textStorage.length,
+                  !UIAccessibility.isReduceMotionEnabled, !UIAccessibility.isVoiceOverRunning else {
+                self.endTypingFade()
+                return
+            }
+            manager.invalidateDisplay(forCharacterRange: current.range)
+        }
+    }
+
+    override public func insertText(_ text: String) {
+        // UIKeyInput (including hardware keys) can commit without asking the UITextView delegate first.
+        self.prepareTypingFade(range: self.selectedRange, replacement: text)
+        super.insertText(text)
+        if let pending = self.typingFadeCandidate {
+            self.typingFadeCandidate = nil
+            self.finishTypingEdit(pending)
+        }
+    }
+
+    override public func paste(_ sender: Any?) {
+        self.isPastingText = true
+        defer { self.isPastingText = false }
+        self.typingFadeCandidate = nil
+        super.paste(sender)
+    }
+
+    override public func setMarkedText(_ markedText: String?, selectedRange: NSRange) {
+        self.isSettingMarkedText = true
+        defer { self.isSettingMarkedText = false }
+        self.typingFadeCandidate = nil
+        self.endTypingFade()
+        super.setMarkedText(markedText, selectedRange: selectedRange)
+    }
+
     override public var attributedText: NSAttributedString? {
         get {
             return super.attributedText
@@ -1102,6 +1214,10 @@ public final class ChatInputTextView: ChatInputTextViewImpl, UITextViewDelegate,
                 // compares canonical equivalence, so precomposed "é" equalled "e" + U+0301 and the
                 // attribute walk ran past (or short of) the storage (`HarnessLegacyNormalizationSetTests`).
                 let sameCharacters = (self.textStorage.string as NSString).isEqual(to: value?.string ?? "")
+                if !sameCharacters {
+                    self.typingFadeCandidate = nil
+                    self.endTypingFade()
+                }
                 if self.appliesTextInPlace || sameCharacters {
                     // A programmatic `attributedText` set clears UITextView's undo stack
                     // (`-[UITextInputController _textStorageDidProcessEditing:]` calls
@@ -1419,6 +1535,8 @@ public final class ChatInputTextView: ChatInputTextViewImpl, UITextViewDelegate,
     }
 
     @objc public func textViewDidChange(_ textView: UITextView) {
+        let typingInsertion = self.typingFadeCandidate
+        self.typingFadeCandidate = nil
         self.selectionChangedForEditedText = true
 
         if let replacement = (self.displayInternal as? ChatInputTextLegacyInternal)?.takeLastReplacement(), !self.appliesTextInPlace {
@@ -1430,6 +1548,7 @@ public final class ChatInputTextView: ChatInputTextViewImpl, UITextViewDelegate,
         self.customDelegate?.chatInputTextNodeDidUpdateText()
         
         self.updateTextContainerInset()
+        self.finishTypingEdit(typingInsertion)
     }
 
     @objc public func textViewDidChangeSelection(_ textView: UITextView) {
@@ -1491,15 +1610,14 @@ public final class ChatInputTextView: ChatInputTextViewImpl, UITextViewDelegate,
     }
 
     @objc public func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
-        guard let customDelegate = self.customDelegate else {
-            return true
+        self.typingFadeCandidate = nil
+        if let customDelegate = self.customDelegate {
+            guard !self.isPreservingText, customDelegate.chatInputTextNode(shouldChangeTextIn: range, replacementText: text) else { return false }
         }
-        if self.isPreservingText {
-            return false
-        }
-        return customDelegate.chatInputTextNode(shouldChangeTextIn: range, replacementText: text)
+        self.prepareTypingFade(range: range, replacement: text)
+        return true
     }
-    
+
     public func updateTextContainerInset() {
         self.displayInternal.defaultTextContainerInset = self.defaultTextContainerInset
         self.measureInternal.defaultTextContainerInset = self.defaultTextContainerInset

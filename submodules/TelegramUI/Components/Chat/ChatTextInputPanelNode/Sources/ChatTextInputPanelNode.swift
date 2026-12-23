@@ -1418,6 +1418,12 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         old.asNode.removeFromSupernode()
     }
 
+    var isTypedCharacterFadeEnabled: Bool {
+        guard let context = self.context else { return false }
+        let reduceMotion = UIAccessibility.isReduceMotionEnabled || UIAccessibility.isVoiceOverRunning || context.sharedContext.currentPresentationData.with { $0.reduceMotion }
+        return AstroChatEffectsPreferences.shared.usesMotionEffect(.risingMessageText, accountId: context.account.id.int64, reduceMotion: reduceMotion)
+    }
+
     private func loadTextInputNode(useNative: Bool = false) {
         let richTextInputNode: ChatRichTextInputNode
         if useNative {
@@ -1451,6 +1457,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
         richTextInputNode.inputClipsToBounds = false
         richTextInputNode.inputDelegate = self
         if let textView = richTextInputNode.inputView as? ChatInputTextView {
+            textView.isTypedCharacterFadeEnabled = { [weak self] in self?.isTypedCharacterFadeEnabled ?? false }
             textView.shouldDeleteBackward = { [weak self] in
                 guard let self else {
                     return true
