@@ -82,9 +82,12 @@ final class ChatInputTextCaretRectTests: XCTestCase {
 
         let textView = self.makeTextView(self.textWithCollapsedQuote())
         let outroCaret = self.caretRect(textView, at: 10)
+        // Compare both bottoms in view coordinates. Subtracting fractional line origins first can put
+        // a difference of exactly one point just outside the tolerance on a 3x display.
+        let expectedBottom = outroCaret.minY + plainOverlap
         for offset in [6, 7] {
             let caret = self.caretRect(textView, at: offset)
-            XCTAssertEqual(caret.maxY - outroCaret.minY, plainOverlap, accuracy: 1.0, "offset \(offset): \(caret), next line \(outroCaret)")
+            XCTAssertEqual(caret.maxY, expectedBottom, accuracy: 1.0, "offset \(offset): \(caret), next line \(outroCaret)")
         }
     }
 
