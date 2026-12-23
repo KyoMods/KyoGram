@@ -1132,7 +1132,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             guard let self, let item = self.item else {
                 return
             }
-            self.astroGlowNode?.isHidden = isExtractedToContextPreview || self.backgroundNode.isHidden
+            self.syncAstroGlowVisibility(isExtracted: isExtractedToContextPreview)
             for contentNode in self.contentNodes {
                 contentNode.willUpdateIsExtractedToContextPreview(isExtractedToContextPreview)
             }
@@ -1147,6 +1147,10 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             guard let self else {
                 return
             }
+            // The outgoing send flight publishes only the committed extraction callback.
+            // A layout while the bubble is flying hides its halo; restore it on landing
+            // even when the row keeps its frame and receives no subsequent layout.
+            self.syncAstroGlowVisibility(isExtracted: isExtractedToContextPreview)
             self.backgroundWallpaperNode.setMaskMode(self.backgroundMaskMode)
             self.backgroundNode.setMaskMode(self.backgroundMaskMode)
             self.refreshAstroMessageMaterialTint()
@@ -6709,29 +6713,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         // Keep the opt-in halo behind this bubble, rather than behind the whole list.
         let glowImage = glow.flatMap { ChatMessageShadowNode.glowImage(type: shadowType, glow: $0) }
         strongSelf.shadowNode.setType(type: glowImage == nil || glowStyle == .solidOutline ? backgroundType : .none, hasWallpaper: hasWallpaper, graphics: graphics)
-        if let glowImage {
-            let frame = backgroundFrame.insetBy(dx: -10.0, dy: -10.0)
-            let node: ASImageNode
-            if let current = strongSelf.astroGlowNode {
-                node = current
-                animation.animator.updateFrame(layer: node.layer, frame: frame, completion: nil)
-            } else {
-                node = ASImageNode()
-                node.isLayerBacked = true
-                node.displaysAsynchronously = false
-                node.displayWithoutProcessing = true
-                node.frame = frame
-                // Keep the outside-only halo above the wallpaper cutout/native
-                // fill, but below text, links and other message content.
-                strongSelf.mainContextSourceNode.contentNode.insertSubnode(node, aboveSubnode: strongSelf.backgroundNode)
-                strongSelf.astroGlowNode = node
-            }
-            if node.image !== glowImage { node.image = glowImage }
-            node.isHidden = strongSelf.mainContextSourceNode.isExtractedToContextPreview || strongSelf.backgroundNode.isHidden
-        } else {
-            strongSelf.astroGlowNode?.removeFromSupernode()
-            strongSelf.astroGlowNode = nil
-        }
+        strongSelf.updateAstroGlowImage(glowImage, backgroundFrame: backgroundFrame, animation: animation)
         strongSelf.updateBackgroundTear(unsupportedZones, backgroundFrame: backgroundFrame, animation: animation)
         strongSelf.updateBubblelessTear(zones: bubblelessStripZones, width: params.width, theme: item.presentationData.theme.theme)
         if strongSelf.bubblelessContextLiftView != nil {
@@ -7918,7 +7900,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         
         self.backgroundNode.isHidden = hasHiddenBackground
         self.backgroundWallpaperNode.isHidden = hasHiddenBackground
-        self.astroGlowNode?.isHidden = hasHiddenBackground || self.mainContextSourceNode.isExtractedToContextPreview
+        self.syncAstroGlowVisibility(isExtracted: self.mainContextSourceNode.isExtractedToContextPreview)
     }
     
     override public func updateAutomaticMediaDownloadSettings() {
@@ -8586,6 +8568,36 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         var rect = rect
         rect.origin.y = containerSize.height - rect.maxY + self.insets.top
         self.updateAbsoluteRectInternal(rect, within: containerSize)
+    }
+
+    private func syncAstroGlowVisibility(isExtracted: Bool) {
+        self.astroGlowNode?.isHidden = isExtracted || self.backgroundNode.isHidden
+    }
+
+    func updateAstroGlowImage(_ glowImage: UIImage?, backgroundFrame: CGRect, animation: ListViewItemUpdateAnimation) {
+        if let glowImage {
+            let frame = backgroundFrame.insetBy(dx: -10.0, dy: -10.0)
+            let node: ASImageNode
+            if let current = self.astroGlowNode {
+                node = current
+                animation.animator.updateFrame(layer: node.layer, frame: frame, completion: nil)
+            } else {
+                node = ASImageNode()
+                node.isLayerBacked = true
+                node.displaysAsynchronously = false
+                node.displayWithoutProcessing = true
+                node.frame = frame
+                // Keep the outside-only halo above the wallpaper cutout/native
+                // fill, but below text, links and other message content.
+                self.mainContextSourceNode.contentNode.insertSubnode(node, aboveSubnode: self.backgroundNode)
+                self.astroGlowNode = node
+            }
+            if node.image !== glowImage { node.image = glowImage }
+            self.syncAstroGlowVisibility(isExtracted: self.mainContextSourceNode.isExtractedToContextPreview)
+        } else {
+            self.astroGlowNode?.removeFromSupernode()
+            self.astroGlowNode = nil
+        }
     }
 
     public func refreshAstroMessageMaterialTint() {

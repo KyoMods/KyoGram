@@ -688,9 +688,22 @@ public final class ChatMessageTransitionNodeImpl: ASDisplayNode, ChatMessageTran
             }
         }
 
+        private func restoreOwnedContent() {
+            let content = self.contextSourceNode.contentNode
+            // A newer flight or a context menu can already own this node. Only
+            // the flight that still contains it may return it and end extraction.
+            guard content.supernode === self.containerNode else { return }
+            content.layer.removeAnimation(forKey: "KyoGram.sendSettle")
+            self.contextSourceNode.addSubnode(content)
+            if self.contextSourceNode.isExtractedToContextPreview {
+                self.contextSourceNode.isExtractedToContextPreview = false
+                self.contextSourceNode.isExtractedToContextPreviewUpdated?(false)
+            }
+        }
+
         deinit {
-            self.contextSourceNode.contentNode.layer.removeAnimation(forKey: "KyoGram.sendSettle")
-            self.contextSourceNode.addSubnode(self.contextSourceNode.contentNode)
+            // An in-place topic switch may tear down a flight before its completion.
+            self.restoreOwnedContent()
             // The transition node that holds a media flight can go mid-flight (an in-place topic switch), without the
             // flight ending; its overlay must not stay.
             self.overlayController?.dismiss()
@@ -1345,7 +1358,6 @@ public final class ChatMessageTransitionNodeImpl: ASDisplayNode, ChatMessageTran
         }
 
         private func endAnimation() {
-            self.contextSourceNode.contentNode.layer.removeAnimation(forKey: "KyoGram.sendSettle")
             self.portalClippingView.removeFromSuperview()
             if let overlayPortalView = self.overlayPortalView {
                 self.overlayPortalView = nil
@@ -1354,9 +1366,7 @@ public final class ChatMessageTransitionNodeImpl: ASDisplayNode, ChatMessageTran
             self.overlayPortalClippingView?.removeFromSuperview()
             self.overlayPortalClippingView = nil
 
-            self.contextSourceNode.isExtractedToContextPreview = false
-            self.contextSourceNode.isExtractedToContextPreviewUpdated?(false)
-            
+            self.restoreOwnedContent()
             self.animationEnded?()
         }
 
