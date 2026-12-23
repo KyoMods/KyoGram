@@ -43,4 +43,74 @@ final class KyoSettingsSearchFieldUITests: XCTestCase {
         XCTAssertEqual(field.caption.textColor, original)
         XCTAssertEqual(field.loupe.tintColor, original)
     }
+
+    @MainActor
+    func testFocusMovesTheRealLoupeAndReduceMotionCancelsTheReturnTransition() throws {
+        // Test an attached responder: geometry/policy alone cannot distinguish
+        // the intended movement from a jump to the same final coordinates.
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+        let previousKey = scene?.windows.first(where: { $0.isKeyWindow })
+        let window: UIWindow
+        if let scene {
+            window = UIWindow(windowScene: scene)
+        } else {
+            window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        }
+        let host = UIViewController()
+        window.rootViewController = host
+        let field = AstroSettingsSearchField(frame: CGRect(x: 16, y: 24, width: 350, height: 44))
+        field.semanticContentAttribute = .forceLeftToRight
+        field.caption.text = "Поиск"
+        // Do not open the system keyboard; focus/blur still use UIKit's responder chain.
+        field.inputView = UIView(frame: CGRect(x: 0, y: 0, width: 350, height: 1))
+        host.view.addSubview(field)
+        window.makeKeyAndVisible()
+        defer {
+            field.resignFirstResponder()
+            window.isHidden = true
+            previousKey?.makeKey()
+        }
+
+        func relayout() {
+            UIView.performWithoutAnimation {
+                field.setNeedsLayout()
+                field.layoutIfNeeded()
+            }
+        }
+        let motionKey = "kyogram.search.position"
+        let fadeKey = "kyogram.search.opacity"
+        relayout()
+        CATransaction.flush()
+        let centered = field.loupe.layer.position
+        XCTAssertNil(field.loupe.layer.animation(forKey: motionKey))
+        XCTAssertTrue(field.becomeFirstResponder())
+        relayout()
+        let leading = field.loupe.layer.position
+        XCTAssertLessThan(leading.x + 30, centered.x)
+        if UIAccessibility.isReduceMotionEnabled {
+            XCTAssertNil(field.loupe.layer.animation(forKey: motionKey))
+        } else {
+            let move = try XCTUnwrap(field.loupe.layer.animation(forKey: motionKey) as? CABasicAnimation)
+            let from = try XCTUnwrap((move.fromValue as? NSValue)?.cgPointValue)
+            let to = try XCTUnwrap((move.toValue as? NSValue)?.cgPointValue)
+            XCTAssertEqual(from.x, centered.x, accuracy: 1)
+            XCTAssertEqual(to, leading)
+            XCTAssertGreaterThan(move.duration, 0)
+            XCTAssertNotNil(field.caption.layer.animation(forKey: fadeKey))
+            // A second list layout must not cancel the in-progress movement.
+            relayout()
+            XCTAssertNotNil(field.loupe.layer.animation(forKey: motionKey))
+        }
+
+        // Change motion preference during the transition; the next layout must
+        // clear both in-flight animations and restore the centered empty field.
+        field.reduceMotion = { true }
+        XCTAssertTrue(field.resignFirstResponder())
+        relayout()
+        XCTAssertEqual(field.loupe.layer.position, centered)
+        XCTAssertEqual(field.caption.alpha, 1)
+        XCTAssertNil(field.loupe.layer.animation(forKey: motionKey))
+        XCTAssertNil(field.caption.layer.animation(forKey: fadeKey))
+    }
 }
