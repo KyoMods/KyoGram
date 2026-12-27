@@ -59,13 +59,13 @@ public func kyoLocallyReadChatListItems(account: Account, items: [EngineChatList
     |> distinctUntilChanged
     |> mapToSignal { peers -> Signal<[EngineChatList.Item], NoError> in
         guard !peers.isEmpty else { return .single(items) }
-        return kyoApplyLocalReadMarks(account: account, items: items, peers: peers)
+        return kyoApplyLocalReadMarks(postbox: account.postbox, items: items, peers: peers)
     }
 }
 
-private func kyoApplyLocalReadMarks(account: Account, items: [EngineChatList.Item], peers: Set<PeerId>) -> Signal<[EngineChatList.Item], NoError> {
+func kyoApplyLocalReadMarks(postbox: Postbox, items: [EngineChatList.Item], peers: Set<PeerId>) -> Signal<[EngineChatList.Item], NoError> {
     let keys = Dictionary(uniqueKeysWithValues: peers.map { ($0, kyoLocalReadKey($0)) })
-    return account.postbox.preferencesView(keys: Array(keys.values))
+    return postbox.preferencesView(keys: Array(keys.values))
     |> mapToSignal { view -> Signal<[EngineChatList.Item], NoError> in
         var marks: [PeerId: KyoLocalReadMark] = [:]
         for (peerId, key) in keys {
@@ -74,7 +74,7 @@ private func kyoApplyLocalReadMarks(account: Account, items: [EngineChatList.Ite
             }
         }
         guard !marks.isEmpty else { return .single(items) }
-        return account.postbox.transaction { transaction in
+        return postbox.transaction { transaction in
             return items.map { item -> EngineChatList.Item in
                 guard case let .chatList(peerId) = item.id, let mark = marks[peerId],
                       let state = item.readCounters?._asReadCounters() else { return item }
