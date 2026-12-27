@@ -2083,6 +2083,7 @@ ios_application(
     resources = [
         ":LaunchScreen",
         "//KyoGram/Resources/AppIcons:ClassicPreview",
+        "//KyoGram/Resources/AppIcons:SettingsMarks",
     ] + ([":WidgetRuntimeExtension_ExtensionPoint"] if telegram_has_widget_runtime_extension else []),
     frameworks = [
         ":MtProtoKitFramework",

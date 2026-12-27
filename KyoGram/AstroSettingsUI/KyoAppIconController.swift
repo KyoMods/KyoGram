@@ -57,11 +57,22 @@ func kyoAppIconController(context: AccountContext) -> ViewController {
     let selectionSignal = ValuePromise(selection, ignoreRepeated: true)
     let select: (KyoAppIcon) -> Void = { icon in
         guard icons.contains(icon), selection.begin(icon) else { return }
+        let requestID = selection.requestID
         selectionSignal.set(selection)
         bindings.requestSetAlternateIconName(icon.alternateName) { success in
             DispatchQueue.main.async {
-                selection.finish(success: success, alternateName: bindings.getAlternateIconName())
+                let needsReadback = selection.finish(requestID: requestID, success: success, alternateName: bindings.getAlternateIconName())
                 selectionSignal.set(selection)
+                guard needsReadback else { return }
+                // Retry the getter only, never the action (a second request can
+                // present a second system dialog). Ignore timers from old requests.
+                for (delay, final) in [(0.25, false), (1.5, true)] {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                        guard selection.requestID == requestID else { return }
+                        selection.reconcile(requestID: requestID, alternateName: bindings.getAlternateIconName(), final: final)
+                        selectionSignal.set(selection)
+                    }
+                }
             }
         }
     }
@@ -76,9 +87,17 @@ func kyoAppIconController(context: AccountContext) -> ViewController {
         )
     }
     let controller = ItemListController(context: context, state: state)
-    controller.didAppear = { _ in
+    let observeActive = MetaDisposable()
+    let refresh = {
         selection.refresh(alternateName: bindings.getAlternateIconName())
         selectionSignal.set(selection)
     }
+    controller.didAppear = { _ in
+        refresh()
+        observeActive.set((bindings.applicationIsActive |> distinctUntilChanged |> deliverOnMainQueue).start(next: { active in
+            if active { refresh() }
+        }))
+    }
+    controller.willDisappear = { _ in observeActive.set(nil) }
     return controller
 }

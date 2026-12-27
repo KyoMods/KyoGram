@@ -28,12 +28,17 @@ public enum KyoAppIcon: String, CaseIterable {
     }
 }
 
-/// Keep the checkmark on UIKit's actual choice, including when a legacy
-/// alternate is selected or iOS rejects a change. Do not write a second default.
+/// Screen-local state. UIKit's completion and its alternateIconName readback
+/// may arrive in either order. Never store a second icon preference.
 public struct KyoAppIconSelection: Equatable {
     public private(set) var selected: KyoAppIcon?
     public private(set) var pending: KyoAppIcon?
-    public private(set) var failed = false
+    public private(set) var requestID = 0
+    public var failed: Bool { failedRequest != nil }
+
+    private var acceptedAwaitingReadback: KyoAppIcon?
+    private var checkingRejection = false
+    private var failedRequest: KyoAppIcon?
 
     public init(alternateName: String?) {
         self.selected = KyoAppIcon.selected(alternateName: alternateName)
@@ -41,19 +46,64 @@ public struct KyoAppIconSelection: Equatable {
 
     public mutating func begin(_ icon: KyoAppIcon) -> Bool {
         guard pending == nil, selected != icon else { return false }
+        requestID += 1
         pending = icon
-        failed = false
+        acceptedAwaitingReadback = nil
+        checkingRejection = false
+        failedRequest = nil
         return true
     }
 
-    public mutating func finish(success: Bool, alternateName: String?) {
-        let requested = pending
-        pending = nil
-        selected = KyoAppIcon.selected(alternateName: alternateName)
-        failed = !success || selected != requested
+    /// Returns true if the controller should schedule bounded native readbacks.
+    public mutating func finish(requestID: Int, success: Bool, alternateName: String?) -> Bool {
+        guard requestID == self.requestID, let requested = pending else { return false }
+        let observed = KyoAppIcon.selected(alternateName: alternateName)
+        if success || observed == requested {
+            // A successful setAlternateIconName completion acknowledges the
+            // request even when the immediate getter still has the old name.
+            selected = requested
+            pending = nil
+            acceptedAwaitingReadback = observed == requested ? nil : requested
+            checkingRejection = false
+            failedRequest = nil
+            return acceptedAwaitingReadback != nil
+        }
+
+        // Even a reported error can race a successful SpringBoard update.
+        // Leave the request pending until readback settles; do not flash an error.
+        checkingRejection = true
+        return true
+    }
+
+    /// A delayed readback belongs only to its own request.
+    public mutating func reconcile(requestID: Int, alternateName: String?, final: Bool) {
+        guard requestID == self.requestID else { return }
+        // Give the getter a short grace period, not permanent authority to
+        // ignore later system/external changes. A mismatch alone is never an error.
+        if final { acceptedAwaitingReadback = nil }
+        refresh(alternateName: alternateName)
+        if final, checkingRejection, let requested = pending {
+            pending = nil
+            checkingRejection = false
+            failedRequest = requested
+        }
     }
 
     public mutating func refresh(alternateName: String?) {
-        selected = KyoAppIcon.selected(alternateName: alternateName)
+        let observed = KyoAppIcon.selected(alternateName: alternateName)
+        if checkingRejection, let requested = pending, observed == requested {
+            pending = nil
+            checkingRejection = false
+            acceptedAwaitingReadback = nil
+            failedRequest = nil
+        }
+        if let accepted = acceptedAwaitingReadback {
+            guard observed == accepted else { return }
+            acceptedAwaitingReadback = nil
+        }
+        selected = observed
+        // Returning from the system alert can produce a late confirmation,
+        // even after a genuine-looking rejection. Don't leave a stale footer.
+        if observed == failedRequest { failedRequest = nil }
     }
 }

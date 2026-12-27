@@ -118,16 +118,10 @@ let colorViolet = UIColor(rgb: 0x5E5CE6)
 
 public struct PresentationResourcesSettings {
     public static let proxy = renderSettingsIcon(name: "Item List/Icons/Proxy", backgroundColors: [colorGreen])
-    // KYOGRAM: The settings header and both Telegram settings layouts always show
-    // Classic, independently of the icon selected for the Home Screen.
-    public static let kyoGramClassicArtwork = UIImage(bundleImageName: "KyoGramClassic")?.withRenderingMode(.alwaysOriginal)
-    public static let kyoGram = kyoGramClassicArtwork.map { artwork in
-        let bounds = CGRect(x: 0, y: 0, width: 30, height: 30)
-        return UIGraphicsImageRenderer(size: bounds.size).image { _ in
-            UIBezierPath(roundedRect: bounds, cornerRadius: 8).addClip()
-            artwork.draw(in: bounds)
-        }.withRenderingMode(.alwaysOriginal)
-    }
+    // The Settings logo is only the Classic plane. Its transparent margins and
+    // gradient are independent of the opaque Home Screen icons and chooser previews.
+    public static let kyoGramSettingsMark = UIImage(bundleImageName: "KyoGramSettingsMark")?.withRenderingMode(.alwaysOriginal)
+    public static let kyoGram = UIImage(bundleImageName: "KyoGramSettingsRowMark")?.withRenderingMode(.alwaysOriginal)
     public static let savedMessages = renderSettingsIcon(name: "Item List/Icons/SavedMessages", backgroundColors: [colorBlue])
     public static let recentCalls = renderSettingsIcon(name: "Item List/Icons/Phone", backgroundColors: [colorGreen])
     public static let contacts = renderSettingsIcon(name: "Item List/Icons/Members", backgroundColors: [colorViolet])

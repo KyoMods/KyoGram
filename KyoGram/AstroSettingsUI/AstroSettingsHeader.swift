@@ -50,7 +50,7 @@ final class AstroSettingsHeroItem: ListViewItem, ItemListItem {
 }
 
 private final class AstroSettingsHeroNode: ListViewItemNode {
-    private let mark = UIImageView(image: PresentationResourcesSettings.kyoGramClassicArtwork)
+    private let mark = UIImageView(image: PresentationResourcesSettings.kyoGramSettingsMark)
     private let title = UILabel()
     private let version = UILabel()
     private let accessible = AccessibilityAreaNode()
@@ -58,10 +58,8 @@ private final class AstroSettingsHeroNode: ListViewItemNode {
     init() {
         super.init(layerBacked: false)
         self.mark.contentMode = .scaleAspectFit
-        self.mark.clipsToBounds = true
-        if #available(iOS 13.0, *) {
-            self.mark.layer.cornerCurve = .continuous
-        }
+        self.mark.isOpaque = false
+        self.mark.backgroundColor = .clear
         // The entire header is one accessible button, including its version.
         self.mark.isAccessibilityElement = false
         self.view.addSubview(self.mark)
@@ -98,7 +96,6 @@ private final class AstroSettingsHeroNode: ListViewItemNode {
         return (ListViewItemNodeLayout(contentSize: size, insets: .zero), { [weak self] in
             guard let self else { return }
             self.mark.frame = markFrame
-            self.mark.layer.cornerRadius = markFrame.width * 0.225
             self.title.font = nameFont
             self.title.textColor = item.data.theme.list.itemPrimaryTextColor
             self.title.text = "KyoGram"

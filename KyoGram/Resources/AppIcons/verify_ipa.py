@@ -10,6 +10,7 @@ import zipfile
 
 
 PRIMARY = "KyoGramClassic"
+SETTINGS_MARKS = {"KyoGramSettingsMark": 84, "KyoGramSettingsRowMark": 30}
 VARIANTS = "OLED Frost Sunset Spring Summer Autumn Halloween Christmas".split()
 LEGACY = "BlackIcon BlackClassicIcon BlackFilledIcon BlueIcon BlueClassicIcon BlueFilledIcon WhiteFilledIcon New1 New2 Premium PremiumBlack PremiumTurbo".split()
 
@@ -19,7 +20,7 @@ def require(value, message):
         raise ValueError(message)
 
 
-def png_size(file):
+def png_size(file, *, needs_alpha=False):
     # Xcode may insert a CgBI chunk before IHDR during PNG optimization.
     require(file.read(8) == b"\x89PNG\r\n\x1a\n", "Invalid PNG signature")
     while True:
@@ -28,7 +29,18 @@ def png_size(file):
         length, kind = struct.unpack(">I4s", chunk)
         if kind == b"IHDR":
             require(length == 13, "Invalid PNG IHDR")
-            return struct.unpack(">II", file.read(8))
+            header = file.read(13)
+            width, height, _, color, _, _, _ = struct.unpack(">IIBBBBB", header)
+            if needs_alpha and color not in (4, 6):
+                # Optimizers can replace RGBA with a transparent palette.
+                file.read(4)  # IHDR CRC
+                while True:
+                    length, chunk_type = struct.unpack(">I4s", file.read(8))
+                    require(chunk_type not in (b"IDAT", b"IEND"), "Settings plane lost its transparency")
+                    if chunk_type == b"tRNS":
+                        break
+                    file.read(length + 4)
+            return width, height
         require(kind == b"CgBI" and length <= 64, "Unexpected PNG chunk before IHDR")
         file.read(length + 4)
 
@@ -52,6 +64,11 @@ def check_catalog():
             require(png_size(png) == (pixels, pixels), f"Invalid dimensions for {slot['filename']}")
     require(filenames == {png.name for png in directory.glob("*.png")},
             "Primary catalog contains unreferenced generated PNGs")
+    for name, points in SETTINGS_MARKS.items():
+        for scale in (2, 3):
+            with (directory.parent.parent / "SettingsMarks" / f"{name}@{scale}x.png").open("rb") as png:
+                require(png_size(png, needs_alpha=True) == (points * scale, points * scale),
+                        f"Invalid source dimensions for {name}@{scale}x")
 
 
 def check(archive):
@@ -60,11 +77,11 @@ def check(archive):
     require(len(manifests) == 1, "Expected exactly one top-level application bundle")
     bundle = str(PurePosixPath(manifests[0]).parent) + "/"
     info = plistlib.loads(archive.read(manifests[0]))
-    def square(filename, pixels):
+    def square(filename, pixels, *, needs_alpha=False):
         path = bundle + filename
         require(path in names, f"No top-level resource: {filename}")
         with archive.open(path) as raw:
-            require(png_size(raw) == (pixels, pixels), f"{filename}: expected {pixels} x {pixels}")
+            require(png_size(raw, needs_alpha=needs_alpha) == (pixels, pixels), f"{filename}: expected {pixels} x {pixels}")
 
     for family in ("CFBundleIcons", "CFBundleIcons~ipad"):
         declarations = info.get(family, {})
@@ -86,6 +103,9 @@ def check(archive):
         name = "KyoGram" + variant
         for suffix, px in (("@2x", 120), ("@3x", 180), ("Ipad", 76), ("Ipad@2x", 152), ("LargeIpad@2x", 167), ("Notification", 20), ("Notification@2x", 40), ("Notification@3x", 60)):
             square(name + suffix + ".png", px)
+    for name, points in SETTINGS_MARKS.items():
+        for scale in (2, 3):
+            square(f"{name}@{scale}x.png", points * scale, needs_alpha=True)
     for name, sizes in ((PRIMARY, (180, 270)), ("BlueIcon", (120, 180))):
         for suffix, px in zip(("@2x", "@3x"), sizes):
             square(name + suffix + ".png", px)
@@ -101,9 +121,9 @@ if __name__ == "__main__":
     if not args.catalog_only and not args.ipa:
         parser.error("Provide an IPA or --catalog-only")
     check_catalog()
-    print("Verified 14 primary app-icon slots for iOS 15+.")
+    print("Verified 14 primary app-icon slots for iOS 15+ and 4 transparent Settings mark resources.")
     if args.catalog_only:
         raise SystemExit(0)
     with zipfile.ZipFile(args.ipa) as archive:
         check(archive)
-    print("Verified KyoGram Classic primary, 8 KyoGram alternates, Telegram BlueIcon, legacy selections and UIKit previews for iPhone/iPad.")
+    print("Verified KyoGram Classic primary, 8 KyoGram alternates, Telegram BlueIcon, legacy selections, UIKit previews and independent Settings marks for iPhone/iPad.")

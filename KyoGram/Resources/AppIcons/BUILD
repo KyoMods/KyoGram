@@ -15,3 +15,8 @@ filegroup(
     name = "ClassicPreview",
     srcs = glob(["Preview/*.png"]),
 )
+
+filegroup(
+    name = "SettingsMarks",
+    srcs = glob(["SettingsMarks/*.png"]),
+)
