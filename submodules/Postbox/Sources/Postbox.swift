@@ -560,6 +560,13 @@ public final class Transaction {
         return []
     }
     
+    /// Read-only counts from the message id index, including whether the interval is incomplete.
+    public func storedIncomingMessages(peerId: PeerId, namespace: MessageId.Namespace, range: ClosedRange<Int32>) -> (count: Int, hasHoles: Bool) {
+        assert(!self.disposed)
+        guard let postbox = self.postbox else { return (0, true) }
+        return postbox.messageHistoryIndexTable.incomingMessageCountInRange(peerId, namespace: namespace, minId: range.lowerBound, maxId: range.upperBound, intersectingHolesOnly: true)
+    }
+
     public func getTopPeerMessageId(peerId: PeerId, namespace: MessageId.Namespace) -> MessageId? {
         assert(!self.disposed)
         return self.getTopPeerMessageIndex(peerId: peerId, namespace: namespace)?.id

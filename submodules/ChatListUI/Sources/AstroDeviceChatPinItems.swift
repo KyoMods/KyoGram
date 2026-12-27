@@ -27,6 +27,7 @@ func astroDevicePinnedChatItems(account: Account) -> Signal<[EngineChatList.Item
     |> distinctUntilChanged
     |> mapToSignal { references -> Signal<[EngineChatList.Item], NoError> in
         return astroDevicePinChatItems(account: account, references: references)
+        |> mapToSignal { items in kyoLocallyReadChatListItems(account: account, items: items) }
     }
 }
 

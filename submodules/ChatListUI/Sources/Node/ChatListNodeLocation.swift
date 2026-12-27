@@ -57,6 +57,19 @@ private func filteredCommunityChatListItems(_ items: [EngineChatList.Item]) -> [
 }
 
 private func chatListNodeViewUpdateWithCommunitySummaries(account: Account, update: ChatListNodeViewUpdate) -> Signal<ChatListNodeViewUpdate, NoError> {
+    return chatListCommunitySummaryUpdate(account: account, update: update)
+    |> mapToSignal { current -> Signal<ChatListNodeViewUpdate, NoError> in
+        var first = true
+        return kyoLocallyReadChatListItems(account: account, items: current.list.items)
+        |> map { items in
+            defer { first = false }
+            let list = EngineChatList(items: items, groupItems: current.list.groupItems, additionalItems: current.list.additionalItems, hasEarlier: current.list.hasEarlier, hasLater: current.list.hasLater, isLoading: current.list.isLoading)
+            return ChatListNodeViewUpdate(list: list, type: first ? current.type : .Generic, scrollPosition: first ? current.scrollPosition : nil)
+        }
+    }
+}
+
+private func chatListCommunitySummaryUpdate(account: Account, update: ChatListNodeViewUpdate) -> Signal<ChatListNodeViewUpdate, NoError> {
     let baseItems = filteredCommunityChatListItems(update.list.items)
     let baseList = EngineChatList(
         items: baseItems,

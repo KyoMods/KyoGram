@@ -8,6 +8,38 @@ final class AstroPrivacySettingsTests: XCTestCase {
         return (try XCTUnwrap(UserDefaults(suiteName: suite)), suite)
     }
 
+    func testLocalBadgeLastVisibleAndNewArrivals() throws {
+        let stored = try JSONEncoder().encode(KyoLocalReadMark(throughId: 50))
+        let mark = try JSONDecoder().decode(KyoLocalReadMark.self, from: stored)
+        // Opening and leaving the chat clears the old count without needing history again.
+        XCTAssertEqual(mark.remainingCount(serverRead: 10, serverCount: 6, topId: 50) { _ in
+            XCTFail("Top already viewed"); return (0, false)
+        }, 0)
+        // Two incoming records, an outgoing at 71, and message-id gaps are not ten or thirty unread.
+        let incoming: [Int32] = [54, 80]
+        XCTAssertEqual(mark.remainingCount(serverRead: 10, serverCount: 8, topId: 80) { range in
+            (incoming.filter(range.contains).count, false)
+        }, 2)
+        // A server-side read on another device overtakes our mark. It must win.
+        XCTAssertEqual(mark.remainingCount(serverRead: 60, serverCount: 1, topId: 80) { _ in
+            XCTFail("Local mark is stale"); return (0, false)
+        }, 1)
+    }
+
+    func testLocalBadgeConservativeWithMissingHistory() {
+        let mark = KyoLocalReadMark(throughId: 50)
+        let unread = mark.remainingCount(serverRead: 10, serverCount: 6, topId: 80) { range in
+            if range == 51...80 { return (1, true) }
+            XCTAssertEqual(range, 11...50)
+            return (4, true)
+        }
+        // One new message is cached and another is unknown: don't silently hide it.
+        XCTAssertEqual(unread, 2)
+        XCTAssertEqual(mark.remainingCount(serverRead: 10, serverCount: 0, topId: 80) { _ in
+            XCTFail("No count to project"); return (0, false)
+        }, 0)
+    }
+
     func testDefaultsAndSeparateActivitySwitches() throws {
         let (defaults, suite) = try self.makeDefaults()
         defer { defaults.removePersistentDomain(forName: suite) }

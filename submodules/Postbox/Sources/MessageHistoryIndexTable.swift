@@ -288,7 +288,7 @@ final class MessageHistoryIndexTable: Table {
         return index
     }
     
-    func incomingMessageCountInRange(_ peerId: PeerId, namespace: MessageId.Namespace, minId: MessageId.Id, maxId: MessageId.Id) -> (Int, Bool) {
+    func incomingMessageCountInRange(_ peerId: PeerId, namespace: MessageId.Namespace, minId: MessageId.Id, maxId: MessageId.Id, intersectingHolesOnly: Bool = false) -> (Int, Bool) {
         var count = 0
         var holes = false
         if minId <= maxId {
@@ -301,7 +301,13 @@ final class MessageHistoryIndexTable: Table {
                 return true
             }, limit: 0)
             
-            holes = !self.messageHistoryHoleIndexTable.closest(peerId: peerId, namespace: namespace, space: .everywhere, range: minId ... maxId).isEmpty
+            let nearest = self.messageHistoryHoleIndexTable.closest(peerId: peerId, namespace: namespace, space: .everywhere, range: minId ... maxId)
+            if intersectingHolesOnly {
+                // closest also returns neighbouring holes outside the requested ids.
+                holes = nearest.intersects(integersIn: Int(minId)...Int(maxId))
+            } else {
+                holes = !nearest.isEmpty
+            }
         }
         
         return (count, holes)

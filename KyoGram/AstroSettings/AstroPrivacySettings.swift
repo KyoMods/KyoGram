@@ -170,3 +170,24 @@ public struct AstroPrivacySettings {
     }
 
 }
+
+/// Device-local display cursor. Message ids in a private chat are not consecutive;
+/// only count actual incoming records, and keep unaccounted unread messages if history has holes.
+public struct KyoLocalReadMark: Codable, Equatable {
+    public let throughId: Int32
+
+    public init(throughId: Int32) {
+        self.throughId = throughId
+    }
+
+    public func remainingCount(serverRead: Int32, serverCount: Int32, topId: Int32,
+                               incoming: (ClosedRange<Int32>) -> (count: Int, hasHoles: Bool)) -> Int32 {
+        guard serverCount > 0, self.throughId > serverRead else { return serverCount }
+        guard topId > self.throughId else { return 0 }
+        let tail = incoming((self.throughId + 1)...topId)
+        let knownUnread = min(serverCount, Int32(clamping: tail.count))
+        guard tail.hasHoles else { return knownUnread }
+        let viewed = incoming((serverRead + 1)...self.throughId)
+        return max(knownUnread, serverCount - min(serverCount, Int32(clamping: viewed.count)))
+    }
+}

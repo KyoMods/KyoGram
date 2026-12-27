@@ -2967,6 +2967,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
             }
         }
         self.astroAutoReadAllowed.set(self.astroAllowsAutomaticRead)
+        var lastLocallyVisibleId: Int32 = 0
         let previousMaxIncomingMessageIndexByNamespace = Atomic<[MessageId.Namespace: MessageIndex]>(value: [:])
         let readHistory = combineLatest(queue: .mainQueue(), self.maxVisibleIncomingMessageIndex.get(), self.canReadHistory.get(), self.astroAutoReadAllowed.get())
         
@@ -2974,7 +2975,22 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
             guard let strongSelf = self else {
                 return
             }
-            if !canRead || !astroAutoReadAllowed || !strongSelf.astroAllowsAutomaticRead {
+            if !canRead { return }
+            if !astroAutoReadAllowed || !strongSelf.astroAllowsAutomaticRead {
+                // A local cursor is not a Telegram receipt. Record only the ordinary
+                // foreground conversation, never previews, filtered views or other peers.
+                if case .default = strongSelf.source, strongSelf.tag == nil, !strongSelf.isCoveredByAnotherScreen,
+                   case let .peer(peerId) = strongSelf.chatLocation, peerId == messageIndex.id.peerId,
+                   messageIndex.id.namespace == Namespaces.Message.Cloud, messageIndex.id.id > lastLocallyVisibleId,
+                   AstroPrivacySettings(accountId: strongSelf.context.account.peerId.toInt64()).ghostModeApplies(peerId: peerId.toInt64()) {
+                    switch strongSelf.subject {
+                    case .none, .message:
+                        lastLocallyVisibleId = messageIndex.id.id
+                        let _ = kyoRecordLocallyViewedMessage(account: strongSelf.context.account, messageId: messageIndex.id).startStandalone()
+                    default:
+                        break
+                    }
+                }
                 return
             }
             
