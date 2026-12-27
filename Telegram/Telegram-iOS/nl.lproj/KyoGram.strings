@@ -530,3 +530,11 @@
 "KyoGram.Music.Controls" = "Muziekbediening";
 "KyoGram.Music.PlayPause" = "Afspelen / Pauzeren";
 "KyoGram.Profile.Wall.Title" = "PROFIELWALL";
+"KyoGram.Settings.AppIcon" = "Appicoon";
+"KyoGram.AppIcon.ChangeFailed" = "iOS kon het appicoon niet wijzigen. Probeer het opnieuw.";
+"KyoGram.AppIcon.Frost" = "Rijp";
+"KyoGram.AppIcon.Spring" = "Lente";
+"KyoGram.AppIcon.Summer" = "Zomer";
+"KyoGram.AppIcon.Autumn" = "Herfst";
+"KyoGram.AppIcon.Halloween" = "Halloween";
+"KyoGram.AppIcon.Christmas" = "Kerstmis";

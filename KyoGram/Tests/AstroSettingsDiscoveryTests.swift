@@ -26,7 +26,7 @@ final class AstroSettingsDiscoveryTests: XCTestCase {
         .translation(.telegram, true), .translation(.google, false), .translation(.system, false), .translationDescription,
         .mediaSettings, .chatListPreferences, .profilePreferences, .powerPreferences, .botNotice(true),
         .classicAppearance(true), .disableNativeGlass(false), .showStoryRepost(false), .localFolders,
-        .previewCache, .chatEffects, .touchSounds, .appearancePresets, .localAppearanceThemes
+        .previewCache, .chatEffects, .touchSounds, .appearancePresets, .localAppearanceThemes, .appIcon
     ] + AstroChatOption.allCases.map { .chatOption($0, false) }
       + AstroMessageSwipeChoice.allCases.map { .messageSwipeChoice($0, false) }
       + AstroMessageMenuOption.allCases.map { .messageMenuOption($0, false) }
@@ -56,6 +56,9 @@ final class AstroSettingsDiscoveryTests: XCTestCase {
         XCTAssertEqual(Set(reached).count, reached.count)
         XCTAssertTrue(rowIDs(screen("", .appearance)).contains(541))
         XCTAssertTrue(rowIDs(screen("", .appearance)).contains(546))
+        XCTAssertTrue(rowIDs(screen("", .appearance)).contains(AstroSettingsEntry.appIcon.stableId))
+        XCTAssertEqual(rowIDs(screen("иконка приложения")), [AstroSettingsEntry.appIcon.stableId])
+        XCTAssertEqual(rowIDs(screen("App Icon")), [AstroSettingsEntry.appIcon.stableId])
         XCTAssertEqual(rowIDs(screen("Темы KyoGram")), [546])
     }
 

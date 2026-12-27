@@ -530,3 +530,11 @@
 "KyoGram.Music.Controls" = "Controles de música";
 "KyoGram.Music.PlayPause" = "Reproduzir / Pausar";
 "KyoGram.Profile.Wall.Title" = "MURAL DO PERFIL";
+"KyoGram.Settings.AppIcon" = "Ícone do aplicativo";
+"KyoGram.AppIcon.ChangeFailed" = "O iOS não conseguiu alterar o ícone do aplicativo. Tente novamente.";
+"KyoGram.AppIcon.Frost" = "Geada";
+"KyoGram.AppIcon.Spring" = "Primavera";
+"KyoGram.AppIcon.Summer" = "Verão";
+"KyoGram.AppIcon.Autumn" = "Outono";
+"KyoGram.AppIcon.Halloween" = "Halloween";
+"KyoGram.AppIcon.Christmas" = "Natal";

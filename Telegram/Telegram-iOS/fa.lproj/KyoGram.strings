@@ -530,3 +530,11 @@
 "KyoGram.Chat.Transcription.AudioUnavailable" = "پیام صوتی را دانلود کنید و دوباره تلاش کنید.";
 "KyoGram.Chat.Transcription.AudioInvalid" = "این پیام هیچ ترک صوتی قابل‌خواندنی ندارد.";
 "KyoGram.Chat.Transcription.AppleBusy" = "تشخیص گفتار Apple موقتاً در دسترس نیست. بعداً دوباره تلاش کنید.";
+"KyoGram.Settings.AppIcon" = "نماد برنامه";
+"KyoGram.AppIcon.ChangeFailed" = "iOS نتوانست نماد برنامه را تغییر دهد. دوباره تلاش کنید.";
+"KyoGram.AppIcon.Frost" = "برفک";
+"KyoGram.AppIcon.Spring" = "بهار";
+"KyoGram.AppIcon.Summer" = "تابستان";
+"KyoGram.AppIcon.Autumn" = "پاییز";
+"KyoGram.AppIcon.Halloween" = "هالووین";
+"KyoGram.AppIcon.Christmas" = "کریسمس";

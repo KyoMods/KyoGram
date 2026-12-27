@@ -41,6 +41,7 @@ enum AstroSettingsEntry: Comparable {
     case touchSounds
     case appearancePresets
     case localAppearanceThemes
+    case appIcon
 
     var section: Int32 {
         return Int32(self.group.rawValue + 10)
@@ -89,6 +90,7 @@ enum AstroSettingsEntry: Comparable {
         case .touchSounds: return 548
         case .appearancePresets: return 541
         case .localAppearanceThemes: return 546
+        case .appIcon: return 549
         }
     }
     static func <(lhs: Self, rhs: Self) -> Bool { lhs.stableId < rhs.stableId }

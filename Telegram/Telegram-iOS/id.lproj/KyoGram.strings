@@ -530,3 +530,11 @@
 "KyoGram.Chat.Transcription.AudioUnavailable" = "Unduh pesan suara lalu coba lagi.";
 "KyoGram.Chat.Transcription.AudioInvalid" = "Pesan ini tidak berisi trek audio yang dapat dibaca.";
 "KyoGram.Chat.Transcription.AppleBusy" = "Pengenalan ucapan Apple untuk sementara tidak tersedia. Coba lagi nanti.";
+"KyoGram.Settings.AppIcon" = "Ikon aplikasi";
+"KyoGram.AppIcon.ChangeFailed" = "iOS tidak dapat mengubah ikon aplikasi. Coba lagi.";
+"KyoGram.AppIcon.Frost" = "Embun beku";
+"KyoGram.AppIcon.Spring" = "Musim semi";
+"KyoGram.AppIcon.Summer" = "Musim panas";
+"KyoGram.AppIcon.Autumn" = "Musim gugur";
+"KyoGram.AppIcon.Halloween" = "Halloween";
+"KyoGram.AppIcon.Christmas" = "Natal";

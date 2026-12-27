@@ -530,3 +530,11 @@
 "KyoGram.Chat.Transcription.AudioUnavailable" = "Спампуйце галасавое паведамленне і паспрабуйце зноў.";
 "KyoGram.Chat.Transcription.AudioInvalid" = "У паведамленні няма аўдыядарожкі, якую можна прачытаць.";
 "KyoGram.Chat.Transcription.AppleBusy" = "Распазнаванне маўлення Apple часова недаступнае. Паспрабуйце пазней.";
+"KyoGram.Settings.AppIcon" = "Значок праграмы";
+"KyoGram.AppIcon.ChangeFailed" = "iOS не ўдалося змяніць значок праграмы. Паспрабуйце яшчэ раз.";
+"KyoGram.AppIcon.Frost" = "Іней";
+"KyoGram.AppIcon.Spring" = "Вясна";
+"KyoGram.AppIcon.Summer" = "Лета";
+"KyoGram.AppIcon.Autumn" = "Восень";
+"KyoGram.AppIcon.Halloween" = "Хэлоўін";
+"KyoGram.AppIcon.Christmas" = "Каляды";

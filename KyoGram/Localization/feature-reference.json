@@ -1,4 +1,46 @@
 {
+  "AppIcon.Autumn": {
+    "en": "Autumn",
+    "ru": "Осень",
+    "sources": [
+      "submodules/TelegramPresentationData/Sources/AstroLocalization.swift:45"
+    ]
+  },
+  "AppIcon.Christmas": {
+    "en": "Christmas",
+    "ru": "Рождество",
+    "sources": [
+      "submodules/TelegramPresentationData/Sources/AstroLocalization.swift:47"
+    ]
+  },
+  "AppIcon.Frost": {
+    "en": "Frost",
+    "ru": "Иней",
+    "sources": [
+      "submodules/TelegramPresentationData/Sources/AstroLocalization.swift:42"
+    ]
+  },
+  "AppIcon.Halloween": {
+    "en": "Halloween",
+    "ru": "Хэллоуин",
+    "sources": [
+      "submodules/TelegramPresentationData/Sources/AstroLocalization.swift:46"
+    ]
+  },
+  "AppIcon.Spring": {
+    "en": "Spring",
+    "ru": "Весна",
+    "sources": [
+      "submodules/TelegramPresentationData/Sources/AstroLocalization.swift:43"
+    ]
+  },
+  "AppIcon.Summer": {
+    "en": "Summer",
+    "ru": "Лето",
+    "sources": [
+      "submodules/TelegramPresentationData/Sources/AstroLocalization.swift:44"
+    ]
+  },
   "Call.Confirm": {
     "en": "Call {0}?",
     "ru": "Позвонить «{0}»?",

@@ -5,6 +5,7 @@ swift_library(
     module_name = "AstroSettings",
     srcs = [
         "AstroSettings.swift",
+        "KyoAppIcon.swift",
         "AstroAppearancePreferences.swift",
         "AstroIMessageTheme.swift",
         "AstroChatGPTTheme.swift",

@@ -530,3 +530,11 @@
 "KyoGram.Chat.Transcription.AudioUnavailable" = "Baixa el missatge de veu i torna-ho a provar.";
 "KyoGram.Chat.Transcription.AudioInvalid" = "Aquest missatge no conté cap pista d’àudio que es pugui llegir.";
 "KyoGram.Chat.Transcription.AppleBusy" = "El reconeixement de veu d’Apple no està disponible temporalment. Torna-ho a provar més tard.";
+"KyoGram.Settings.AppIcon" = "Icona de l’app";
+"KyoGram.AppIcon.ChangeFailed" = "L’iOS no ha pogut canviar la icona de l’app. Torna-ho a provar.";
+"KyoGram.AppIcon.Frost" = "Gebre";
+"KyoGram.AppIcon.Spring" = "Primavera";
+"KyoGram.AppIcon.Summer" = "Estiu";
+"KyoGram.AppIcon.Autumn" = "Tardor";
+"KyoGram.AppIcon.Halloween" = "Halloween";
+"KyoGram.AppIcon.Christmas" = "Nadal";

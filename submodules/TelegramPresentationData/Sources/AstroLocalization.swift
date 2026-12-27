@@ -33,6 +33,22 @@ private enum KyoGramLocalizedResources {
 }
 
 public extension PresentationStrings {
+    /// Brand-only names stay intact. Shared by both icon pickers; UIKit IDs
+    /// are never localized or persisted as translated text.
+    func kyoAppIconTitle(_ variant: String) -> String {
+        switch variant {
+        case "Classic": return self.Appearance_AppIconClassic
+        case "Sunset": return self.Appearance_AppIconNew1
+        case "Frost": return self.kyoText("AppIcon.Frost", "Frost", "Иней")
+        case "Spring": return self.kyoText("AppIcon.Spring", "Spring", "Весна")
+        case "Summer": return self.kyoText("AppIcon.Summer", "Summer", "Лето")
+        case "Autumn": return self.kyoText("AppIcon.Autumn", "Autumn", "Осень")
+        case "Halloween": return self.kyoText("AppIcon.Halloween", "Halloween", "Хэллоуин")
+        case "Christmas": return self.kyoText("AppIcon.Christmas", "Christmas", "Рождество")
+        default: return variant
+        }
+    }
+
     /// Lookup uses `KyoGram.` plus the semantic key. Add new locale text in its KyoGram.strings table.
     func kyoText(_ key: String, _ english: String, _ russian: String, arguments: [String] = []) -> String {
         kyoLocalizedText(key, english, russian, arguments: arguments).text

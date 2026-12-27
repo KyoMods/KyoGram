@@ -1397,9 +1397,13 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         }, dismissNativeController: {
             self.window?.rootViewController?.dismiss(animated: true, completion: nil)
         }, getAvailableAlternateIcons: {
-            if #available(iOS 10.3, *) {
-                var icons = [
-                    PresentationAppIcon(name: "BlueIcon", imageName: "BlueIcon", isDefault: buildConfig.isAppStoreBuild),
+            if #available(iOS 10.3, *), application.supportsAlternateIcons {
+                // Preserve upstream options in Telegram Appearance (including premium
+                // gates and installed legacy choices); the KyoGram screen filters them.
+                let branded = KyoAppIcon.allCases.filter { $0 != .telegram }.map {
+                    PresentationAppIcon(name: $0.rawValue, imageName: $0.rawValue, isDefault: $0 == .classic)
+                }
+                var icons = branded + [
                     PresentationAppIcon(name: "New2", imageName: "New2"),
                     PresentationAppIcon(name: "New1", imageName: "New1"),
                     PresentationAppIcon(name: "BlackIcon", imageName: "BlackIcon"),
@@ -1415,6 +1419,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                 icons.append(PresentationAppIcon(name: "Premium", imageName: "Premium", isPremium: true))
                 icons.append(PresentationAppIcon(name: "PremiumTurbo", imageName: "PremiumTurbo", isPremium: true))
                 icons.append(PresentationAppIcon(name: "PremiumBlack", imageName: "PremiumBlack", isPremium: true))
+                icons.append(PresentationAppIcon(name: KyoAppIcon.telegram.rawValue, imageName: KyoAppIcon.telegram.rawValue))
                 
                 return icons
             } else {

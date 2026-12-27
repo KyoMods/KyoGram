@@ -46,7 +46,7 @@ extension AstroSettingsEntry: ItemListNodeEntry {
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(180, true) })
         case .localAppearanceThemes:
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(546, true) })
-        case .touchSounds:
+        case .touchSounds, .appIcon:
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(self.stableId, true) })
         case .chatEffects:
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: astroSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(540, true) })
@@ -146,6 +146,7 @@ public func astroLocalRouteController(_ route: AstroLocalRoute, context: Account
 
 public func astroSettingsController(context: AccountContext) -> ViewController {
     let settings = AstroSettings()
+    let canChangeAppIcon = context.sharedContext.applicationBindings.getAvailableAlternateIcons().isEmpty == false
     let chatOptions = AstroChatOptions()
     let chatAccountId = context.account.peerId.toInt64()
     let archiveAccountId = context.account.id.int64
@@ -200,6 +201,7 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
         entries.append(.touchSounds)
         entries.append(.appearancePresets)
         entries.append(.localAppearanceThemes)
+        if canChangeAppIcon { entries.append(.appIcon) }
         entries.append(.localHistory(historyEnabled))
         entries.append(.localHistoryDescription)
         if historyEnabled {
@@ -235,6 +237,8 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
                 }
             } else if item == 182 {
                 push(astroLocalSendActivityController(context: context))
+            } else if item == AstroSettingsEntry.appIcon.stableId {
+                push(kyoAppIconController(context: context))
             } else if item == 546 {
                 push(astroAppearancePreferencesController(context: context))
             } else if item == AstroSettingsEntry.touchSounds.stableId {
@@ -335,16 +339,6 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
 
         var tapCount = 0
         let query = ValuePromise("", ignoreRepeated: true)
-        let presented = ValuePromise(false, ignoreRepeated: true)
-        let heroMotion = combineLatest(
-            presented.get(),
-            context.sharedContext.applicationBindings.applicationInForeground,
-            context.sharedContext.applicationBindings.applicationIsActive,
-            context.sharedContext.appLockContext.isPasscodeLocked,
-            context.sharedContext.presentationData |> map { $0.reduceMotion } |> distinctUntilChanged
-        )
-        |> map { visible, foreground, active, locked, reduceMotion in visible && foreground && active && !locked && !reduceMotion }
-        |> distinctUntilChanged
         let actions = AstroSettingsScreenActions(update: update, search: { query.set($0) }, openGroup: { destination in
             astroPlayConfiguredTouchSound(context: context)
             switch destination {
@@ -352,7 +346,7 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
             case .folders: push(astroLocalFoldersController(context: context))
             default: push(makeController(for: destination))
             }
-        }, endEditing: { owner?.view.endEditing(true) }, reduceMotion: { context.sharedContext.currentPresentationData.with { $0.reduceMotion } }, heroMotion: heroMotion, tapHero: {
+        }, endEditing: { owner?.view.endEditing(true) }, reduceMotion: { context.sharedContext.currentPresentationData.with { $0.reduceMotion } }, tapHero: {
             tapCount += 1
             if tapCount == 10 {
                 tapCount = 0
@@ -377,8 +371,6 @@ public func astroSettingsController(context: AccountContext) -> ViewController {
         }
         let controller = ItemListController(context: context, state: state)
         owner = controller
-        controller.didAppear = { _ in presented.set(true) }
-        controller.willDisappear = { _ in presented.set(false) }
         return controller
     }
 

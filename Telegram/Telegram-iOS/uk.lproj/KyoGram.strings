@@ -532,3 +532,11 @@
 "KyoGram.Music.Controls" = "Керування музикою";
 "KyoGram.Music.PlayPause" = "Відтворити / призупинити";
 "KyoGram.Profile.Wall.Title" = "СТІНА ПРОФІЛЮ";
+"KyoGram.Settings.AppIcon" = "Іконка застосунку";
+"KyoGram.AppIcon.ChangeFailed" = "iOS не вдалося змінити іконку застосунку. Спробуйте ще раз.";
+"KyoGram.AppIcon.Frost" = "Іній";
+"KyoGram.AppIcon.Spring" = "Весна";
+"KyoGram.AppIcon.Summer" = "Літо";
+"KyoGram.AppIcon.Autumn" = "Осінь";
+"KyoGram.AppIcon.Halloween" = "Гелловін";
+"KyoGram.AppIcon.Christmas" = "Різдво";

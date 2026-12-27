@@ -530,3 +530,11 @@
 "KyoGram.Music.Controls" = "Müzik Denetimleri";
 "KyoGram.Music.PlayPause" = "Oynat / Duraklat";
 "KyoGram.Profile.Wall.Title" = "PROFİL DUVARI";
+"KyoGram.Settings.AppIcon" = "Uygulama simgesi";
+"KyoGram.AppIcon.ChangeFailed" = "iOS uygulama simgesini değiştiremedi. Tekrar deneyin.";
+"KyoGram.AppIcon.Frost" = "Kırağı";
+"KyoGram.AppIcon.Spring" = "İlkbahar";
+"KyoGram.AppIcon.Summer" = "Yaz";
+"KyoGram.AppIcon.Autumn" = "Sonbahar";
+"KyoGram.AppIcon.Halloween" = "Cadılar Bayramı";
+"KyoGram.AppIcon.Christmas" = "Noel";

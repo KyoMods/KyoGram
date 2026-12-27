@@ -1,122 +1,44 @@
-# KyoGram for iOS
+<p align="center">
+  <img src="docs/kyogram-icon.png" width="112" height="112" alt="KyoGram Classic app icon">
+</p>
 
-KyoGram is an unofficial Telegram client. See the [build guide](KyoGram/BUILDING.md) for this fork and its unsigned iOS workflow. The upstream compilation guide follows.
+<h1 align="center">KyoGram</h1>
 
-To work on this fork, clone the URL from this repository’s **Code** menu. Some upstream submodules use relative URLs; the [build workflow](.github/workflows/astrogram.yml) shows how to restore them from Telegram’s repositories at their pinned commits.
+<p align="center">
+  An unofficial Telegram client for iOS by <a href="https://github.com/KyoMods">KyoMods</a>.
+</p>
 
-# Telegram iOS Source Code Compilation Guide
+KyoGram is built on Telegram for iOS 13.5. Open **Settings → KyoGram Settings** to customize your chat layout and app icon. You can also pin chats on just this device and export selected messages you wrote.
 
-We welcome all developers to use our API and source code to create applications on our platform.
-There are several things we require from **all developers** for the moment.
+## Make it yours
 
-# Creating your Telegram Application
+- **Home Screen icon:** open **Appearance → App Icon** in KyoGram Settings. Choose Classic, OLED, Frost, Sunset, Spring, Summer, Autumn, Halloween or Christmas. The original Telegram icon is the last option. The KyoGram settings button keeps its Classic icon regardless of your Home Screen choice.
+- **Chat appearance:** preview day and night conversation layouts, choose compact chat rows or keep message previews to one line. [Appearance and presets](KyoGram/APPEARANCE_PRESETS.md)
+- **Profile cards:** give ordinary iPhone profiles a roomier portrait layout without changing what other people see. [Supported screens](KyoGram/PROFILE_CARD.md)
+- **Local chat tools:** long-press a chat to pin it on this device without changing Telegram's synced pins. In a private chat, save an excerpt of your own text messages through Files. [Pins and message exports](KyoGram/LOCAL_CHAT_ARCHIVES.md)
 
-1. [**Obtain your own api_id**](https://core.telegram.org/api/obtaining_api_id) for your application.
-2. Please **do not** use the name Telegram for your app — or make sure your users understand that it is unofficial.
-3. Kindly **do not** use our standard logo (white paper plane in a blue circle) as your app's logo.
-3. Please study our [**security guidelines**](https://core.telegram.org/mtproto/security_guidelines) and take good care of your users' data and privacy.
-4. Please remember to publish **your** code too in order to comply with the licences.
+## Get an iPhone build
 
-# Quick Compilation Guide
+1. Open the [KyoGram build workflow](https://github.com/KyoMods/KyoGram/actions/workflows/astrogram.yml) and pick a successful run on `update/telegram-13.5`.
+2. Download **KyoGram** under **Artifacts** and unzip it to get `KyoGram.ipa`. Build artifacts expire after seven days.
+3. The IPA is **unsigned**. To install it, sign the app and its extensions with compatible provisioning profiles and App Groups. A build made with placeholder Telegram API credentials cannot sign in; signing alone does not change those credentials. See the [device build and signing guide](KyoGram/BUILDING.md).
 
-## Get the Code
+## Build from source
 
-```
-git clone --recursive -j8 https://github.com/TelegramMessenger/Telegram-iOS.git
-```
-
-## Setup Xcode
-
-Install Xcode (directly from https://developer.apple.com/download/applications or using the App Store).
-
-## Adjust Configuration
-
-1. Generate a random identifier:
-```
-openssl rand -hex 8
-```
-2. Create a new Xcode project. Use `Telegram` as the Product Name. Use `org.{identifier from step 1}` as the Organization Identifier.
-3. Open `Keychain Access` and navigate to `Certificates`. Locate `Apple Development: your@email.address (XXXXXXXXXX)` and double tap the certificate. Under `Details`, locate `Organizational Unit`. This is the Team ID.
-4. Edit `build-system/template_minimal_development_configuration.json`. Use data from the previous steps.
-
-## Generate an Xcode project
-
-```
-python3 build-system/Make/Make.py \
-    --cacheDir="$HOME/telegram-bazel-cache" \
-    generateProject \
-    --configurationPath=build-system/template_minimal_development_configuration.json \
-    --xcodeManagedCodesigning
+```sh
+git clone --branch update/telegram-13.5 --recurse-submodules https://github.com/KyoMods/KyoGram.git
+cd KyoGram
 ```
 
-# Advanced Compilation Guide
+Already have a clone from before the `tgcalls` URL fix? After pulling the update, run:
 
-## Xcode
-
-1. Copy and edit `build-system/appstore-configuration.json`.
-2. Copy `build-system/fake-codesigning`. Create and download provisioning profiles, using the `profiles` folder as a reference for the entitlements.
-3. Generate an Xcode project:
-```
-python3 build-system/Make/Make.py \
-    --cacheDir="$HOME/telegram-bazel-cache" \
-    generateProject \
-    --configurationPath=configuration_from_step_1.json \
-    --codesigningInformationPath=directory_from_step_2
+```sh
+git submodule sync --recursive
+git submodule update --init --recursive
 ```
 
-## IPA
+Follow [Building KyoGram](KyoGram/BUILDING.md) for the simulator, device configuration and tests. The device build needs an Apple Silicon Mac with the toolchain pinned in [versions.json](versions.json). For Telegram updates and dependency revisions, see [Updating Telegram](KyoGram/UPSTREAM.md).
 
-1. Repeat the steps from the previous section. Use distribution provisioning profiles.
-2. Run:
-```
-python3 build-system/Make/Make.py \
-    --cacheDir="$HOME/telegram-bazel-cache" \
-    build \
-    --configurationPath=...see previous section... \
-    --codesigningInformationPath=...see previous section... \
-    --buildNumber=100001 \
-    --configuration=release_arm64
-```
+## Upstream and licensing
 
-# FAQ
-
-## Xcode is stuck at "build-request.json not updated yet"
-
-Occasionally, you might observe the following message in your build log:
-```
-"/Users/xxx/Library/Developer/Xcode/DerivedData/Telegram-xxx/Build/Intermediates.noindex/XCBuildData/xxx.xcbuilddata/build-request.json" not updated yet, waiting...
-```
-
-Should this occur, simply cancel the ongoing build and initiate a new one.
-
-## Telegram_xcodeproj: no such package 
-
-Following a system restart, the auto-generated Xcode project might encounter a build failure accompanied by this error:
-```
-ERROR: Skipping '@rules_xcodeproj_generated//generator/Telegram/Telegram_xcodeproj:Telegram_xcodeproj': no such package '@rules_xcodeproj_generated//generator/Telegram/Telegram_xcodeproj': BUILD file not found in directory 'generator/Telegram/Telegram_xcodeproj' of external repository @rules_xcodeproj_generated. Add a BUILD file to a directory to mark it as a package.
-```
-
-If you encounter this issue, re-run the project generation steps in the README.
-
-
-# Tips
-
-## Codesigning is not required for simulator-only builds
-
-Add `--disableProvisioningProfiles`:
-```
-python3 build-system/Make/Make.py \
-    --cacheDir="$HOME/telegram-bazel-cache" \
-    generateProject \
-    --configurationPath=path-to-configuration.json \
-    --codesigningInformationPath=path-to-provisioning-data \
-    --disableProvisioningProfiles
-```
-
-## Versions
-
-Each release is built using a specific Xcode version (see `versions.json`). The helper script checks the versions of the installed software and reports an error if they don't match the ones specified in `versions.json`. It is possible to bypass these checks:
-
-```
-python3 build-system/Make/Make.py --overrideXcodeVersion build ... # Don't check the version of Xcode
-```
+KyoGram is independent of Telegram. This branch is based on [Telegram for iOS, release 13.5](https://github.com/TelegramMessenger/Telegram-iOS/tree/release-13.5). Telegram lists its iOS client under [GPL v2 or later](https://telegram.org/apps#telegram-for-ios); bundled dependencies retain their respective license notices. For upstream developer requirements and compilation instructions, see the [original README](https://github.com/TelegramMessenger/Telegram-iOS/blob/release-13.5/README.md).

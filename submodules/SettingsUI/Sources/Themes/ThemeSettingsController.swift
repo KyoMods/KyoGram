@@ -574,7 +574,7 @@ public func themeSettingsController(context: AccountContext, focusOnItemTag: The
     
     let availableAppIcons: Signal<[PresentationAppIcon], NoError> = .single(appIcons)
     let currentAppIconName = ValuePromise<String?>()
-    currentAppIconName.set(currentAppIcon?.name ?? "Blue")
+    currentAppIconName.set(currentAppIcon?.name)
     
     let cloudThemes = Promise<[TelegramTheme]>()
     let updatedCloudThemes = context.engine.themes.themes(accountManager: context.sharedContext.accountManager)
@@ -677,8 +677,18 @@ public func themeSettingsController(context: AccountContext, focusOnItemTag: The
                 }
                 pushControllerImpl?(controller)
             } else {
-                currentAppIconName.set(icon.name)
-                context.sharedContext.applicationBindings.requestSetAlternateIconName(icon.isDefault ? nil : icon.name, { _ in
+                let bindings = context.sharedContext.applicationBindings
+                let requested = icon.isDefault ? nil : icon.name
+                guard requested != bindings.getAlternateIconName() else { return }
+                bindings.requestSetAlternateIconName(requested, { _ in
+                    DispatchQueue.main.async {
+                        // Never claim an icon was applied if SpringBoard rejected it.
+                        let applied = bindings.getAlternateIconName()
+                        let current = bindings.getAvailableAlternateIcons().first {
+                            applied == nil ? $0.isDefault : $0.name == applied
+                        }
+                        currentAppIconName.set(current?.name)
+                    }
                 })
             }
         })

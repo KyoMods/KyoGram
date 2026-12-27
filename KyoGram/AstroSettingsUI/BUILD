@@ -22,6 +22,7 @@ swift_library(
         "AstroProfilePreferencesController.swift",
         "AstroReplyReminderController.swift",
         "AstroSettingsController.swift",
+        "KyoAppIconController.swift",
         "AstroSettingsHeader.swift",
         "AstroTouchSoundController.swift",
         "AstroOrbitGeometry.swift",

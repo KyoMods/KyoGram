@@ -1,4 +1,11 @@
 {
+  "AppIcon.ChangeFailed": {
+    "en": "iOS couldn’t change the app icon. Try again.",
+    "ru": "iOS не удалось изменить иконку приложения. Попробуйте ещё раз.",
+    "sources": [
+      "KyoAppIconController.swift:32"
+    ]
+  },
   "Appearance.AccentColor": {
     "en": "ACCENT COLOR",
     "ru": "Акцентный цвет",
@@ -1885,6 +1892,13 @@
     "ru": "приватность активности скрыть печатает запись отправка",
     "sources": [
       "AstroSettingsLabels.swift:44"
+    ]
+  },
+  "Settings.AppIcon": {
+    "en": "App Icon",
+    "ru": "Иконка приложения",
+    "sources": [
+      "AstroSettingsLabels.swift:166"
     ]
   },
   "Settings.Appearance": {

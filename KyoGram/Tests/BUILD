@@ -102,6 +102,12 @@ swift_test(
 )
 
 swift_test(
+    name = "AstroAppIconSelectionTests",
+    srcs = ["AstroAppIconSelectionTests.swift"],
+    deps = ["//KyoGram/AstroSettings"],
+)
+
+swift_test(
     name = "AstroAppearanceProfilesTests",
     srcs = ["AstroAppearanceProfilesTests.swift"],
     deps = ["//KyoGram/AstroSettings"],

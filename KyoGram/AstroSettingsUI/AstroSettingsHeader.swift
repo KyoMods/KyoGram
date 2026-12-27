@@ -1,4 +1,5 @@
 import UIKit
+import TelegramPresentationData
 import AsyncDisplayKit
 import Display
 import ItemListUI
@@ -10,19 +11,17 @@ final class AstroSettingsHeroItem: ListViewItem, ItemListItem {
     let version: String?
     let contentSize: String
     let sectionId: ItemListSectionId
-    let motion: Signal<Bool, NoError>
     let tapped: () -> Void
     let isAlwaysPlain = true
     let requestsNoInset = true
     let selectable = true
     let approximateHeight: CGFloat = 172
 
-    init(data: ItemListPresentationData, version: String?, contentSize: String, section: ItemListSectionId, motion: Signal<Bool, NoError>, tapped: @escaping () -> Void) {
+    init(data: ItemListPresentationData, version: String?, contentSize: String, section: ItemListSectionId, tapped: @escaping () -> Void) {
         self.data = data
         self.version = version
         self.contentSize = contentSize
         self.sectionId = section
-        self.motion = motion
         self.tapped = tapped
     }
 
@@ -51,41 +50,20 @@ final class AstroSettingsHeroItem: ListViewItem, ItemListItem {
 }
 
 private final class AstroSettingsHeroNode: ListViewItemNode {
-    private let mark = AstroOrbitView(frame: .zero)
-    private let motionDisposable = MetaDisposable()
-    private weak var boundMotion: Signal<Bool, NoError>?
-    private var attached = false
-
-    override var visibility: ListViewItemNodeVisibility { didSet { self.updateViewport() } }
-
-    override func didEnterHierarchy() {
-        super.didEnterHierarchy()
-        self.attached = true
-        self.updateViewport()
-    }
-
-    override func didExitHierarchy() {
-        super.didExitHierarchy()
-        self.attached = false
-        self.updateViewport()
-    }
-
-    deinit { self.motionDisposable.dispose() }
-
-    private func updateViewport() {
-        if self.attached, case let .visible(fraction, rect) = self.visibility {
-            self.mark.inViewport = fraction > 0 && rect.intersects(self.mark.frame)
-        } else {
-            self.mark.inViewport = false
-        }
-    }
-
+    private let mark = UIImageView(image: PresentationResourcesSettings.kyoGramClassicArtwork)
     private let title = UILabel()
     private let version = UILabel()
     private let accessible = AccessibilityAreaNode()
 
     init() {
         super.init(layerBacked: false)
+        self.mark.contentMode = .scaleAspectFit
+        self.mark.clipsToBounds = true
+        if #available(iOS 13.0, *) {
+            self.mark.layer.cornerCurve = .continuous
+        }
+        // The entire header is one accessible button, including its version.
+        self.mark.isAccessibilityElement = false
         self.view.addSubview(self.mark)
         self.addSubnode(self.accessible)
         for label in [self.title, self.version] {
@@ -112,22 +90,15 @@ private final class AstroSettingsHeroNode: ListViewItemNode {
         func height(_ string: String, font: UIFont) -> CGFloat {
             ceil((string as NSString).boundingRect(with: CGSize(width: width, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: [.font: font], context: nil).height)
         }
-        let markWidth = min(132, width)
-        let markFrame = CGRect(x: x + (width - markWidth) / 2, y: 4, width: markWidth, height: markWidth * 100 / 132)
-        let nameFrame = CGRect(x: x, y: markFrame.maxY, width: width, height: height("KyoGram", font: nameFont))
+        let markWidth = min(84, width)
+        let markFrame = CGRect(x: x + (width - markWidth) / 2, y: 12, width: markWidth, height: markWidth)
+        let nameFrame = CGRect(x: x, y: markFrame.maxY + 8, width: width, height: height("KyoGram", font: nameFont))
         let versionFrame = CGRect(x: x, y: nameFrame.maxY + 3, width: width, height: item.version.map { height($0, font: versionFont) } ?? 0)
         let size = CGSize(width: params.width, height: (item.version == nil ? nameFrame.maxY : versionFrame.maxY) + 18)
         return (ListViewItemNodeLayout(contentSize: size, insets: .zero), { [weak self] in
             guard let self else { return }
-            self.mark.dark = item.data.theme.overallDarkAppearance
             self.mark.frame = markFrame
-            self.updateViewport()
-            if self.boundMotion !== item.motion {
-                self.boundMotion = item.motion
-                self.motionDisposable.set((item.motion |> deliverOnMainQueue).startStrict(next: { [weak self] allowed in
-                    self?.mark.screenAllowsMotion = allowed
-                }))
-            }
+            self.mark.layer.cornerRadius = markFrame.width * 0.225
             self.title.font = nameFont
             self.title.textColor = item.data.theme.list.itemPrimaryTextColor
             self.title.text = "KyoGram"

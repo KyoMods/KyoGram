@@ -47,17 +47,15 @@ The GitHub runner label is `xcode-27`, not `macos-27`.
 
 Inspect changes to `.gitmodules` first. The 13.5 tree has 14 direct gitlinks;
 `rlottie` was removed, `tinyasr` and `tinylid` were added, and the
-`mtproto-engine` remote moved. For a fork, `tgcalls` must resolve
-to Telegram's repository, not a same-name repository in the fork owner's
-account. On an existing clone, persist the intended local override **after**
-the sync so it applies to both the clone and subsequent fetches:
+`mtproto-engine` remote moved. During upstream merges keep the absolute
+`https://github.com/TelegramMessenger/tgcalls.git` URL in `.gitmodules`.
+The upstream relative URL would resolve under the fork owner's account.
+After pulling this change, sync existing clones before updating so Git
+replaces any cached submodule URL. Keep the pinned commit unchanged
+unless the upstream update requires a new one:
 
 ```sh
 git submodule sync --recursive
-tgcalls=submodules/TgVoipWebrtc/tgcalls
-url=https://github.com/TelegramMessenger/tgcalls.git
-git config --local "submodule.$tgcalls.url" "$url"
-if test -e "$tgcalls/.git"; then git -C "$tgcalls" remote set-url origin "$url"; fi
 git submodule update --init --recursive --jobs 4
 git submodule status --recursive
 git ls-files -u

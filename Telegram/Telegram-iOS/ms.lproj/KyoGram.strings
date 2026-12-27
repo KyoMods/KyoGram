@@ -530,3 +530,11 @@
 "KyoGram.Music.Controls" = "Kawalan Muzik";
 "KyoGram.Music.PlayPause" = "Main / Jeda";
 "KyoGram.Profile.Wall.Title" = "DINDING PROFIL";
+"KyoGram.Settings.AppIcon" = "Ikon aplikasi";
+"KyoGram.AppIcon.ChangeFailed" = "iOS tidak dapat menukar ikon aplikasi. Cuba lagi.";
+"KyoGram.AppIcon.Frost" = "Fros";
+"KyoGram.AppIcon.Spring" = "Musim bunga";
+"KyoGram.AppIcon.Summer" = "Musim panas";
+"KyoGram.AppIcon.Autumn" = "Musim luruh";
+"KyoGram.AppIcon.Halloween" = "Halloween";
+"KyoGram.AppIcon.Christmas" = "Krismas";

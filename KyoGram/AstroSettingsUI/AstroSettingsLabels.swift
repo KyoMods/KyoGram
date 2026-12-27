@@ -76,7 +76,7 @@ let astroProfileAliasPlaceholder = AstroSettingsLabel("Profile.YourLocalOnlyProf
 extension AstroSettingsEntry {
     var group: AstroSettingsGroup {
         switch self {
-        case .classicAppearance, .disableNativeGlass, .chatEffects, .appearancePresets, .localAppearanceThemes: return .appearance
+        case .classicAppearance, .disableNativeGlass, .chatEffects, .appearancePresets, .localAppearanceThemes, .appIcon: return .appearance
         case .observedActivity, .observedActivityDescription, .readDates, .readDatesDescription, .activityPrivacy, .localHistory, .localHistoryDescription, .localHistoryLink, .chatOption(.fadeDeletedHistory, _), .localSendActivity, .botNotice: return .privacy
         case .chatOption, .messageMenuOption, .messageSwipeChoice, .quickRepliesLink, .touchSounds: return .chats
         case .profilePreferences: return .profiles
@@ -163,6 +163,7 @@ extension AstroSettingsEntry {
         case .activityPrivacy: return .init("Settings.GhostMode", "Ghost Mode", "Режим призрака")
         case .touchSounds: return .init("Settings.TouchSounds", "Touch Sounds", "Звуки нажатий")
         case .chatEffects: return .init("Settings.ChatEffects", "Chat Effects", "Эффекты в чатах")
+        case .appIcon: return .init("Settings.AppIcon", "App Icon", "Иконка приложения")
         case .localAppearanceThemes: return .init("Settings.KyogramAppearance", "KyoGram Appearance", "Темы оформления KyoGram")
         case .appearancePresets: return .init("Settings.AppearancePresets", "Appearance Presets", "Наборы оформления")
         case .previewCache: return .init("Settings.AutomaticPreviewCacheCleanup", "Automatic Preview Cache Cleanup", "Автоочистка кеша предпросмотра")

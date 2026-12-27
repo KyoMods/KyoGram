@@ -10,7 +10,6 @@ struct AstroSettingsScreenActions {
     let openGroup: (AstroSettingsGroup) -> Void
     let endEditing: () -> Void
     let reduceMotion: () -> Bool
-    let heroMotion: Signal<Bool, NoError>
     let tapHero: () -> Void
 }
 
@@ -20,7 +19,7 @@ extension AstroSettingsScreenEntry: ItemListNodeEntry {
         let language = AstroSettingsLanguage(strings: data.strings)
         switch self {
         case let .hero(version, contentSize):
-            return AstroSettingsHeroItem(data: data, version: version, contentSize: contentSize, section: self.section, motion: actions.heroMotion, tapped: actions.tapHero)
+            return AstroSettingsHeroItem(data: data, version: version, contentSize: contentSize, section: self.section, tapped: actions.tapHero)
         case let .search(query):
             return AstroSettingsSearchItem(data: data, query: query, section: self.section, update: actions.search, submit: actions.endEditing, reduceMotion: actions.reduceMotion)
         case let .group(group, _), let .resultHeading(group):

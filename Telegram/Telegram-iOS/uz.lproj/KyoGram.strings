@@ -530,3 +530,11 @@
 "KyoGram.Music.Controls" = "Musiqa Boshqaruvlari";
 "KyoGram.Music.PlayPause" = "Ijro Etish / To‘xtatib Turish";
 "KyoGram.Profile.Wall.Title" = "PROFIL DEVORI";
+"KyoGram.Settings.AppIcon" = "Ilova belgisi";
+"KyoGram.AppIcon.ChangeFailed" = "iOS ilova belgisini o‘zgartira olmadi. Qayta urinib ko‘ring.";
+"KyoGram.AppIcon.Frost" = "Qirov";
+"KyoGram.AppIcon.Spring" = "Bahor";
+"KyoGram.AppIcon.Summer" = "Yoz";
+"KyoGram.AppIcon.Autumn" = "Kuz";
+"KyoGram.AppIcon.Halloween" = "Hellouin";
+"KyoGram.AppIcon.Christmas" = "Rojdestvo";

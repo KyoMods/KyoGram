@@ -2075,13 +2075,14 @@ ios_application(
         ":RequiredDeviceCapabilitiesPlist",
         ":UrlTypesInfoPlist",
     ],
-    app_icons = [ ":{}_icon".format(name) for name in composer_icon_folders ],
+    app_icons = ["//KyoGram/Resources/AppIcons:PrimaryIcon"],
+    # Preserve the upstream registrations: existing installs may have selected one.
     alternate_icons = [
         ":{}".format(name) for name in alternate_icon_folders
-    ],
+    ] + ["//KyoGram/Resources/AppIcons:AlternateIcons"],
     resources = [
         ":LaunchScreen",
-        #":DefaultAppIcon",
+        "//KyoGram/Resources/AppIcons:ClassicPreview",
     ] + ([":WidgetRuntimeExtension_ExtensionPoint"] if telegram_has_widget_runtime_extension else []),
     frameworks = [
         ":MtProtoKitFramework",

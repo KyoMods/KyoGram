@@ -530,3 +530,11 @@
 "KyoGram.Chat.Transcription.AudioUnavailable" = "Descarga el mensaje de voz e inténtalo de nuevo.";
 "KyoGram.Chat.Transcription.AudioInvalid" = "Este mensaje no contiene una pista de audio que se pueda leer.";
 "KyoGram.Chat.Transcription.AppleBusy" = "El reconocimiento de voz de Apple no está disponible temporalmente. Vuelve a intentarlo más tarde.";
+"KyoGram.Settings.AppIcon" = "Icono de la aplicación";
+"KyoGram.AppIcon.ChangeFailed" = "iOS no pudo cambiar el icono de la aplicación. Inténtalo de nuevo.";
+"KyoGram.AppIcon.Frost" = "Escarcha";
+"KyoGram.AppIcon.Spring" = "Primavera";
+"KyoGram.AppIcon.Summer" = "Verano";
+"KyoGram.AppIcon.Autumn" = "Otoño";
+"KyoGram.AppIcon.Halloween" = "Halloween";
+"KyoGram.AppIcon.Christmas" = "Navidad";

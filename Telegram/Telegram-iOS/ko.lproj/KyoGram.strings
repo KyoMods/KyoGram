@@ -530,3 +530,11 @@
 "KyoGram.Music.Controls" = "음악 제어";
 "KyoGram.Music.PlayPause" = "재생 / 일시 정지";
 "KyoGram.Profile.Wall.Title" = "프로필 게시판";
+"KyoGram.Settings.AppIcon" = "앱 아이콘";
+"KyoGram.AppIcon.ChangeFailed" = "iOS에서 앱 아이콘을 변경하지 못했습니다. 다시 시도하세요.";
+"KyoGram.AppIcon.Frost" = "서리";
+"KyoGram.AppIcon.Spring" = "봄";
+"KyoGram.AppIcon.Summer" = "여름";
+"KyoGram.AppIcon.Autumn" = "가을";
+"KyoGram.AppIcon.Halloween" = "핼러윈";
+"KyoGram.AppIcon.Christmas" = "크리스마스";

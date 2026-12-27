@@ -532,3 +532,11 @@
 "KyoGram.Chat.Transcription.AudioUnavailable" = "نزّل الرسالة الصوتية ثم حاول مجددًا.";
 "KyoGram.Chat.Transcription.AudioInvalid" = "لا تحتوي هذه الرسالة على مسار صوتي يمكن قراءته.";
 "KyoGram.Chat.Transcription.AppleBusy" = "خدمة التعرف على الكلام من Apple غير متاحة مؤقتًا. حاول لاحقًا.";
+"KyoGram.Settings.AppIcon" = "أيقونة التطبيق";
+"KyoGram.AppIcon.ChangeFailed" = "تعذر على iOS تغيير أيقونة التطبيق. حاول مرة أخرى.";
+"KyoGram.AppIcon.Frost" = "الصقيع";
+"KyoGram.AppIcon.Spring" = "الربيع";
+"KyoGram.AppIcon.Summer" = "الصيف";
+"KyoGram.AppIcon.Autumn" = "الخريف";
+"KyoGram.AppIcon.Halloween" = "الهالوين";
+"KyoGram.AppIcon.Christmas" = "عيد الميلاد";
