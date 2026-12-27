@@ -51,20 +51,8 @@
     {
       "idiom": "ipad",
       "size": "20x20",
-      "scale": "1x",
-      "filename": "Classic-20.png"
-    },
-    {
-      "idiom": "ipad",
-      "size": "20x20",
       "scale": "2x",
       "filename": "Classic-40.png"
-    },
-    {
-      "idiom": "ipad",
-      "size": "29x29",
-      "scale": "1x",
-      "filename": "Classic-29.png"
     },
     {
       "idiom": "ipad",
@@ -75,20 +63,8 @@
     {
       "idiom": "ipad",
       "size": "40x40",
-      "scale": "1x",
-      "filename": "Classic-40.png"
-    },
-    {
-      "idiom": "ipad",
-      "size": "40x40",
       "scale": "2x",
       "filename": "Classic-80.png"
-    },
-    {
-      "idiom": "ipad",
-      "size": "76x76",
-      "scale": "1x",
-      "filename": "Classic-76.png"
     },
     {
       "idiom": "ipad",

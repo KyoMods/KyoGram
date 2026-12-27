@@ -13,7 +13,9 @@ ICONSET = ROOT / "Primary.xcassets/KyoGramClassic.appiconset"
 # Standard roles in points. Physical files with identical dimensions are shared.
 ROLES = (
     ("iphone", (20, 29, 40, 60), (2, 3)),
-    ("ipad", (20, 29, 40, 76), (1, 2)),
+    # The iOS 15+ minimum deployment target supports only Retina iPads.
+    # Xcode actool rejects the historical 76x76@1x home-screen role.
+    ("ipad", (20, 29, 40, 76), (2,)),
     ("ipad", (83.5,), (2,)),
     ("ios-marketing", (1024,), (1,)),
 )
@@ -48,6 +50,10 @@ def primary(image):
                     put_png(image, ICONSET / name, px)
                     sizes.add(px)
                 images.append({"idiom": idiom, "size": f"{pt}x{pt}", "scale": f"{scale}x", "filename": name})
+    # Prune superseded generated dimensions if the supported roles change.
+    for obsolete in ICONSET.glob("Classic-*.png"):
+        if obsolete.name not in {f"Classic-{size}.png" for size in sizes}:
+            obsolete.unlink()
     put_json(ICONSET / "Contents.json", {"images": images, "info": INFO})
     # Explicit, unmasked UIKit preview. App icon catalogs are not UIImage resources.
     for scale in (2, 3):

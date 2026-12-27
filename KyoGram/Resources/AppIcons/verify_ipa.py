@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Check actual packaged primary/alternate icons, not just uncompiled source plists."""
+"""Check the iOS 15+ source catalog and verify actually packaged IPA icon resources."""
 import argparse
-from pathlib import PurePosixPath
+import json
+from pathlib import Path, PurePosixPath
 import plistlib
 import re
 import struct
@@ -30,6 +31,27 @@ def png_size(file):
             return struct.unpack(">II", file.read(8))
         require(kind == b"CgBI" and length <= 64, "Unexpected PNG chunk before IHDR")
         file.read(length + 4)
+
+
+def check_catalog():
+    """Reject obsolete iPad 1x slots and verify all current device roles before actool."""
+    directory = Path(__file__).resolve().parent / "Primary.xcassets" / f"{PRIMARY}.appiconset"
+    slots = json.loads((directory / "Contents.json").read_text())["images"]
+    roles = {(slot["idiom"], slot["size"], slot["scale"]) for slot in slots}
+    expected = {("iphone", f"{pt}x{pt}", scale)
+                for pt in (20, 29, 40, 60) for scale in ("2x", "3x")}
+    expected.update(("ipad", f"{pt}x{pt}", "2x") for pt in (20, 29, 40, 76, 83.5))
+    expected.add(("ios-marketing", "1024x1024", "1x"))
+    require(roles == expected and len(slots) == len(expected),
+            f"Primary catalog roles mismatch: obsolete={roles - expected}, missing={expected - roles}")
+    filenames = set()
+    for slot in slots:
+        pixels = int(float(slot["size"].split("x")[0]) * int(slot["scale"].rstrip("x")))
+        filenames.add(slot["filename"])
+        with (directory / slot["filename"]).open("rb") as png:
+            require(png_size(png) == (pixels, pixels), f"Invalid dimensions for {slot['filename']}")
+    require(filenames == {png.name for png in directory.glob("*.png")},
+            "Primary catalog contains unreferenced generated PNGs")
 
 
 def check(archive):
@@ -71,8 +93,17 @@ def check(archive):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("ipa")
+    parser.add_argument("ipa", nargs="?")
+    parser.add_argument("--catalog-only", action="store_true", help="Run the source catalog preflight without an IPA.")
     args = parser.parse_args()
+    if args.catalog_only and args.ipa:
+        parser.error("--catalog-only does not accept an IPA")
+    if not args.catalog_only and not args.ipa:
+        parser.error("Provide an IPA or --catalog-only")
+    check_catalog()
+    print("Verified 14 primary app-icon slots for iOS 15+.")
+    if args.catalog_only:
+        raise SystemExit(0)
     with zipfile.ZipFile(args.ipa) as archive:
         check(archive)
     print("Verified KyoGram Classic primary, 8 KyoGram alternates, Telegram BlueIcon, legacy selections and UIKit previews for iPhone/iPad.")
