@@ -58,8 +58,6 @@ final class AstroAppearancePresetTests: XCTestCase {
             XCTAssertEqual(decoded, original)
             XCTAssertEqual(decoded.encode(), data)
             XCTAssertTrue(text.hasPrefix("KyoGram Appearance Preset 1\n"))
-            let legacy = text.replacingOccurrences(of: "KyoGram Appearance Preset 1", with: "AstroGram Appearance Preset 1")
-            XCTAssertEqual(try AstroAppearancePreset.decode(Data(legacy.utf8)), original)
 
             layout[.compactFolderTitles] = false
             layout[.compactRows] = false

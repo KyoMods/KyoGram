@@ -6,7 +6,7 @@ final class AstroArchiveTemporaryStoreTests: XCTestCase {
     private func withFixture(_ body: (URL, URL) throws -> Void) throws {
         let fm = FileManager.default
         let fixture = fm.temporaryDirectory.appendingPathComponent("AstroArchiveTests-" + UUID().uuidString, isDirectory: true)
-        let root = fixture.appendingPathComponent("AstroGram-MessageExports-v1", isDirectory: true)
+        let root = fixture.appendingPathComponent("KyoGram-MessageExports-v1", isDirectory: true)
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: fixture) }
         try body(fixture, root)

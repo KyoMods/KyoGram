@@ -40,8 +40,8 @@ public struct AstroStartupStorage {
     }
 
     public static func currentMode(applicationSupportURL: URL, fileManager: FileManager = .default) throws -> Mode? {
-        let current = applicationSupportURL.appendingPathComponent("AstroGram/.storage-identity")
-        let legacy = applicationSupportURL.appendingPathComponent("AstroGramStandalone/.storage-identity")
+        let current = applicationSupportURL.appendingPathComponent("KyoGram/.storage-identity")
+        let legacy = applicationSupportURL.appendingPathComponent("KyoGramStandalone/.storage-identity")
         if fileManager.fileExists(atPath: current.path) {
             return try Self.readIdentity(at: current, fileManager: fileManager).mode
         } else if fileManager.fileExists(atPath: legacy.path) {
@@ -60,7 +60,7 @@ public struct AstroStartupStorage {
         keychainAccess: (String?, String?, Bool) -> AstroKeychainAccess,
         fileManager: FileManager = .default
     ) throws {
-        let identityDirectory = applicationSupportURL.appendingPathComponent("AstroGram", isDirectory: true)
+        let identityDirectory = applicationSupportURL.appendingPathComponent("KyoGram", isDirectory: true)
         let identityURL = identityDirectory.appendingPathComponent(".storage-identity")
         let current = try Self.readIdentity(at: identityURL, fileManager: fileManager)
         guard current.mode != requested else { return }
@@ -71,7 +71,7 @@ public struct AstroStartupStorage {
         switch requested {
         case .standalone:
             guard let scope = target.scope, UUID(uuidString: scope) != nil,
-                  fileManager.fileExists(atPath: applicationSupportURL.appendingPathComponent("AstroGramStandalone/telegram-data").path),
+                  fileManager.fileExists(atPath: applicationSupportURL.appendingPathComponent("KyoGramStandalone/telegram-data").path),
                   case .available = keychainAccess(nil, scope, false) else {
                 throw AstroStartupStorageError.migrationUnavailable
             }
@@ -106,8 +106,8 @@ public struct AstroStartupStorage {
         migrateKeychain: (String, String, String) throws -> (() -> Void),
         fileManager: FileManager = .default
     ) throws {
-        let standaloneURL = applicationSupportURL.appendingPathComponent("AstroGramStandalone", isDirectory: true)
-        let identityDirectory = applicationSupportURL.appendingPathComponent("AstroGram", isDirectory: true)
+        let standaloneURL = applicationSupportURL.appendingPathComponent("KyoGramStandalone", isDirectory: true)
+        let identityDirectory = applicationSupportURL.appendingPathComponent("KyoGram", isDirectory: true)
         let identityURL = identityDirectory.appendingPathComponent(".storage-identity")
         let legacyURL = standaloneURL.appendingPathComponent(".storage-identity")
         let currentURL = fileManager.fileExists(atPath: identityURL.path) ? identityURL : legacyURL
@@ -122,7 +122,7 @@ public struct AstroStartupStorage {
         guard !fileManager.fileExists(atPath: sharedContainerURL.path) else {
             throw AstroStorageCopyError.destinationExists
         }
-        let stage = sharedContainerURL.deletingLastPathComponent().appendingPathComponent(".astrogram-migration-\(UUID().uuidString)", isDirectory: true)
+        let stage = sharedContainerURL.deletingLastPathComponent().appendingPathComponent(".kyogram-migration-\(UUID().uuidString)", isDirectory: true)
         var committed = false
         var rollbackKeychain: (() -> Void)?
         defer {
@@ -165,8 +165,8 @@ public struct AstroStartupStorage {
         fileManager: FileManager = .default,
         makeScope: () -> String = { UUID().uuidString }
     ) throws -> AstroStartupStorage {
-        let standaloneURL = applicationSupportURL.appendingPathComponent("AstroGramStandalone", isDirectory: true)
-        let identityDirectoryURL = applicationSupportURL.appendingPathComponent("AstroGram", isDirectory: true)
+        let standaloneURL = applicationSupportURL.appendingPathComponent("KyoGramStandalone", isDirectory: true)
+        let identityDirectoryURL = applicationSupportURL.appendingPathComponent("KyoGram", isDirectory: true)
         let identityURL = identityDirectoryURL.appendingPathComponent(".storage-identity")
         let legacyIdentityURL = standaloneURL.appendingPathComponent(".storage-identity")
         let databaseURL = standaloneURL.appendingPathComponent("telegram-data", isDirectory: true)
@@ -332,7 +332,7 @@ public struct AstroStartupStorage {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             self.scope = try container.decodeIfPresent(String.self, forKey: .scope)
             self.noticeAcknowledged = try container.decode(Bool.self, forKey: .noticeAcknowledged)
-            // ASTROGRAM: Existing identity markers predate shared-mode pinning and represent standalone storage.
+            // KYOGRAM: Existing identity markers predate shared-mode pinning and represent standalone storage.
             self.mode = try container.decodeIfPresent(Mode.self, forKey: .mode) ?? .standalone
             self.groupIdentifier = try container.decodeIfPresent(String.self, forKey: .groupIdentifier)
             self.sharedContainerPath = try container.decodeIfPresent(String.self, forKey: .sharedContainerPath)

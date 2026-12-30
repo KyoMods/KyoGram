@@ -29,10 +29,10 @@ public struct AstroPowerPreferences {
     }
 
     public subscript(option: AstroPowerOption) -> Bool {
-        get { return self.defaults.bool(forKey: "AstroGram.power.\(option.rawValue)") }
+        get { return self.defaults.bool(forKey: "KyoGram.power.\(option.rawValue)") }
         nonmutating set {
             guard self[option] != newValue else { return }
-            self.defaults.set(newValue, forKey: "AstroGram.power.\(option.rawValue)")
+            self.defaults.set(newValue, forKey: "KyoGram.power.\(option.rawValue)")
             if self.defaults === UserDefaults.standard {
                 NotificationCenter.default.post(name: Self.didChange, object: nil)
             }

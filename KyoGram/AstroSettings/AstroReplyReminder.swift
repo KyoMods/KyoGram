@@ -10,7 +10,7 @@ public struct AstroReplyReminder: Hashable {
         case tomorrow = 86400
     }
 
-    private static let prefix = "AstroGram.replyReminder."
+    private static let prefix = "KyoGram.replyReminder."
     public let accountId: Int64
     public let peerId: Int64
 

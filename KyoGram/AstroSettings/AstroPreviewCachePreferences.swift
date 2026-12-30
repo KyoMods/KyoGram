@@ -21,7 +21,7 @@ public struct AstroPreviewCachePreferences {
     }
 
     private func key(_ suffix: String, _ accountId: Int64) -> String {
-        return "AstroGram.previewCleanup.\(accountId).\(suffix)"
+        return "KyoGram.previewCleanup.\(accountId).\(suffix)"
     }
 
     public func interval(accountId: Int64) -> AstroPreviewCleanupInterval {

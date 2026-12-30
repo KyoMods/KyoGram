@@ -454,7 +454,6 @@ plist_fragment(
             <array>
                 <string>tg</string>
                 <string>kyogram</string>
-                <string>astrogram</string>
                 <string>tonsite</string>
                 <string>ton</string>
                 <string>tc</string>

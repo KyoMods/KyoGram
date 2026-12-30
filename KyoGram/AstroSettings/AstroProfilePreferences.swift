@@ -80,15 +80,15 @@ public struct AstroProfilePreferences {
 
     public subscript(option: AstroProfileOption) -> Bool {
         get {
-            let key = "AstroGram.profile.\(option.rawValue)"
+            let key = "KyoGram.profile.\(option.rawValue)"
             if (option == .peerId || option == .photoDataCenter), self.defaults.object(forKey: key) == nil {
-                return self.defaults.bool(forKey: "AstroGram.profile.identifiers")
+                return self.defaults.bool(forKey: "KyoGram.profile.identifiers")
             }
             return self.defaults.bool(forKey: key)
         }
         nonmutating set {
             let changed = self[option] != newValue
-            self.defaults.set(newValue, forKey: "AstroGram.profile.\(option.rawValue)")
+            self.defaults.set(newValue, forKey: "KyoGram.profile.\(option.rawValue)")
             if changed, self.defaults === UserDefaults.standard {
                 NotificationCenter.default.post(name: Self.metadataDidChange, object: nil)
             }
@@ -115,12 +115,12 @@ public struct AstroProfilePreferences {
     }
 
     public func decoration(_ option: AstroProfileDecoration, accountRecordId: Int64) -> Bool {
-        return self.defaults.bool(forKey: "AstroGram.profileDecoration.\(accountRecordId).\(option.rawValue)")
+        return self.defaults.bool(forKey: "KyoGram.profileDecoration.\(accountRecordId).\(option.rawValue)")
     }
 
     public func setDecoration(_ option: AstroProfileDecoration, enabled: Bool, accountRecordId: Int64) {
         guard enabled != self.decoration(option, accountRecordId: accountRecordId) else { return }
-        self.defaults.set(enabled, forKey: "AstroGram.profileDecoration.\(accountRecordId).\(option.rawValue)")
+        self.defaults.set(enabled, forKey: "KyoGram.profileDecoration.\(accountRecordId).\(option.rawValue)")
         if self.defaults === UserDefaults.standard {
             NotificationCenter.default.post(name: Self.decorationDidChange, object: nil)
         }
@@ -301,7 +301,7 @@ public struct AstroProfilePreferences {
     }
 
     public func alias(accountId: Int64) -> String? {
-        return Self.normalizedAlias(self.defaults.string(forKey: "AstroGram.profile.localAlias.\(accountId)"))
+        return Self.normalizedAlias(self.defaults.string(forKey: "KyoGram.profile.localAlias.\(accountId)"))
     }
 
     /// Presentation only: never replace account or peer identity in the data model.
@@ -311,7 +311,7 @@ public struct AstroProfilePreferences {
     }
 
     public func setAlias(_ raw: String, accountId: Int64) {
-        let key = "AstroGram.profile.localAlias.\(accountId)"
+        let key = "KyoGram.profile.localAlias.\(accountId)"
         let stored = self.defaults.string(forKey: key)
         let value = Self.normalizedAlias(raw)
         guard stored != value else { return }

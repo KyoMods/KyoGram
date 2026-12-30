@@ -297,7 +297,7 @@ static DeviceSpecificEncryptionParameters * _Nonnull deviceSpecificEncryptionPar
 + (int32_t)keychainAccessGroupStatus:(NSString * _Nonnull)keychainAccessGroup {
     NSDictionary *query = @{
         (__bridge NSString *)kSecClass: (__bridge NSString *)kSecClassGenericPassword,
-        (__bridge NSString *)kSecAttrService: @"org.astrogram.startup.probe",
+        (__bridge NSString *)kSecAttrService: @"org.kyogram.startup.probe",
         (__bridge NSString *)kSecAttrAccount: [[NSUUID UUID] UUIDString],
         (__bridge NSString *)kSecAttrAccessGroup: keychainAccessGroup,
         (__bridge NSString *)kSecAttrSynchronizable: @NO,
@@ -326,7 +326,7 @@ static DeviceSpecificEncryptionParameters * _Nonnull deviceSpecificEncryptionPar
         NSString *baseIdentifier = [identifier substringToIndex:separator.location];
         NSURL *baseURL = [self appGroupDataURLForBaseAppBundleId:baseIdentifier];
         NSURL *metadataURL = [baseURL URLByAppendingPathComponent:@"telegram-data/accounts-metadata" isDirectory:YES];
-        NSURL *markerURL = [baseURL URLByAppendingPathComponent:@".astrogram-shared-active-v1"];
+        NSURL *markerURL = [baseURL URLByAppendingPathComponent:@".kyogram-shared-active-v1"];
         NSString *marker = [NSString stringWithContentsOfURL:markerURL encoding:NSUTF8StringEncoding error:NULL];
         if (metadataURL == nil || ![marker isEqualToString:@"shared"] || ![[NSFileManager defaultManager] fileExistsAtPath:metadataURL.path]) {
             return NO;
@@ -342,7 +342,7 @@ static DeviceSpecificEncryptionParameters * _Nonnull deviceSpecificEncryptionPar
         return nil;
     }
     // KYOGRAM: Keep Telegram data separate from other apps authorized for this group.
-    return [[containerURL URLByAppendingPathComponent:@"AstroGram" isDirectory:YES] URLByAppendingPathComponent:baseAppBundleId isDirectory:YES];
+    return [[containerURL URLByAppendingPathComponent:@"KyoGram" isDirectory:YES] URLByAppendingPathComponent:baseAppBundleId isDirectory:YES];
 }
 
 + (NSData * _Nullable)applicationSecretTag:(bool)isCheckKey {

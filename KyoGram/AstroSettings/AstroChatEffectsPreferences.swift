@@ -71,7 +71,7 @@ public struct AstroChatEffectsPreferences {
     }
 
     private func key(_ effect: AstroChatEffect, accountId: Int64) -> String {
-        return "AstroGram.chatEffects.\(accountId).\(effect.rawValue)"
+        return "KyoGram.chatEffects.\(accountId).\(effect.rawValue)"
     }
 
     public func isEnabled(_ effect: AstroChatEffect, accountId: Int64) -> Bool {
@@ -116,13 +116,13 @@ public struct AstroChatEffectsPreferences {
     }
 
     public func inlineButtonGlass(accountId: Int64) -> AstroInlineButtonGlass {
-        let raw = self.defaults.string(forKey: "AstroGram.chatEffects.\(accountId).inlineButtonGlass")
+        let raw = self.defaults.string(forKey: "KyoGram.chatEffects.\(accountId).inlineButtonGlass")
         return raw.flatMap(AstroInlineButtonGlass.init(rawValue:)) ?? .stock
     }
 
     public func setInlineButtonGlass(_ style: AstroInlineButtonGlass, accountId: Int64) {
         guard self.inlineButtonGlass(accountId: accountId) != style else { return }
-        self.defaults.set(style.rawValue, forKey: "AstroGram.chatEffects.\(accountId).inlineButtonGlass")
+        self.defaults.set(style.rawValue, forKey: "KyoGram.chatEffects.\(accountId).inlineButtonGlass")
         if self.defaults === UserDefaults.standard {
             NotificationCenter.default.post(name: Self.rowAppearanceDidChange(accountId: accountId), object: nil)
         }

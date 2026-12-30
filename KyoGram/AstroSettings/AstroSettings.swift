@@ -17,15 +17,15 @@ public struct AstroSettings {
         return elapsed >= 0 && elapsed <= 30
     }
 
-    private static let backgroundNotificationsKey = "AstroGram.backgroundNotifications"
-    private static let extendedBackgroundKey = "AstroGram.extendedBackgroundNotifications"
-    private static let hideTabBarKey = "AstroGram.hideTabBar"
-    private static let disableStorySwipeKey = "AstroGram.disableStorySwipe"
-    private static let saveObservedActivityKey = "AstroGram.saveObservedActivity"
-    private static let saveReadDatesKey = "AstroGram.saveReadDates"
-    private static let translationProviderKey = "AstroGram.translationProvider"
-    private static let storageModeRequestKey = "AstroGram.storageModeRequest"
-    private static let storageMigrationInProgressKey = "AstroGram.storageMigrationInProgress"
+    private static let backgroundNotificationsKey = "KyoGram.backgroundNotifications"
+    private static let extendedBackgroundKey = "KyoGram.extendedBackgroundNotifications"
+    private static let hideTabBarKey = "KyoGram.hideTabBar"
+    private static let disableStorySwipeKey = "KyoGram.disableStorySwipe"
+    private static let saveObservedActivityKey = "KyoGram.saveObservedActivity"
+    private static let saveReadDatesKey = "KyoGram.saveReadDates"
+    private static let translationProviderKey = "KyoGram.translationProvider"
+    private static let storageModeRequestKey = "KyoGram.storageModeRequest"
+    private static let storageMigrationInProgressKey = "KyoGram.storageMigrationInProgress"
 
     private let defaults: UserDefaults
 
@@ -108,13 +108,13 @@ public struct AstroSettings {
     }
 
     public var classicSettingsAppearance: Bool {
-        get { return self.defaults.bool(forKey: "AstroGram.classicSettingsAppearance") }
-        nonmutating set { self.defaults.set(newValue, forKey: "AstroGram.classicSettingsAppearance") }
+        get { return self.defaults.bool(forKey: "KyoGram.classicSettingsAppearance") }
+        nonmutating set { self.defaults.set(newValue, forKey: "KyoGram.classicSettingsAppearance") }
     }
 
     public var showStoryRepostAction: Bool {
-        get { return self.defaults.object(forKey: "AstroGram.showStoryRepostAction") as? Bool ?? true }
-        nonmutating set { self.defaults.set(newValue, forKey: "AstroGram.showStoryRepostAction") }
+        get { return self.defaults.object(forKey: "KyoGram.showStoryRepostAction") as? Bool ?? true }
+        nonmutating set { self.defaults.set(newValue, forKey: "KyoGram.showStoryRepostAction") }
     }
 
     public func synchronize() -> Bool {

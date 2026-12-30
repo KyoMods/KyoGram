@@ -92,7 +92,7 @@ private func astroStartupKeychainAccess(_ group: String?, scope: String?, allowC
     }
 
     let hasIdentity = scope != nil
-    let service = hasIdentity ? (group == nil ? "org.astrogram.private-storage.identity.v1" : "org.astrogram.shared-storage.identity.v1") : "org.astrogram.startup.probe"
+    let service = hasIdentity ? (group == nil ? "org.kyogram.private-storage.identity.v1" : "org.kyogram.shared-storage.identity.v1") : "org.kyogram.startup.probe"
     let account = scope ?? UUID().uuidString
     var query: [String: Any] = [
         kSecClass as String: kSecClassGenericPassword,
@@ -137,8 +137,8 @@ private func astroStartupKeychainAccess(_ group: String?, scope: String?, allowC
 
 // KYOGRAM: Copy only this installation's passcode records; never enumerate a shared group.
 private func astroMigratePasscodeKeychain(scope: String, group: String, bundleId: String, sharedScope: String) throws -> (() -> Void) {
-    let sourceService = "org.astrogram.private.\(scope)/org.telegram.passcode.v1"
-    let destinationService = group.hasPrefix("group.") ? "org.astrogram.shared.\(bundleId)/org.telegram.passcode.v1" : "org.telegram.passcode.v1"
+    let sourceService = "org.kyogram.private.\(scope)/org.telegram.passcode.v1"
+    let destinationService = group.hasPrefix("group.") ? "org.kyogram.shared.\(bundleId)/org.telegram.passcode.v1" : "org.telegram.passcode.v1"
 
     func query(_ service: String, _ account: String, group: String?) -> [String: Any] {
         var result: [String: Any] = [
@@ -183,7 +183,7 @@ private func astroMigratePasscodeKeychain(scope: String, group: String, bundleId
         throw AstroStartupStorageError.migrationUnavailable
     }
     return {
-        let identity: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "org.astrogram.shared-storage.identity.v1", kSecAttrAccount as String: sharedScope, kSecAttrAccessGroup as String: group, kSecAttrSynchronizable as String: false]
+        let identity: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "org.kyogram.shared-storage.identity.v1", kSecAttrAccount as String: sharedScope, kSecAttrAccessGroup as String: group, kSecAttrSynchronizable as String: false]
         SecItemDelete(identity as CFDictionary)
         rollback()
     }
@@ -827,7 +827,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                     }
                     let mode: AstroStartupStorage.Mode = requested == .shared ? .shared : .standalone
                     if try AstroStartupStorage.currentMode(applicationSupportURL: applicationSupportURL) != mode {
-                        let backup = applicationSupportURL.appendingPathComponent("AstroGram/.storage-identity.shared")
+                        let backup = applicationSupportURL.appendingPathComponent("KyoGram/.storage-identity.shared")
                         if mode == .shared && !FileManager.default.fileExists(atPath: backup.path) {
                             guard let sharedURL, let sharedKeychainAccessGroup else {
                                 throw AstroStartupStorageError.sharedStorageUnavailable
@@ -918,7 +918,7 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         let storageBaseURL = startupStorage.baseURL
         // KYOGRAM: Only let extensions open a store that the main app selected.
         if existingParameters == nil, let sharedURL {
-            let markerURL = sharedURL.appendingPathComponent(".astrogram-shared-active-v1")
+            let markerURL = sharedURL.appendingPathComponent(".kyogram-shared-active-v1")
             do {
                 if startupStorage.mode == .shared {
                     try FileManager.default.createDirectory(at: sharedURL, withIntermediateDirectories: true, attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication])

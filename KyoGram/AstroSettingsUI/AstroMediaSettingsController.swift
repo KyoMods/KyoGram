@@ -1,5 +1,5 @@
 import AVFoundation
-import LegacyComponents // ASTROGRAM: query the device used by the stock chat camera.
+import LegacyComponents // KYOGRAM: query the device used by the stock chat camera.
 import AccountContext
 import AstroSettings
 import Display

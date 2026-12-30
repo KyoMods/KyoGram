@@ -43,7 +43,7 @@ public func astroCopyStorage(source: URL, destination: URL, fileManager: FileMan
     }
     let parent = destination.deletingLastPathComponent()
     try fileManager.createDirectory(at: parent, withIntermediateDirectories: true)
-    let staging = parent.appendingPathComponent(".astrogram-copy-\(UUID().uuidString)", isDirectory: true)
+    let staging = parent.appendingPathComponent(".kyogram-copy-\(UUID().uuidString)", isDirectory: true)
     defer { try? fileManager.removeItem(at: staging) }
     let copyingManager = FileManager()
     let copyDelegate = AstroStorageCopyDelegate(source: source)

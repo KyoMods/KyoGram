@@ -31,7 +31,7 @@ final class AstroStorageIntegrationTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: shared.appendingPathComponent(".storage-identity").path))
         let reopened = try AstroStartupStorage.resolve(applicationSupportURL: support, sharedContainerURL: shared, groupIdentifier: "group.test", sharedKeychainAccessGroup: "group.test", keychainAccess: { _, _, _ in .available })
         XCTAssertEqual(reopened.mode, .shared)
-        XCTAssertTrue(FileManager.default.fileExists(atPath: support.appendingPathComponent("AstroGram/.storage-identity.standalone").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: support.appendingPathComponent("KyoGram/.storage-identity.standalone").path))
         try AstroStartupStorage.restoreMode(.standalone, applicationSupportURL: support, sharedContainerURL: shared, groupIdentifier: "group.test", sharedKeychainAccessGroup: "group.test", keychainAccess: { _, _, _ in .available })
         XCTAssertEqual(try AstroStartupStorage.currentMode(applicationSupportURL: support), .standalone)
         try AstroStartupStorage.restoreMode(.shared, applicationSupportURL: support, sharedContainerURL: shared, groupIdentifier: "group.test", sharedKeychainAccessGroup: "group.test", keychainAccess: { _, _, _ in .available })
@@ -129,10 +129,10 @@ final class AstroStorageIntegrationTests: XCTestCase {
         let storage = try AstroStartupStorage.resolve(
             applicationSupportURL: support,
             sharedContainerURL: shared,
-            groupIdentifier: "group.org.astrogram.tests",
-            sharedKeychainAccessGroup: "TEAMID.org.astrogram.tests",
+            groupIdentifier: "group.org.kyogram.tests",
+            sharedKeychainAccessGroup: "TEAMID.org.kyogram.tests",
             keychainAccess: { group, _, _ in
-                XCTAssertEqual(group, "TEAMID.org.astrogram.tests")
+                XCTAssertEqual(group, "TEAMID.org.kyogram.tests")
                 return .available
             }
         )
@@ -142,24 +142,24 @@ final class AstroStorageIntegrationTests: XCTestCase {
         XCTAssertNil(storage.privateKeychainScope)
         XCTAssertFalse(storage.usesPrivateKeychain)
         XCTAssertFalse(storage.standaloneNoticePending)
-        XCTAssertTrue(FileManager.default.fileExists(atPath: support.appendingPathComponent("AstroGram/.storage-identity").path))
-        XCTAssertFalse(FileManager.default.fileExists(atPath: support.appendingPathComponent("AstroGramStandalone/telegram-data").path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: support.appendingPathComponent("KyoGram/.storage-identity").path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: support.appendingPathComponent("KyoGramStandalone/telegram-data").path))
     }
 
     func testSharedStoragePinsTheConfiguredGroupAndFailsClosedWhenItChangesOrDisappears() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: root) }
         let support = root.appendingPathComponent("support", isDirectory: true)
-        let shared = root.appendingPathComponent("shared/AstroGram/org.astrogram.tests", isDirectory: true)
+        let shared = root.appendingPathComponent("shared/KyoGram/org.kyogram.tests", isDirectory: true)
         var keychainAvailable = true
 
         let first = try AstroStartupStorage.resolve(
             applicationSupportURL: support,
             sharedContainerURL: shared,
             groupIdentifier: "group.profile.allowed",
-            sharedKeychainAccessGroup: "TEAMID.org.astrogram.tests",
+            sharedKeychainAccessGroup: "TEAMID.org.kyogram.tests",
             keychainAccess: { group, _, _ in
-                XCTAssertEqual(group, "TEAMID.org.astrogram.tests")
+                XCTAssertEqual(group, "TEAMID.org.kyogram.tests")
                 return keychainAvailable ? .available : .missingEntitlement
             }
         )
@@ -170,9 +170,9 @@ final class AstroStorageIntegrationTests: XCTestCase {
 
         XCTAssertThrowsError(try AstroStartupStorage.resolve(
             applicationSupportURL: support,
-            sharedContainerURL: root.appendingPathComponent("shared/AstroGram/changed", isDirectory: true),
+            sharedContainerURL: root.appendingPathComponent("shared/KyoGram/changed", isDirectory: true),
             groupIdentifier: "group.profile.allowed",
-            sharedKeychainAccessGroup: "TEAMID.org.astrogram.tests",
+            sharedKeychainAccessGroup: "TEAMID.org.kyogram.tests",
             keychainAccess: { _, _, _ in .available }
         )) { error in
             XCTAssertEqual(error as? AstroStartupStorageError, .sharedStorageUnavailable)
@@ -182,7 +182,7 @@ final class AstroStorageIntegrationTests: XCTestCase {
             applicationSupportURL: support,
             sharedContainerURL: shared,
             groupIdentifier: "group.changed",
-            sharedKeychainAccessGroup: "TEAMID.org.astrogram.tests",
+            sharedKeychainAccessGroup: "TEAMID.org.kyogram.tests",
             keychainAccess: { _, _, _ in .available }
         )) { error in
             XCTAssertEqual(error as? AstroStartupStorageError, .sharedStorageUnavailable)
@@ -199,7 +199,7 @@ final class AstroStorageIntegrationTests: XCTestCase {
             XCTAssertEqual(error as? AstroStartupStorageError, .sharedStorageUnavailable)
         }
         XCTAssertEqual(try Data(contentsOf: sentinel), Data([1, 2, 3]))
-        XCTAssertFalse(FileManager.default.fileExists(atPath: support.appendingPathComponent("AstroGramStandalone/telegram-data").path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: support.appendingPathComponent("KyoGramStandalone/telegram-data").path))
     }
 
     func testSharedReopenAfterUnlockRequiresOriginalContainerAndDoesNotMutateData() throws {
@@ -208,7 +208,7 @@ final class AstroStorageIntegrationTests: XCTestCase {
         defer { try? fm.removeItem(at: root) }
         let support = root.appendingPathComponent("support", isDirectory: true)
         let shared = root.appendingPathComponent("shared", isDirectory: true)
-        let identity = support.appendingPathComponent("AstroGram/.storage-identity")
+        let identity = support.appendingPathComponent("KyoGram/.storage-identity")
         let database = shared.appendingPathComponent("telegram-data", isDirectory: true)
         try fm.createDirectory(at: database, withIntermediateDirectories: true)
         let sentinel = database.appendingPathComponent("sentinel")
@@ -267,7 +267,7 @@ final class AstroStorageIntegrationTests: XCTestCase {
         XCTAssertFalse(recovered.usesPrivateKeychain)
         XCTAssertEqual(try Data(contentsOf: identity), originalIdentity)
         XCTAssertEqual(try Data(contentsOf: sentinel), bytes)
-        XCTAssertEqual(try fm.contentsOfDirectory(atPath: support.path), ["AstroGram"])
+        XCTAssertEqual(try fm.contentsOfDirectory(atPath: support.path), ["KyoGram"])
         XCTAssertFalse(fm.fileExists(atPath: otherContainer.path))
     }
 
@@ -308,7 +308,7 @@ final class AstroStorageIntegrationTests: XCTestCase {
         let marker = existing.baseURL.appendingPathComponent("sentinel")
         let bytes = Data("standalone data".utf8)
         try bytes.write(to: marker)
-        let identity = support.appendingPathComponent("AstroGram/.storage-identity")
+        let identity = support.appendingPathComponent("KyoGram/.storage-identity")
         let originalIdentity = try Data(contentsOf: identity)
         XCTAssertThrowsError(try AstroStartupStorage.resolve(
             applicationSupportURL: support, sharedContainerURL: shared, groupIdentifier: "group.example.tests",
@@ -354,8 +354,8 @@ final class AstroStorageIntegrationTests: XCTestCase {
         let standalone = try AstroStartupStorage.resolve(
             applicationSupportURL: support,
             sharedContainerURL: shared,
-            groupIdentifier: "group.org.astrogram.tests",
-            sharedKeychainAccessGroup: "TEAMID.org.astrogram.tests",
+            groupIdentifier: "group.org.kyogram.tests",
+            sharedKeychainAccessGroup: "TEAMID.org.kyogram.tests",
             keychainAccess: { group, scope, create in
                 if group != nil { return .missingEntitlement }
                 guard scope != nil else { return .available }
@@ -381,8 +381,8 @@ final class AstroStorageIntegrationTests: XCTestCase {
         let restarted = try AstroStartupStorage.resolve(
             applicationSupportURL: support,
             sharedContainerURL: shared,
-            groupIdentifier: "group.org.astrogram.tests",
-            sharedKeychainAccessGroup: "TEAMID.org.astrogram.tests",
+            groupIdentifier: "group.org.kyogram.tests",
+            sharedKeychainAccessGroup: "TEAMID.org.kyogram.tests",
             keychainAccess: { _, scope, _ in scope == nil || standaloneIdentityExists ? .available : .identityMissing }
         )
         XCTAssertEqual(restarted.mode, .standalone)
@@ -402,8 +402,8 @@ final class AstroStorageIntegrationTests: XCTestCase {
         XCTAssertThrowsError(try AstroStartupStorage.resolve(
             applicationSupportURL: support,
             sharedContainerURL: shared,
-            groupIdentifier: "group.org.astrogram.tests",
-            sharedKeychainAccessGroup: "TEAMID.org.astrogram.tests",
+            groupIdentifier: "group.org.kyogram.tests",
+            sharedKeychainAccessGroup: "TEAMID.org.kyogram.tests",
             keychainAccess: { _, _, _ in .failure(-25308) }
         ))
         XCTAssertFalse(FileManager.default.fileExists(atPath: support.path))
@@ -411,16 +411,16 @@ final class AstroStorageIntegrationTests: XCTestCase {
         _ = try AstroStartupStorage.resolve(
             applicationSupportURL: support,
             sharedContainerURL: nil,
-            groupIdentifier: "group.org.astrogram.tests",
-            sharedKeychainAccessGroup: "TEAMID.org.astrogram.tests",
+            groupIdentifier: "group.org.kyogram.tests",
+            sharedKeychainAccessGroup: "TEAMID.org.kyogram.tests",
             keychainAccess: { _, _, _ in .available }
         )
-        try Data("corrupt".utf8).write(to: support.appendingPathComponent("AstroGram/.storage-identity"), options: .atomic)
+        try Data("corrupt".utf8).write(to: support.appendingPathComponent("KyoGram/.storage-identity"), options: .atomic)
         XCTAssertThrowsError(try AstroStartupStorage.resolve(
             applicationSupportURL: support,
             sharedContainerURL: shared,
-            groupIdentifier: "group.org.astrogram.tests",
-            sharedKeychainAccessGroup: "TEAMID.org.astrogram.tests",
+            groupIdentifier: "group.org.kyogram.tests",
+            sharedKeychainAccessGroup: "TEAMID.org.kyogram.tests",
             keychainAccess: { _, _, _ in .available }
         ))
     }
@@ -429,14 +429,14 @@ final class AstroStorageIntegrationTests: XCTestCase {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         defer { try? FileManager.default.removeItem(at: root) }
         let support = root.appendingPathComponent("support", isDirectory: true)
-        let database = support.appendingPathComponent("AstroGramStandalone/telegram-data", isDirectory: true)
+        let database = support.appendingPathComponent("KyoGramStandalone/telegram-data", isDirectory: true)
         try FileManager.default.createDirectory(at: database, withIntermediateDirectories: true)
 
         XCTAssertThrowsError(try AstroStartupStorage.resolve(
             applicationSupportURL: support,
             sharedContainerURL: nil,
-            groupIdentifier: "group.org.astrogram.tests",
-            sharedKeychainAccessGroup: "TEAMID.org.astrogram.tests",
+            groupIdentifier: "group.org.kyogram.tests",
+            sharedKeychainAccessGroup: "TEAMID.org.kyogram.tests",
             keychainAccess: { _, _, _ in .available }
         ))
     }
@@ -449,8 +449,8 @@ final class AstroStorageIntegrationTests: XCTestCase {
         _ = try AstroStartupStorage.resolve(
             applicationSupportURL: support,
             sharedContainerURL: nil,
-            groupIdentifier: "group.org.astrogram.tests",
-            sharedKeychainAccessGroup: "TEAMID.org.astrogram.tests",
+            groupIdentifier: "group.org.kyogram.tests",
+            sharedKeychainAccessGroup: "TEAMID.org.kyogram.tests",
             keychainAccess: { _, _, _ in .available },
             makeScope: { scope }
         )
@@ -458,8 +458,8 @@ final class AstroStorageIntegrationTests: XCTestCase {
         XCTAssertThrowsError(try AstroStartupStorage.resolve(
             applicationSupportURL: support,
             sharedContainerURL: nil,
-            groupIdentifier: "group.org.astrogram.tests",
-            sharedKeychainAccessGroup: "TEAMID.org.astrogram.tests",
+            groupIdentifier: "group.org.kyogram.tests",
+            sharedKeychainAccessGroup: "TEAMID.org.kyogram.tests",
             keychainAccess: { _, _, _ in .identityMissing }
         )) { error in
             XCTAssertEqual(error as? AstroStartupStorageError, .keychainIdentityMissing)

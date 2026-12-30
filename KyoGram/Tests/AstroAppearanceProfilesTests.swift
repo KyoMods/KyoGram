@@ -14,7 +14,7 @@ final class AstroAppearanceProfilesTests: XCTestCase {
         try isolated { defaults in
             let standard = AstroAppearanceOptions(preset: .ember, accent: .amber, bubbleShape: .rounded)
             let data = try JSONEncoder().encode(standard)
-            defaults.set(data, forKey: "AstroGram.appearance.options.v1")
+            defaults.set(data, forKey: "KyoGram.appearance.options.v1")
             defaults.set(Data([0x42]), forKey: "native-settings-sentinel")
             let preferences = AstroAppearancePreferences(defaults: defaults)
             XCTAssertEqual(preferences.selection.profile, .standard)
@@ -24,7 +24,7 @@ final class AstroAppearanceProfilesTests: XCTestCase {
                 let reopening = AstroAppearancePreferences(defaults: defaults)
                 XCTAssertEqual(reopening.selection.profile, profile)
                 XCTAssertEqual(reopening.options, profile.defaultOptions)
-                XCTAssertEqual(defaults.data(forKey: "AstroGram.appearance.options.v1"), data)
+                XCTAssertEqual(defaults.data(forKey: "KyoGram.appearance.options.v1"), data)
             }
             preferences.selectProfile(.standard)
             XCTAssertEqual(preferences.options, standard)
@@ -46,7 +46,7 @@ final class AstroAppearanceProfilesTests: XCTestCase {
             XCTAssertEqual(preferences.options, work)
             preferences.selectProfile(.home)
             XCTAssertEqual(preferences.options, AstroAppearanceOptions())
-            XCTAssertNil(defaults.data(forKey: "AstroGram.appearance.options.v1"))
+            XCTAssertNil(defaults.data(forKey: "KyoGram.appearance.options.v1"))
         }
     }
 
@@ -83,7 +83,7 @@ final class AstroAppearanceProfilesTests: XCTestCase {
             let choices = AstroAppearanceOptions(preset: .meadow)
             let preferences = AstroAppearancePreferences(defaults: defaults)
             preferences.setOptions(choices)
-            defaults.set(Data([0xff, 0x00]), forKey: "AstroGram.appearance.profiles.v1")
+            defaults.set(Data([0xff, 0x00]), forKey: "KyoGram.appearance.profiles.v1")
             XCTAssertEqual(preferences.selection.profile, .standard)
             XCTAssertEqual(preferences.options, choices)
         }

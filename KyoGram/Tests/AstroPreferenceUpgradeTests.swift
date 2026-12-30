@@ -3,21 +3,21 @@ import Foundation
 import XCTest
 
 final class AstroPreferenceUpgradeTests: XCTestCase {
-    // Literal keys/values written by the 13.0 release. Do not construct them
-    // with current key builders: a simultaneous writer/reader rename must fail.
+    // Literal KyoGram preference keys/values. Do not construct them with
+    // current key builders: unintended key drift must fail this check.
     func testReadsPriorReleaseInPlaceWithoutOverwritingStoredChoices() throws {
         let suite = "KyoPreferenceUpgradeTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let legacy: [String: NSNumber] = [
-            "AstroGram.hideTabBar": true,
-            "AstroGram.saveReadDates": false,
-            "AstroGram.chatList.rememberFolder": true,
-            "AstroGram.chatList.lastFolder.42": 0,
-            "AstroGram.ChatOptions.42.533": true,
-            "AstroGram.privacy.7.ghostMode": true,
-            "AstroGram.profileDecoration.7.avatarRing": true,
-            "AstroGram.profile.identifiers": true
+            "KyoGram.hideTabBar": true,
+            "KyoGram.saveReadDates": false,
+            "KyoGram.chatList.rememberFolder": true,
+            "KyoGram.chatList.lastFolder.42": 0,
+            "KyoGram.ChatOptions.42.533": true,
+            "KyoGram.privacy.7.ghostMode": true,
+            "KyoGram.profileDecoration.7.avatarRing": true,
+            "KyoGram.profile.identifiers": true
         ]
         defaults.setPersistentDomain(legacy, forName: suite)
 

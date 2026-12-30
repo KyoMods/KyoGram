@@ -16,7 +16,7 @@ device.
 
 ```sh
 mkdir -p build-input
-jq '.bundle_id = "org.astrogram.local"
+jq '.bundle_id = "org.kyogram.local"
     | .api_id = "0"
     | .api_hash = ""
     | .team_id = ""
@@ -43,7 +43,7 @@ python3 build-system/Make/Make.py --cacheDir="$cache_dir" query \
 Keep the device configuration in the ignored `build-input/` directory. Copy
 the offline configuration once, then edit `api_id` and `api_hash` with your
 own values from Telegram. Use a bundle ID registered for your signing team;
-the existing `org.astrogram.local` identifier is only a local default.
+the existing `org.kyogram.local` identifier is only a local default.
 
 ```sh
 jq '.enable_siri = true | .enable_icloud = true' \
@@ -226,19 +226,19 @@ The baseline below uses the same Telegram app code with the WASI host fix.
 | --- | ---: | ---: |
 | Baseline after host fix, reusing the partial build cache | 3,604.80 s | 3,156 |
 | Baseline without changes | 3.17 s | 1 |
-| AstroGram integrated into the baseline cache | 359.49 s | 50 |
-| AstroGram without changes | 1.44 s | 1 |
-| AstroGram after changing one switch label | 51.75 s | 18 |
+| KyoGram integrated into the baseline cache | 359.49 s | 50 |
+| KyoGram without changes | 1.44 s | 1 |
+| KyoGram after changing one switch label | 51.75 s | 18 |
 
 The switch label edit recompiled `AstroSettingsUI` and rebuilt link and
 package outputs. The upstream Swift modules reused cached outputs.
-Restoring the label took 6.45 s and reused the cached AstroGram archive.
+Restoring the label took 6.45 s and reused the cached KyoGram archive.
 These are single runs with different starting cache states. There is no
 matched cold-build comparison.
 
-The baseline archive is 596,229,088 bytes and the AstroGram archive is
+The baseline archive is 596,229,088 bytes and the KyoGram archive is
 596,251,532 bytes. The validated simulator bundle is under
-`build-input/artifacts/astrogram-arm64/Payload/Telegram.app` on the build
+`build-input/artifacts/kyogram-arm64/Payload/Telegram.app` on the build
 host. Logs and profiles are under `build-input/validation/`.
 
 The host Bazel persistence test passed. An independent check also read
@@ -258,8 +258,7 @@ launch and Telegram sign-in were not verified.
 The manual `KyoGram` workflow (`.github/workflows/kyogram.yml`) builds an
 unsigned ARM64 device IPA on the GitHub-hosted `xcode-27` runner. It checks the
 main app name and version, then copies the verified IPA byte-for-byte to
-`KyoGram.ipa` and uploads it at the root of the `KyoGram` artifact (download: `KyoGram.zip`). The existing bundle ID, signing inputs and `astrogram://` route are
-retained for upgrades; the new route is `kyogram://`.
+`KyoGram.ipa` and uploads it at the root of the `KyoGram` artifact (download: `KyoGram.zip`). The `kyogram://` URL scheme is used; the existing signing secret names remain unchanged.
 
 Without configured API credentials the workflow uses placeholders and the IPA
 cannot sign in. The previous `ASTRO_API_ID`, `ASTRO_API_HASH`, `ASTRO_TEAM_ID`

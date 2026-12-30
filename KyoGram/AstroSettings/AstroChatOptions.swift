@@ -102,7 +102,7 @@ public struct AstroChatOptions {
     }
 
     private func key(_ option: AstroChatOption, accountId: Int64) -> String {
-        return "AstroGram.ChatOptions.\(accountId).\(option.rawValue)"
+        return "KyoGram.ChatOptions.\(accountId).\(option.rawValue)"
     }
 
     public func contains(_ option: AstroChatOption, accountId: Int64) -> Bool {
@@ -163,11 +163,11 @@ public struct AstroChatOptions {
     }
 
     public func menuPreference(_ option: AstroMessageMenuOption, accountId: Int64) -> Bool {
-        return self.defaults.bool(forKey: "AstroGram.MessageMenu.\(accountId).\(option.rawValue)")
+        return self.defaults.bool(forKey: "KyoGram.MessageMenu.\(accountId).\(option.rawValue)")
     }
 
     public func setMenuPreference(_ option: AstroMessageMenuOption, enabled: Bool, accountId: Int64) {
-        self.defaults.set(enabled, forKey: "AstroGram.MessageMenu.\(accountId).\(option.rawValue)")
+        self.defaults.set(enabled, forKey: "KyoGram.MessageMenu.\(accountId).\(option.rawValue)")
     }
 
     public func enabledMenuOptions(accountId: Int64) -> Set<AstroMessageMenuOption> {
@@ -175,19 +175,19 @@ public struct AstroChatOptions {
     }
 
     public func swipeChoice(accountId: Int64) -> AstroMessageSwipeChoice {
-        return AstroMessageSwipeChoice(rawValue: self.defaults.integer(forKey: "AstroGram.MessageSwipe.\(accountId)")) ?? .reply
+        return AstroMessageSwipeChoice(rawValue: self.defaults.integer(forKey: "KyoGram.MessageSwipe.\(accountId)")) ?? .reply
     }
 
     public func setSwipeChoice(_ value: AstroMessageSwipeChoice, accountId: Int64) {
-        self.defaults.set(value.rawValue, forKey: "AstroGram.MessageSwipe.\(accountId)")
+        self.defaults.set(value.rawValue, forKey: "KyoGram.MessageSwipe.\(accountId)")
     }
 
     public func savedForwardOptions(accountId: Int64) -> AstroSavedForwardOptions? {
-        return AstroSavedForwardOptions(rawValue: self.defaults.integer(forKey: "AstroGram.ForwardOptions.\(accountId)"))
+        return AstroSavedForwardOptions(rawValue: self.defaults.integer(forKey: "KyoGram.ForwardOptions.\(accountId)"))
     }
 
     public func setSavedForwardOptions(_ value: AstroSavedForwardOptions?, accountId: Int64) {
-        let key = "AstroGram.ForwardOptions.\(accountId)"
+        let key = "KyoGram.ForwardOptions.\(accountId)"
         if let value {
             self.defaults.set(value.rawValue, forKey: key)
         } else {
@@ -196,13 +196,13 @@ public struct AstroChatOptions {
     }
 
     public func stickerSize(accountId: Int64) -> AstroStickerSize {
-        let value = self.defaults.integer(forKey: "AstroGram.StickerSize.\(accountId)")
+        let value = self.defaults.integer(forKey: "KyoGram.StickerSize.\(accountId)")
         return AstroStickerSize(rawValue: value) ?? .regular
     }
 
     public func setStickerSize(_ value: AstroStickerSize, accountId: Int64) {
         guard self.stickerSize(accountId: accountId) != value else { return }
-        self.defaults.set(value.rawValue, forKey: "AstroGram.StickerSize.\(accountId)")
+        self.defaults.set(value.rawValue, forKey: "KyoGram.StickerSize.\(accountId)")
         NotificationCenter.default.post(name: Self.optionDidChange, object: nil,
             userInfo: ["accountId": accountId, "stickerSize": value.rawValue])
     }

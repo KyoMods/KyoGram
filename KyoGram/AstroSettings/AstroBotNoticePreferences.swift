@@ -17,7 +17,7 @@ public final class AstroBotNoticePreferences {
     }
 
     private func preferenceKey(_ accountId: Int64) -> String {
-        return "AstroGram.botSafetyNotice.\(accountId)"
+        return "KyoGram.botSafetyNotice.\(accountId)"
     }
 
     public func isEnabled(accountId: Int64) -> Bool {

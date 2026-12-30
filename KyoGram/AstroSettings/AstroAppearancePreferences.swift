@@ -172,8 +172,8 @@ public struct AstroAppearanceSelection: Equatable {
 }
 
 public struct AstroAppearancePreferences {
-    private static let key = "AstroGram.appearance.options.v1"
-    private static let profilesKey = "AstroGram.appearance.profiles.v1"
+    private static let key = "KyoGram.appearance.options.v1"
+    private static let profilesKey = "KyoGram.appearance.profiles.v1"
     public static let didChange = Notification.Name("KyoGram.appearance.changed")
 
     private struct Profiles: Codable {

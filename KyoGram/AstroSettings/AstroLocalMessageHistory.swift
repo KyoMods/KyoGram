@@ -65,7 +65,7 @@ public final class AstroLocalMessageHistory {
     }
 
     private func key(_ accountId: Int64) -> String {
-        return "AstroGram.archiveGeneration.\(accountId)"
+        return "KyoGram.archiveGeneration.\(accountId)"
     }
 
     public func activeGeneration(accountId: Int64) -> UUID? {

@@ -237,7 +237,7 @@ final class AstroWallpaperEffectLayoutTests: XCTestCase {
         let accountId = Int64.random(in: 1...Int64.max)
         defer {
             for option: AstroChatEffect in [.wallpaperGlow, .winterWallpaper] {
-                UserDefaults.standard.removeObject(forKey: "AstroGram.chatEffects.\(accountId).\(option.rawValue)")
+                UserDefaults.standard.removeObject(forKey: "KyoGram.chatEffects.\(accountId).\(option.rawValue)")
             }
         }
         let changed = expectation(description: "open chat gets both effects enabled then disabled")

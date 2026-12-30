@@ -156,7 +156,7 @@ final class KyoProfileVisualTests: XCTestCase {
     @MainActor
     func testGiftPreviewObserverUsesFreshOptInInTheSamePreview() {
         let accountRecordId = Int64.random(in: 1 ... Int64.max)
-        let key = "AstroGram.profileDecoration.\(accountRecordId).giftGlass"
+        let key = "KyoGram.profileDecoration.\(accountRecordId).giftGlass"
         let defaults = UserDefaults.standard
         defer { defaults.removeObject(forKey: key) }
         let preferences = AstroProfilePreferences()
@@ -180,7 +180,7 @@ final class KyoProfileVisualTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let preferences = AstroProfilePreferences(defaults: defaults)
-        let key = "AstroGram.profile.localAlias.9"
+        let key = "KyoGram.profile.localAlias.9"
         let emoji = "👩🏽‍💻"
         // This is also the read path for aliases saved by earlier releases.
         defaults.set("Ada\tLovelace\r\n\t" + emoji + "\u{7}", forKey: key)
@@ -199,7 +199,7 @@ final class KyoProfileVisualTests: XCTestCase {
         let preferences = AstroProfilePreferences(defaults: defaults)
         let prefix = String(repeating: "я", count: 47)
         preferences.setAlias(prefix + " remainder", accountId: 9)
-        XCTAssertEqual(defaults.string(forKey: "AstroGram.profile.localAlias.9"), prefix)
+        XCTAssertEqual(defaults.string(forKey: "KyoGram.profile.localAlias.9"), prefix)
         XCTAssertEqual(preferences.alias(accountId: 9), prefix)
     }
 
@@ -233,7 +233,7 @@ final class KyoProfileVisualTests: XCTestCase {
 
     func testProfileSettingsSwitchNotifiesVisibleScreensOnlyOnEffectiveChange() {
         let defaults = UserDefaults.standard
-        let key = "AstroGram.profile.mutualContact"
+        let key = "KyoGram.profile.mutualContact"
         let old = defaults.object(forKey: key)
         defer {
             if let old { defaults.set(old, forKey: key) } else { defaults.removeObject(forKey: key) }

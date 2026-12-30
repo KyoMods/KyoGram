@@ -36,9 +36,9 @@ class BuildConfiguration:
         self.premium_iap_product_id = premium_iap_product_id
         self.enable_siri = enable_siri
         self.enable_icloud = enable_icloud
-        # ASTROGRAM: Enable only when the selected signing profile permits it.
+        # KYOGRAM: Enable only when the selected signing profile permits it.
         self.enable_communication_notifications = enable_communication_notifications
-        # ASTROGRAM: App Group IDs may be selected from the signing profile independently of the bundle ID.
+        # KYOGRAM: App Group IDs may be selected from the signing profile independently of the bundle ID.
         self.app_group_id = app_group_id or 'group.{}'.format(bundle_id)
         if not re.fullmatch(r'group\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*', self.app_group_id):
             raise ValueError('app_group_id must be a valid, explicit App Group identifier')

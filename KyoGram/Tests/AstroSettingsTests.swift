@@ -273,7 +273,7 @@ final class AstroSettingsTests: XCTestCase {
 
         settings.roundCamera = .ask
         XCTAssertNil(reopened.roundCamera.initialFrontCamera(lastUsedFront: true))
-        defaults.set("unknown", forKey: "AstroGram.roundCamera")
+        defaults.set("unknown", forKey: "KyoGram.roundCamera")
         XCTAssertEqual(reopened.roundCamera, .front)
     }
 
@@ -491,7 +491,7 @@ final class AstroSettingsTests: XCTestCase {
     func testAstroLocalRoutesAreAnAllowlistWithoutNavigationParameters() {
         XCTAssertNil(AstroLocalRoute(url: "https://settings"))
         XCTAssertEqual(AstroLocalRoute.scheme, "kyogram")
-        for scheme in [AstroLocalRoute.scheme, "astrogram"] {
+        for scheme in [AstroLocalRoute.scheme] {
             XCTAssertEqual(AstroLocalRoute(url: "\(scheme)://settings"), .settings)
             XCTAssertEqual(AstroLocalRoute(url: "\(scheme)://history"), .history)
             XCTAssertEqual(AstroLocalRoute(url: "\(scheme.uppercased())://PROFILE/"), .profile)
@@ -648,7 +648,7 @@ final class AstroSettingsTests: XCTestCase {
         let profile = AstroProfilePreferences(defaults: defaults)
         XCTAssertFalse(profile[.peerId])
         XCTAssertFalse(profile[.photoDataCenter])
-        defaults.set(true, forKey: "AstroGram.profile.identifiers")
+        defaults.set(true, forKey: "KyoGram.profile.identifiers")
         XCTAssertTrue(profile[.peerId])
         XCTAssertTrue(profile[.photoDataCenter])
         profile[.peerId] = false
@@ -695,7 +695,7 @@ final class AstroSettingsTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let preferences = AstroProfilePreferences(defaults: defaults)
-        let key = "AstroGram.profile.localAlias.101"
+        let key = "KyoGram.profile.localAlias.101"
 
         for raw in [" \n ", "\u{1160}", "\u{3164}\u{fe0e}", "\u{200d}\u{fe0f}"] {
             defaults.set(raw, forKey: key)
@@ -716,7 +716,7 @@ final class AstroSettingsTests: XCTestCase {
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let preferences = AstroProfilePreferences(defaults: defaults)
-        let key = "AstroGram.profile.localAlias.101"
+        let key = "KyoGram.profile.localAlias.101"
         let name = "A  ❤\u{fe0e} 👩🏿‍🚀"
         preferences.setAlias("  \(name)\n", accountId: 101)
         XCTAssertEqual(defaults.string(forKey: key)?.unicodeScalars.map(\.value), name.unicodeScalars.map(\.value))

@@ -8,7 +8,7 @@ public enum AstroChatArchive {
     public static let maxFileBytes = maxTextBytes + 256
     public static let zipFilename = "KyoGram-message.zip"
     // This v1 entry name is part of the interchange format, not a display label.
-    private static let member = Data("astrogram-message.txt".utf8)
+    private static let member = Data("kyogram-message.txt".utf8)
     private static let date: UInt16 = 0x21 // 1980-01-01 per the DOS ZIP header.
 
     public enum Failure: Error, Equatable {

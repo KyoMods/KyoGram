@@ -6,7 +6,7 @@ public enum AstroLocalRoute: String {
     public static func acceptsScheme(_ candidate: String?) -> Bool {
         guard let candidate else { return false }
         switch candidate.lowercased() {
-        case Self.scheme, "astrogram": return true
+        case Self.scheme: return true
         default: return false
         }
     }

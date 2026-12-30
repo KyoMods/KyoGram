@@ -67,7 +67,7 @@ def locate_bazel(base_path, cache_host_or_path, cache_dir):
         expected_sha256 = versions.bazel_version_sha256
     else:
         arch = 'darwin-x86_64'
-        # ASTROGRAM: Verify the Intel executable against its own pinned digest.
+        # KYOGRAM: Verify the Intel executable against its own pinned digest.
         expected_sha256 = versions.bazel_darwin_x86_64_sha256
         if not expected_sha256:
             raise ValueError('Missing Bazel darwin-x86_64 SHA-256 in versions.json')

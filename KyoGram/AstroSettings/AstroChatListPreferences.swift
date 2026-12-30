@@ -176,10 +176,10 @@ public struct AstroChatListPreferences {
     }
 
     public subscript(option: AstroChatListOption) -> Bool {
-        get { self.defaults.bool(forKey: "AstroGram.chatList.\(option.rawValue)") }
+        get { self.defaults.bool(forKey: "KyoGram.chatList.\(option.rawValue)") }
         nonmutating set {
             guard newValue != self[option] else { return }
-            self.defaults.set(newValue, forKey: "AstroGram.chatList.\(option.rawValue)")
+            self.defaults.set(newValue, forKey: "KyoGram.chatList.\(option.rawValue)")
             if self.defaults === UserDefaults.standard {
                 NotificationCenter.default.post(name: Self.didChange, object: nil)
             }
@@ -192,7 +192,7 @@ public struct AstroChatListPreferences {
         ]
         var changed = false
         for (option, value) in values where self[option] != value {
-            self.defaults.set(value, forKey: "AstroGram.chatList.\(option.rawValue)")
+            self.defaults.set(value, forKey: "KyoGram.chatList.\(option.rawValue)")
             changed = true
         }
         if changed && self.defaults === UserDefaults.standard {
@@ -206,17 +206,17 @@ public struct AstroChatListPreferences {
 
     public func rememberedSelection(accountId: Int64) -> Int32? {
         guard self[.rememberFolder],
-              let number = self.defaults.object(forKey: "AstroGram.chatList.lastFolder.\(accountId)") as? NSNumber else { return nil }
+              let number = self.defaults.object(forKey: "KyoGram.chatList.lastFolder.\(accountId)") as? NSNumber else { return nil }
         return Int32(exactly: number.int64Value)
     }
 
     public func rememberSelection(_ id: Int32, accountId: Int64) {
         guard self[.rememberFolder] && self.rememberedSelection(accountId: accountId) != id else { return }
-        self.defaults.set(Int(id), forKey: "AstroGram.chatList.lastFolder.\(accountId)")
+        self.defaults.set(Int(id), forKey: "KyoGram.chatList.lastFolder.\(accountId)")
     }
 
     public func clearRememberedSelection(accountId: Int64) {
-        self.defaults.removeObject(forKey: "AstroGram.chatList.lastFolder.\(accountId)")
+        self.defaults.removeObject(forKey: "KyoGram.chatList.lastFolder.\(accountId)")
     }
 
     public static func startingSelection(saved: Int32?, available: [Int32]) -> Int32 {

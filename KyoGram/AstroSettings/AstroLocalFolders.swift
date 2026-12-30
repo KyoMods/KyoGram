@@ -34,7 +34,7 @@ public struct AstroLocalFolders {
     }
 
     private func key(_ accountId: Int64) -> String {
-        return "AstroGram.localFolders.v1.\(accountId)"
+        return "KyoGram.localFolders.v1.\(accountId)"
     }
 
     public func folders(accountId: Int64) -> [AstroLocalFolder] {

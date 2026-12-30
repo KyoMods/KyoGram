@@ -97,7 +97,7 @@ public struct AstroTouchSoundPreferences {
     }
 
     private func key(_ accountId: Int64) -> String {
-        return "AstroGram.touchSoundChoice.\(accountId)"
+        return "KyoGram.touchSoundChoice.\(accountId)"
     }
 
     public func choice(accountId: Int64) -> AstroTouchSoundChoice {

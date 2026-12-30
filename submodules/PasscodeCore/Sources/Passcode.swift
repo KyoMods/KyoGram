@@ -94,7 +94,7 @@ public final class PasscodeEnvironment: @unchecked Sendable {
     // KYOGRAM: Keep this app's records distinct when a signing profile shares a group.
     public func scopedSharedService(_ service: String) -> String {
         guard let scope = self.keychainScope else { return service }
-        return "org.astrogram.shared.\(scope)/\(service)"
+        return "org.kyogram.shared.\(scope)/\(service)"
     }
 
     public func sharedAccessGroup() throws -> String {
@@ -168,7 +168,7 @@ final class PasscodeKeychain: PasscodeStorage {
         let service = try account.hasPrefix("biometric.") ? self.environment.biometricKeychainService() : "org.telegram.passcode.v1"
         // KYOGRAM: Keep standalone passcode and biometric service names stable.
         if let scope = self.environment.privateKeychainScope {
-            return "org.astrogram.private.\(scope)/\(service)"
+            return "org.kyogram.private.\(scope)/\(service)"
         }
         #if os(macOS)
         return PasscodeKeychainScope.service(service, environment: self.environment)

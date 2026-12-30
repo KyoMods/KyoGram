@@ -16,7 +16,7 @@ public final class AstroExportTemporaryFile {
         if let store = self.store {
             return store
         }
-        let root = FileManager.default.temporaryDirectory.appendingPathComponent("AstroGram-MessageExports-v1", isDirectory: true)
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("KyoGram-MessageExports-v1", isDirectory: true)
         let store = try AstroArchiveTemporaryStore(root: root)
         self.store = store
         return store
@@ -46,7 +46,7 @@ final class AstroArchiveTemporaryStore {
     private let rootDescriptor: Int32
     private let leaseDescriptor: Int32
     private static let leaseName = ".lease"
-    static let markerName = ".astrogram-local-export"
+    static let markerName = ".kyogram-local-export"
     private static let itemPrefix = "export-"
 
     init(root: URL) throws {
@@ -92,7 +92,7 @@ final class AstroArchiveTemporaryStore {
     }
 
     static func markerContents(_ directory: String) -> Data {
-        return Data("AstroGram local message export v1\n\(directory)\n".utf8)
+        return Data("KyoGram local message export v1\n\(directory)\n".utf8)
     }
 
     func makeArchive(data: Data) throws -> URL {

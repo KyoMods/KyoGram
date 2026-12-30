@@ -14,7 +14,7 @@ public struct AstroPrivacySettings {
     }
 
     private func key(_ option: String) -> String {
-        return "AstroGram.privacy.\(self.accountId).\(option)"
+        return "KyoGram.privacy.\(self.accountId).\(option)"
     }
 
     private func set(_ value: Bool, option: String) {

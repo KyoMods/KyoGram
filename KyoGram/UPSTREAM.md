@@ -68,7 +68,7 @@ python3 -B KyoGram/Localization/settings_catalog.py --check-tables --require-com
 
 All submodule status prefixes must be spaces, not `-`, `+`, or `U`. The
 unmerged index must be empty after staging the resolutions. Inspect
-`KYOGRAM:` and legacy `ASTROGRAM:` integrations, especially account
+`KYOGRAM:` integrations, especially account
 and App Group access, navigation and settings, translations, themes and
 privacy. Test chat opening with contact sync off as well as on; check
 the settings shortcut before and after restart.
