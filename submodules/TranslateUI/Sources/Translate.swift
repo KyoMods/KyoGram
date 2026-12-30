@@ -1,6 +1,6 @@
 import Foundation
 // KYOGRAM: Translation provider preference.
-import AstroSettings
+import KyoSettings
 import UIKit
 import Display
 import SwiftSignalKit
@@ -212,11 +212,11 @@ public func canTranslateText(context: AccountContext, text: String, showTranslat
     }
 
     // KYOGRAM: Explicitly selected providers can handle manual translation.
-    if AstroSettings().translationProvider == .google {
+    if KyoSettings().translationProvider == .google {
         translateButtonAvailable = true
     }
     #if !targetEnvironment(macCatalyst)
-    if AstroSettings().translationProvider == .system, #available(iOS 18.0, *) {
+    if KyoSettings().translationProvider == .system, #available(iOS 18.0, *) {
         translateButtonAvailable = true
     }
     #endif

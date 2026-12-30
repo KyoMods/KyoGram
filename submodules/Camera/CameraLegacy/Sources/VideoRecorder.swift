@@ -150,7 +150,7 @@ private final class VideoRecorderImpl {
                 Logger.shared.log("VideoRecorder", "Try adding video input")
                 
                 var candidates = [self.configuration.videoSettings]
-                if let bitrate = self.configuration.astroBitrateFallback,
+                if let bitrate = self.configuration.kyoBitrateFallback,
                    var compression = self.configuration.videoSettings[AVVideoCompressionPropertiesKey] as? [String: Any] {
                     compression[AVVideoAverageBitRateKey] = bitrate
                     var fallback = self.configuration.videoSettings
@@ -169,7 +169,7 @@ private final class VideoRecorderImpl {
                     break
                 }
                 failed = self.videoInput == nil
-                if failed, self.configuration.astroBitrateFallback != nil {
+                if failed, self.configuration.kyoBitrateFallback != nil {
                     self.transitionToFailedStatus(error: .generic)
                 }
             }
@@ -550,12 +550,12 @@ final class VideoRecorder {
     struct Configuration {
         var videoSettings: [String: Any]
         var audioSettings: [String: Any]
-        let astroBitrateFallback: Int?
+        let kyoBitrateFallback: Int?
 
-        init(videoSettings: [String: Any], audioSettings: [String: Any], astroBitrateFallback: Int? = nil) {
+        init(videoSettings: [String: Any], audioSettings: [String: Any], kyoBitrateFallback: Int? = nil) {
             self.videoSettings = videoSettings
             self.audioSettings = audioSettings
-            self.astroBitrateFallback = astroBitrateFallback
+            self.kyoBitrateFallback = kyoBitrateFallback
         }
 
         var hasAudio: Bool {

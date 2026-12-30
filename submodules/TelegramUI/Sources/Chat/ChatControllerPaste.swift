@@ -12,22 +12,22 @@ import LegacyMediaPickerUI
 import MediaEditor
 
 // KYOGRAM: only the system-selected photo uses this asynchronous send guard.
-struct AstroEnqueueAuthorization {
+struct KyoEnqueueAuthorization {
     let isAllowed: () -> Bool
     let willEnqueue: () -> Void
     let rejected: () -> Void
 }
 
 extension ChatControllerImpl {
-    func displayPasteMenu(_ subjects: [MediaPickerScreenImpl.Subject.Media], astroRecentPhotoIsAllowed: (() -> Bool)? = nil) {
-        let astroRecentPhoto = astroRecentPhotoIsAllowed != nil
+    func displayPasteMenu(_ subjects: [MediaPickerScreenImpl.Subject.Media], kyoRecentPhotoIsAllowed: (() -> Bool)? = nil) {
+        let kyoRecentPhoto = kyoRecentPhotoIsAllowed != nil
         let _ = (self.context.sharedContext.accountManager.transaction { transaction -> GeneratedMediaStoreSettings in
             let entry = transaction.getSharedData(ApplicationSpecificSharedDataKeys.generatedMediaStoreSettings)?.get(GeneratedMediaStoreSettings.self)
             return entry ?? GeneratedMediaStoreSettings.defaultSettings
         }
         |> deliverOnMainQueue).startStandalone(next: { [weak self] settings in
             if let strongSelf = self, let peer = strongSelf.presentationInterfaceState.renderedPeer?.peer {
-                if let astroRecentPhotoIsAllowed, !astroRecentPhotoIsAllowed() || !strongSelf.astroCanPickRecentPhoto { return }
+                if let kyoRecentPhotoIsAllowed, !kyoRecentPhotoIsAllowed() || !strongSelf.kyoCanPickRecentPhoto { return }
                 var enableMultiselection = true
                 if strongSelf.presentationInterfaceState.interfaceState.postSuggestionState != nil {
                     enableMultiselection = false
@@ -43,8 +43,8 @@ extension ChatControllerImpl {
                     presentMediaPicker: { [weak self] subject, saveEditedPhotos, bannedSendPhotos, bannedSendVideos, present in
                         if let strongSelf = self {
                             strongSelf.presentMediaPicker(subject: subject, saveEditedPhotos: saveEditedPhotos, bannedSendPhotos: bannedSendPhotos, bannedSendVideos: bannedSendVideos, enableMultiselection: enableMultiselection, present: { controller, mediaPickerContext in
-                                if astroRecentPhoto {
-                                    controller.astroConfigureRecentPhotoPreview(title: strongSelf.presentationData.strings.kyoText("Chat.RecentPhoto.Selected", "Selected Photo", "Выбранное фото"))
+                                if kyoRecentPhoto {
+                                    controller.kyoConfigureRecentPhotoPreview(title: strongSelf.presentationData.strings.kyoText("Chat.RecentPhoto.Selected", "Selected Photo", "Выбранное фото"))
                                 }
                                 if !inputText.string.isEmpty {
                                     mediaPickerContext?.setCaption(inputText)
@@ -52,40 +52,40 @@ extension ChatControllerImpl {
                                 present(controller, mediaPickerContext)
                             }, updateMediaPickerContext: { _ in }, completion: { [weak self] fromGallery, signals, silentPosting, scheduleTime, parameters, getAnimatedTransitionSource, completion in
                                 guard let self else { completion(); return }
-                                if let astroRecentPhotoIsAllowed, !astroRecentPhotoIsAllowed() || !self.astroCanPickRecentPhoto {
+                                if let kyoRecentPhotoIsAllowed, !kyoRecentPhotoIsAllowed() || !self.kyoCanPickRecentPhoto {
                                     self.controllerInteraction?.displayUndo(.info(title: nil, text: self.restrictedSendingContentsText(), timeout: nil, customUndoText: nil))
                                     completion()
                                     return
                                 }
-                                let authorization = astroRecentPhotoIsAllowed.map { isAllowed in
-                                    AstroEnqueueAuthorization(isAllowed: isAllowed, willEnqueue: { [weak self] in
+                                let authorization = kyoRecentPhotoIsAllowed.map { isAllowed in
+                                    KyoEnqueueAuthorization(isAllowed: isAllowed, willEnqueue: { [weak self] in
                                         guard let self, !inputText.string.isEmpty,
                                               self.presentationInterfaceState.interfaceState.effectiveInputState.inputText.isEqual(to: inputText) else { return }
                                         self.clearInputText()
                                     }, rejected: completion)
                                 }
-                                if !astroRecentPhoto, !inputText.string.isEmpty {
+                                if !kyoRecentPhoto, !inputText.string.isEmpty {
                                     self.clearInputText()
                                 }
-                                self.enqueueMediaMessages(fromGallery: fromGallery, signals: signals, astroEncodeOwnPhotos: astroRecentPhoto, astroAuthorization: authorization, silentPosting: silentPosting, scheduleTime: scheduleTime, parameters: parameters, getAnimatedTransitionSource: getAnimatedTransitionSource, completion: completion)
+                                self.enqueueMediaMessages(fromGallery: fromGallery, signals: signals, kyoEncodeOwnPhotos: kyoRecentPhoto, kyoAuthorization: authorization, silentPosting: silentPosting, scheduleTime: scheduleTime, parameters: parameters, getAnimatedTransitionSource: getAnimatedTransitionSource, completion: completion)
                             }, preparedCompletion: { [weak self] fromGallery, messages, count, silentPosting, scheduleTime, parameters, getAnimatedTransitionSource, completion in
                                 guard let self else { completion(); return }
-                                if let astroRecentPhotoIsAllowed, !astroRecentPhotoIsAllowed() || !self.astroCanPickRecentPhoto {
+                                if let kyoRecentPhotoIsAllowed, !kyoRecentPhotoIsAllowed() || !self.kyoCanPickRecentPhoto {
                                     self.controllerInteraction?.displayUndo(.info(title: nil, text: self.restrictedSendingContentsText(), timeout: nil, customUndoText: nil))
                                     completion()
                                     return
                                 }
-                                let authorization = astroRecentPhotoIsAllowed.map { isAllowed in
-                                    AstroEnqueueAuthorization(isAllowed: isAllowed, willEnqueue: { [weak self] in
+                                let authorization = kyoRecentPhotoIsAllowed.map { isAllowed in
+                                    KyoEnqueueAuthorization(isAllowed: isAllowed, willEnqueue: { [weak self] in
                                         guard let self, !inputText.string.isEmpty,
                                               self.presentationInterfaceState.interfaceState.effectiveInputState.inputText.isEqual(to: inputText) else { return }
                                         self.clearInputText()
                                     }, rejected: completion)
                                 }
-                                if !astroRecentPhoto, !inputText.string.isEmpty {
+                                if !kyoRecentPhoto, !inputText.string.isEmpty {
                                     self.clearInputText()
                                 }
-                                self.enqueuePreparedMediaMessages(messages, count: count, silentPosting: silentPosting, scheduleTime: scheduleTime, replyToSubject: nil, parameters: parameters, fromGallery: fromGallery, astroAuthorization: authorization, getAnimatedTransitionSource: getAnimatedTransitionSource, completion: completion)
+                                self.enqueuePreparedMediaMessages(messages, count: count, silentPosting: silentPosting, scheduleTime: scheduleTime, replyToSubject: nil, parameters: parameters, fromGallery: fromGallery, kyoAuthorization: authorization, getAnimatedTransitionSource: getAnimatedTransitionSource, completion: completion)
                             })
                         }
                     },

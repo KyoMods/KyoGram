@@ -12,7 +12,7 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
-        "//KyoGram/AstroSettings",
+        "//KyoGram/KyoSettings",
         "//submodules/AsyncDisplayKit",
         "//submodules/TelegramCore",
         "//submodules/Display",
@@ -43,7 +43,7 @@ swift_library(
     ]),
     deps = [
         ":ChatMessageDateAndStatusNode",
-        "//KyoGram/AstroSettings",
+        "//KyoGram/KyoSettings",
         "//submodules/TelegramCore",
     ],
 )

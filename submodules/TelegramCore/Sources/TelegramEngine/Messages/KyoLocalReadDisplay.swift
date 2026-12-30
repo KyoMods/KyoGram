@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import Postbox
 import SwiftSignalKit
 
@@ -44,12 +44,12 @@ public func kyoLocallyReadChatListItems(account: Account, items: [EngineChatList
     })
     guard !candidates.isEmpty else { return .single(items) }
     let accountId = account.peerId.toInt64()
-    let privacy = AstroPrivacySettings(accountId: accountId)
+    let privacy = KyoPrivacySettings(accountId: accountId)
     let eligible = Signal<Set<PeerId>, NoError> { subscriber in
         let publish = {
             subscriber.putNext(privacy.ghostMode ? Set(candidates.filter { !privacy.hasGhostException(peerId: $0.toInt64()) }) : [])
         }
-        let observer = NotificationCenter.default.addObserver(forName: AstroPrivacySettings.publicationDidChange, object: nil, queue: nil) { notification in
+        let observer = NotificationCenter.default.addObserver(forName: KyoPrivacySettings.publicationDidChange, object: nil, queue: nil) { notification in
             if (notification.object as? NSNumber)?.int64Value == accountId { publish() }
         }
         publish()

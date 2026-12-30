@@ -396,9 +396,9 @@ private struct PlaybackStack {
 
 public final class PeerMessagesMediaPlaylist: SharedMediaPlaylist {
     public let context: AccountContext
-    private let astroCanPlayOffline: (() -> Bool)?
-    private let astroEphemeralResourceIds: [EngineMediaResource.Id]
-    private let astroAuthorizationDisposable = MetaDisposable()
+    private let kyoCanPlayOffline: (() -> Bool)?
+    private let kyoEphemeralResourceIds: [EngineMediaResource.Id]
+    private let kyoAuthorizationDisposable = MetaDisposable()
     private let messagesLocation: PeerMessagesPlaylistLocation
     private let chatLocationContextHolder: Atomic<ChatLocationContextHolder?>?
     
@@ -408,14 +408,14 @@ public final class PeerMessagesMediaPlaylist: SharedMediaPlaylist {
     
     public var currentItemDisappeared: (() -> Void)? {
         didSet {
-            if self.currentItemDisappeared != nil, self.astroCanPlayOffline?() == false {
+            if self.currentItemDisappeared != nil, self.kyoCanPlayOffline?() == false {
                 Queue.mainQueue().async { [weak self] in self?.currentItemDisappeared?() }
             }
         }
     }
 
-    public var astroIsOfflineQueue: Bool {
-        return self.astroCanPlayOffline != nil
+    public var kyoIsOfflineQueue: Bool {
+        return self.kyoCanPlayOffline != nil
     }
     
     private let navigationDisposable = MetaDisposable()
@@ -437,19 +437,19 @@ public final class PeerMessagesMediaPlaylist: SharedMediaPlaylist {
     private let stateValue = Promise<SharedMediaPlaylistState>()
     public var state: Signal<SharedMediaPlaylistState, NoError> {
         let signal = self.stateValue.get()
-        guard let astroCanPlayOffline = self.astroCanPlayOffline else { return signal }
+        guard let kyoCanPlayOffline = self.kyoCanPlayOffline else { return signal }
         return signal |> map { state in
-            guard astroCanPlayOffline() else {
+            guard kyoCanPlayOffline() else {
                 return SharedMediaPlaylistState(loading: false, playedToEnd: true, item: nil, nextItem: nil, previousItem: nil, order: state.order, looping: state.looping)
             }
             return state
         }
     }
     
-    public init(context: AccountContext, location: PeerMessagesPlaylistLocation, chatLocationContextHolder: Atomic<ChatLocationContextHolder?>?, astroOfflineAuthorization: Signal<Bool, NoError>? = nil, astroCanPlayOffline: (() -> Bool)? = nil, astroEphemeralResourceIds: [EngineMediaResource.Id] = []) {
+    public init(context: AccountContext, location: PeerMessagesPlaylistLocation, chatLocationContextHolder: Atomic<ChatLocationContextHolder?>?, kyoOfflineAuthorization: Signal<Bool, NoError>? = nil, kyoCanPlayOffline: (() -> Bool)? = nil, kyoEphemeralResourceIds: [EngineMediaResource.Id] = []) {
         assert(Queue.mainQueue().isCurrent())
         
-        if astroOfflineAuthorization != nil, let messageId = location.messageId {
+        if kyoOfflineAuthorization != nil, let messageId = location.messageId {
             // Inline play/pause still identifies the original chat's message.
             self.id = PeerMessagesMediaPlaylistId.peer(messageId.peerId)
         } else {
@@ -459,10 +459,10 @@ public final class PeerMessagesMediaPlaylist: SharedMediaPlaylist {
         self.context = context
         self.chatLocationContextHolder = chatLocationContextHolder
         self.messagesLocation = location
-        self.astroCanPlayOffline = astroCanPlayOffline
-        self.astroEphemeralResourceIds = astroEphemeralResourceIds
-        if let astroOfflineAuthorization {
-            self.astroAuthorizationDisposable.set((astroOfflineAuthorization
+        self.kyoCanPlayOffline = kyoCanPlayOffline
+        self.kyoEphemeralResourceIds = kyoEphemeralResourceIds
+        if let kyoOfflineAuthorization {
+            self.kyoAuthorizationDisposable.set((kyoOfflineAuthorization
             |> filter { !$0 }
             |> take(1)
             |> deliverOnMainQueue).startStrict(next: { [weak self] _ in
@@ -484,13 +484,13 @@ public final class PeerMessagesMediaPlaylist: SharedMediaPlaylist {
     }
     
     deinit {
-        self.astroAuthorizationDisposable.dispose()
+        self.kyoAuthorizationDisposable.dispose()
         self.navigationDisposable.dispose()
         self.loadMoreDisposable.dispose()
         self.currentlyObservedMessageDisposable.dispose()
-        if !self.astroEphemeralResourceIds.isEmpty {
+        if !self.kyoEphemeralResourceIds.isEmpty {
             // These random IDs belong to the temporary local playback copies, not the originals.
-            let _ = self.context.engine.resources.removeCachedResources(ids: self.astroEphemeralResourceIds, force: true).startStandalone()
+            let _ = self.context.engine.resources.removeCachedResources(ids: self.kyoEphemeralResourceIds, force: true).startStandalone()
         }
     }
     
@@ -578,12 +578,12 @@ public final class PeerMessagesMediaPlaylist: SharedMediaPlaylist {
             }
         }
         self.stateValue.set(.single(SharedMediaPlaylistState(loading: self.loadingItem, playedToEnd: self.playedToEnd, item: item, nextItem: nextItem, previousItem: previousItem, order: self.order, looping: self.looping)))
-        if case .custom = self.messagesLocation.effectiveLocation(context: self.context), !self.astroIsOfflineQueue {
+        if case .custom = self.messagesLocation.effectiveLocation(context: self.context), !self.kyoIsOfflineQueue {
         } else if item?.message.id != self.currentlyObservedMessageId {
             self.currentlyObservedMessageId = item?.message.id
             if let id = item?.message.id {
                 self.currentlyObservedMessageDisposable.set((self.context.engine.data.subscribe(TelegramEngine.EngineData.Item.Messages.Message(id: id))
-                |> filter { [isOffline = self.astroIsOfflineQueue] message in
+                |> filter { [isOffline = self.kyoIsOfflineQueue] message in
                     if let message {
                         return isOffline && (message._asMessage().isCopyProtected() || message._asMessage().minAutoremoveOrClearTimeout != nil || message._asMessage().paidContent != nil)
                     } else {
@@ -951,7 +951,7 @@ public final class PeerMessagesMediaPlaylist: SharedMediaPlaylist {
     }
     
     public func onItemPlaybackStarted(_ item: SharedMediaPlaylistItem) {
-        guard self.astroCanPlayOffline?() ?? true else { return }
+        guard self.kyoCanPlayOffline?() ?? true else { return }
         if let item = item as? MessageMediaPlaylistItem {
             switch self.messagesLocation {
                 case .recentActions:

@@ -9,7 +9,7 @@ import sys
 
 KYO = Path(__file__).resolve().parents[1]
 SOURCE = re.compile(
-    r'(?:\b[A-Za-z][A-Za-z0-9]*\.text|\bkyoLocalizedText|\bAstroSettingsLabel|\.init)\(\s*'
+    r'(?:\b[A-Za-z][A-Za-z0-9]*\.text|\bkyoLocalizedText|\bKyoSettingsLabel|\.init)\(\s*'
     r'"((?:[A-Za-z][A-Za-z0-9]*\.)+[A-Za-z][A-Za-z0-9]*)"\s*,\s*'
     r'("(?:\\.|[^"\\])*")\s*,\s*("(?:\\.|[^"\\])*")'
 )
@@ -21,7 +21,7 @@ PLACEHOLDER = re.compile(r'\{[0-9]+\}')
 
 def entries(root=KYO.parent):
     results = {}
-    for path in sorted((root / "KyoGram" / "AstroSettingsUI").glob("*.swift")):
+    for path in sorted((root / "KyoGram" / "KyoSettingsUI").glob("*.swift")):
         text = path.read_text(encoding="utf-8")
         for match in SOURCE.finditer(text):
             key, en, ru = match.groups()

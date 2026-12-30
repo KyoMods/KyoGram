@@ -11,7 +11,7 @@ import ItemListUI
 import ItemListPeerItem
 import PhoneNumberFormat
 import SettingsModel
-import AstroSettingsUI
+import KyoSettingsUI
 import WalletContext
 import NewsFeedSupport
 import DeviceAccess
@@ -190,7 +190,7 @@ enum SettingsRowBuilder {
                     }
                     cardRows.append(disclosure("proxy", icon: PresentationResourcesSettings.proxy, title: strings.Settings_Proxy, value: .text(label), destination: .proxy))
                 case .kyoGram:
-                    cardRows.append(disclosure("kyoGram", icon: PresentationResourcesSettings.kyoGram, title: astroSettingsTitle(strings: strings), destination: .kyoGram))
+                    cardRows.append(disclosure("kyoGram", icon: PresentationResourcesSettings.kyoGram, title: kyoSettingsTitle(strings: strings), destination: .kyoGram))
                 case .savedMessages:
                     cardRows.append(disclosure("savedMessages", icon: PresentationResourcesSettings.savedMessages, title: strings.Settings_SavedMessages, destination: .savedMessages))
                 case .recentCalls:

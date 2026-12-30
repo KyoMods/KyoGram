@@ -10,7 +10,7 @@ import PhotoResources
 import OpenInExternalAppUI
 import AccountContext
 import AppBundle
-import AstroSettings
+import KyoSettings
 
 final class WebBrowserItem: ListViewItem, ItemListItem {
     let context: AccountContext

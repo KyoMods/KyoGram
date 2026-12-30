@@ -12,7 +12,7 @@ final class KyoSettingsSearchFieldUITests: XCTestCase {
         let root = UIView(frame: CGRect(x: 0, y: 0, width: 390, height: 100))
         let list = UIView(frame: root.bounds)
         root.addSubview(list)
-        let field = AstroSettingsSearchField(frame: CGRect(x: 16, y: 12, width: 358, height: 44))
+        let field = KyoSettingsSearchField(frame: CGRect(x: 16, y: 12, width: 358, height: 44))
         list.addSubview(field)
         field.caption.text = "Поиск"
         // Dark, tinted Telegram panel: the separate NAVIGATION palette supplied
@@ -64,7 +64,7 @@ final class KyoSettingsSearchFieldUITests: XCTestCase {
         let window = UIWindow(windowScene: scene)
         let host = UIViewController()
         window.rootViewController = host
-        let field = AstroSettingsSearchField(frame: CGRect(x: 16, y: 24, width: 350, height: 44))
+        let field = KyoSettingsSearchField(frame: CGRect(x: 16, y: 24, width: 350, height: 44))
         field.semanticContentAttribute = .forceLeftToRight
         field.caption.text = "Поиск"
         // Do not open the system keyboard; focus/blur still use UIKit's responder chain.

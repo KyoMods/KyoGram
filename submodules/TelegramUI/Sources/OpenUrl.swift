@@ -1,4 +1,4 @@
-import AstroSettings
+import KyoSettings
 import Foundation
 import Display
 import TelegramCore
@@ -380,14 +380,14 @@ func openExternalUrlImpl(context: AccountContext, urlContext: OpenURLContext, ur
     openCheckedExternalUrl(context: context, urlContext: urlContext, url: url, forceExternal: forceExternal, presentationData: presentationData, navigationController: navigationController, dismissInput: dismissInput)
 }
 
-private func openCheckedExternalUrl(context: AccountContext, urlContext: OpenURLContext, url: String, forceExternal: Bool, presentationData: PresentationData, navigationController: NavigationController?, dismissInput: @escaping () -> Void, astroConfirmedPlainHTTP: Bool = false) {
-    let astroPrivacy = AstroPrivacySettings(accountId: context.account.peerId.toInt64())
-    if !astroConfirmedPlainHTTP, let parsed = canonicalExternalUrl(from: url), astroPrivacy.warnsAboutWebTransport(scheme: parsed.scheme) {
+private func openCheckedExternalUrl(context: AccountContext, urlContext: OpenURLContext, url: String, forceExternal: Bool, presentationData: PresentationData, navigationController: NavigationController?, dismissInput: @escaping () -> Void, kyoConfirmedPlainHTTP: Bool = false) {
+    let kyoPrivacy = KyoPrivacySettings(accountId: context.account.peerId.toInt64())
+    if !kyoConfirmedPlainHTTP, let parsed = canonicalExternalUrl(from: url), kyoPrivacy.warnsAboutWebTransport(scheme: parsed.scheme) {
         let target = parsed.host ?? presentationData.strings.kyoText("Web.HTTP.FallbackTarget", "This website", "Этот сайт")
         let controller = textAlertController(context: context, title: presentationData.strings.kyoText("Web.HTTP.WarningTitle", "Open an Unencrypted Link?", "Открыть ссылку без шифрования?"), text: presentationData.strings.kyoText("Web.HTTP.WarningBody", "{0} uses HTTP. Avoid entering passwords or other sensitive information.", "{0} использует HTTP. Не вводите пароли и другие конфиденциальные данные.", arguments: [target]), actions: [
             TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}),
             TextAlertAction(type: .defaultAction, title: presentationData.strings.kyoText("Web.HTTP.Open", "Open Website", "Открыть сайт"), action: {
-                openCheckedExternalUrl(context: context, urlContext: urlContext, url: url, forceExternal: forceExternal, presentationData: presentationData, navigationController: navigationController, dismissInput: dismissInput, astroConfirmedPlainHTTP: true)
+                openCheckedExternalUrl(context: context, urlContext: urlContext, url: url, forceExternal: forceExternal, presentationData: presentationData, navigationController: navigationController, dismissInput: dismissInput, kyoConfirmedPlainHTTP: true)
             })
         ])
         context.sharedContext.presentGlobalController(controller, nil)

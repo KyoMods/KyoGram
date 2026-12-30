@@ -633,7 +633,7 @@ private func mappedInsertEntries(context: AccountContext, nodeInteraction: ChatL
                         enabledContextActions: .auto,
                         hiddenOffset: threadInfo?.isHidden == true && !revealed,
                         interaction: nodeInteraction,
-                        astroIsDevicePinned: peerEntry.devicePinRank != nil
+                        kyoIsDevicePinned: peerEntry.devicePinRank != nil
                     ), directionHint: entry.directionHint)
                 case let .peers(filter, isSelecting, _, _, filters, displayAutoremoveTimeout, displayPresence):
                     let itemPeer = peer.chatOrMonoforumMainPeer
@@ -1015,7 +1015,7 @@ private func mappedUpdateEntries(context: AccountContext, nodeInteraction: ChatL
                             enabledContextActions: .auto,
                             hiddenOffset: threadInfo?.isHidden == true && !revealed,
                             interaction: nodeInteraction,
-                            astroIsDevicePinned: peerEntry.devicePinRank != nil
+                            kyoIsDevicePinned: peerEntry.devicePinRank != nil
                     ), directionHint: entry.directionHint)
                     case let .peers(filter, isSelecting, _, _, filters, displayAutoremoveTimeout, displayPresence):
                         let itemPeer = peer.chatOrMonoforumMainPeer
@@ -1693,13 +1693,13 @@ public final class ChatListNode: ListViewImpl {
             isSelecting = true
         }
         
-        let astroReadingLayoutAvailable: Bool
+        let kyoReadingLayoutAvailable: Bool
         if case .chatList = location, case .chatList = mode {
-            astroReadingLayoutAvailable = !previewing && !isInlineMode
+            kyoReadingLayoutAvailable = !previewing && !isInlineMode
         } else {
-            astroReadingLayoutAvailable = false
+            kyoReadingLayoutAvailable = false
         }
-        self.currentState = ChatListNodeState(presentationData: ChatListPresentationData(theme: theme, fontSize: fontSize, strings: strings, dateTimeFormat: dateTimeFormat, nameSortOrder: nameSortOrder, nameDisplayOrder: nameDisplayOrder, disableAnimations: disableAnimations, astroReadingLayoutAvailable: astroReadingLayoutAvailable), editing: isSelecting, peerIdWithRevealedOptions: nil, selectedPeerIds: Set(), foundPeers: [], selectedPeerMap: [:], selectedAdditionalCategoryIds: Set(), peerInputActivities: nil, pendingRemovalItemIds: Set(), pendingClearHistoryPeerIds: Set(), hiddenItemShouldBeTemporaryRevealed: false, hiddenPsaPeerId: nil, selectedThreadIds: Set(), archiveStoryState: nil)
+        self.currentState = ChatListNodeState(presentationData: ChatListPresentationData(theme: theme, fontSize: fontSize, strings: strings, dateTimeFormat: dateTimeFormat, nameSortOrder: nameSortOrder, nameDisplayOrder: nameDisplayOrder, disableAnimations: disableAnimations, kyoReadingLayoutAvailable: kyoReadingLayoutAvailable), editing: isSelecting, peerIdWithRevealedOptions: nil, selectedPeerIds: Set(), foundPeers: [], selectedPeerMap: [:], selectedAdditionalCategoryIds: Set(), peerInputActivities: nil, pendingRemovalItemIds: Set(), pendingClearHistoryPeerIds: Set(), hiddenItemShouldBeTemporaryRevealed: false, hiddenPsaPeerId: nil, selectedThreadIds: Set(), archiveStoryState: nil)
         self.statePromise = ValuePromise(self.currentState, ignoreRepeated: true)
         
         self.theme = theme
@@ -2493,7 +2493,7 @@ public final class ChatListNode: ListViewImpl {
         
         let devicePinnedChats: Signal<[EngineChatList.Item], NoError>
         if case .chatList = mode, location == .chatList(groupId: .root), chatListFilter == nil {
-            devicePinnedChats = astroDevicePinnedChatItems(account: context.account)
+            devicePinnedChats = kyoDevicePinnedChatItems(account: context.account)
         } else {
             devicePinnedChats = .single([])
         }
@@ -3677,17 +3677,17 @@ public final class ChatListNode: ListViewImpl {
             
             self.updateState { state in
                 var state = state
-                state.presentationData = ChatListPresentationData(theme: theme, fontSize: fontSize, strings: strings, dateTimeFormat: dateTimeFormat, nameSortOrder: nameSortOrder, nameDisplayOrder: nameDisplayOrder, disableAnimations: disableAnimations, astroReadingLayoutAvailable: state.presentationData.astroReadingLayoutAvailable)
+                state.presentationData = ChatListPresentationData(theme: theme, fontSize: fontSize, strings: strings, dateTimeFormat: dateTimeFormat, nameSortOrder: nameSortOrder, nameDisplayOrder: nameDisplayOrder, disableAnimations: disableAnimations, kyoReadingLayoutAvailable: state.presentationData.kyoReadingLayoutAvailable)
                 return state
             }
         }
     }
     
-    func refreshAstroChatListAppearance() {
+    func refreshKyoChatListAppearance() {
         self.updateState { state in
             let old = state.presentationData
-            let updated = ChatListPresentationData(theme: old.theme, fontSize: old.fontSize, strings: old.strings, dateTimeFormat: old.dateTimeFormat, nameSortOrder: old.nameSortOrder, nameDisplayOrder: old.nameDisplayOrder, disableAnimations: old.disableAnimations, astroReadingLayoutAvailable: old.astroReadingLayoutAvailable)
-            guard old.astroAppearance != updated.astroAppearance else { return state }
+            let updated = ChatListPresentationData(theme: old.theme, fontSize: old.fontSize, strings: old.strings, dateTimeFormat: old.dateTimeFormat, nameSortOrder: old.nameSortOrder, nameDisplayOrder: old.nameDisplayOrder, disableAnimations: old.disableAnimations, kyoReadingLayoutAvailable: old.kyoReadingLayoutAvailable)
+            guard old.kyoAppearance != updated.kyoAppearance else { return state }
             var state = state
             state.presentationData = updated
             state.peerIdWithRevealedOptions = nil

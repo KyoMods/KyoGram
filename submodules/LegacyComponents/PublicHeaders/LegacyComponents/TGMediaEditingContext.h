@@ -133,9 +133,9 @@ typedef NS_ENUM(NSUInteger, TGMediaLivePhotoMode)
 - (void)setHighQualityPhoto:(bool)highQualityPhoto;
 
 // KYOGRAM: a picker default is not an explicit user choice.
-- (void)astroApplyDefaultHighQualityPhoto;
-- (bool)astroUsesDefaultHighQualityPhoto;
-@property (nonatomic) bool astroPreserveSelectedImportedPhotoHD;
+- (void)kyoApplyDefaultHighQualityPhoto;
+- (bool)kyoUsesDefaultHighQualityPhoto;
+@property (nonatomic) bool kyoPreserveSelectedImportedPhotoHD;
 
 - (bool)isForceLivePhotoEnabled;
 - (SSignal *)forceLivePhotoEnabled;

@@ -1,4 +1,4 @@
-import AstroSettings
+import KyoSettings
 import Foundation
 import Postbox
 import SwiftSignalKit
@@ -77,7 +77,7 @@ private final class ManagedLocalTypingActivitiesContext {
 }
 
 private extension PeerInputActivity {
-    var astroPublicationKind: AstroPrivacySettings.ActivityKind? {
+    var kyoPublicationKind: KyoPrivacySettings.ActivityKind? {
         switch self {
         case .typingText:
             return .typing
@@ -93,9 +93,9 @@ private extension PeerInputActivity {
 
 func managedLocalTypingActivities(activities: Signal<[PeerActivitySpace: [(PeerId, PeerInputActivityRecord)]], NoError>, postbox: Postbox, network: Network, accountPeerId: PeerId) -> Signal<Void, NoError> {
     let accountId = accountPeerId.toInt64()
-    let privacy = AstroPrivacySettings(accountId: accountId)
+    let privacy = KyoPrivacySettings(accountId: accountId)
     let preferenceChanges: Signal<Bool, NoError> = Signal { subscriber in
-        let observation = NotificationCenter.default.addObserver(forName: AstroPrivacySettings.publicationDidChange, object: nil, queue: nil) { notification in
+        let observation = NotificationCenter.default.addObserver(forName: KyoPrivacySettings.publicationDidChange, object: nil, queue: nil) { notification in
             if (notification.object as? NSNumber)?.int64Value == accountId {
                 subscriber.putNext(true)
             }
@@ -113,7 +113,7 @@ func managedLocalTypingActivities(activities: Signal<[PeerActivitySpace: [(PeerI
     |> map { activities, _ in
         return Dictionary(uniqueKeysWithValues: activities.map { space, records in
             let filtered = records.filter { _, record in
-                guard let kind = record.activity.astroPublicationKind else {
+                guard let kind = record.activity.kyoPublicationKind else {
                     return true
                 }
                 return privacy.publishes(kind, peerId: space.peerId.toInt64())
@@ -188,7 +188,7 @@ private func actionFromActivity(_ activity: PeerInputActivity?) -> Api.SendMessa
 
 private func requestActivity(postbox: Postbox, network: Network, accountPeerId: PeerId, peerId: PeerId, threadId: Int64?, activity: PeerInputActivity?) -> Signal<Void, NoError> {
     return postbox.transaction { transaction -> Signal<Void, NoError> in
-        if let kind = activity?.astroPublicationKind, !AstroPrivacySettings(accountId: accountPeerId.toInt64()).publishes(kind, peerId: peerId.toInt64()) {
+        if let kind = activity?.kyoPublicationKind, !KyoPrivacySettings(accountId: accountPeerId.toInt64()).publishes(kind, peerId: peerId.toInt64()) {
             return .complete()
         }
         if let peer = transaction.getPeer(peerId) {

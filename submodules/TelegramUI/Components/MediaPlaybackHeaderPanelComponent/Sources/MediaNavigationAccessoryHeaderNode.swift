@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings // KYOGRAM
+import KyoSettings // KYOGRAM
 import UIKit
 import AsyncDisplayKit
 import Display
@@ -175,19 +175,19 @@ public final class MediaNavigationAccessoryHeaderNode: ASDisplayNode, ASScrollVi
     }
     
     private var tapRecognizer: UITapGestureRecognizer?
-    private var astroMusicHold: UILongPressGestureRecognizer?
-    var astroMusicControls: (() -> Bool)? {
+    private var kyoMusicHold: UILongPressGestureRecognizer?
+    var kyoMusicControls: (() -> Bool)? {
         didSet {
-            self.astroMusicHold?.isEnabled = self.astroMusicControls != nil
-            self.astroUpdateMusicAccessibilityAction()
+            self.kyoMusicHold?.isEnabled = self.kyoMusicControls != nil
+            self.kyoUpdateMusicAccessibilityAction()
         }
     }
 
-    private func astroUpdateMusicAccessibilityAction() {
-        if self.astroMusicControls != nil {
+    private func kyoUpdateMusicAccessibilityAction() {
+        if self.kyoMusicControls != nil {
             let name = self.strings.kyoText("Music.Controls", "Music Controls", "Управление музыкой")
             self.accessibilityAreaNode.accessibilityCustomActions = [UIAccessibilityCustomAction(name: name, actionHandler: { [weak self] _ in
-                self?.astroMusicControls?() ?? false
+                self?.kyoMusicControls?() ?? false
             })]
         } else {
             self.accessibilityAreaNode.accessibilityCustomActions = nil
@@ -384,20 +384,20 @@ public final class MediaNavigationAccessoryHeaderNode: ASDisplayNode, ASScrollVi
         let tapRecognizer = UITapGestureRecognizer(target: self, action: #selector(self.tapGesture(_:)))
         self.tapRecognizer = tapRecognizer
         self.view.addGestureRecognizer(tapRecognizer)
-        let musicHold = UILongPressGestureRecognizer(target: self, action: #selector(self.astroHeldMusicTitle(_:)))
+        let musicHold = UILongPressGestureRecognizer(target: self, action: #selector(self.kyoHeldMusicTitle(_:)))
         musicHold.minimumPressDuration = 0.42
         musicHold.allowableMovement = 8.0
         musicHold.delegate = self
-        musicHold.isEnabled = self.astroMusicControls != nil
+        musicHold.isEnabled = self.kyoMusicControls != nil
         self.view.addGestureRecognizer(musicHold)
         tapRecognizer.require(toFail: musicHold)
-        self.astroMusicHold = musicHold
+        self.kyoMusicHold = musicHold
     }
     
     public func updatePresentationData(_ presentationData: PresentationData) {
         self.theme = presentationData.theme
         self.strings = presentationData.strings
-        self.astroUpdateMusicAccessibilityAction()
+        self.kyoUpdateMusicAccessibilityAction()
         self.nameDisplayOrder = presentationData.nameDisplayOrder
         self.dateTimeFormat = presentationData.dateTimeFormat
         
@@ -639,19 +639,19 @@ public final class MediaNavigationAccessoryHeaderNode: ASDisplayNode, ASScrollVi
     }
     
     public func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        guard gestureRecognizer === self.astroMusicHold else { return true }
-        guard self.astroMusicControls != nil else { return false }
+        guard gestureRecognizer === self.kyoMusicHold else { return true }
+        guard self.kyoMusicControls != nil else { return false }
         let titleArea = self.scrollNode.frame.intersection(self.accessibilityAreaNode.frame)
         var excluded = [self.actionButton.frame.insetBy(dx: -4.0, dy: 0.0), self.closeButton.frame.insetBy(dx: -8.0, dy: 0.0), self.scrubbingNode.frame.insetBy(dx: 0.0, dy: -4.0)]
         if !self.rateButton.isHidden {
             excluded.append(self.rateButton.frame.insetBy(dx: -4.0, dy: 0.0))
         }
-        return AstroMusicQuickControlPolicy.acceptsHold(at: touch.location(in: self.view), titleArea: titleArea, excludedAreas: excluded)
+        return KyoMusicQuickControlPolicy.acceptsHold(at: touch.location(in: self.view), titleArea: titleArea, excludedAreas: excluded)
     }
 
-    @objc private func astroHeldMusicTitle(_ recognizer: UILongPressGestureRecognizer) {
+    @objc private func kyoHeldMusicTitle(_ recognizer: UILongPressGestureRecognizer) {
         if recognizer.state == .began {
-            let _ = self.astroMusicControls?()
+            let _ = self.kyoMusicControls?()
         }
     }
 

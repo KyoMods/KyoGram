@@ -9,7 +9,7 @@ import AccountContext
 import UniversalMediaPlayer
 import TelegramAudio
 import TelegramPresentationData
-import AstroSettings // KYOGRAM: Optional background notifications mode.
+import KyoSettings // KYOGRAM: Optional background notifications mode.
 
 private struct AccountTasks {
     let stateSynchronization: Bool
@@ -93,10 +93,10 @@ public final class SharedWakeupManager {
     private var keepIdleDisposable: Disposable?
     private var silenceAudioRenderer: MediaPlayerAudioRenderer?
     // KYOGRAM: The optional audio session is active only while backgrounded.
-    private var astroAudioEngine: AVAudioEngine?
-    private var astroAudioPlayer: AVAudioPlayerNode?
-    private var astroAudioInterrupted = false
-    private var astroInterruptionObserver: NSObjectProtocol?
+    private var kyoAudioEngine: AVAudioEngine?
+    private var kyoAudioPlayer: AVAudioPlayerNode?
+    private var kyoAudioInterrupted = false
+    private var kyoInterruptionObserver: NSObjectProtocol?
     
     private var accountsAndTasks: [(Account, Bool, AccountTasks)] = []
     
@@ -126,13 +126,13 @@ public final class SharedWakeupManager {
         self.acquireIdleExtension = acquireIdleExtension
         self.presentationData = presentationData
         // KYOGRAM: Yield to interruptions and resume only when iOS permits it.
-        self.astroInterruptionObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] notification in
+        self.kyoInterruptionObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] notification in
             guard let self, let value = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt, let type = AVAudioSession.InterruptionType(rawValue: value) else { return }
             if type == .began {
-                self.astroAudioInterrupted = true
+                self.kyoAudioInterrupted = true
             } else if type == .ended {
                 let options = AVAudioSession.InterruptionOptions(rawValue: notification.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0)
-                self.astroAudioInterrupted = !options.contains(.shouldResume)
+                self.kyoAudioInterrupted = !options.contains(.shouldResume)
             }
             self.checkTasks()
         }
@@ -169,7 +169,7 @@ public final class SharedWakeupManager {
             }
             strongSelf.inForeground = value
             if value {
-                strongSelf.astroAudioInterrupted = false // KYOGRAM: A foreground return allows a fresh attempt.
+                strongSelf.kyoAudioInterrupted = false // KYOGRAM: A foreground return allows a fresh attempt.
                 strongSelf.activeExplicitExtensionTimer?.invalidate()
                 strongSelf.activeExplicitExtensionTimer = nil
                 if let activeExplicitExtensionTask = strongSelf.activeExplicitExtensionTask {
@@ -387,11 +387,11 @@ public final class SharedWakeupManager {
     }
     
     deinit {
-        if let observer = self.astroInterruptionObserver {
+        if let observer = self.kyoInterruptionObserver {
             NotificationCenter.default.removeObserver(observer)
         }
-        self.astroAudioPlayer?.stop()
-        self.astroAudioEngine?.stop()
+        self.kyoAudioPlayer?.stop()
+        self.kyoAudioEngine?.stop()
         self.accountSettingsDisposable?.dispose()
         self.inForegroundDisposable?.dispose()
         self.hasActiveAudioSessionDisposable?.dispose()
@@ -1031,8 +1031,8 @@ public final class SharedWakeupManager {
             pendingMessageCount += tasks.importantTasks.pendingMessageCount
         }
         // KYOGRAM: Never take over Telegram's active playback or calls.
-        let keepAlive = !self.inForeground && !self.hasActiveAudioSession && !hasActiveCalls && !self.astroAudioInterrupted && AstroSettings().backgroundNotifications && AstroSettings().extendedBackgroundNotifications
-        if keepAlive && self.astroAudioEngine == nil {
+        let keepAlive = !self.inForeground && !self.hasActiveAudioSession && !hasActiveCalls && !self.kyoAudioInterrupted && KyoSettings().backgroundNotifications && KyoSettings().extendedBackgroundNotifications
+        if keepAlive && self.kyoAudioEngine == nil {
             do {
                 let session = AVAudioSession.sharedInstance()
                 try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
@@ -1041,7 +1041,7 @@ public final class SharedWakeupManager {
                 let player = AVAudioPlayerNode()
                 let format = AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 1)!
                 guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 44100) else {
-                    throw NSError(domain: "AstroBackgroundAudio", code: 1)
+                    throw NSError(domain: "KyoBackgroundAudio", code: 1)
                 }
                 buffer.frameLength = buffer.frameCapacity
                 if let samples = buffer.floatChannelData?.pointee {
@@ -1052,22 +1052,22 @@ public final class SharedWakeupManager {
                 try engine.start()
                 player.scheduleBuffer(buffer, at: nil, options: .loops)
                 player.play()
-                self.astroAudioEngine = engine
-                self.astroAudioPlayer = player
+                self.kyoAudioEngine = engine
+                self.kyoAudioPlayer = player
             } catch {
-                Logger.shared.log("AstroNotifications", "Background audio failed: \(error)")
+                Logger.shared.log("KyoNotifications", "Background audio failed: \(error)")
                 try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
             }
-        } else if !keepAlive, let engine = self.astroAudioEngine {
-            self.astroAudioPlayer?.stop()
+        } else if !keepAlive, let engine = self.kyoAudioEngine {
+            self.kyoAudioPlayer?.stop()
             engine.stop()
-            self.astroAudioPlayer = nil
-            self.astroAudioEngine = nil
+            self.kyoAudioPlayer = nil
+            self.kyoAudioEngine = nil
             if !self.hasActiveAudioSession && !hasActiveCalls {
                 do {
                     try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
                 } catch {
-                    Logger.shared.log("AstroNotifications", "Background audio deactivation failed: \(error)")
+                    Logger.shared.log("KyoNotifications", "Background audio deactivation failed: \(error)")
                 }
             }
         }
@@ -1216,18 +1216,18 @@ public final class SharedWakeupManager {
     private func updateAccounts(hasTasks: Bool, endTaskAfterTransactionsComplete: UIBackgroundTaskIdentifier?) {
         let hasBackgroundLocationTask = self.accountsAndTasks.contains(where: { $0.2.backgroundLocation })
         
-        if self.inForeground || self.hasActiveAudioSession || self.isInBackgroundExtension || self.backgroundProcessingTaskId != nil || self.backgroundStoryProcessingTaskId != nil || hasBackgroundLocationTask || (hasTasks && self.currentExternalCompletion != nil) || self.activeExplicitExtensionTimer != nil || self.silenceAudioRenderer != nil || self.astroAudioEngine != nil { // KYOGRAM: Keep accounts active while audio is running.
+        if self.inForeground || self.hasActiveAudioSession || self.isInBackgroundExtension || self.backgroundProcessingTaskId != nil || self.backgroundStoryProcessingTaskId != nil || hasBackgroundLocationTask || (hasTasks && self.currentExternalCompletion != nil) || self.activeExplicitExtensionTimer != nil || self.silenceAudioRenderer != nil || self.kyoAudioEngine != nil { // KYOGRAM: Keep accounts active while audio is running.
             Logger.shared.log("Wakeup", "enableBeginTransactions: true (active)")
             
             for (account, primary, tasks) in self.accountsAndTasks {
                 account.postbox.setCanBeginTransactions(true)
                 
-                if (self.inForeground && primary) || !tasks.isEmpty || (self.activeExplicitExtensionTimer != nil && primary) || self.astroAudioEngine != nil { // KYOGRAM: Receive updates for each active account.
+                if (self.inForeground && primary) || !tasks.isEmpty || (self.activeExplicitExtensionTimer != nil && primary) || self.kyoAudioEngine != nil { // KYOGRAM: Receive updates for each active account.
                     account.shouldBeServiceTaskMaster.set(.single(.always))
                 } else {
                     account.shouldBeServiceTaskMaster.set(.single(.never))
                 }
-                account.shouldExplicitelyKeepWorkerConnections.set(.single(tasks.backgroundAudio || tasks.backgroundLocation || tasks.importantTasks.pendingStoryCount != 0 || tasks.importantTasks.pendingMessageCount != 0 || self.astroAudioEngine != nil)) // KYOGRAM: Keep the existing Telegram connections alive.
+                account.shouldExplicitelyKeepWorkerConnections.set(.single(tasks.backgroundAudio || tasks.backgroundLocation || tasks.importantTasks.pendingStoryCount != 0 || tasks.importantTasks.pendingMessageCount != 0 || self.kyoAudioEngine != nil)) // KYOGRAM: Keep the existing Telegram connections alive.
                 account.shouldKeepOnlinePresence.set(.single(primary && self.inForeground))
                 account.applicationInForeground.set(.single(self.inForeground))
                 account.shouldKeepBackgroundDownloadConnections.set(.single(tasks.backgroundDownloads))

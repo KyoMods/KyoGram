@@ -1,6 +1,6 @@
-import AstroSettings
+import KyoSettings
 import Foundation
-import AstroSettings
+import KyoSettings
 import UIKit
 import TelegramCore
 import AsyncDisplayKit
@@ -473,7 +473,7 @@ private func ephemeralReplacementContextMenuItems(chatPresentationInterfaceState
                 })))
             }
 
-            if !AstroChatOptions().menuPreference(.hideReport, accountId: context.account.peerId.toInt64()) {
+            if !KyoChatOptions().menuPreference(.hideReport, accountId: context.account.peerId.toInt64()) {
                 actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ContextMenuReport, icon: { theme in
                     return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Report"), color: theme.contextMenu.primaryColor)
                 }, action: { controller, _ in
@@ -497,20 +497,20 @@ private func ephemeralReplacementContextMenuItems(chatPresentationInterfaceState
 
 /// Both the ordinary message menu and the first tab of the long-pressed poll option use this guard.
 /// No fetch, vote, voter identity lookup, or fallback for results Telegram has withheld.
-func astroVisiblePollPreviewMenuItem(chatPresentationInterfaceState: ChatPresentationInterfaceState, context: AccountContext, message: EngineRawMessage, controllerInteraction: ChatControllerInteraction) -> ContextMenuItem? {
-    guard AstroChatOptions().contains(.pollResultPreview, accountId: context.account.peerId.toInt64()),
+func kyoVisiblePollPreviewMenuItem(chatPresentationInterfaceState: ChatPresentationInterfaceState, context: AccountContext, message: EngineRawMessage, controllerInteraction: ChatControllerInteraction) -> ContextMenuItem? {
+    guard KyoChatOptions().contains(.pollResultPreview, accountId: context.account.peerId.toInt64()),
           !chatPresentationInterfaceState.copyProtectionEnabled, !message.isCopyProtected(),
           !chatPresentationInterfaceState.myCopyProtectionEnabled, message.id.namespace == Namespaces.Message.Cloud,
           message.id.peerId.namespace != Namespaces.Peer.SecretChat, !message.containsSecretMedia, !message.isEphemeral,
           message.restrictedContentAttribute == nil,
           let poll = message.media.first(where: { $0 is TelegramMediaPoll }) as? TelegramMediaPoll,
           poll.pollId.namespace == Namespaces.Media.CloudPoll, let votes = poll.results.voters,
-          AstroMessageMenuPreview.canShowPollCounts(isPublic: poll.publicity == .public, hasVotes: (poll.results.totalVoters ?? 0) > 0,
+          KyoMessageMenuPreview.canShowPollCounts(isPublic: poll.publicity == .public, hasVotes: (poll.results.totalVoters ?? 0) > 0,
               isClosed: poll.isClosed, hiddenUntilClose: poll.hideResultsUntilClose, isCreator: poll.isCreator,
               hasVisibleSelectedCount: votes.contains(where: { $0.selected && $0.count != nil })) else {
         return nil
     }
-    let counts = AstroMessageMenuPreview.visiblePollCountLines(poll.options.map { option in
+    let counts = KyoMessageMenuPreview.visiblePollCountLines(poll.options.map { option in
         return (label: option.text, count: votes.first(where: { $0.opaqueIdentifier == option.opaqueIdentifier })?.count)
     })
     guard !counts.isEmpty else { return nil }
@@ -1006,14 +1006,14 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
     default:
         isOrdinaryHistory = false
     }
-    let textScale: Signal<AstroChatTextScale?, NoError>
+    let textScale: Signal<KyoChatTextScale?, NoError>
     if isOrdinaryHistory, !isEmbeddedMode, messages.count == 1, !isAction,
        case .standard(.default) = chatPresentationInterfaceState.mode,
        case let .peer(peerId) = chatPresentationInterfaceState.chatLocation,
-       message.id.peerId == peerId, astroHistoryAllowsText(message),
+       message.id.peerId == peerId, kyoHistoryAllowsText(message),
        chatPresentationInterfaceState.presentationReady, !chatPresentationInterfaceState.isNotAccessible,
        !chatPresentationInterfaceState.copyProtectionEnabled, !chatPresentationInterfaceState.myCopyProtectionEnabled {
-        textScale = astroDeviceChatTextScale(account: context.account, peerId: peerId, keepUpdated: false)
+        textScale = kyoDeviceChatTextScale(account: context.account, peerId: peerId, keepUpdated: false)
     } else {
         textScale = .single(nil)
     }
@@ -1026,7 +1026,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
 
         var actions: [ContextMenuItem] = []
         if let textScale {
-            actions.append(astroDeviceChatTextScaleMenuItem(context: context, peerId: message.id.peerId, current: textScale, interaction: controllerInteraction))
+            actions.append(kyoDeviceChatTextScaleMenuItem(context: context, peerId: message.id.peerId, current: textScale, interaction: controllerInteraction))
         }
 
         if messages.count == 1, !isEmbeddedMode, !isAction, message.id.namespace == Namespaces.Message.Cloud,
@@ -1034,7 +1034,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
            case let .peer(peerId) = chatPresentationInterfaceState.chatLocation,
            peerId == message.id.peerId, peerId.namespace == Namespaces.Peer.CloudUser,
            peerId != context.account.peerId, !peerId.isRepliesOrVerificationCodes {
-            let privacy = AstroPrivacySettings(accountId: context.account.peerId.toInt64())
+            let privacy = KyoPrivacySettings(accountId: context.account.peerId.toInt64())
             if !privacy.automaticallyReadsPrivateChat(peerId: peerId.toInt64()) {
                 actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.kyoText("Chat.ReadReceipt.MarkThrough", "Mark this and earlier messages as read", "Отметить это и предыдущие как прочитанные"), icon: { _ in nil }, action: { controller, completion in
                     let apply = {
@@ -1064,11 +1064,11 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
            chatPresentationInterfaceState.presentationReady, !chatPresentationInterfaceState.isNotAccessible,
            !chatPresentationInterfaceState.copyProtectionEnabled, !chatPresentationInterfaceState.myCopyProtectionEnabled,
            case let .peer(peerId) = chatPresentationInterfaceState.chatLocation, peerId == message.id.peerId,
-           let selection = AstroOwnTextSelection(messages: [message], selectedIds: [message.id], accountPeerId: context.account.peerId) {
-            let canOfferExcerptFormats = astroMakeOwnTextExcerpt([message]) != nil
+           let selection = KyoOwnTextSelection(messages: [message], selectedIds: [message.id], accountPeerId: context.account.peerId) {
+            let canOfferExcerptFormats = kyoMakeOwnTextExcerpt([message]) != nil
             actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.kyoText("Chat.Export.OwnMessage", "Export My Text…", "Экспортировать мой текст…"), icon: { _ in nil }, action: { controller, _ in
                 controller?.dismiss(completion: {
-                    astroChooseOwnTextExport(context: context, controllerInteraction: controllerInteraction, selection: selection, canOfferExcerptFormats: canOfferExcerptFormats)
+                    kyoChooseOwnTextExport(context: context, controllerInteraction: controllerInteraction, selection: selection, canOfferExcerptFormats: canOfferExcerptFormats)
                 })
             })))
         }
@@ -1293,15 +1293,15 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             }
         }
         
-        let astroOptions = AstroChatOptions()
-        let astroAccountId = context.account.peerId.toInt64()
-        let astroMenuOptions = astroOptions.enabledMenuOptions(accountId: astroAccountId)
+        let kyoOptions = KyoChatOptions()
+        let kyoAccountId = context.account.peerId.toInt64()
+        let kyoMenuOptions = kyoOptions.enabledMenuOptions(accountId: kyoAccountId)
         var isReplyThreadHead = false
         if case let .replyThread(replyThreadMessage) = chatPresentationInterfaceState.chatLocation {
             isReplyThreadHead = messages[0].id == replyThreadMessage.effectiveTopId
         }
         
-        if !isPinnedMessages, !isReplyThreadHead, data.canReply, !astroMenuOptions.contains(.hideReply) {
+        if !isPinnedMessages, !isReplyThreadHead, data.canReply, !kyoMenuOptions.contains(.hideReply) {
             actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ContextMenuReply, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Reply"), color: theme.actionSheet.primaryTextColor)
             }, action: { c, _ in
@@ -1318,11 +1318,11 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
         let canAppendToLocalDraft = !isEmbeddedMode && !isPinnedMessages && !isScheduled
             && chatPresentationInterfaceState.presentationReady && !chatPresentationInterfaceState.isNotAccessible
             && chatPresentationInterfaceState.interfaceState.editMessage == nil
-            && AstroQuickReplies.permitsComposerInsertion(messagePeerIds: messages.map { $0.id.peerId },
+            && KyoQuickReplies.permitsComposerInsertion(messagePeerIds: messages.map { $0.id.peerId },
                 chatPeerId: chatPresentationInterfaceState.chatLocation.peerId)
             && canSendMessagesToChat(chatPresentationInterfaceState)
         if canAppendToLocalDraft {
-            let phrases = AstroQuickReplies().phrases(accountId: context.account.id.int64)
+            let phrases = KyoQuickReplies().phrases(accountId: context.account.id.int64)
             if !phrases.isEmpty {
                 actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.kyoText("Chat.SavedPhrases.Insert", "Insert Saved Phrase", "Вставить сохранённую фразу"), icon: { _ in nil }, action: { controller, _ in
                     let choices: [ContextMenuItem] = phrases.map { phrase in
@@ -1330,7 +1330,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                             let insert = {
                                 interfaceInteraction.updateTextInputStateAndMode { current, _ in
                                     let draft = current.inputText
-                                    let appended = AstroQuickReplies.textToAppend(phrase, after: draft.string)
+                                    let appended = KyoQuickReplies.textToAppend(phrase, after: draft.string)
                                     return (current.replacingFlatRange(NSRange(location: draft.length, length: 0), with: appended), .text)
                                 }
                             }
@@ -1516,9 +1516,9 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
         }
         
         let isCopyProtected = chatPresentationInterfaceState.copyProtectionEnabled || message.isCopyProtected()
-        if canAppendToLocalDraft, messages.count == 1, astroOptions.contains(.repeatTextInComposer, accountId: astroAccountId),
+        if canAppendToLocalDraft, messages.count == 1, kyoOptions.contains(.repeatTextInComposer, accountId: kyoAccountId),
            message.id.namespace == Namespaces.Message.Cloud, message.id.peerId.namespace != Namespaces.Peer.SecretChat,
-           !isCopyProtected, astroHistoryAllowsText(message) {
+           !isCopyProtected, kyoHistoryAllowsText(message) {
             actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.kyoText("Chat.Message.RepeatText", "Repeat Text in Composer", "Добавить текст в черновик"), icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Copy"), color: theme.actionSheet.primaryTextColor)
             }, action: { _, dismiss in
@@ -1526,16 +1526,16 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 // Append structurally instead of rebuilding or replacing the sender's current draft.
                 interfaceInteraction.updateTextInputStateAndMode { current, _ in
                     let draft = current.inputText
-                    let plain = AstroQuickReplies.textToAppend(message.text, after: draft.string)
+                    let plain = KyoQuickReplies.textToAppend(message.text, after: draft.string)
                     return (current.replacingFlatRange(NSRange(location: draft.length, length: 0), with: plain), .text)
                 }
             })))
         }
-        if messages.count == 1, astroMenuOptions.contains(.showLimitedJSON), !isCopyProtected,
+        if messages.count == 1, kyoMenuOptions.contains(.showLimitedJSON), !isCopyProtected,
            !chatPresentationInterfaceState.myCopyProtectionEnabled, !message.flags.contains(.Incoming),
            message.author?.id == context.account.peerId, message.forwardInfo == nil, !message.isEphemeral,
-           message.id.peerId.namespace != Namespaces.Peer.SecretChat, astroHistoryAllowsText(message),
-           let preview = AstroMessageMenuPreview.textJSON(message.text) {
+           message.id.peerId.namespace != Namespaces.Peer.SecretChat, kyoHistoryAllowsText(message),
+           let preview = KyoMessageMenuPreview.textJSON(message.text) {
             let title = chatPresentationInterfaceState.strings.kyoText("Chat.Message.PreviewTextJSON", "Preview Text as JSON", "Посмотреть текст в JSON")
             actions.append(.action(ContextMenuActionItem(text: title, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Info"), color: theme.actionSheet.primaryTextColor)
@@ -1553,7 +1553,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
                 }
             })))
         }
-        if messages.count == 1, let pollPreview = astroVisiblePollPreviewMenuItem(chatPresentationInterfaceState: chatPresentationInterfaceState, context: context, message: message, controllerInteraction: controllerInteraction) {
+        if messages.count == 1, let pollPreview = kyoVisiblePollPreviewMenuItem(chatPresentationInterfaceState: chatPresentationInterfaceState, context: context, message: message, controllerInteraction: controllerInteraction) {
             actions.append(pollPreview)
         }
         if !messageText.isEmpty || richMessageMarkdown != nil || (resourceAvailable && isImage) || diceEmoji != nil {
@@ -1774,7 +1774,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             }
         }
         
-        if !isCopyProtected, !astroMenuOptions.contains(.hideSaveToFiles) {
+        if !isCopyProtected, !kyoMenuOptions.contains(.hideSaveToFiles) {
             for media in message.effectiveMedia {
                 if let file = media as? TelegramMediaFile {
                     if file.isMusic {
@@ -1826,7 +1826,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             }
         }
         
-        if let _ = threadId, !isPinnedMessages, !astroMenuOptions.contains(.hideThread) {
+        if let _ = threadId, !isPinnedMessages, !kyoMenuOptions.contains(.hideThread) {
             let text: String
             if threadMessageCount != 0 {
                 text = chatPresentationInterfaceState.strings.Conversation_ContextViewReplies(Int32(threadMessageCount))
@@ -1968,7 +1968,7 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             canPin = false
         }
         
-        if canPin, !astroMenuOptions.contains(.hidePins) {
+        if canPin, !kyoMenuOptions.contains(.hidePins) {
             var pinnedSelectedMessageId: EngineMessage.Id?
             for message in messages {
                 if message.tags.contains(.pinned) {
@@ -2192,13 +2192,13 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
             }
         }
         
-        if data.messageActions.options.contains(.report), !astroMenuOptions.contains(.hideReport) {
+        if data.messageActions.options.contains(.report), !kyoMenuOptions.contains(.hideReport) {
             actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ContextMenuReport, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Report"), color: theme.actionSheet.primaryTextColor)
             }, action: { controller, f in
                 interfaceInteraction.reportMessages(messages, controller)
             })))
-        } else if !data.messageActions.options.contains(.report), message.id.peerId.isReplies, !astroMenuOptions.contains(.hideAuthorBlock) {
+        } else if !data.messageActions.options.contains(.report), message.id.peerId.isReplies, !kyoMenuOptions.contains(.hideAuthorBlock) {
             actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.Conversation_ContextMenuBlock, textColor: .destructive, icon: { theme in
                 return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Restrict"), color: theme.actionSheet.destructiveActionTextColor)
             }, action: { controller, f in

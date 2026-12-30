@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import TelegramCore
 
 // Shared with the actual black dim layer. Pattern intensity controls pattern
@@ -17,7 +17,7 @@ func kyoWallpaperPhotoDimOpacity(wallpaper: TelegramWallpaper, themeIsDark: Bool
 
 /// Both the halo around a message and the glow behind the chat sit over the
 /// displayed wallpaper, not a single gradient stop or a pattern's raw colors.
-public func kyoWallpaperEffectPaletteInput(wallpaper: TelegramWallpaper, accent: UInt32, themeIsDark: Bool) -> AstroWallpaperEffectPalette.Input {
+public func kyoWallpaperEffectPaletteInput(wallpaper: TelegramWallpaper, accent: UInt32, themeIsDark: Bool) -> KyoWallpaperEffectPalette.Input {
     let colors: [UInt32]
     switch wallpaper {
     case let .color(rgb):
@@ -25,18 +25,18 @@ public func kyoWallpaperEffectPaletteInput(wallpaper: TelegramWallpaper, accent:
     case let .gradient(value):
         colors = value.colors
     case let .file(value) where value.isPattern:
-        colors = AstroWallpaperEffectPalette.displayedPatternStops(value.settings.colors, intensity: value.settings.intensity)
+        colors = KyoWallpaperEffectPalette.displayedPatternStops(value.settings.colors, intensity: value.settings.intensity)
     default:
         colors = []
     }
-    return AstroWallpaperEffectPalette.Input(
+    return KyoWallpaperEffectPalette.Input(
         accent: accent, themeIsDark: themeIsDark, surfaceColors: colors,
         photoDimOpacity: kyoWallpaperPhotoDimOpacity(wallpaper: wallpaper, themeIsDark: themeIsDark)
     )
 }
 
-public extension AstroWallpaperEffectPalette.Input {
-    func resolve(wallpaperStats: WallpaperContentStats?) -> AstroWallpaperEffectPalette {
+public extension KyoWallpaperEffectPalette.Input {
+    func resolve(wallpaperStats: WallpaperContentStats?) -> KyoWallpaperEffectPalette {
         return self.resolve(contentIsDark: wallpaperStats?.isDark, photoBrightness: wallpaperStats?.photoBrightness, flatPhotoRGB: wallpaperStats?.flatPhotoRGB)
     }
 }

@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import Postbox
 import SwiftSignalKit
 internal import TelegramApi
@@ -369,13 +369,13 @@ public func currentAccount(allocateIfNotExists: Bool, networkArguments: NetworkI
 }
 
 public func logoutFromAccount(id: AccountRecordId, accountManager: AccountManager<TelegramAccountManagerTypes>, alreadyLoggedOutRemotely: Bool) -> Signal<Void, NoError> {
-    AstroLocalMessageHistory.shared.setEnabled(false, accountId: id.int64)
-    AstroContactNotes().clear(accountId: id.int64)
-    AstroQuickReplies().clear(accountId: id.int64)
-    AstroDeviceChatPins.shared.clear(accountId: id.int64, logout: true)
-    AstroTouchSoundPreferences().set(.off, accountId: id.int64)
+    KyoLocalMessageHistory.shared.setEnabled(false, accountId: id.int64)
+    KyoContactNotes().clear(accountId: id.int64)
+    KyoQuickReplies().clear(accountId: id.int64)
+    KyoDeviceChatPins.shared.clear(accountId: id.int64, logout: true)
+    KyoTouchSoundPreferences().set(.off, accountId: id.int64)
     #if os(iOS)
-    AstroReplyReminderScheduler.shared.clear(accountId: id.int64)
+    KyoReplyReminderScheduler.shared.clear(accountId: id.int64)
     #endif
     Logger.shared.log("AccountManager", "logoutFromAccount \(id)")
     return accountManager.transaction { transaction -> Void in

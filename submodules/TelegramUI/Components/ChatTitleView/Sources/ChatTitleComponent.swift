@@ -15,7 +15,7 @@ import PhoneNumberFormat
 import TelegramStringFormatting
 import EmojiStatusComponent
 import GlassBackgroundComponent
-import AstroSettings // KYOGRAM: Local activity preference.
+import KyoSettings // KYOGRAM: Local activity preference.
 import NewsFeedSupport
 
 /// The pill's labels as an expansion borrows them: frames in the content container's coordinates, and the colours they
@@ -617,12 +617,12 @@ public final class ChatTitleComponent: Component {
         
         private var component: ChatTitleComponent?
         private weak var state: EmptyComponentState?
-        private let astroObservationDisposable = MetaDisposable()
-        private var astroObservedAccount: EnginePeer.Id?
-        private var astroObservedPeer: EnginePeer.Id?
-        private var astroObservedTimestamp: Int32?
-        private var astroTypingStyle: ChatTypingIndicatorStyle?
-        private var astroTypingObservers: [NSObjectProtocol] = []
+        private let kyoObservationDisposable = MetaDisposable()
+        private var kyoObservedAccount: EnginePeer.Id?
+        private var kyoObservedPeer: EnginePeer.Id?
+        private var kyoObservedTimestamp: Int32?
+        private var kyoTypingStyle: ChatTypingIndicatorStyle?
+        private var kyoTypingObservers: [NSObjectProtocol] = []
         
         /// An agent bot's chat shows the agent's model under the title, and follows it when it changes.
         private var isObservingAgentSettings = false
@@ -636,17 +636,17 @@ public final class ChatTitleComponent: Component {
             super.init(frame: frame)
             
             let typingNotifications = [
-                AstroChatEffectsPreferences.didChange,
+                KyoChatEffectsPreferences.didChange,
                 UIAccessibility.reduceMotionStatusDidChangeNotification,
                 UIAccessibility.voiceOverStatusDidChangeNotification
             ]
-            self.astroTypingObservers = typingNotifications.map { name in
+            self.kyoTypingObservers = typingNotifications.map { name in
                 NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                     guard let self, let component = self.component else {
                         return
                     }
-                    let style = Self.resolveAstroTypingStyle(accountId: component.context.account.id.int64)
-                    guard self.astroTypingStyle != style else {
+                    let style = Self.resolveKyoTypingStyle(accountId: component.context.account.id.int64)
+                    guard self.kyoTypingStyle != style else {
                         return
                     }
                     self.state?.updated(transition: .immediate)
@@ -676,18 +676,18 @@ public final class ChatTitleComponent: Component {
         }
 
         deinit {
-            for observer in self.astroTypingObservers {
+            for observer in self.kyoTypingObservers {
                 NotificationCenter.default.removeObserver(observer)
             }
-            self.astroObservationDisposable.dispose()
+            self.kyoObservationDisposable.dispose()
             self.agentSettingsDisposable.dispose()
         }
         
-        private static func resolveAstroTypingStyle(accountId: Int64) -> ChatTypingIndicatorStyle {
+        private static func resolveKyoTypingStyle(accountId: Int64) -> ChatTypingIndicatorStyle {
             if UIAccessibility.isReduceMotionEnabled || UIAccessibility.isVoiceOverRunning {
                 return .stationary
             }
-            return AstroChatEffectsPreferences.shared.usesMotionEffect(.typingWave, accountId: accountId, reduceMotion: false) ? .wave : .standard
+            return KyoChatEffectsPreferences.shared.usesMotionEffect(.typingWave, accountId: accountId, reduceMotion: false) ? .wave : .standard
         }
 
         private func observeAgentSettings(context: AccountContext) {
@@ -751,20 +751,20 @@ public final class ChatTitleComponent: Component {
             if case let .peer(peerView, _, _, _, _, _, _, _, _) = component.content, peerView.peer is TelegramUser {
                 observedPeer = peerView.peerId
             }
-            if self.astroObservedAccount != component.context.account.peerId || self.astroObservedPeer != observedPeer {
-                self.astroObservedAccount = component.context.account.peerId
-                self.astroObservedPeer = observedPeer
-                self.astroObservedTimestamp = nil
+            if self.kyoObservedAccount != component.context.account.peerId || self.kyoObservedPeer != observedPeer {
+                self.kyoObservedAccount = component.context.account.peerId
+                self.kyoObservedPeer = observedPeer
+                self.kyoObservedTimestamp = nil
                 if let observedPeer {
                     let accountPeerId = component.context.account.peerId
-                    self.astroObservationDisposable.set((astroObservedActivity(account: component.context.account, peerId: observedPeer)
+                    self.kyoObservationDisposable.set((kyoObservedActivity(account: component.context.account, peerId: observedPeer)
                     |> deliverOnMainQueue).start(next: { [weak self] timestamp in
-                        guard let self, self.astroObservedAccount == accountPeerId, self.astroObservedPeer == observedPeer, self.astroObservedTimestamp != timestamp else { return }
-                        self.astroObservedTimestamp = timestamp
+                        guard let self, self.kyoObservedAccount == accountPeerId, self.kyoObservedPeer == observedPeer, self.kyoObservedTimestamp != timestamp else { return }
+                        self.kyoObservedTimestamp = timestamp
                         self.state?.updated(transition: .immediate)
                     }))
                 } else {
-                    self.astroObservationDisposable.set(nil)
+                    self.kyoObservationDisposable.set(nil)
                 }
             }
             
@@ -1201,7 +1201,7 @@ public final class ChatTitleComponent: Component {
                                     }
                                     var (string, activity) = stringAndActivityForUserPresence(strings: component.strings, dateTimeFormat: component.dateTimeFormat, presence: EnginePeer.Presence(userPresence), relativeTo: Int32(timestamp))
                                     // KYOGRAM: Mark local observations and preserve exact server presence.
-                                    if !activity, AstroSettings().saveObservedActivity(accountId: component.context.account.peerId.toInt64()), let observed = self.astroObservedTimestamp, observed <= Int32(timestamp) {
+                                    if !activity, KyoSettings().saveObservedActivity(accountId: component.context.account.peerId.toInt64()), let observed = self.kyoObservedTimestamp, observed <= Int32(timestamp) {
                                         switch userPresence.status {
                                         case .none, .recently, .lastWeek, .lastMonth:
                                             let approximatePresence = EnginePeer.Presence(status: .present(until: observed), lastActivity: 0)
@@ -1574,8 +1574,8 @@ public final class ChatTitleComponent: Component {
                 containerSize: CGSize(width: maxTitleWidth, height: 100.0)
             )
             
-            let typingStyle = Self.resolveAstroTypingStyle(accountId: component.context.account.id.int64)
-            self.astroTypingStyle = typingStyle
+            let typingStyle = Self.resolveKyoTypingStyle(accountId: component.context.account.id.int64)
+            self.kyoTypingStyle = typingStyle
             let _ = subtitleNode.transitionToState(state, animation: transition.animation.isImmediate || typingStyle == .stationary ? .none : .slide, typingStyle: typingStyle)
             let subtitleSize = subtitleNode.updateLayout(CGSize(width: max(1.0, availableSize.width - containerSideInset * 2.0), height: 100.0), alignment: isAssistant ? .left : .center)
             

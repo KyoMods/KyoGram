@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import UIKit
 import TelegramPresentationData
 import AccountContext
@@ -26,7 +26,7 @@ fileprivate struct InitialBannedRights {
 extension ChatControllerImpl {
     var deletionContextMenuResult: ContextMenuActionResult {
         if UIAccessibility.isReduceMotionEnabled || UIAccessibility.isVoiceOverRunning ||
-            AstroChatEffectsPreferences.shared.isEnabled(.hideDeleteParticles, accountId: self.context.account.id.int64) {
+            KyoChatEffectsPreferences.shared.isEnabled(.hideDeleteParticles, accountId: self.context.account.id.int64) {
             return .dismissDeletedContent
         }
         return .dismissWithoutContent
@@ -431,14 +431,14 @@ extension ChatControllerImpl {
     }
         
     func beginDeleteMessagesWithUndo(messageIds: Set<EngineMessage.Id>, type: InteractiveMessagesDeletionType) {
-        let astroOwnHistoryGeneration: UUID?
+        let kyoOwnHistoryGeneration: UUID?
         if case .standard(.default) = self.presentationInterfaceState.mode,
            self.presentationInterfaceState.subject == nil,
            self.controllerInteraction?.canReadHistory == true, let peerId = self.chatLocation.peerId,
            !messageIds.isEmpty, messageIds.allSatisfy({ $0.peerId == peerId && $0.namespace == Namespaces.Message.Cloud }) {
-            astroOwnHistoryGeneration = AstroLocalMessageHistory.shared.activeGeneration(accountId: self.context.account.id.int64)
+            kyoOwnHistoryGeneration = KyoLocalMessageHistory.shared.activeGeneration(accountId: self.context.account.id.int64)
         } else {
-            astroOwnHistoryGeneration = nil
+            kyoOwnHistoryGeneration = nil
         }
         var deleteImmediately = false
         if case .forEveryone = type {
@@ -450,7 +450,7 @@ extension ChatControllerImpl {
         }
         
         if deleteImmediately {
-            let _ = self.context.engine.messages.deleteMessagesInteractively(messageIds: Array(messageIds), type: type, astroOwnHistoryGeneration: astroOwnHistoryGeneration).startStandalone()
+            let _ = self.context.engine.messages.deleteMessagesInteractively(messageIds: Array(messageIds), type: type, kyoOwnHistoryGeneration: kyoOwnHistoryGeneration).startStandalone()
             return
         }
         
@@ -462,7 +462,7 @@ extension ChatControllerImpl {
                 return false
             }
             if value == .commit {
-                let _ = self.context.engine.messages.deleteMessagesInteractively(messageIds: Array(messageIds), type: type, astroOwnHistoryGeneration: astroOwnHistoryGeneration).startStandalone()
+                let _ = self.context.engine.messages.deleteMessagesInteractively(messageIds: Array(messageIds), type: type, kyoOwnHistoryGeneration: kyoOwnHistoryGeneration).startStandalone()
                 return true
             } else if value == .undo {
                 self.chatDisplayNode.historyNode.ignoreMessageIds = Set()

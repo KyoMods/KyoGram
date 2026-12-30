@@ -119,7 +119,7 @@ import AudioWaveform
 import PeerNameColorScreen
 import ChatEmptyNode
 import ChatMediaInputStickerGridItem
-import AstroSettings // KYOGRAM
+import KyoSettings // KYOGRAM
 
 extension ChatControllerImpl {
     func requestAudioRecorder(beginWithTone: Bool, existingDraft: ChatInterfaceMediaDraftState.Audio? = nil) {
@@ -149,12 +149,12 @@ extension ChatControllerImpl {
     
     // KYOGRAM: prompt before constructing the recorder, so Cancel never starts capture.
     func requestVideoRecorder() {
-        let settings = AstroMediaSettings()
+        let settings = KyoMediaSettings()
         guard self.videoRecorderValue == nil, self.audioRecorderValue == nil else {
             return
         }
         let configuredFront = settings.roundCamera.initialFrontCamera(lastUsedFront: settings.roundLastUsedFront)
-        if let astroFrontCamera = self.astroRoundCameraSelection.consume(configuredFront: configuredFront) {
+        if let kyoFrontCamera = self.kyoRoundCameraSelection.consume(configuredFront: configuredFront) {
             if let currentInputPanelFrame = self.chatDisplayNode.currentInputPanelFrame() {
                 if self.recorderFeedback == nil {
                     self.recorderFeedback = HapticFeedback()
@@ -188,8 +188,8 @@ extension ChatControllerImpl {
                     viewOnceAvailable: viewOnceAvailable,
                     inputPanelFrame: (currentInputPanelFrame, self.chatDisplayNode.inputNode != nil),
                     chatNode: self.chatDisplayNode,
-                    astroInitialFrontCamera: astroFrontCamera,
-                    astroCameraDidChange: { settings.roundLastUsedFront = $0 },
+                    kyoInitialFrontCamera: kyoFrontCamera,
+                    kyoCameraDidChange: { settings.roundLastUsedFront = $0 },
                     completion: { [weak self] message, silentPosting, scheduleTime, repeatPeriod in
                         guard let self, let videoController = self.videoRecorderValue else {
                             return
@@ -253,23 +253,23 @@ extension ChatControllerImpl {
                 self.videoRecorder.set(.single(controller))
             }
         } else {
-            guard !self.astroRoundCameraPickerActive else {
+            guard !self.kyoRoundCameraPickerActive else {
                 return
             }
-            self.astroRoundCameraPickerActive = true
+            self.kyoRoundCameraPickerActive = true
             let pick: (Bool) -> Void = { [weak self] front in
                 guard let self else { return }
-                self.astroRoundCameraPickerActive = false
+                self.kyoRoundCameraPickerActive = false
                 guard self.isViewLoaded, self.view.window != nil else { return }
-                self.astroRoundCameraSelection.select(front: front)
+                self.kyoRoundCameraSelection.select(front: front)
             }
             let cancel = self.presentationData.strings.Common_Cancel
             self.present(textAlertController(context: self.context, updatedPresentationData: self.updatedPresentationData, title: self.presentationData.strings.kyoText("Chat.RoundCamera.Title", "Video Message Camera", "Камера для кружка"), text: self.presentationData.strings.kyoText("Chat.RoundCamera.Message", "Choose a camera, then hold the record button again.", "Выберите камеру, затем снова зажмите кнопку записи."), actions: [
                 TextAlertAction(type: .defaultAction, title: self.presentationData.strings.kyoText("Chat.RoundCamera.Front", "Front Camera", "Передняя камера"), action: { pick(true) }),
                 TextAlertAction(type: .genericAction, title: self.presentationData.strings.kyoText("Chat.RoundCamera.Rear", "Rear Camera", "Задняя камера"), action: { pick(false) }),
                 TextAlertAction(type: .genericAction, title: cancel, action: { [weak self] in
-                    self?.astroRoundCameraPickerActive = false
-                    self?.astroRoundCameraSelection.clear()
+                    self?.kyoRoundCameraPickerActive = false
+                    self?.kyoRoundCameraSelection.clear()
                 }),
             ], actionLayout: .vertical, dismissOnOutsideTap: false), in: .window(.root))
         }

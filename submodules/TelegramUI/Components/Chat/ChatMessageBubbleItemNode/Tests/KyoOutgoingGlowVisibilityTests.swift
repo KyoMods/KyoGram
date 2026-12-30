@@ -14,7 +14,7 @@ final class KyoOutgoingGlowVisibilityTests: XCTestCase {
         let image = try XCTUnwrap(ChatMessageShadowNode.glowImage(type: .outgoing(.None), glow:
             ChatMessageShadowNode.Glow(color: .cyan, minCornerRadius: 5, maxCornerRadius: 16)))
         let frame = CGRect(x: 100, y: 4, width: 110, height: 45)
-        row.updateAstroGlowImage(image, backgroundFrame: frame, animation: .None)
+        row.updateKyoGlowImage(image, backgroundFrame: frame, animation: .None)
         let halo = try XCTUnwrap(source.contentNode.subnodes?.compactMap { $0 as? ASImageNode }.first { $0.image === image })
         let background = try XCTUnwrap(source.contentNode.subnodes?.first { $0 is ChatMessageBackground })
         XCTAssertFalse(halo.isHidden)
@@ -23,7 +23,7 @@ final class KyoOutgoingGlowVisibilityTests: XCTestCase {
         // Mirror AnimatingItemNode's text-send callbacks (there is no willUpdate callback).
         source.isExtractedToContextPreview = true
         didExtract(true)
-        row.updateAstroGlowImage(image, backgroundFrame: frame, animation: .None)
+        row.updateKyoGlowImage(image, backgroundFrame: frame, animation: .None)
         XCTAssertTrue(halo.isHidden)
         source.isExtractedToContextPreview = false
         didExtract(false)
@@ -43,7 +43,7 @@ final class KyoOutgoingGlowVisibilityTests: XCTestCase {
         // A setting disabled mid-flight must not be re-created by landing.
         source.isExtractedToContextPreview = true
         didExtract(true)
-        row.updateAstroGlowImage(nil, backgroundFrame: frame, animation: .None)
+        row.updateKyoGlowImage(nil, backgroundFrame: frame, animation: .None)
         source.isExtractedToContextPreview = false
         didExtract(false)
         XCTAssertNil(halo.supernode)

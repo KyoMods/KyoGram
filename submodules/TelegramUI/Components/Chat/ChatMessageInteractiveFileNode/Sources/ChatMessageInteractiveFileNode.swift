@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings // KYOGRAM
+import KyoSettings // KYOGRAM
 import UIKit
 import AsyncDisplayKit
 import SwiftSignalKit
@@ -1012,8 +1012,8 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                 if let transcribedText = transcribedText, case .expanded = effectiveAudioTranscriptionState {
                     switch transcribedText {
                     case let .success(text, isPending):
-                        let splitTranscription = AstroMediaSettings().splitTranscription
-                        let displayText = AstroTranscriptFormatting.displayText(text, enabled: splitTranscription, isPending: isPending)
+                        let splitTranscription = KyoMediaSettings().splitTranscription
+                        let displayText = KyoTranscriptFormatting.displayText(text, enabled: splitTranscription, isPending: isPending)
                         textString = NSAttributedString(string: displayText, font: textFont, textColor: messageTheme.primaryTextColor)
                         
                         if isPending {
@@ -1026,7 +1026,7 @@ public final class ChatMessageInteractiveFileNode: ASDisplayNode {
                                 isTranslating = true
                                 for attribute in arguments.message.attributes {
                                     if let attribute = attribute as? TranslationMessageAttribute, !attribute.text.isEmpty, attribute.toLang == translateToLanguage {
-                                        let displayText = AstroTranscriptFormatting.displayText(attribute.text, enabled: splitTranscription, isPending: false)
+                                        let displayText = KyoTranscriptFormatting.displayText(attribute.text, enabled: splitTranscription, isPending: false)
                                         textString = NSAttributedString(string: displayText, font: textFont, textColor: messageTheme.primaryTextColor)
                                         isTranslating = false
                                         break

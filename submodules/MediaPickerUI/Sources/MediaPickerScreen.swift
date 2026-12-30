@@ -339,19 +339,19 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
     private let canBoostToUnrestrict: Bool
     fileprivate let paidMediaAllowed: Bool
     fileprivate let subject: Subject
-    fileprivate let astroShowAttachmentCamera: Bool
-    fileprivate let astroLiveAttachmentCameraPreview: Bool
+    fileprivate let kyoShowAttachmentCamera: Bool
+    fileprivate let kyoLiveAttachmentCameraPreview: Bool
 
-    fileprivate var astroShowCameraForPicker: Bool {
+    fileprivate var kyoShowCameraForPicker: Bool {
         if case .assets(nil, .default) = self.subject {
-            return self.astroShowAttachmentCamera && (self.bannedSendPhotos == nil || self.bannedSendVideos == nil)
+            return self.kyoShowAttachmentCamera && (self.bannedSendPhotos == nil || self.bannedSendVideos == nil)
         }
         return true
     }
 
-    fileprivate var astroCanRequestCameraForPicker: Bool {
+    fileprivate var kyoCanRequestCameraForPicker: Bool {
         if case .assets(nil, .default) = self.subject {
-            return self.astroShowCameraForPicker && self.astroLiveAttachmentCameraPreview
+            return self.kyoShowCameraForPicker && self.kyoLiveAttachmentCameraPreview
         }
         return true
     }
@@ -378,13 +378,13 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
     private let selectedButtonNode: SelectedButtonNode
     
     public var openCamera: ((Any?) -> Void)?
-    public var astroOpenRoundVideoPicker: (title: String, action: () -> Void)? // KYOGRAM
-    public var astroOpenRecentPhotoPicker: (label: String, action: () -> Void)?
-    private var astroMediaSubjectTitle: String?
+    public var kyoOpenRoundVideoPicker: (title: String, action: () -> Void)? // KYOGRAM
+    public var kyoOpenRecentPhotoPicker: (label: String, action: () -> Void)?
+    private var kyoMediaSubjectTitle: String?
 
-    public func astroConfigureRecentPhotoPreview(title: String) {
-        self.astroMediaSubjectTitle = title
-        self.interaction?.editingState.astroPreserveSelectedImportedPhotoHD = true
+    public func kyoConfigureRecentPhotoPreview(title: String) {
+        self.kyoMediaSubjectTitle = title
+        self.interaction?.editingState.kyoPreserveSelectedImportedPhotoHD = true
     }
     public var opensChatCameraWithHolder = false
     public var presentSchedulePicker: (Bool, @escaping (Int32, Bool) -> Void) -> Void = { _, _ in }
@@ -494,7 +494,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
         
         fileprivate let cameraWrapperView: MediaPickerCameraWrapperView
         fileprivate var cameraView: TGAttachmentCameraView?
-        private var astroStaticCameraButton: UIButton?
+        private var kyoStaticCameraButton: UIButton?
         
         fileprivate var modernCamera: CameraProtocol?
         fileprivate var modernCameraView: CameraSimplePreviewView?
@@ -941,9 +941,9 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                 isSimulator: isSimulator
             )
             if case .assets(nil, .default) = controller.subject {
-                if !controller.astroShowCameraForPicker {
+                if !controller.kyoShowCameraForPicker {
                     cameraCellBranch = .none
-                } else if !controller.astroLiveAttachmentCameraPreview {
+                } else if !controller.kyoLiveAttachmentCameraPreview {
                     cameraCellBranch = .none
                     // KYOGRAM: a normal button must not create or start an AVCaptureSession.
                     let button = UIButton(type: .system)
@@ -951,9 +951,9 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                     button.tintColor = self.presentationData.theme.list.itemAccentColor
                     button.backgroundColor = self.presentationData.theme.list.plainBackgroundColor
                     button.accessibilityLabel = self.presentationData.strings.Attachment_OpenCamera
-                    button.addTarget(self, action: #selector(self.astroOpenCameraFromTile), for: .touchUpInside)
+                    button.addTarget(self, action: #selector(self.kyoOpenCameraFromTile), for: .touchUpInside)
                     button.isHidden = true
-                    self.astroStaticCameraButton = button
+                    self.kyoStaticCameraButton = button
                     self.gridHost.cameraHostView.addSubview(button)
                 }
             }
@@ -1095,7 +1095,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             }
         }
         
-        @objc private func astroOpenCameraFromTile() {
+        @objc private func kyoOpenCameraFromTile() {
             guard !self.openingMedia else { return }
             self.dismissInput()
             self.controller?.openCamera?(nil)
@@ -1370,7 +1370,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                 } else if case let .noAccess(previousCameraAccess) = previousState, previousCameraAccess != cameraAccess {
                     updateLayout = true
                 }
-                if controller.astroCanRequestCameraForPicker, case .notDetermined = cameraAccess, !self.requestedCameraAccess, mediaPickerRequestsCameraAccess(subject: controller.subject.cameraCellSubject) {
+                if controller.kyoCanRequestCameraForPicker, case .notDetermined = cameraAccess, !self.requestedCameraAccess, mediaPickerRequestsCameraAccess(subject: controller.subject.cameraCellSubject) {
                     self.requestedCameraAccess = true
                     self.mediaAssetsContext.requestCameraAccess()
                 }
@@ -1417,7 +1417,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                     }
                     #endif
                     
-                    if controller.astroCanRequestCameraForPicker, !stories, case .notDetermined = cameraAccess, !self.requestedCameraAccess, mediaPickerRequestsCameraAccess(subject: controller.subject.cameraCellSubject) {
+                    if controller.kyoCanRequestCameraForPicker, !stories, case .notDetermined = cameraAccess, !self.requestedCameraAccess, mediaPickerRequestsCameraAccess(subject: controller.subject.cameraCellSubject) {
                         self.requestedCameraAccess = true
                         self.mediaAssetsContext.requestCameraAccess()
                     }
@@ -2410,7 +2410,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             
             var cutoutRects: [CGRect] = []
             var cameraRect: CGRect? = CGRect(origin: CGPoint(x: layout.safeInsets.left, y: 0.0), size: CGSize(width: itemWidth, height: itemWidth * 2.0 + 1.0))
-            if self.cameraView == nil && self.modernCameraView == nil && self.astroStaticCameraButton == nil {
+            if self.cameraView == nil && self.modernCameraView == nil && self.kyoStaticCameraButton == nil {
                 cameraRect = nil
             }
                         
@@ -2476,7 +2476,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                         }
                         manageHeight = manageNode.update(layout: layout, theme: self.presentationData.theme, strings: self.presentationData.strings, subject: .limitedMedia, transition: transition)
                         transition.updateFrame(node: manageNode, frame: CGRect(origin: CGPoint(x: 0.0, y: -manageHeight), size: CGSize(width: layout.size.width, height: manageHeight)))
-                    } else if controller.astroShowCameraForPicker, [.denied, .restricted].contains(cameraAccess) {
+                    } else if controller.kyoShowCameraForPicker, [.denied, .restricted].contains(cameraAccess) {
                         cameraRect = nil
                         
                         let manageNode: MediaPickerManageNode
@@ -2579,7 +2579,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                 selectionTransition.updateFrame(node: selectionNode, frame: innerBounds)
             }
             
-            if let button = self.astroStaticCameraButton {
+            if let button = self.kyoStaticCameraButton {
                 button.isHidden = cameraRect == nil
                 if let cameraRect {
                     transition.updateFrame(view: button, frame: self.gridHost.cameraFrame(for: cameraRect))
@@ -2632,7 +2632,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             if case let .noAccess(cameraAccess) = self.state {
                 self.controller?.titleView.isEnabled = false
                 
-                var hasCamera = controller.astroShowCameraForPicker && (cameraAccess == .authorized || (self.astroStaticCameraButton != nil && cameraAccess == .notDetermined))
+                var hasCamera = controller.kyoShowCameraForPicker && (cameraAccess == .authorized || (self.kyoStaticCameraButton != nil && cameraAccess == .notDetermined))
                 var story = false
                 var qrCode = false
                 if let subject = self.controller?.subject {
@@ -2752,9 +2752,9 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
         selectionContext: TGMediaSelectionContext? = nil,
         chatMediaEditorItemStore: ChatMediaEditorItemStore? = nil,
         saveEditedPhotos: Bool = false,
-        astroShowAttachmentCamera: Bool = true,
-        astroLiveAttachmentCameraPreview: Bool = true,
-        astroPreferHDPhoto: Bool = false,
+        kyoShowAttachmentCamera: Bool = true,
+        kyoLiveAttachmentCameraPreview: Bool = true,
+        kyoPreferHDPhoto: Bool = false,
         mainButtonState: AttachmentMainButtonState? = nil,
         mainButtonHidesOnSelection: Bool = false,
         mainButtonAction: (() -> Void)? = nil,
@@ -2783,8 +2783,8 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
         self.subject = subject
         self.forCollage = forCollage
         self.saveEditedPhotos = saveEditedPhotos
-        self.astroShowAttachmentCamera = astroShowAttachmentCamera
-        self.astroLiveAttachmentCameraPreview = astroLiveAttachmentCameraPreview
+        self.kyoShowAttachmentCamera = kyoShowAttachmentCamera
+        self.kyoLiveAttachmentCameraPreview = kyoLiveAttachmentCameraPreview
         self.chatMediaEditorItemStore = chatMediaEditorItemStore ?? (self.routesPickerGallery ? ChatMediaEditorItemStore() : nil)
         var isAssets = false
         var isDefaultMode = false
@@ -3088,8 +3088,8 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
         }
         self.interaction?.displayLivePhotoIcon = displayLivePhotoIcon
         
-        if astroPreferHDPhoto {
-            self.interaction?.editingState.astroApplyDefaultHighQualityPhoto()
+        if kyoPreferHDPhoto {
+            self.interaction?.editingState.kyoApplyDefaultHighQualityPhoto()
         } else if UserDefaults.standard.bool(forKey: "TG_photoHighQuality_v0") {
             self.interaction?.editingState.setHighQualityPhoto(true)
         }
@@ -3439,7 +3439,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                 moreIsVisible = true
             }
         } else if case let .media(media) = self.subject {
-            self.titleView.title = self.astroMediaSubjectTitle ?? (media.count == 1 ? self.presentationData.strings.Attachment_Pasteboard : self.presentationData.strings.Attachment_SelectedMedia(count))
+            self.titleView.title = self.kyoMediaSubjectTitle ?? (media.count == 1 ? self.presentationData.strings.Attachment_Pasteboard : self.presentationData.strings.Attachment_SelectedMedia(count))
             self.titleView.segmentsHidden = true
             moreIsVisible = true
         } else {
@@ -3479,7 +3479,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             }
             
             self.titleView.segmentsHidden = true
-            moreIsVisible = (count > 0 || self.astroOpenRoundVideoPicker != nil) && !self.subject.isFilesMode && !self.subject.isPassportMode
+            moreIsVisible = (count > 0 || self.kyoOpenRoundVideoPicker != nil) && !self.subject.isFilesMode && !self.subject.isPassportMode
         }
         
         let useGlassButtons = (isBack || !self.controllerNode.scrolledToTop) && !self.controllerNode.isSwitchingAssetGroup
@@ -3531,9 +3531,9 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
         ]
         var rightControlItems: [GlassControlGroupComponent.Item] = []
         if count == 0, self.controllerNode.currentDisplayMode == .all,
-           case .glass = self.style, let recent = self.astroOpenRecentPhotoPicker {
+           case .glass = self.style, let recent = self.kyoOpenRecentPhotoPicker {
             rightControlItems.append(GlassControlGroupComponent.Item(
-                id: AnyHashable("astro_recent_photo"),
+                id: AnyHashable("kyo_recent_photo"),
                 content: .icon("Chat/Attach Menu/Image"),
                 action: { [weak self] in
                     guard let self, self.selectionCount == 0, self.controllerNode.currentDisplayMode == .all else { return }
@@ -3652,8 +3652,8 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
                 environment: {},
                 containerSize: CGSize(width: layout.size.width - barButtonSideInset * 2.0 - layout.safeInsets.left - layout.safeInsets.right, height: 44.0)
             )
-            if let recent = self.astroOpenRecentPhotoPicker, let panel = buttons.view as? GlassControlPanelComponent.View,
-               let recentView = panel.rightItemView?.itemView(id: AnyHashable("astro_recent_photo")) {
+            if let recent = self.kyoOpenRecentPhotoPicker, let panel = buttons.view as? GlassControlPanelComponent.View,
+               let recentView = panel.rightItemView?.itemView(id: AnyHashable("kyo_recent_photo")) {
                 recentView.isAccessibilityElement = true
                 recentView.accessibilityLabel = recent.label
                 recentView.accessibilityTraits.insert(.button)
@@ -3917,7 +3917,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
             return
         }
         let strings = self.presentationData.strings
-        if self.selectionCount == 0, let roundPicker = self.astroOpenRoundVideoPicker {
+        if self.selectionCount == 0, let roundPicker = self.kyoOpenRoundVideoPicker {
             let items: [ContextMenuItem] = [.action(ContextMenuActionItem(text: roundPicker.title, icon: { theme in
                 return UIImage(systemName: "video.circle")?.withTintColor(theme.contextMenu.primaryColor)
             }, action: { _, dismiss in

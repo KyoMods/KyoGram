@@ -42,8 +42,8 @@ public enum Camera {
         public let preferLowerFramerate: Bool
         public let reportAudioLevel: Bool
         public let isRoundVideo: Bool
-        public let astroPreferUltraWide: Bool // KYOGRAM
-        public let astroRoundBitrate: Int?
+        public let kyoPreferUltraWide: Bool // KYOGRAM
+        public let kyoRoundBitrate: Int?
         public let captureMode: CameraCaptureMode?
 
         public init(
@@ -57,8 +57,8 @@ public enum Camera {
             preferLowerFramerate: Bool = false,
             reportAudioLevel: Bool = false,
             isRoundVideo: Bool = false,
-            astroPreferUltraWide: Bool = false,
-            astroRoundBitrate: Int? = nil,
+            kyoPreferUltraWide: Bool = false,
+            kyoRoundBitrate: Int? = nil,
             captureMode: CameraCaptureMode? = nil
         ) {
             self.preset = preset
@@ -71,8 +71,8 @@ public enum Camera {
             self.preferLowerFramerate = preferLowerFramerate
             self.reportAudioLevel = reportAudioLevel
             self.isRoundVideo = isRoundVideo
-            self.astroPreferUltraWide = astroPreferUltraWide
-            self.astroRoundBitrate = astroRoundBitrate.map { min(1_800_000, max(750_000, $0)) }
+            self.kyoPreferUltraWide = kyoPreferUltraWide
+            self.kyoRoundBitrate = kyoRoundBitrate.map { min(1_800_000, max(750_000, $0)) }
             self.captureMode = captureMode
         }
     }
@@ -113,7 +113,7 @@ public protocol CameraProtocol: AnyObject {
     func setExposureTargetBias(_ bias: CGFloat)
     func endExposureTargetBiasChange()
     func rampZoom(_ zoomLevel: CGFloat, rate: CGFloat)
-    func astroGetMaximumZoom(_ completion: @escaping (CGFloat) -> Void)
+    func kyoGetMaximumZoom(_ completion: @escaping (CGFloat) -> Void)
     func setTorchActive(_ active: Bool)
 
     var hasTorch: Signal<Bool, NoError> { get }
@@ -131,7 +131,7 @@ public protocol CameraProtocol: AnyObject {
 }
 
 public extension CameraProtocol {
-    func astroGetMaximumZoom(_ completion: @escaping (CGFloat) -> Void) {
+    func kyoGetMaximumZoom(_ completion: @escaping (CGFloat) -> Void) {
         completion(1.0)
     }
 

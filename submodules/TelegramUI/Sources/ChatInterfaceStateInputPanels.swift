@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import UIKit
 import AsyncDisplayKit
 import TelegramCore
@@ -378,7 +378,7 @@ func inputPanelForChatPresentationIntefaceState(_ chatPresentationInterfaceState
                     // Only the bottom reader bar in the channel itself. In a linked discussion
                     // isMember can also mean "allowed to reply without joining".
                     if case .peer = chatPresentationInterfaceState.chatLocation, channel.participationStatus == .member,
-                       AstroChatOptions().contains(.hideSubscriberChannelButton, accountId: context.account.peerId.toInt64()) {
+                       KyoChatOptions().contains(.hideSubscriberChannelButton, accountId: context.account.peerId.toInt64()) {
                         return (nil, nil)
                     }
                     if let currentPanel = (currentPanel as? ChatChannelSubscriberInputPanelNode) ?? (currentSecondaryPanel as? ChatChannelSubscriberInputPanelNode) {

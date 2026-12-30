@@ -1,6 +1,6 @@
 import Foundation
 import UIKit
-import AstroSettings
+import KyoSettings
 import AsyncDisplayKit
 import Display
 import ContextUI
@@ -361,11 +361,11 @@ public final class ChatMessageTransitionNodeImpl: ASDisplayNode, ChatMessageTran
         }()
 
         public static let spring: AnimationParameters = {
-            let duration = chatMessageTransitionAnimationDuration(AstroTextSendMotion.springDuration)
+            let duration = chatMessageTransitionAnimationDuration(KyoTextSendMotion.springDuration)
             return AnimationParameters(
                 duration: duration,
                 // Avoid a visibly separate horizontal snap while the row is still travelling up.
-                textHorizontalDuration: duration * AstroTextSendMotion.horizontalDurationFraction,
+                textHorizontalDuration: duration * KyoTextSendMotion.horizontalDurationFraction,
                 verticalCurve: ChatMessageTransitionNodeImpl.verticalSpring.curve,
                 horizontalCurve: ChatMessageTransitionNodeImpl.horizontalSpring.curve,
                 verticalListCurve: ChatMessageTransitionNodeImpl.verticalSpring.listCurve(duration: duration),
@@ -400,13 +400,13 @@ public final class ChatMessageTransitionNodeImpl: ASDisplayNode, ChatMessageTran
     }
 
     /// The list uses the same critically damped curve, so a long flight cannot overshoot the destination.
-    public static let verticalSpring = SpringParameters(stiffness: AstroTextSendMotion.verticalStiffness, damping: AstroTextSendMotion.verticalDamping)
+    public static let verticalSpring = SpringParameters(stiffness: KyoTextSendMotion.verticalStiffness, damping: KyoTextSendMotion.verticalDamping)
     /// Horizontal axis, critically damped (ζ = 1.0), so an outgoing bubble never travels past the trailing edge.
     public static let horizontalSpring = SpringParameters(stiffness: 400.0, damping: 40.0)
     /// Scale of a text message: it leaves the input field at 100%, squashes to `scaleDipScale` during the first
     /// `scaleDipFraction` of the transition, then springs back to 100% by the end of it. Both phases run
     /// critically damped springs (ζ = 1.0), so the bubble settles without a bounce.
-    public static let scaleDipScale = AstroTextSendMotion.minimumBubbleScale
+    public static let scaleDipScale = KyoTextSendMotion.minimumBubbleScale
     public static let scaleDipFraction: Double = 0.3
     public static let scaleDownSpring = SpringParameters(stiffness: 400.0, damping: 40.0)
     public static let scaleUpSpring = SpringParameters(stiffness: 400.0, damping: 40.0)
@@ -894,7 +894,7 @@ public final class ChatMessageTransitionNodeImpl: ASDisplayNode, ChatMessageTran
 
                 if let itemNode = self.itemNode as? ChatMessageBubbleItemNode {
                     if self.sendLandingPulse && permitsTextMotion,
-                       let offset = AstroTextSendMotion.landingOffset(bubbleHeight: self.contextSourceNode.contentRect.height) {
+                       let offset = KyoTextSendMotion.landingOffset(bubbleHeight: self.contextSourceNode.contentRect.height) {
                         // Settle only the bubble, not the full-width portal or the native text flight.
                         let settle = CAKeyframeAnimation(keyPath: "position.y")
                         settle.isAdditive = true
@@ -1563,7 +1563,7 @@ public final class ChatMessageTransitionNodeImpl: ASDisplayNode, ChatMessageTran
         }
 
         if let contextSourceNode = contextSourceNode {
-            let sendLandingPulse = AstroChatEffectsPreferences.shared.usesMotionEffect(.sendLandingPulse, accountId: self.listNode.context.account.id.int64, reduceMotion: UIAccessibility.isReduceMotionEnabled || UIAccessibility.isVoiceOverRunning)
+            let sendLandingPulse = KyoChatEffectsPreferences.shared.usesMotionEffect(.sendLandingPulse, accountId: self.listNode.context.account.id.int64, reduceMotion: UIAccessibility.isReduceMotionEnabled || UIAccessibility.isVoiceOverRunning)
             let animatingItemNode = AnimatingItemNode(itemNode: itemNode, contextSourceNode: contextSourceNode, source: source, parameters: self.animationParameters, sendLandingPulse: sendLandingPulse, overlayContainerNode: self.overlayContainerNode, getContentAreaInScreenSpace: self.getContentAreaInScreenSpace)
             animatingItemNode.updateLayout(size: self.bounds.size)
             

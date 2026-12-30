@@ -1,4 +1,4 @@
-import AstroSettings
+import KyoSettings
 import ChatMessageDateAndStatusNode
 import Foundation
 import TelegramCore
@@ -9,7 +9,7 @@ final class MediaReactionVisibilityTests: XCTestCase {
         let suite = "KyoMediaReactions.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        let options = AstroChatOptions(defaults: defaults)
+        let options = KyoChatOptions(defaults: defaults)
         func peer(_ id: Int64) -> EnginePeer.Id {
             EnginePeer.Id(namespace: Namespaces.Peer.CloudUser, id: ._internalFromInt64Value(id))
         }

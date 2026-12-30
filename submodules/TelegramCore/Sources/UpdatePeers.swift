@@ -1,15 +1,15 @@
 import Foundation
 import Postbox
 internal import TelegramApi
-import AstroSettings // KYOGRAM: Record only observed online statuses.
+import KyoSettings // KYOGRAM: Record only observed online statuses.
 
 // KYOGRAM: Store the time an online status was observed, not its expiry time.
-private func astroRecordOnlineStatuses(transaction: Transaction, accountPeerId: PeerId, presences: [PeerId: PeerPresence]) {
-    guard AstroSettings().saveObservedActivity(accountId: accountPeerId.toInt64()) else { return }
+private func kyoRecordOnlineStatuses(transaction: Transaction, accountPeerId: PeerId, presences: [PeerId: PeerPresence]) {
+    guard KyoSettings().saveObservedActivity(accountId: accountPeerId.toInt64()) else { return }
     let now = Int32(CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970)
     for (peerId, value) in presences {
         guard let presence = value as? TelegramUserPresence, case let .present(until) = presence.status, until >= now else { continue }
-        astroRecordObservedActivity(transaction: transaction, accountPeerId: accountPeerId, peerId: peerId, timestamp: now)
+        kyoRecordObservedActivity(transaction: transaction, accountPeerId: accountPeerId, peerId: peerId, timestamp: now)
     }
 }
 
@@ -489,7 +489,7 @@ func updatePeerPresences(transaction: Transaction, accountPeerId: PeerId, peerPr
     }
         
     parsedPresences.removeValue(forKey: accountPeerId)
-    astroRecordOnlineStatuses(transaction: transaction, accountPeerId: accountPeerId, presences: parsedPresences) // KYOGRAM: Online observation.
+    kyoRecordOnlineStatuses(transaction: transaction, accountPeerId: accountPeerId, presences: parsedPresences) // KYOGRAM: Online observation.
         
     transaction.updatePeerPresencesInternal(presences: parsedPresences, merge: { previous, updated in
         if let previous = previous as? TelegramUserPresence, let updated = updated as? TelegramUserPresence, previous.lastActivity != updated.lastActivity {
@@ -517,7 +517,7 @@ func updatePeerPresencesClean(transaction: Transaction, accountPeerId: PeerId, p
     if parsedPresences[accountPeerId] != nil {
         parsedPresences.removeValue(forKey: accountPeerId)
     }
-    astroRecordOnlineStatuses(transaction: transaction, accountPeerId: accountPeerId, presences: parsedPresences) // KYOGRAM: Online observation.
+    kyoRecordOnlineStatuses(transaction: transaction, accountPeerId: accountPeerId, presences: parsedPresences) // KYOGRAM: Online observation.
     
     transaction.updatePeerPresencesInternal(presences: parsedPresences, merge: { previous, updated in
         if let previous = previous as? TelegramUserPresence, let updated = updated as? TelegramUserPresence, previous.lastActivity != updated.lastActivity {
@@ -533,13 +533,13 @@ func updatePeerPresenceLastActivities(transaction: Transaction, accountPeerId: P
         activities.removeValue(forKey: accountPeerId)
     }
     // KYOGRAM: Telegram also shows recent activity as online without a userStatusOnline update.
-    let astroNow = Int32(CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970)
-    let astroObserve = AstroSettings().saveObservedActivity(accountId: accountPeerId.toInt64())
+    let kyoNow = Int32(CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970)
+    let kyoObserve = KyoSettings().saveObservedActivity(accountId: accountPeerId.toInt64())
     for (peerId, timestamp) in activities {
-        if astroObserve, AstroSettings.isRecentOnlineObservation(activityTimestamp: timestamp, now: astroNow),
+        if kyoObserve, KyoSettings.isRecentOnlineObservation(activityTimestamp: timestamp, now: kyoNow),
            let presence = transaction.getPeerPresence(peerId: peerId) as? TelegramUserPresence,
            case .recently = presence.status {
-            astroRecordObservedActivity(transaction: transaction, accountPeerId: accountPeerId, peerId: peerId, timestamp: astroNow)
+            kyoRecordObservedActivity(transaction: transaction, accountPeerId: accountPeerId, peerId: peerId, timestamp: kyoNow)
         }
         transaction.updatePeerPresenceInternal(peerId: peerId, update: { previous in
             if let previous = previous as? TelegramUserPresence, previous.lastActivity < timestamp {

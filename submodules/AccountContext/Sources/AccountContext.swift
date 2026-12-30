@@ -1911,7 +1911,7 @@ public protocol SharedAccountContext: AnyObject {
     var hasGroupCallOnScreen: Signal<Bool, NoError> { get }
     var currentGroupCallController: ViewController? { get }
         
-    func astroOpenFolderChat(from context: AccountContext, source: ViewController, accountId: AccountRecordId, peer: EnginePeer)
+    func kyoOpenFolderChat(from context: AccountContext, source: ViewController, accountId: AccountRecordId, peer: EnginePeer)
     func switchToAccount(id: AccountRecordId, fromSettingsController settingsController: ViewController?, withChatListController chatListController: ViewController?)
     func beginNewAuth(testingEnvironment: Bool)
 }
@@ -2497,7 +2497,7 @@ public extension SharedAccountContext {
 
 public extension SharedAccountContext {
     // Preview/test hosts do not own an authorized application root or switch accounts.
-    func astroOpenFolderChat(from context: AccountContext, source: ViewController, accountId: AccountRecordId, peer: EnginePeer) {}
+    func kyoOpenFolderChat(from context: AccountContext, source: ViewController, accountId: AccountRecordId, peer: EnginePeer) {}
 }
 
 public extension SharedAccountContext {

@@ -225,7 +225,7 @@ final class AccountManagerImpl<Types: AccountManagerTypes> {
                 return nil
             }
             // KYOGRAM: Restore Telegram's legacy-state initialization when the file is absent.
-            if !isReadOnly && astroCanInitializeAtomicState(readError: e) {
+            if !isReadOnly && kyoCanInitializeAtomicState(readError: e) {
                 var legacyRecordDict: [AccountRecordId: AccountRecord<Types.Attribute>] = [:]
                 for record in self.legacyRecordTable.getRecords() {
                     legacyRecordDict[record.id] = record

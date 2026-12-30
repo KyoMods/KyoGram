@@ -7,7 +7,7 @@
 @class SQueue;
 
 // KYOGRAM: a requested, session-local ordinary chat video format.
-@interface PGAstroChatVideoProfile : NSObject
+@interface PGKyoChatVideoProfile : NSObject
 @property (nonatomic, readonly) int32_t width;
 @property (nonatomic, readonly) int32_t height;
 @property (nonatomic, readonly) int32_t fps;
@@ -15,17 +15,17 @@
 @end
 
 typedef enum {
-    PGAstroChatVideoClipIdle,
-    PGAstroChatVideoClipStaged,
-    PGAstroChatVideoClipRecording,
-    PGAstroChatVideoClipFinishing
-} PGAstroChatVideoClipState;
+    PGKyoChatVideoClipIdle,
+    PGKyoChatVideoClipStaged,
+    PGKyoChatVideoClipRecording,
+    PGKyoChatVideoClipFinishing
+} PGKyoChatVideoClipState;
 
 @interface PGCameraCaptureSession : AVCaptureSession
 
-@property (atomic, readonly) PGAstroChatVideoClipState astroChatVideoClipState;
-- (void)astroAbortChatVideoForCaptureStop;
-- (bool)astroStageChatVideoForDelay:(NSTimeInterval)delay begin:(void (^)(void))begin cancelled:(void (^)(void))cancelled;
+@property (atomic, readonly) PGKyoChatVideoClipState kyoChatVideoClipState;
+- (void)kyoAbortChatVideoForCaptureStop;
+- (bool)kyoStageChatVideoForDelay:(NSTimeInterval)delay begin:(void (^)(void))begin cancelled:(void (^)(void))cancelled;
 
 @property (nonatomic, readonly) AVCaptureDevice *videoDevice;
 
@@ -82,9 +82,9 @@ typedef enum {
 
 - (void)captureNextFrameCompletion:(void (^)(UIImage * image))completion;
 
-+ (bool)astroSupportsChatVideoProfile:(PGAstroChatVideoProfile *)profile position:(PGCameraPosition)position NS_SWIFT_NAME(astroSupportsChatVideoProfile(_:position:));
-- (void)astroSetChatVideoProfilesForOwner:(NSUUID *)owner front:(PGAstroChatVideoProfile *)front rear:(PGAstroChatVideoProfile *)rear;
-- (void)astroClearChatVideoProfilesForOwner:(NSUUID *)owner;
++ (bool)kyoSupportsChatVideoProfile:(PGKyoChatVideoProfile *)profile position:(PGCameraPosition)position NS_SWIFT_NAME(kyoSupportsChatVideoProfile(_:position:));
+- (void)kyoSetChatVideoProfilesForOwner:(NSUUID *)owner front:(PGKyoChatVideoProfile *)front rear:(PGKyoChatVideoProfile *)rear;
+- (void)kyoClearChatVideoProfilesForOwner:(NSUUID *)owner;
 
 + (AVCaptureDevice *)_deviceWithCameraPosition:(PGCameraPosition)position;
 

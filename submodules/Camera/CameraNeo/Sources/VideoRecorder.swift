@@ -215,7 +215,7 @@ final class VideoRecorder {
     private let statistics: VideoRecordingStatistics
     private let url: URL
     private let hasAudio: Bool
-    private let astroBitrate: Int?
+    private let kyoBitrate: Int?
     private let log: ((String) -> Void)?
     private let durationUpdated: (Double) -> Void
     private let transitionImageUpdated: (UIImage?) -> Void
@@ -259,7 +259,7 @@ final class VideoRecorder {
         processor: RoundVideoFrameProcessor,
         url: URL,
         hasAudio: Bool,
-        astroBitrate: Int? = nil,
+        kyoBitrate: Int? = nil,
         initialPosition: Camera.Position,
         mode: NeoCameraImpl.RoundVideoMode,
         usesMultiCam: Bool,
@@ -274,7 +274,7 @@ final class VideoRecorder {
         self.statistics = VideoRecordingStatistics(mode: mode, usesMultiCam: usesMultiCam, log: log)
         self.url = url
         self.hasAudio = hasAudio
-        self.astroBitrate = astroBitrate
+        self.kyoBitrate = kyoBitrate
         self.log = log
         self.activePosition = initialPosition
         self.durationUpdated = durationUpdated
@@ -627,7 +627,7 @@ final class VideoRecorder {
         assetWriter.shouldOptimizeForNetworkUse = false
 
         var compressionProperties: [String: Any] = [
-            AVVideoAverageBitRateKey: self.astroBitrate ?? 1_200_000,
+            AVVideoAverageBitRateKey: self.kyoBitrate ?? 1_200_000,
             AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
             AVVideoH264EntropyModeKey: AVVideoH264EntropyModeCABAC
         ]
@@ -638,7 +638,7 @@ final class VideoRecorder {
             AVVideoCompressionPropertiesKey: compressionProperties,
             AVVideoColorPropertiesKey: RoundVideoFrameProcessor.videoColorProperties(from: firstVideoFrame.source)
         ]
-        if self.astroBitrate != nil, !assetWriter.canApply(outputSettings: videoSettings, forMediaType: .video) {
+        if self.kyoBitrate != nil, !assetWriter.canApply(outputSettings: videoSettings, forMediaType: .video) {
             compressionProperties[AVVideoAverageBitRateKey] = 1_200_000
             videoSettings[AVVideoCompressionPropertiesKey] = compressionProperties
         }

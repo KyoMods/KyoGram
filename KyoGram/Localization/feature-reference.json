@@ -3,42 +3,42 @@
     "en": "Autumn",
     "ru": "Осень",
     "sources": [
-      "submodules/TelegramPresentationData/Sources/AstroLocalization.swift:45"
+      "submodules/TelegramPresentationData/Sources/KyoLocalization.swift:45"
     ]
   },
   "AppIcon.Christmas": {
     "en": "Christmas",
     "ru": "Рождество",
     "sources": [
-      "submodules/TelegramPresentationData/Sources/AstroLocalization.swift:47"
+      "submodules/TelegramPresentationData/Sources/KyoLocalization.swift:47"
     ]
   },
   "AppIcon.Frost": {
     "en": "Frost",
     "ru": "Иней",
     "sources": [
-      "submodules/TelegramPresentationData/Sources/AstroLocalization.swift:42"
+      "submodules/TelegramPresentationData/Sources/KyoLocalization.swift:42"
     ]
   },
   "AppIcon.Halloween": {
     "en": "Halloween",
     "ru": "Хэллоуин",
     "sources": [
-      "submodules/TelegramPresentationData/Sources/AstroLocalization.swift:46"
+      "submodules/TelegramPresentationData/Sources/KyoLocalization.swift:46"
     ]
   },
   "AppIcon.Spring": {
     "en": "Spring",
     "ru": "Весна",
     "sources": [
-      "submodules/TelegramPresentationData/Sources/AstroLocalization.swift:43"
+      "submodules/TelegramPresentationData/Sources/KyoLocalization.swift:43"
     ]
   },
   "AppIcon.Summer": {
     "en": "Summer",
     "ru": "Лето",
     "sources": [
-      "submodules/TelegramPresentationData/Sources/AstroLocalization.swift:44"
+      "submodules/TelegramPresentationData/Sources/KyoLocalization.swift:44"
     ]
   },
   "Call.Confirm": {
@@ -66,127 +66,127 @@
     "en": "The bot operator may receive what you send in this chat. Keep passwords and verification codes private.",
     "ru": "Владелец бота может получить то, что вы отправляете в этом чате. Не отправляйте пароли и коды подтверждения.",
     "sources": [
-      "submodules/TelegramUI/Sources/ChatControllerAstroBotNotice.swift:29"
+      "submodules/TelegramUI/Sources/ChatControllerKyoBotNotice.swift:29"
     ]
   },
   "Chat.BotNotice.Title": {
     "en": "Bot Chat",
     "ru": "Чат с ботом",
     "sources": [
-      "submodules/TelegramUI/Sources/ChatControllerAstroBotNotice.swift:28"
+      "submodules/TelegramUI/Sources/ChatControllerKyoBotNotice.swift:28"
     ]
   },
   "Chat.Export.ChooseFormat.Detail": {
     "en": "Save only your selected plain text and send times. No author names or attachments are included. Nothing is sent through Telegram.",
     "ru": "Сохраняются только выбранный вами текст и время его отправки. Имена авторов и вложения не включаются. В Telegram ничего не отправляется.",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroLocalMessageExport.swift:165"
+      "submodules/TelegramUI/Sources/KyoLocalMessageExport.swift:165"
     ]
   },
   "Chat.Export.ChooseFormat.Title": {
     "en": "Export Your Text As…",
     "ru": "В каком формате сохранить текст?",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroLocalMessageExport.swift:165"
+      "submodules/TelegramUI/Sources/KyoLocalMessageExport.swift:165"
     ]
   },
   "Chat.Export.ChooseLocation": {
     "en": "Choose Save Location",
     "ru": "Выбрать место сохранения",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroLocalMessageExport.swift:84"
+      "submodules/TelegramUI/Sources/KyoLocalMessageExport.swift:84"
     ]
   },
   "Chat.Export.Confirm.Many": {
     "en": "Export Your Selected Messages?",
     "ru": "Экспортировать выбранные сообщения?",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroLocalMessageExport.swift:82"
+      "submodules/TelegramUI/Sources/KyoLocalMessageExport.swift:82"
     ]
   },
   "Chat.Export.Confirm.One": {
     "en": "Export Your Message?",
     "ru": "Экспортировать ваше сообщение?",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroLocalMessageExport.swift:82"
+      "submodules/TelegramUI/Sources/KyoLocalMessageExport.swift:82"
     ]
   },
   "Chat.Export.Detail.Many": {
     "en": "Save the text and send time of all {0} selected messages as a {1}. Nothing will be sent through Telegram.",
     "ru": "Будут сохранены текст и время отправки выбранных сообщений ({0}). Формат: {1}. В Telegram ничего не отправляется.",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroLocalMessageExport.swift:81"
+      "submodules/TelegramUI/Sources/KyoLocalMessageExport.swift:81"
     ]
   },
   "Chat.Export.Detail.One": {
     "en": "Save this message’s text and send time as a {0}. Nothing will be sent through Telegram.",
     "ru": "Будут сохранены текст и время отправки сообщения. Формат: {0}. В Telegram ничего не отправляется.",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroLocalMessageExport.swift:80"
+      "submodules/TelegramUI/Sources/KyoLocalMessageExport.swift:80"
     ]
   },
   "Chat.Export.ExcerptTitle": {
     "en": "Chat excerpt",
     "ru": "Фрагмент переписки",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroChatExcerptRendering.swift:90",
-      "submodules/TelegramUI/Sources/AstroLocalMessageExport.swift:117"
+      "submodules/TelegramUI/Sources/KyoChatExcerptRendering.swift:90",
+      "submodules/TelegramUI/Sources/KyoLocalMessageExport.swift:117"
     ]
   },
   "Chat.Export.Failure.Detail": {
     "en": "KyoGram exports only ordinary text you sent in one accessible, unprotected private chat. Export is cancelled if the selection is too large for this format, or if any selected message or permission state changes or is unavailable.",
     "ru": "KyoGram экспортирует только ваши обычные текстовые сообщения из одного доступного личного чата без защиты от копирования. Экспорт отменяется, если сообщения не помещаются в выбранный формат, изменились или стали недоступны либо изменились права доступа.",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroLocalMessageExport.swift:73"
+      "submodules/TelegramUI/Sources/KyoLocalMessageExport.swift:73"
     ]
   },
   "Chat.Export.Failure.Title": {
     "en": "Cannot Export This Selection",
     "ru": "Не удалось экспортировать выбранные сообщения",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroLocalMessageExport.swift:73"
+      "submodules/TelegramUI/Sources/KyoLocalMessageExport.swift:73"
     ]
   },
   "Chat.Export.Format.Html": {
     "en": "HTML File",
     "ru": "Файл HTML",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroChatExcerptRendering.swift:18"
+      "submodules/TelegramUI/Sources/KyoChatExcerptRendering.swift:18"
     ]
   },
   "Chat.Export.Format.Json": {
     "en": "JSON File",
     "ru": "Файл JSON",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroChatExcerptRendering.swift:19"
+      "submodules/TelegramUI/Sources/KyoChatExcerptRendering.swift:19"
     ]
   },
   "Chat.Export.Format.Png": {
     "en": "PNG Image",
     "ru": "Изображение PNG",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroChatExcerptRendering.swift:17"
+      "submodules/TelegramUI/Sources/KyoChatExcerptRendering.swift:17"
     ]
   },
   "Chat.Export.Format.Zip": {
     "en": "ZIP Archive",
     "ru": "ZIP-архив",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroChatExcerptRendering.swift:16"
+      "submodules/TelegramUI/Sources/KyoChatExcerptRendering.swift:16"
     ]
   },
   "Chat.Export.Incoming": {
     "en": "Incoming",
     "ru": "Входящее",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroLocalMessageExport.swift:118"
+      "submodules/TelegramUI/Sources/KyoLocalMessageExport.swift:118"
     ]
   },
   "Chat.Export.Outgoing": {
     "en": "Outgoing",
     "ru": "Исходящее",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroLocalMessageExport.swift:118"
+      "submodules/TelegramUI/Sources/KyoLocalMessageExport.swift:118"
     ]
   },
   "Chat.Export.OwnMessage": {
@@ -228,42 +228,42 @@
     "en": "Clear Chat Favorites",
     "ru": "Очистить избранные реакции чата",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroChatFavoriteReactionMenu.swift:64"
+      "submodules/TelegramUI/Sources/KyoChatFavoriteReactionMenu.swift:64"
     ]
   },
   "Chat.FavoriteReactions.Explanation": {
     "en": "Move up to three existing standard reactions forward on this device. Choosing a favorite here does not send a reaction.",
     "ru": "На этом устройстве до трёх обычных реакций можно поставить первыми в списке. При выборе избранной реакции она не отправляется.",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroChatFavoriteReactionMenu.swift:75"
+      "submodules/TelegramUI/Sources/KyoChatFavoriteReactionMenu.swift:75"
     ]
   },
   "Chat.FavoriteReactions.Limit": {
     "en": "Choose up to three favorites for this chat.",
     "ru": "Можно выбрать до трёх избранных реакций для этого чата.",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroChatFavoriteReactionMenu.swift:40"
+      "submodules/TelegramUI/Sources/KyoChatFavoriteReactionMenu.swift:40"
     ]
   },
   "Chat.FavoriteReactions.Selected": {
     "en": "{0}  Favorite",
     "ru": "{0}  В избранном",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroChatFavoriteReactionMenu.swift:50"
+      "submodules/TelegramUI/Sources/KyoChatFavoriteReactionMenu.swift:50"
     ]
   },
   "Chat.FavoriteReactions.Title": {
     "en": "Favorite Reactions for This Chat",
     "ru": "Избранные реакции для этого чата",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroChatFavoriteReactionMenu.swift:30"
+      "submodules/TelegramUI/Sources/KyoChatFavoriteReactionMenu.swift:30"
     ]
   },
   "Chat.FavoriteReactions.Unavailable": {
     "en": "That favorite is not available in this chat.",
     "ru": "Эта реакция недоступна в чате.",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroChatFavoriteReactionMenu.swift:42"
+      "submodules/TelegramUI/Sources/KyoChatFavoriteReactionMenu.swift:42"
     ]
   },
   "Chat.Forward.ForgetOptions": {
@@ -340,7 +340,7 @@
     "en": "Couldn't open the selected photo.",
     "ru": "Не удалось открыть выбранное фото.",
     "sources": [
-      "submodules/TelegramUI/Sources/Chat/AstroRecentPhotoPicker.swift:207"
+      "submodules/TelegramUI/Sources/Chat/KyoRecentPhotoPicker.swift:207"
     ]
   },
   "Chat.RecentPhoto.Selected": {
@@ -396,154 +396,154 @@
     "en": "Black",
     "ru": "Чёрный",
     "sources": [
-      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:118"
+      "submodules/TelegramUI/Sources/Chat/KyoRoundImport.swift:118"
     ]
   },
   "Chat.RoundStudio.Background.Label": {
     "en": "Background",
     "ru": "Фон",
     "sources": [
-      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:211"
+      "submodules/TelegramUI/Sources/Chat/KyoRoundImport.swift:211"
     ]
   },
   "Chat.RoundStudio.Background.White": {
     "en": "White",
     "ru": "Белый",
     "sources": [
-      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:118"
+      "submodules/TelegramUI/Sources/Chat/KyoRoundImport.swift:118"
     ]
   },
   "Chat.RoundStudio.CannotExport": {
     "en": "The clip could not be exported.",
     "ru": "Не удалось экспортировать клип.",
     "sources": [
-      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:482"
+      "submodules/TelegramUI/Sources/Chat/KyoRoundImport.swift:482"
     ]
   },
   "Chat.RoundStudio.CannotOpen": {
     "en": "This clip can’t be opened. Choose an unprotected movie up to 10 minutes and 250 MB.",
     "ru": "Не удалось открыть клип. Выбери видео без защиты, не длиннее 10 минут и не больше 250 МБ.",
     "sources": [
-      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:349"
+      "submodules/TelegramUI/Sources/Chat/KyoRoundImport.swift:349"
     ]
   },
   "Chat.RoundStudio.Frame.Black": {
     "en": "Black",
     "ru": "Чёрная",
     "sources": [
-      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:119"
+      "submodules/TelegramUI/Sources/Chat/KyoRoundImport.swift:119"
     ]
   },
   "Chat.RoundStudio.Frame.Label": {
     "en": "Frame",
     "ru": "Рамка",
     "sources": [
-      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:212"
+      "submodules/TelegramUI/Sources/Chat/KyoRoundImport.swift:212"
     ]
   },
   "Chat.RoundStudio.Frame.None": {
     "en": "None",
     "ru": "Нет",
     "sources": [
-      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:119"
+      "submodules/TelegramUI/Sources/Chat/KyoRoundImport.swift:119"
     ]
   },
   "Chat.RoundStudio.Frame.White": {
     "en": "White",
     "ru": "Белая",
     "sources": [
-      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:119"
+      "submodules/TelegramUI/Sources/Chat/KyoRoundImport.swift:119"
     ]
   },
   "Chat.RoundStudio.HorizontalCrop": {
     "en": "Horizontal crop",
     "ru": "Кадр по горизонтали",
     "sources": [
-      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:205"
+      "submodules/TelegramUI/Sources/Chat/KyoRoundImport.swift:205"
     ]
   },
   "Chat.RoundStudio.Padding": {
     "en": "Padding",
     "ru": "Отступы",
     "sources": [
-      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:213"
+      "submodules/TelegramUI/Sources/Chat/KyoRoundImport.swift:213"
     ]
   },
   "Chat.RoundStudio.PlayFromStart": {
     "en": "Play from start",
     "ru": "Воспроизвести с начала",
     "sources": [
-      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:199"
+      "submodules/TelegramUI/Sources/Chat/KyoRoundImport.swift:199"
     ]
   },
   "Chat.RoundStudio.Preparing": {
     "en": "Preparing the video message…",
     "ru": "Готовлю кружок…",
     "sources": [
-      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:457"
+      "submodules/TelegramUI/Sources/Chat/KyoRoundImport.swift:457"
     ]
   },
   "Chat.RoundStudio.Reading": {
     "en": "Reading the selected clip…",
     "ru": "Открываю выбранное видео…",
     "sources": [
-      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:219"
+      "submodules/TelegramUI/Sources/Chat/KyoRoundImport.swift:219"
     ]
   },
   "Chat.RoundStudio.SaveToFiles": {
     "en": "Save to Files",
     "ru": "Сохранить в Файлы",
     "sources": [
-      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:216"
+      "submodules/TelegramUI/Sources/Chat/KyoRoundImport.swift:216"
     ]
   },
   "Chat.RoundStudio.SavedToFiles": {
     "en": "Saved to Files.",
     "ru": "Сохранено в Файлы.",
     "sources": [
-      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:443"
+      "submodules/TelegramUI/Sources/Chat/KyoRoundImport.swift:443"
     ]
   },
   "Chat.RoundStudio.Send": {
     "en": "Send Video Message",
     "ru": "Отправить кружок",
     "sources": [
-      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:215"
+      "submodules/TelegramUI/Sources/Chat/KyoRoundImport.swift:215"
     ]
   },
   "Chat.RoundStudio.Title": {
     "en": "Video Message",
     "ru": "Видеосообщение",
     "sources": [
-      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:159"
+      "submodules/TelegramUI/Sources/Chat/KyoRoundImport.swift:159"
     ]
   },
   "Chat.RoundStudio.TrimEnd": {
     "en": "Trim end",
     "ru": "Конец",
     "sources": [
-      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:204"
+      "submodules/TelegramUI/Sources/Chat/KyoRoundImport.swift:204"
     ]
   },
   "Chat.RoundStudio.TrimStart": {
     "en": "Trim start",
     "ru": "Начало",
     "sources": [
-      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:203"
+      "submodules/TelegramUI/Sources/Chat/KyoRoundImport.swift:203"
     ]
   },
   "Chat.RoundStudio.Unavailable": {
     "en": "Video messages are no longer available in this chat.",
     "ru": "В этом чате больше нельзя отправить кружок.",
     "sources": [
-      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:476"
+      "submodules/TelegramUI/Sources/Chat/KyoRoundImport.swift:476"
     ]
   },
   "Chat.RoundStudio.VerticalCrop": {
     "en": "Vertical crop",
     "ru": "Кадр по вертикали",
     "sources": [
-      "submodules/TelegramUI/Sources/Chat/AstroRoundImport.swift:206"
+      "submodules/TelegramUI/Sources/Chat/KyoRoundImport.swift:206"
     ]
   },
   "Chat.SavedPhrases.Insert": {
@@ -579,49 +579,49 @@
     "en": "{0} (Current)",
     "ru": "{0} (сейчас)",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroChatTextScaleMenu.swift:36"
+      "submodules/TelegramUI/Sources/KyoChatTextScaleMenu.swift:36"
     ]
   },
   "Chat.TextSize.Explanation": {
     "en": "Only message text in this chat is adjusted, on this device. Accessibility text sizes take priority.",
     "ru": "Меняется только размер текста сообщений в этом чате на этом устройстве. Настройки универсального доступа имеют приоритет.",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroChatTextScaleMenu.swift:60"
+      "submodules/TelegramUI/Sources/KyoChatTextScaleMenu.swift:60"
     ]
   },
   "Chat.TextSize.Larger": {
     "en": "One Step Larger",
     "ru": "На один шаг больше",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroChatTextScaleMenu.swift:34"
+      "submodules/TelegramUI/Sources/KyoChatTextScaleMenu.swift:34"
     ]
   },
   "Chat.TextSize.Smaller": {
     "en": "One Step Smaller",
     "ru": "На один шаг меньше",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroChatTextScaleMenu.swift:33"
+      "submodules/TelegramUI/Sources/KyoChatTextScaleMenu.swift:33"
     ]
   },
   "Chat.TextSize.Title": {
     "en": "Text Size for This Chat",
     "ru": "Размер текста в этом чате",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroChatTextScaleMenu.swift:28"
+      "submodules/TelegramUI/Sources/KyoChatTextScaleMenu.swift:28"
     ]
   },
   "Chat.TextSize.Unavailable": {
     "en": "Text size is not available for this chat.",
     "ru": "В этом чате нельзя изменить размер текста.",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroChatTextScaleMenu.swift:47"
+      "submodules/TelegramUI/Sources/KyoChatTextScaleMenu.swift:47"
     ]
   },
   "Chat.TextSize.UseAppSize": {
     "en": "Use App Text Size",
     "ru": "Как в настройках приложения",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroChatTextScaleMenu.swift:32"
+      "submodules/TelegramUI/Sources/KyoChatTextScaleMenu.swift:32"
     ]
   },
   "Chat.Transcription.AppleBusy": {
@@ -663,63 +663,63 @@
     "en": "Clear Device Pins",
     "ru": "Снять закрепления",
     "sources": [
-      "submodules/ChatListUI/Sources/AstroDeviceChatPinItems.swift:86"
+      "submodules/ChatListUI/Sources/KyoDeviceChatPinItems.swift:86"
     ]
   },
   "ChatList.DevicePin.ClearDescription": {
     "en": "This clears only the local shortcuts for this Telegram account. Synced Telegram pins stay as they are.",
     "ru": "Будут сняты только закрепления этого аккаунта на текущем устройстве. Закрепления, которые синхронизирует Telegram, не изменятся.",
     "sources": [
-      "submodules/ChatListUI/Sources/AstroDeviceChatPinItems.swift:83"
+      "submodules/ChatListUI/Sources/KyoDeviceChatPinItems.swift:83"
     ]
   },
   "ChatList.DevicePin.ClearMenu": {
     "en": "Clear Device Pins…",
     "ru": "Снять локальные закрепления…",
     "sources": [
-      "submodules/ChatListUI/Sources/AstroDeviceChatPinItems.swift:77"
+      "submodules/ChatListUI/Sources/KyoDeviceChatPinItems.swift:77"
     ]
   },
   "ChatList.DevicePin.ClearTitle": {
     "en": "Clear All Device Pins?",
     "ru": "Снять все локальные закрепления?",
     "sources": [
-      "submodules/ChatListUI/Sources/AstroDeviceChatPinItems.swift:82"
+      "submodules/ChatListUI/Sources/KyoDeviceChatPinItems.swift:82"
     ]
   },
   "ChatList.DevicePin.LimitReached": {
     "en": "Device pin limit reached. Unpin another chat first.",
     "ru": "Достигнут лимит закреплений на устройстве. Сначала открепите другой чат.",
     "sources": [
-      "submodules/ChatListUI/Sources/AstroDeviceChatPinItems.swift:62"
+      "submodules/ChatListUI/Sources/KyoDeviceChatPinItems.swift:62"
     ]
   },
   "ChatList.DevicePin.Pin": {
     "en": "Pin on This Device",
     "ru": "Закрепить на этом устройстве",
     "sources": [
-      "submodules/ChatListUI/Sources/AstroDeviceChatPinItems.swift:46"
+      "submodules/ChatListUI/Sources/KyoDeviceChatPinItems.swift:46"
     ]
   },
   "ChatList.DevicePin.Saved": {
     "en": "Pinned only on this device.",
     "ru": "Чат закреплён только на этом устройстве.",
     "sources": [
-      "submodules/ChatListUI/Sources/AstroDeviceChatPinItems.swift:61"
+      "submodules/ChatListUI/Sources/KyoDeviceChatPinItems.swift:61"
     ]
   },
   "ChatList.DevicePin.Unavailable": {
     "en": "This chat can’t be pinned on this device.",
     "ru": "Этот чат нельзя закрепить на данном устройстве.",
     "sources": [
-      "submodules/ChatListUI/Sources/AstroDeviceChatPinItems.swift:63"
+      "submodules/ChatListUI/Sources/KyoDeviceChatPinItems.swift:63"
     ]
   },
   "ChatList.DevicePin.Unpin": {
     "en": "Unpin on This Device",
     "ru": "Открепить на этом устройстве",
     "sources": [
-      "submodules/ChatListUI/Sources/AstroDeviceChatPinItems.swift:45"
+      "submodules/ChatListUI/Sources/KyoDeviceChatPinItems.swift:45"
     ]
   },
   "ChatList.StoryConfirmation.Description": {
@@ -903,7 +903,7 @@
     "en": "Try Again",
     "ru": "Повторить",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroStartupFailureController.swift:50"
+      "submodules/TelegramUI/Sources/KyoStartupFailureController.swift:50"
     ]
   },
   "Startup.Storage.SharedRetry": {
@@ -931,7 +931,7 @@
     "en": "KyoGram could not safely open its data store. No data or encryption key was reset. Unlock the iPhone and relaunch the app.",
     "ru": "Не удалось безопасно открыть хранилище KyoGram. Данные и ключ шифрования не сброшены. Разблокируйте iPhone и перезапустите приложение.",
     "sources": [
-      "submodules/TelegramUI/Sources/AstroStartupFailureController.swift:33"
+      "submodules/TelegramUI/Sources/KyoStartupFailureController.swift:33"
     ]
   },
   "Stickers.OnDevice.Title": {

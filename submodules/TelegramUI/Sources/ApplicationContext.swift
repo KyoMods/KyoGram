@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import UIKit
 import Intents
 import TelegramPresentationData
@@ -118,8 +118,8 @@ final class AuthorizedApplicationContext {
     private let inAppNotificationSettingsDisposable = MetaDisposable()
     private let notificationMessagesDisposable = MetaDisposable()
     // KYOGRAM: Receive local alerts when iOS runs the app in the background.
-    private var astroBackgroundNotifications: [AccountRecordId: AstroBackgroundNotifications] = [:]
-    private let astroBackgroundAccountsDisposable = MetaDisposable()
+    private var kyoBackgroundNotifications: [AccountRecordId: KyoBackgroundNotifications] = [:]
+    private let kyoBackgroundAccountsDisposable = MetaDisposable()
     private let termsOfServiceUpdatesDisposable = MetaDisposable()
     private let termsOfServiceProceedToBotDisposable = MetaDisposable()
     private let watchNavigateToMessageDisposable = MetaDisposable()
@@ -153,14 +153,14 @@ final class AuthorizedApplicationContext {
     private var displayAlertsDisposable: Disposable?
     private var removeNotificationsDisposable: Disposable?
     
-    private var astroHistoryDeletionDisposable: Disposable?
+    private var kyoHistoryDeletionDisposable: Disposable?
     private var applicationInForegroundDisposable: Disposable?
     
     private var showCallsTab: Bool
     private var showCallsTabDisposable: Disposable?
     private var showNewsTab: Bool
     private var showNewsTabDisposable: Disposable?
-    private var astroPreviewCacheScheduler: AstroPreviewCacheScheduler?
+    private var kyoPreviewCacheScheduler: KyoPreviewCacheScheduler?
     private var enablePostboxTransactionsDiposable: Disposable?
     
     init(sharedApplicationContext: SharedApplicationContext, mainWindow: Window1, context: AccountContextImpl, accountManager: AccountManager<TelegramAccountManagerTypes>, showCallsTab: Bool, reinitializedNotificationSettings: @escaping () -> Void) {
@@ -278,9 +278,9 @@ final class AuthorizedApplicationContext {
         }
         
         let accountId = context.account.id
-        self.astroHistoryDeletionDisposable = context.account.stateManager.deletedMessages.start(next: { [weak account = context.account] messages in
+        self.kyoHistoryDeletionDisposable = context.account.stateManager.deletedMessages.start(next: { [weak account = context.account] messages in
             guard let account else { return }
-            var exact = Set<AstroHistoryMessageKey>()
+            var exact = Set<KyoHistoryMessageKey>()
             var global = Set<Int32>()
             for message in messages {
                 switch message {
@@ -289,17 +289,17 @@ final class AuthorizedApplicationContext {
                 case let .messageId(id):
                     guard id.namespace == Namespaces.Message.Cloud else { continue }
                     let usesGlobalId = id.peerId.namespace == Namespaces.Peer.CloudUser || id.peerId.namespace == Namespaces.Peer.CloudGroup
-                    exact.insert(AstroHistoryMessageKey(peerId: id.peerId.toInt64(), messageId: id.id, usesGlobalId: usesGlobalId))
+                    exact.insert(KyoHistoryMessageKey(peerId: id.peerId.toInt64(), messageId: id.id, usesGlobalId: usesGlobalId))
                 }
             }
-            let localHistory = AstroLocalMessageHistory.shared
+            let localHistory = KyoLocalMessageHistory.shared
             guard let generation = localHistory.activeGeneration(accountId: accountId.int64) else { return }
             let candidates = localHistory.deletionCandidates(keys: exact, globalIds: global, accountId: accountId.int64, generation: generation)
             guard !candidates.isEmpty else { return }
-            let _ = account.postbox.transaction { transaction -> Set<AstroHistoryMessageKey> in
+            let _ = account.postbox.transaction { transaction -> Set<KyoHistoryMessageKey> in
                 return Set(candidates.filter { item in
                     let peerId = EnginePeer.Id(item.peerId)
-                    return astroHistoryAllowsPeer(transaction: transaction, peerId: peerId)
+                    return kyoHistoryAllowsPeer(transaction: transaction, peerId: peerId)
                         && transaction.getMessage(EngineMessage.Id(peerId: peerId, namespace: Namespaces.Message.Cloud, id: item.messageId)) == nil
                 })
             }.startStandalone(next: { verified in
@@ -336,14 +336,14 @@ final class AuthorizedApplicationContext {
         }))
 
         // KYOGRAM: Subscribe to each active account using its existing Telegram context.
-        self.astroBackgroundAccountsDisposable.set((context.sharedContext.activeAccountContexts
+        self.kyoBackgroundAccountsDisposable.set((context.sharedContext.activeAccountContexts
         |> deliverOnMainQueue).start(next: { [weak self] active in
             guard let self else { return }
             let ids = Set(active.accounts.map { $0.0 })
-            self.astroBackgroundNotifications = self.astroBackgroundNotifications.filter { ids.contains($0.key) }
+            self.kyoBackgroundNotifications = self.kyoBackgroundNotifications.filter { ids.contains($0.key) }
             for (id, accountContext, _) in active.accounts {
-                if self.astroBackgroundNotifications[id] == nil, let accountContext = accountContext as? AccountContextImpl {
-                    self.astroBackgroundNotifications[id] = AstroBackgroundNotifications(context: accountContext)
+                if self.kyoBackgroundNotifications[id] == nil, let accountContext = accountContext as? AccountContextImpl {
+                    self.kyoBackgroundNotifications[id] = KyoBackgroundNotifications(context: accountContext)
                 }
             }
         }))
@@ -895,7 +895,7 @@ final class AuthorizedApplicationContext {
             self.rootController.updateRootControllers(showCallsTab: self.showCallsTab, showNewsTab: value)
         })
         
-        self.astroPreviewCacheScheduler = AstroPreviewCacheScheduler(context: context)
+        self.kyoPreviewCacheScheduler = KyoPreviewCacheScheduler(context: context)
         self.rootController.setForceInCallStatusBar((self.context.sharedContext as! SharedAccountContextImpl).currentCallStatusBarNode)
         if let groupCallController = self.context.sharedContext.currentGroupCallController as? VoiceChatController {
             if let overlayController = groupCallController.currentOverlayController {
@@ -913,8 +913,8 @@ final class AuthorizedApplicationContext {
         self.loggedOutDisposable.dispose()
         self.inAppNotificationSettingsDisposable.dispose()
         self.notificationMessagesDisposable.dispose()
-        self.astroBackgroundAccountsDisposable.dispose()
-        self.astroHistoryDeletionDisposable?.dispose()
+        self.kyoBackgroundAccountsDisposable.dispose()
+        self.kyoHistoryDeletionDisposable?.dispose()
         self.termsOfServiceUpdatesDisposable.dispose()
         self.passcodeLockDisposable.dispose()
         self.passcodeStatusDisposable.dispose()

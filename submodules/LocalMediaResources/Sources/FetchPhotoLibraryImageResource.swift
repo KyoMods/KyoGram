@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings // KYOGRAM
+import KyoSettings // KYOGRAM
 import UIKit
 import Photos
 import SwiftSignalKit
@@ -172,7 +172,7 @@ public func fetchPhotoLibraryResource(localIdentifier: String, width: Int32?, he
                                 let scale = min(1.0, min(size.width / max(1.0, image.size.width), size.height / max(1.0, image.size.height)))
                                 let scaledImage: UIImage?
                                 if format == nil, let width, let height, width == height,
-                                   let scaledSize = AstroPhotoSendEncoding.fittedPixels(for: CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale), maximumSide: width) {
+                                   let scaledSize = KyoPhotoSendEncoding.fittedPixels(for: CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale), maximumSide: width) {
                                     scaledImage = scaleImageToPixelSize(image: image, size: scaledSize)
                                 } else {
                                     let scaledSize = CGSize(width: floor(image.size.width * scale), height: floor(image.size.height * scale))

@@ -1,4 +1,4 @@
-import AstroSettings
+import KyoSettings
 #if canImport(UIKit)
 import UIKit
 #endif
@@ -10,20 +10,20 @@ final class KyoProfileVisualTests: XCTestCase {
     func testOwnProfileRimOnPlainCoversKeepsVisibleAccentAndRecoversInvisibleOnes() {
         typealias RGB = (CGFloat, CGFloat, CGFloat)
         let black: RGB = (0, 0, 0), white: RGB = (1, 1, 1), nearBlack: RGB = (0.03, 0.03, 0.03)
-        XCTAssertEqual(AstroProfilePreferences.bubbleInk(accent: black, surface: black, coloredCover: false), .white)
-        XCTAssertEqual(AstroProfilePreferences.bubbleInk(accent: nearBlack, surface: black, coloredCover: false), .white)
-        XCTAssertEqual(AstroProfilePreferences.bubbleInk(accent: white, surface: white, coloredCover: false), .black)
-        XCTAssertEqual(AstroProfilePreferences.bubbleInk(accent: (0.10, 0.40, 0.92), surface: white, coloredCover: false), .accent)
-        XCTAssertEqual(AstroProfilePreferences.bubbleInk(accent: (0.10, 0.70, 0.92), surface: black, coloredCover: false), .accent)
+        XCTAssertEqual(KyoProfilePreferences.bubbleInk(accent: black, surface: black, coloredCover: false), .white)
+        XCTAssertEqual(KyoProfilePreferences.bubbleInk(accent: nearBlack, surface: black, coloredCover: false), .white)
+        XCTAssertEqual(KyoProfilePreferences.bubbleInk(accent: white, surface: white, coloredCover: false), .black)
+        XCTAssertEqual(KyoProfilePreferences.bubbleInk(accent: (0.10, 0.40, 0.92), surface: white, coloredCover: false), .accent)
+        XCTAssertEqual(KyoProfilePreferences.bubbleInk(accent: (0.10, 0.70, 0.92), surface: black, coloredCover: false), .accent)
     }
 
     func testOwnProfileKeepsStillBubblesWhilePowerOrMotionPausesTheirDrift() throws {
         let suite = "KyoProfileBubbleMode.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        let prefs = AstroProfilePreferences(defaults: defaults)
+        let prefs = KyoProfilePreferences(defaults: defaults)
         func mode(_ id: Int64 = 10, visible: Bool = true, activeUnlocked: Bool = true, transparency: Bool = true,
-                  still: Bool = false) -> AstroProfilePreferences.BubbleMode {
+                  still: Bool = false) -> KyoProfilePreferences.BubbleMode {
             return prefs.ownProfileBubbleMode(accountRecordId: id, ownVisibleProfile: visible, primaryActiveAndUnlocked: activeUnlocked, allowsTransparency: transparency, prefersStill: still)
         }
         XCTAssertEqual(mode(still: true), .hidden)
@@ -42,12 +42,12 @@ final class KyoProfileVisualTests: XCTestCase {
     @MainActor
     func testBubbleTintFollowsTheVisibleCoverNotTheCurrentAccent() {
         let accent = UIColor(red: 0.1, green: 0.15, blue: 0.22, alpha: 1)
-        XCTAssertEqual(AstroProfilePreferences.bubbleTint(accent: .black, cover: nil, plainSurface: .black), .white)
-        XCTAssertEqual(AstroProfilePreferences.bubbleTint(accent: .white, cover: nil, plainSurface: .white), .black)
-        XCTAssertEqual(AstroProfilePreferences.bubbleTint(accent: accent, cover: nil, plainSurface: .white), accent)
-        XCTAssertEqual(AstroProfilePreferences.bubbleTint(accent: accent, cover: accent, plainSurface: .white), .white)
-        XCTAssertEqual(AstroProfilePreferences.bubbleTint(accent: .white, cover: .white, plainSurface: .black), .black)
-        XCTAssertEqual(AstroProfilePreferences.bubbleTint(accent: .yellow, cover: .yellow, plainSurface: .black), .black)
+        XCTAssertEqual(KyoProfilePreferences.bubbleTint(accent: .black, cover: nil, plainSurface: .black), .white)
+        XCTAssertEqual(KyoProfilePreferences.bubbleTint(accent: .white, cover: nil, plainSurface: .white), .black)
+        XCTAssertEqual(KyoProfilePreferences.bubbleTint(accent: accent, cover: nil, plainSurface: .white), accent)
+        XCTAssertEqual(KyoProfilePreferences.bubbleTint(accent: accent, cover: accent, plainSurface: .white), .white)
+        XCTAssertEqual(KyoProfilePreferences.bubbleTint(accent: .white, cover: .white, plainSurface: .black), .black)
+        XCTAssertEqual(KyoProfilePreferences.bubbleTint(accent: .yellow, cover: .yellow, plainSurface: .black), .black)
     }
 
     @MainActor
@@ -74,8 +74,8 @@ final class KyoProfileVisualTests: XCTestCase {
             }
             let before = try pixels()
             let bubble = CALayer()
-            let tint = AstroProfilePreferences.bubbleTint(accent: surface, cover: nil, plainSurface: surface)
-            AstroProfilePreferences.paintFloatingBubble(bubble, frame: frame.insetBy(dx: 4, dy: 4), tint: tint)
+            let tint = KyoProfilePreferences.bubbleTint(accent: surface, cover: nil, plainSurface: surface)
+            KyoProfilePreferences.paintFloatingBubble(bubble, frame: frame.insetBy(dx: 4, dy: 4), tint: tint)
             root.addSublayer(bubble)
             let after = try pixels()
             let changed = stride(from: 0, to: after.count, by: 4).filter { abs(Int(after[$0]) - Int(before[$0])) >= 8 }
@@ -87,10 +87,10 @@ final class KyoProfileVisualTests: XCTestCase {
     @MainActor
     func testProfileBubblePausesAndResumesOnSamePaintedLayer() {
         let bubble = CALayer()
-        AstroProfilePreferences.paintFloatingBubble(bubble, frame: CGRect(x: 4, y: 8, width: 23, height: 23), tint: .white)
+        KyoProfilePreferences.paintFloatingBubble(bubble, frame: CGRect(x: 4, y: 8, width: 23, height: 23), tint: .white)
         let ink = bubble.borderColor
         for animated in [false, true, true, false, false, true] {
-            AstroProfilePreferences.updateFloatingBubbleDrift(bubble, index: 1, animated: animated)
+            KyoProfilePreferences.updateFloatingBubbleDrift(bubble, index: 1, animated: animated)
             XCTAssertEqual(bubble.animationKeys()?.count ?? 0, animated ? 1 : 0)
             XCTAssertEqual(bubble.borderColor, ink)
             XCTAssertEqual(bubble.frame.width, 23)
@@ -102,11 +102,11 @@ final class KyoProfileVisualTests: XCTestCase {
         let surface = UIView(frame: CGRect(x: 0, y: 0, width: 390, height: 300))
         let button = UIButton(frame: CGRect(x: 145, y: 94, width: 100, height: 100))
         surface.addSubview(button)
-        let card = AstroProfileIdentityCardView(frame: .zero)
+        let card = KyoProfileIdentityCardView(frame: .zero)
         surface.insertSubview(card, at: 0)
 
         for width: CGFloat in [390, 320, 430] {
-            let frame = try XCTUnwrap(AstroProfileCardLayout.placement(width: width, safeInset: 16,
+            let frame = try XCTUnwrap(KyoProfileCardLayout.placement(width: width, safeInset: 16,
                 navigationBottom: 82, contentOffset: 0, avatar: button.frame,
                 detailsBottom: 224, availableBottom: 246)).frame
             card.frame = frame
@@ -127,7 +127,7 @@ final class KyoProfileVisualTests: XCTestCase {
 
     @MainActor
     func testReusedCardSwitchesBetweenPlainAndColoredCoversWithoutStackingEffects() throws {
-        let card = AstroProfileIdentityCardView(frame: CGRect(x: 0, y: 0, width: 352, height: 121))
+        let card = KyoProfileIdentityCardView(frame: CGRect(x: 0, y: 0, width: 352, height: 121))
         func paint(_ cover: Bool) {
             card.update(surface: .yellow, accent: .red, ink: .black, isDark: false, hasCoverColor: cover)
             card.layoutIfNeeded()
@@ -159,11 +159,11 @@ final class KyoProfileVisualTests: XCTestCase {
         let key = "KyoGram.profileDecoration.\(accountRecordId).giftGlass"
         let defaults = UserDefaults.standard
         defer { defaults.removeObject(forKey: key) }
-        let preferences = AstroProfilePreferences()
+        let preferences = KyoProfilePreferences()
         let icon = CGRect(x: 10, y: 1, width: 18, height: 18)
         let expected = icon.insetBy(dx: -1.5, dy: -1.5)
         var actual: [[CGRect]] = []
-        let observer = AstroProfileDecorationAccessibilityObserver {
+        let observer = KyoProfileDecorationAccessibilityObserver {
             actual.append(preferences.giftPreviewGlassFrames(accountRecordId: accountRecordId, decodedIconFrames: [icon], reduceTransparency: false, increaseContrast: false))
         }
         withExtendedLifetime(observer) {
@@ -179,7 +179,7 @@ final class KyoProfileVisualTests: XCTestCase {
         let suite = "KyoAliasTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        let preferences = AstroProfilePreferences(defaults: defaults)
+        let preferences = KyoProfilePreferences(defaults: defaults)
         let key = "KyoGram.profile.localAlias.9"
         let emoji = "👩🏽‍💻"
         // This is also the read path for aliases saved by earlier releases.
@@ -196,7 +196,7 @@ final class KyoProfileVisualTests: XCTestCase {
         let suite = "KyoAliasTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        let preferences = AstroProfilePreferences(defaults: defaults)
+        let preferences = KyoProfilePreferences(defaults: defaults)
         let prefix = String(repeating: "я", count: 47)
         preferences.setAlias(prefix + " remainder", accountId: 9)
         XCTAssertEqual(defaults.string(forKey: "KyoGram.profile.localAlias.9"), prefix)
@@ -207,11 +207,11 @@ final class KyoProfileVisualTests: XCTestCase {
         let suite = "KyoProfileFactsTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
-        let prefs = AstroProfilePreferences(defaults: defaults)
-        func person(_ mutual: Bool, own: Bool = false, bot: Bool = false, deleted: Bool = false, secret: Bool = false) -> AstroProfilePreferences.Fact? {
+        let prefs = KyoProfilePreferences(defaults: defaults)
+        func person(_ mutual: Bool, own: Bool = false, bot: Bool = false, deleted: Bool = false, secret: Bool = false) -> KyoProfilePreferences.Fact? {
             prefs.fact(from: .person(isSelf: own, isBot: bot, isDeleted: deleted, mutual: mutual), isSecretChat: secret)
         }
-        let group: AstroProfilePreferences.FactSource = .group(created: 100)
+        let group: KyoProfilePreferences.FactSource = .group(created: 100)
         XCTAssertNil(person(true))
         XCTAssertNil(prefs.fact(from: group, isSecretChat: false))
         prefs[.mutualContact] = true
@@ -242,11 +242,11 @@ final class KyoProfileVisualTests: XCTestCase {
         let changed = expectation(description: "one refresh per effective switch change")
         changed.expectedFulfillmentCount = 2
         changed.assertForOverFulfill = true
-        let token = NotificationCenter.default.addObserver(forName: AstroProfilePreferences.metadataDidChange, object: nil, queue: nil) { _ in
+        let token = NotificationCenter.default.addObserver(forName: KyoProfilePreferences.metadataDidChange, object: nil, queue: nil) { _ in
             changed.fulfill()
         }
         defer { NotificationCenter.default.removeObserver(token) }
-        let preferences = AstroProfilePreferences()
+        let preferences = KyoProfilePreferences()
         preferences[.mutualContact] = true
         preferences[.mutualContact] = true
         preferences[.mutualContact] = false

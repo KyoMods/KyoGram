@@ -1,6 +1,6 @@
-import AstroSettings
+import KyoSettings
 import Foundation
-import AstroSettings
+import KyoSettings
 import UIKit
 import SwiftSignalKit
 import Display
@@ -40,7 +40,7 @@ import ChatMessageBubbleItemNode
 import ChatMessageTransitionNode
 import ChatControllerInteraction
 import DustEffect
-import AstroSettings
+import KyoSettings
 import UrlHandling
 import TextFormat
 import ChatNewThreadInfoItem
@@ -58,11 +58,11 @@ struct ChatTopVisibleMessageRange: Equatable {
 private let historyMessageCount: Int = 44
 
 /// Re-evaluate the open history without changing the engine or the user's Telegram settings.
-private func astroHistoryOption(_ option: AstroChatOption, accountId: Int64) -> Signal<Bool, NoError> {
+private func kyoHistoryOption(_ option: KyoChatOption, accountId: Int64) -> Signal<Bool, NoError> {
     return Signal<Bool, NoError> { subscriber in
-        let publish = { subscriber.putNext(AstroChatOptions().contains(option, accountId: accountId)) }
-        let observer = NotificationCenter.default.addObserver(forName: AstroChatOptions.optionDidChange, object: nil, queue: .main) { notification in
-            if AstroChatOptions.changed(option, accountId: accountId, in: notification) { publish() }
+        let publish = { subscriber.putNext(KyoChatOptions().contains(option, accountId: accountId)) }
+        let observer = NotificationCenter.default.addObserver(forName: KyoChatOptions.optionDidChange, object: nil, queue: .main) { notification in
+            if KyoChatOptions.changed(option, accountId: accountId, in: notification) { publish() }
         }
         publish()
         return ActionDisposable { NotificationCenter.default.removeObserver(observer) }
@@ -548,8 +548,8 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
     private let chatLocationContextHolder: Atomic<ChatLocationContextHolder?>
     private let source: ChatHistoryListSource
     private let subject: ChatControllerSubject?
-    private let astroUsesDeviceTextScale: Bool
-    private let astroDeviceTextScalePeer = ValuePromise<PeerId?>(nil, ignoreRepeated: true)
+    private let kyoUsesDeviceTextScale: Bool
+    private let kyoDeviceTextScalePeer = ValuePromise<PeerId?>(nil, ignoreRepeated: true)
     // The subject this node was created with. It can differ from the owning controller's `subject`: an in-place
     // thread switch seeds the new node with a `.message` subject while the controller's own stays nil, and the
     // controller's initial-scroll checks (missing-message toast, `?t=` timecode) must then read this one.
@@ -602,8 +602,8 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
     let canReadHistory = Promise<Bool>()
     private var canReadHistoryValue: Bool = false
     private var canReadHistoryDisposable: Disposable?
-    private var astroReadPreferencesObserver: NSObjectProtocol?
-    private let astroAutoReadAllowed = ValuePromise<Bool>(true, ignoreRepeated: true)
+    private var kyoReadPreferencesObserver: NSObjectProtocol?
+    private let kyoAutoReadAllowed = ValuePromise<Bool>(true, ignoreRepeated: true)
     
     var suspendReadingReactions: Bool = false {
         didSet {
@@ -1022,7 +1022,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
     private var didSetupRecommendedChannelsPreload = false
     private let preloadRecommendedChannelsDisposable = MetaDisposable()
     private var seenAdIds: [Data] = []
-    private var astroSponsoredPresentation = AstroSponsoredCardPresentation()
+    private var kyoSponsoredPresentation = KyoSponsoredCardPresentation()
     private var pendingDynamicAdMessages: [Message] = []
     private var pendingDynamicAdMessageInterval: Int?
     private var remainingDynamicAdMessageInterval: Int?
@@ -1099,7 +1099,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         rotated: Bool = false,
         forcesCoreListBackend: Bool = false,
         isChatPreview: Bool,
-        astroUsesDeviceTextScale: Bool = false,
+        kyoUsesDeviceTextScale: Bool = false,
         messageTransitionNode: @escaping () -> ChatMessageTransitionNodeImpl?
     ) {
         self.initTimestamp = CFAbsoluteTimeGetCurrent()
@@ -1115,7 +1115,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         self.chatLocationContextHolder = chatLocationContextHolder
         self.source = source
         self.subject = subject
-        self.astroUsesDeviceTextScale = astroUsesDeviceTextScale && !isChatPreview
+        self.kyoUsesDeviceTextScale = kyoUsesDeviceTextScale && !isChatPreview
         self.tag = tag
         self.controllerInteraction = controllerInteraction
         self.selectedMessages = selectedMessages
@@ -1231,7 +1231,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                 // This stream contains Telegram's own sponsored/recommended cards only.
                 // Keep ordinary channel posts (including author-written advertising) intact.
                 let stockAds = adMessages
-                adMessages = astroHistoryOption(.hideSponsoredMessages, accountId: context.account.peerId.toInt64())
+                adMessages = kyoHistoryOption(.hideSponsoredMessages, accountId: context.account.peerId.toInt64())
                 |> mapToSignal { hidden in
                     hidden ? .single((nil, [], nil, nil)) : stockAds
                 }
@@ -1424,7 +1424,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         }, queue: .mainQueue())
         self.refreshDisplayedItemRangeTimer?.start()
         
-        self.updateAstroDeviceTextScalePeer()
+        self.updateKyoDeviceTextScalePeer()
         self.beginPresentationDataManagement(updated: updatedPresentationData.signal)
         
         self.listView.visibleContentOffsetChanged = { [weak self] offset, _ in
@@ -1513,7 +1513,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
             strongSelf.overscrollActionDrag = nil
             let expandProgress = strongSelf.currentOverscrollExpandProgress
             let firesOverscrollAction = strongSelf.offerNextChannelToRead && overscrollActionDrag?.firesOnRelease(expandProgress: expandProgress) == true
-                && AstroChatOptions().permitsNextUnreadNavigation(isTopic: strongSelf.chatLocation.threadId != nil, accountId: strongSelf.context.account.peerId.toInt64())
+                && KyoChatOptions().permitsNextUnreadNavigation(isTopic: strongSelf.chatLocation.threadId != nil, accountId: strongSelf.context.account.peerId.toInt64())
             if firesOverscrollAction {
                 strongSelf.currentOverscrollExpandProgress = 0.0
                 if let nextChannelToRead = strongSelf.nextChannelToRead {
@@ -1604,8 +1604,8 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         self.interactiveReadActionDisposable?.dispose()
         self.interactiveReadReactionsDisposable?.dispose()
         self.canReadHistoryDisposable?.dispose()
-        if let astroReadPreferencesObserver = self.astroReadPreferencesObserver {
-            NotificationCenter.default.removeObserver(astroReadPreferencesObserver)
+        if let kyoReadPreferencesObserver = self.kyoReadPreferencesObserver {
+            NotificationCenter.default.removeObserver(kyoReadPreferencesObserver)
         }
         self.loadedMessagesFromCachedDataDisposable?.dispose()
         self.preloadAdPeerDisposable.dispose()
@@ -1668,7 +1668,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
             return
         }
         self.chatLocation = chatLocation
-        self.updateAstroDeviceTextScalePeer()
+        self.updateKyoDeviceTextScalePeer()
         
         self.interactiveReadActionDisposable?.dispose()
         self.interactiveReadActionDisposable = nil
@@ -1686,8 +1686,8 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
 
             // The input can already be queued when the switch is flipped. Use the
             // latest value before installing a fixed card or an insertion interval.
-            let hidden = AstroChatOptions().contains(.hideSponsoredMessages, accountId: self.context.account.peerId.toInt64())
-            let presentation = self.astroSponsoredPresentation.resolve(hidden: hidden, interval: interPostInterval, cards: receivedMessages, previousRevision: self.allAdMessages.version)
+            let hidden = KyoChatOptions().contains(.hideSponsoredMessages, accountId: self.context.account.peerId.toInt64())
+            let presentation = self.kyoSponsoredPresentation.resolve(hidden: hidden, interval: interPostInterval, cards: receivedMessages, previousRevision: self.allAdMessages.version)
             let messages = presentation.cards
             if let interPostInterval = presentation.interval {
                 self.pendingDynamicAdMessages = messages
@@ -2631,7 +2631,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                 if mode == .bubbles, subject == nil, case let .peer(peerId) = chatLocation,
                    peerId.namespace == Namespaces.Peer.CloudUser, peerId != context.account.peerId,
                    !peerId.isRepliesOrVerificationCodes {
-                    let terms = AstroPrivacySettings(accountId: context.account.peerId.toInt64()).privateChatStopWords
+                    let terms = KyoPrivacySettings(accountId: context.account.peerId.toInt64()).privateChatStopWords
                     if terms.isEmpty {
                         filteredEntries = historyEntries
                     } else {
@@ -2639,7 +2639,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                             if case let .MessageEntry(message, _, _, _, _, _) = entry,
                                message.id.peerId == peerId, message.id.namespace == Namespaces.Message.Cloud,
                                message.flags.contains(.Incoming), message.media.isEmpty {
-                                return !AstroPrivacySettings.containsPrivateChatStopWord(message.text, terms: terms)
+                                return !KyoPrivacySettings.containsPrivateChatStopWord(message.text, terms: terms)
                             }
                             return true
                         }
@@ -2949,40 +2949,40 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         self.historyDisposable.set(nil)
     }
     
-    private var astroAllowsAutomaticRead: Bool {
+    private var kyoAllowsAutomaticRead: Bool {
         guard case let .peer(peerId) = self.chatLocation, peerId.namespace == Namespaces.Peer.CloudUser, peerId != self.context.account.peerId, !peerId.isRepliesOrVerificationCodes else {
             return true
         }
-        return AstroPrivacySettings(accountId: self.context.account.peerId.toInt64()).automaticallyReadsPrivateChat(peerId: peerId.toInt64())
+        return KyoPrivacySettings(accountId: self.context.account.peerId.toInt64()).automaticallyReadsPrivateChat(peerId: peerId.toInt64())
     }
 
     private func beginReadHistoryManagement() {
-        if self.astroReadPreferencesObserver == nil {
+        if self.kyoReadPreferencesObserver == nil {
             let accountId = self.context.account.peerId.toInt64()
-            self.astroReadPreferencesObserver = NotificationCenter.default.addObserver(forName: AstroPrivacySettings.publicationDidChange, object: nil, queue: .main) { [weak self] notification in
+            self.kyoReadPreferencesObserver = NotificationCenter.default.addObserver(forName: KyoPrivacySettings.publicationDidChange, object: nil, queue: .main) { [weak self] notification in
                 if (notification.object as? NSNumber)?.int64Value == accountId, let self {
-                    self.astroAutoReadAllowed.set(self.astroAllowsAutomaticRead)
+                    self.kyoAutoReadAllowed.set(self.kyoAllowsAutomaticRead)
                     self.updateReadHistoryActions()
                 }
             }
         }
-        self.astroAutoReadAllowed.set(self.astroAllowsAutomaticRead)
+        self.kyoAutoReadAllowed.set(self.kyoAllowsAutomaticRead)
         var lastLocallyVisibleId: Int32 = 0
         let previousMaxIncomingMessageIndexByNamespace = Atomic<[MessageId.Namespace: MessageIndex]>(value: [:])
-        let readHistory = combineLatest(queue: .mainQueue(), self.maxVisibleIncomingMessageIndex.get(), self.canReadHistory.get(), self.astroAutoReadAllowed.get())
+        let readHistory = combineLatest(queue: .mainQueue(), self.maxVisibleIncomingMessageIndex.get(), self.canReadHistory.get(), self.kyoAutoReadAllowed.get())
         
-        self.readHistoryDisposable.set((readHistory |> deliverOnMainQueue).startStrict(next: { [weak self] messageIndex, canRead, astroAutoReadAllowed in
+        self.readHistoryDisposable.set((readHistory |> deliverOnMainQueue).startStrict(next: { [weak self] messageIndex, canRead, kyoAutoReadAllowed in
             guard let strongSelf = self else {
                 return
             }
             if !canRead { return }
-            if !astroAutoReadAllowed || !strongSelf.astroAllowsAutomaticRead {
+            if !kyoAutoReadAllowed || !strongSelf.kyoAllowsAutomaticRead {
                 // A local cursor is not a Telegram receipt. Record only the ordinary
                 // foreground conversation, never previews, filtered views or other peers.
                 if case .default = strongSelf.source, strongSelf.tag == nil, !strongSelf.isCoveredByAnotherScreen,
                    case let .peer(peerId) = strongSelf.chatLocation, peerId == messageIndex.id.peerId,
                    messageIndex.id.namespace == Namespaces.Message.Cloud, messageIndex.id.id > lastLocallyVisibleId,
-                   AstroPrivacySettings(accountId: strongSelf.context.account.peerId.toInt64()).ghostModeApplies(peerId: peerId.toInt64()) {
+                   KyoPrivacySettings(accountId: strongSelf.context.account.peerId.toInt64()).ghostModeApplies(peerId: peerId.toInt64()) {
                     switch strongSelf.subject {
                     case .none, .message:
                         lastLocallyVisibleId = messageIndex.id.id
@@ -3033,17 +3033,17 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         }).strict()
     }
     
-    private func updateAstroDeviceTextScalePeer() {
-        guard self.astroUsesDeviceTextScale, self.tag == nil, case .default = self.source,
+    private func updateKyoDeviceTextScalePeer() {
+        guard self.kyoUsesDeviceTextScale, self.tag == nil, case .default = self.source,
               case let .peer(peerId) = self.chatLocation, peerId != self.context.account.peerId else {
-            self.astroDeviceTextScalePeer.set(nil)
+            self.kyoDeviceTextScalePeer.set(nil)
             return
         }
         switch self.subject {
         case .none, .message:
-            self.astroDeviceTextScalePeer.set(peerId)
+            self.kyoDeviceTextScalePeer.set(peerId)
         default:
-            self.astroDeviceTextScalePeer.set(nil)
+            self.kyoDeviceTextScalePeer.set(nil)
         }
     }
 
@@ -3063,16 +3063,16 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         }
         
         let account = self.context.account
-        let deviceTextScale = self.astroDeviceTextScalePeer.get()
-        |> mapToSignal { peerId -> Signal<(PeerId?, AstroChatTextScale), NoError> in
+        let deviceTextScale = self.kyoDeviceTextScalePeer.get()
+        |> mapToSignal { peerId -> Signal<(PeerId?, KyoChatTextScale), NoError> in
             guard let peerId else { return .single((nil, .inherit)) }
-            let changes = astroDeviceChatTextScale(account: account, peerId: peerId, keepUpdated: true)
+            let changes = kyoDeviceChatTextScale(account: account, peerId: peerId, keepUpdated: true)
             |> map { (peerId as PeerId?, $0 ?? .inherit) }
-            return Signal<(PeerId?, AstroChatTextScale), NoError>.single((peerId, .inherit))
+            return Signal<(PeerId?, KyoChatTextScale), NoError>.single((peerId, .inherit))
             |> then(changes)
         }
         let accessibilitySize: Signal<Bool, NoError>
-        if self.astroUsesDeviceTextScale {
+        if self.kyoUsesDeviceTextScale {
             accessibilitySize = Signal { subscriber in
                 let token = NotificationCenter.default.addObserver(forName: UIContentSizeCategory.didChangeNotification, object: nil, queue: .main) { _ in
                     subscriber.putNext(UIApplication.shared.preferredContentSizeCategory.isAccessibilityCategory)
@@ -3088,17 +3088,17 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         // The walled-off settings store is independent of Telegram's theme stream.
         // Replacing ChatPresentationData makes the normal diff update (not reinsert)
         // existing rows and albums, on CoreList and on legacy ListView alike.
-        let rowAppearance: Signal<AstroChatEffectsPreferences.RowAppearance?, NoError>
+        let rowAppearance: Signal<KyoChatEffectsPreferences.RowAppearance?, NoError>
         if case .bubbles = self.mode, self.context.sharedContext.applicationBindings.isMainApp {
             let accountId = account.id.int64
             rowAppearance = Signal { subscriber in
                 let emit = {
-                    subscriber.putNext(AstroChatEffectsPreferences.shared.rowAppearance(accountId: accountId,
+                    subscriber.putNext(KyoChatEffectsPreferences.shared.rowAppearance(accountId: accountId,
                         reduceTransparency: UIAccessibility.isReduceTransparencyEnabled,
                         increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled))
                 }
                 let names: [Notification.Name] = [
-                    AstroChatEffectsPreferences.rowAppearanceDidChange(accountId: accountId),
+                    KyoChatEffectsPreferences.rowAppearanceDidChange(accountId: accountId),
                     UIAccessibility.reduceTransparencyStatusDidChangeNotification,
                     UIAccessibility.darkerSystemColorsStatusDidChangeNotification
                 ]
@@ -3114,7 +3114,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
             rowAppearance = .single(nil)
         }
 
-        let rowOptions: Signal<AstroChatOptions.HistoryRowAppearance?, NoError>
+        let rowOptions: Signal<KyoChatOptions.HistoryRowAppearance?, NoError>
         if case .bubbles = self.mode {
             let includeWideChannelPosts: Bool
             if case let .peer(peerId) = self.chatLocation, peerId.namespace == Namespaces.Peer.CloudChannel {
@@ -3123,7 +3123,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                 includeWideChannelPosts = false
             }
             rowOptions = Signal { subscriber in
-                let observer = AstroChatOptions().observeHistoryRowAppearance(accountId: account.peerId.toInt64(), includeWideChannelPosts: includeWideChannelPosts) { appearance in
+                let observer = KyoChatOptions().observeHistoryRowAppearance(accountId: account.peerId.toInt64(), includeWideChannelPosts: includeWideChannelPosts) { appearance in
                     subscriber.putNext(appearance)
                 }
                 return ActionDisposable { NotificationCenter.default.removeObserver(observer) }
@@ -3133,8 +3133,8 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         } else {
             rowOptions = .single(nil)
         }
-        var previousRowOptions: AstroChatOptions.HistoryRowAppearance?
-        var previousRowAppearance: AstroChatEffectsPreferences.RowAppearance?
+        var previousRowOptions: KyoChatOptions.HistoryRowAppearance?
+        var previousRowAppearance: KyoChatEffectsPreferences.RowAppearance?
         var didSetPresentationData = false
         self.presentationDataDisposable = (combineLatest(queue: .mainQueue(),
             updated |> debug_measureTimeToFirstEvent(label: "chatHistoryNode_beginPresentationDataManagement_updated"),
@@ -3499,7 +3499,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
     private func maybeInsertPendingAdMessage(historyView: ChatHistoryView, toLaterRange: (Int, Int), toEarlierRange: (Int, Int)) {
         // Scrolling can race the preference update's empty history emission.
         guard !self.pendingDynamicAdMessages.isEmpty,
-              !AstroChatOptions().contains(.hideSponsoredMessages, accountId: self.context.account.peerId.toInt64()) else { return }
+              !KyoChatOptions().contains(.hideSponsoredMessages, accountId: self.context.account.peerId.toInt64()) else { return }
         
         let selectedRange: (Int, Int)
         if self.currentPrefetchDirectionIsToLater {
@@ -3597,7 +3597,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
     
     func markAdAsSeen(opaqueId: Data) {
         // A visibility callback can arrive from a row that was just removed.
-        guard !AstroChatOptions().contains(.hideSponsoredMessages, accountId: self.context.account.peerId.toInt64()) else { return }
+        guard !KyoChatOptions().contains(.hideSponsoredMessages, accountId: self.context.account.peerId.toInt64()) else { return }
         for i in 0 ..< self.pendingDynamicAdMessages.count {
             if let pendingAttribute = self.pendingDynamicAdMessages[i].adAttribute, pendingAttribute.opaqueId == opaqueId {
                 self.pendingDynamicAdMessages.remove(at: i)
@@ -3610,8 +3610,8 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         }
     }
     
-    private func astroObserveVisibleMessages(historyView: ChatHistoryView, earliest: Int, latest: Int) {
-        let localHistory = AstroLocalMessageHistory.shared
+    private func kyoObserveVisibleMessages(historyView: ChatHistoryView, earliest: Int, latest: Int) {
+        let localHistory = KyoLocalMessageHistory.shared
         let accountId = self.context.account.id.int64
         guard case .default = self.source, self.subject == nil, self.canReadHistoryValue,
               let generation = localHistory.activeGeneration(accountId: accountId),
@@ -3627,30 +3627,30 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         let upper = min(latest, historyView.filteredEntries.count - 1)
         guard lower <= upper else { return }
 
-        var observations: [AstroHistoryObservation] = []
-        var ineligible = Set<AstroHistoryMessageKey>()
+        var observations: [KyoHistoryObservation] = []
+        var ineligible = Set<KyoHistoryMessageKey>()
         let data = self.context.sharedContext.currentPresentationData.with { $0 }
         for index in lower ... upper {
             guard case let .MessageEntry(message, _, _, _, _, _) = historyView.filteredEntries[index],
                   message.id.peerId == peerId, message.id.namespace == Namespaces.Message.Cloud else { continue }
-            let key = AstroHistoryMessageKey(peerId: peerId.toInt64(), messageId: message.id.id, usesGlobalId: allowsGlobalId)
-            guard let peer = message.peers[peerId], astroHistoryAllowsText(message) else {
+            let key = KyoHistoryMessageKey(peerId: peerId.toInt64(), messageId: message.id.id, usesGlobalId: allowsGlobalId)
+            guard let peer = message.peers[peerId], kyoHistoryAllowsText(message) else {
                 ineligible.insert(key)
                 continue
             }
             let title = EnginePeer(peer).displayTitle(strings: data.strings, displayOrder: data.nameDisplayOrder)
-            observations.append(AstroHistoryObservation(key: key, chatTitle: title, text: message.text, revision: message.editedTime ?? message.timestamp))
+            observations.append(KyoHistoryObservation(key: key, chatTitle: title, text: message.text, revision: message.editedTime ?? message.timestamp))
         }
         if !ineligible.isEmpty {
             localHistory.forgetMessages(keys: ineligible, accountId: accountId, generation: generation)
         }
         if !observations.isEmpty {
             let visible = observations
-            let _ = self.context.account.postbox.transaction { transaction -> (Bool, [AstroHistoryObservation]) in
-                guard astroHistoryAllowsPeer(transaction: transaction, peerId: peerId) else { return (false, []) }
+            let _ = self.context.account.postbox.transaction { transaction -> (Bool, [KyoHistoryObservation]) in
+                guard kyoHistoryAllowsPeer(transaction: transaction, peerId: peerId) else { return (false, []) }
                 return (true, visible.filter { item in
                     let id = MessageId(peerId: peerId, namespace: Namespaces.Message.Cloud, id: item.key.messageId)
-                    guard let present = transaction.getMessage(id), astroHistoryAllowsText(present) else { return false }
+                    guard let present = transaction.getMessage(id), kyoHistoryAllowsText(present) else { return false }
                     return present.text == item.text && (present.editedTime ?? present.timestamp) == item.revision
                 })
             }.startStandalone(next: { peerAllowed, verified in
@@ -3680,7 +3680,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                 return
             }
             
-            self.astroObserveVisibleMessages(historyView: historyView, earliest: indexRange.0, latest: indexRange.1)
+            self.kyoObserveVisibleMessages(historyView: historyView, earliest: indexRange.0, latest: indexRange.1)
             var messageIdsToTranslate: [MessageId] = []
             var messageIdsToFactCheck: [MessageId] = []
             if let translateToLanguage {
@@ -4845,7 +4845,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
                !previous.originalView.isLoading, !transition.historyView.originalView.isLoading,
                previous.originalView.laterId == nil, transition.historyView.originalView.laterId == nil,
                !previous.originalView.holeLater, !transition.historyView.originalView.holeLater,
-               AstroChatEffectsPreferences.shared.usesMotionEffect(.risingMessageText, accountId: self.context.account.id.int64,
+               KyoChatEffectsPreferences.shared.usesMotionEffect(.risingMessageText, accountId: self.context.account.id.int64,
                     reduceMotion: UIAccessibility.isReduceMotionEnabled || UIAccessibility.isVoiceOverRunning || self.context.sharedContext.currentPresentationData.with { $0.reduceMotion }) {
                 var previousIds = Set<MessageId>()
                 var frontier = KyoTextArrivalFrontier<MessageIndex>()
@@ -4907,8 +4907,8 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
         
         let accountId = self.context.account.id.int64
         let reducedMotion = UIAccessibility.isReduceMotionEnabled || UIAccessibility.isVoiceOverRunning || self.context.sharedContext.currentPresentationData.with { $0.reduceMotion }
-        let quietDelete = reducedMotion || AstroChatEffectsPreferences.shared.isEnabled(.hideDeleteParticles, accountId: accountId)
-        let usesDeleteParticles = AstroChatEffectsPreferences.shared.usesDeleteParticles(accountId: accountId, supported: self.allowDustEffect, reduceMotion: reducedMotion)
+        let quietDelete = reducedMotion || KyoChatEffectsPreferences.shared.isEnabled(.hideDeleteParticles, accountId: accountId)
+        let usesDeleteParticles = KyoChatEffectsPreferences.shared.usesDeleteParticles(accountId: accountId, supported: self.allowDustEffect, reduceMotion: reducedMotion)
         var expiredMessageStableIds = Set<UInt32>()
         var existingStableIds = Set<UInt32>()
         let isInteractiveDeleteTransition: Bool
@@ -5759,7 +5759,7 @@ public final class ChatHistoryListNodeImpl: ASDisplayNode, ChatHistoryNode, Chat
     private func updateReadHistoryActions() {
         let canRead = self.canReadHistoryValue && (self.isScrollAtBottomPosition || self.isStreamingDraftOnScreen)
         
-        let canAutomaticallyRead = canRead && self.astroAllowsAutomaticRead
+        let canAutomaticallyRead = canRead && self.kyoAllowsAutomaticRead
         if canAutomaticallyRead != (self.interactiveReadActionDisposable != nil) {
             if let interactiveReadActionDisposable = self.interactiveReadActionDisposable {
                 if !canAutomaticallyRead {

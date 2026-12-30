@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings // KYOGRAM
+import KyoSettings // KYOGRAM
 import UIKit
 import Display
 import QuickLook
@@ -583,14 +583,14 @@ public final class GalleryControllerPresentationArguments {
 
 private enum GalleryMessageHistoryView {
     case view(MessageHistoryView, Bool)
-    case astroCombined([MessageHistoryEntry], HistoryViewInputTag, Bool, Bool, Bool)
+    case kyoCombined([MessageHistoryEntry], HistoryViewInputTag, Bool, Bool, Bool)
     case entries([MessageHistoryEntry], Bool, Bool)
     
     var entries: [MessageHistoryEntry] {
         switch self {
         case let .view(view, _):
             return view.entries
-        case let .entries(entries, _, _), let .astroCombined(entries, _, _, _, _):
+        case let .entries(entries, _, _), let .kyoCombined(entries, _, _, _, _):
             return entries
         }
     }
@@ -601,14 +601,14 @@ private enum GalleryMessageHistoryView {
             return nil
         case let .view(view, _):
             return view.tag
-        case let .astroCombined(_, tag, _, _, _):
+        case let .kyoCombined(_, tag, _, _, _):
             return tag
         }
     }
     
     var hasEarlier: Bool {
         switch self {
-        case let .entries(_, hasEarlier, _), let .astroCombined(_, _, _, hasEarlier, _):
+        case let .entries(_, hasEarlier, _), let .kyoCombined(_, _, _, hasEarlier, _):
             return hasEarlier
         case let .view(view, _):
             return view.earlierId != nil
@@ -617,7 +617,7 @@ private enum GalleryMessageHistoryView {
     
     var hasLater: Bool {
         switch self {
-        case let .entries(_, _, hasLater), let .astroCombined(_, _, _, _, hasLater):
+        case let .entries(_, _, hasLater), let .kyoCombined(_, _, _, _, hasLater):
             return hasLater
         case let .view(view, _):
             return view.laterId != nil
@@ -626,7 +626,7 @@ private enum GalleryMessageHistoryView {
     
     var peerIsCopyProtected: Bool {
         switch self {
-        case let .view(_, peerIsCopyProtected), let .astroCombined(_, _, peerIsCopyProtected, _, _):
+        case let .view(_, peerIsCopyProtected), let .kyoCombined(_, _, peerIsCopyProtected, _, _):
             return peerIsCopyProtected
         case .entries:
             return false
@@ -635,14 +635,14 @@ private enum GalleryMessageHistoryView {
 }
 
 // KYOGRAM: keep protected and expiring items in the stock, explicitly opened viewer.
-private func astroCanIncludeInCombinedGallery(_ message: Message) -> Bool {
+private func kyoCanIncludeInCombinedGallery(_ message: Message) -> Bool {
     return message.id.peerId.namespace != Namespaces.Peer.SecretChat &&
         !message.containsSecretMedia && message.minAutoremoveOrClearTimeout == nil &&
         !message.isCopyProtected() && message.paidContent == nil && message.adAttribute == nil
 }
 
 // KYOGRAM: tags are indexed individually by Postbox; do not query an unindexed OR mask.
-private func astroGalleryHistoryView(context: AccountContext, location: ChatLocationInput, anchor: MessageIndex, tag: HistoryViewInputTag, namespaces: MessageIdNamespaces, peerIsCopyProtected: Bool, combineMedia: Bool) -> Signal<GalleryMessageHistoryView?, NoError> {
+private func kyoGalleryHistoryView(context: AccountContext, location: ChatLocationInput, anchor: MessageIndex, tag: HistoryViewInputTag, namespaces: MessageIdNamespaces, peerIsCopyProtected: Bool, combineMedia: Bool) -> Signal<GalleryMessageHistoryView?, NoError> {
     func load(_ inputTag: HistoryViewInputTag) -> Signal<MessageHistoryView, NoError> {
         return context.account.postbox.aroundMessageHistoryViewForLocation(location, anchor: .index(anchor), ignoreMessagesInTimestampRange: nil, ignoreMessageIds: Set(), count: 50, clipHoles: false, fixedCombinedReadStates: nil, topTaggedMessageIdNamespaces: [], tag: inputTag, appendMessagesFromTheSameGroup: false, namespaces: namespaces, orderStatistics: [.combinedLocation])
         |> map { view, _, _ in view }
@@ -659,8 +659,8 @@ private func astroGalleryHistoryView(context: AccountContext, location: ChatLoca
         }
         let hasEarlier = (photos.earlierId != nil, gifs.earlierId != nil)
         let hasLater = (photos.laterId != nil, gifs.laterId != nil)
-        let entries = AstroGalleryMerge.orderedWindow(photos.entries, gifs.entries, indexedBy: { $0.index }, identifiedBy: { $0.message.id }, hasEarlier: hasEarlier, hasLater: hasLater, including: { astroCanIncludeInCombinedGallery($0.message) })
-        return .astroCombined(entries, tag, peerIsCopyProtected, hasEarlier.0 || hasEarlier.1, hasLater.0 || hasLater.1)
+        let entries = KyoGalleryMerge.orderedWindow(photos.entries, gifs.entries, indexedBy: { $0.index }, identifiedBy: { $0.message.id }, hasEarlier: hasEarlier, hasLater: hasLater, including: { kyoCanIncludeInCombinedGallery($0.message) })
+        return .kyoCombined(entries, tag, peerIsCopyProtected, hasEarlier.0 || hasEarlier.1, hasLater.0 || hasLater.1)
     }
 }
 
@@ -796,7 +796,7 @@ public class GalleryController: ViewController, StandalonePresentableController,
     private var hasRightEntries: Bool = false
     private var loadingMore: Bool = false
     private var tag: HistoryViewInputTag?
-    private let astroCombineGalleryMedia = AstroMediaSettings().combineGalleryMedia
+    private let kyoCombineGalleryMedia = KyoMediaSettings().combineGalleryMedia
     private var centralEntryStableId: GalleryEntryStableId?
     private var configuration: GalleryConfiguration?
     
@@ -939,7 +939,7 @@ public class GalleryController: ViewController, StandalonePresentableController,
                     return messages.first(where: { $0.id == messageId }).flatMap { ($0, false) }
                 }
         }
-        let astroCombineGalleryMedia = self.astroCombineGalleryMedia
+        let kyoCombineGalleryMedia = self.kyoCombineGalleryMedia
         let messageView = message
         |> filter({ $0 != nil })
         |> mapToSignal { messageAndPeerIsCopyProtected -> Signal<GalleryMessageHistoryView?, NoError> in
@@ -961,7 +961,7 @@ public class GalleryController: ViewController, StandalonePresentableController,
                         } else {
                             inputTag = .tag(tags)
                         }
-                        return astroGalleryHistoryView(context: context, location: context.chatLocationInput(for: chatLocation, contextHolder: chatLocationContextHolder), anchor: message.index, tag: inputTag, namespaces: namespaces, peerIsCopyProtected: peerIsCopyProtected, combineMedia: astroCombineGalleryMedia && astroCanIncludeInCombinedGallery(message))
+                        return kyoGalleryHistoryView(context: context, location: context.chatLocationInput(for: chatLocation, contextHolder: chatLocationContextHolder), anchor: message.index, tag: inputTag, namespaces: namespaces, peerIsCopyProtected: peerIsCopyProtected, combineMedia: kyoCombineGalleryMedia && kyoCanIncludeInCombinedGallery(message))
                     } else {
                         return .single(GalleryMessageHistoryView.entries([MessageHistoryEntry(message: message, isRead: false, location: nil, monthLocation: nil, attributes: MutableMessageHistoryEntryAttributes(authorIsContact: false))], false, false))
                 }
@@ -1794,7 +1794,7 @@ public class GalleryController: ViewController, StandalonePresentableController,
                                 } else {
                                     namespaces = .not(Namespaces.Message.allNonRegular)
                                 }
-                                let signal = astroGalleryHistoryView(context: strongSelf.context, location: strongSelf.context.chatLocationInput(for: chatLocation, contextHolder: chatLocationContextHolder), anchor: reloadAroundIndex, tag: tag, namespaces: namespaces, peerIsCopyProtected: peerIsCopyProtected, combineMedia: strongSelf.astroCombineGalleryMedia && astroCanIncludeInCombinedGallery(message))
+                                let signal = kyoGalleryHistoryView(context: strongSelf.context, location: strongSelf.context.chatLocationInput(for: chatLocation, contextHolder: chatLocationContextHolder), anchor: reloadAroundIndex, tag: tag, namespaces: namespaces, peerIsCopyProtected: peerIsCopyProtected, combineMedia: strongSelf.kyoCombineGalleryMedia && kyoCanIncludeInCombinedGallery(message))
                                 |> take(1)
                                 
                                 strongSelf.updateVisibleDisposable.set((signal

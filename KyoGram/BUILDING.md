@@ -167,18 +167,18 @@ same architecture, flags, cache and host conditions for timing comparisons.
 
 ```sh
 xctest_dir="$(xcode-select -p)/Platforms/MacOSX.platform/Developer"
-"$bazel" test //KyoGram/Tests:AstroSettingsTests \
+"$bazel" test //KyoGram/Tests:KyoSettingsTests \
   --disk_cache="$cache_dir" --test_output=errors \
   --test_env="DYLD_LIBRARY_PATH=$xctest_dir/usr/lib" \
   --test_env="DYLD_FRAMEWORK_PATH=$xctest_dir/Library/Frameworks:$xctest_dir/Library/PrivateFrameworks"
 
 peer_info=//submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen:PeerInfoScreen
-"$bazel" cquery "somepath(//Telegram:Telegram, //KyoGram/AstroSettingsUI)" \
+"$bazel" cquery "somepath(//Telegram:Telegram, //KyoGram/KyoSettingsUI)" \
   -c dbg --ios_multi_cpus="$sim_arch" --watchos_cpus=arm64_32 \
   --//Telegram:disableProvisioningProfiles --define=buildNumber=1
 
 "$bazel" query "labels(deps, $peer_info) intersect //KyoGram/..."
-"$bazel" query 'labels(deps, //KyoGram/AstroSettingsUI)'
+"$bazel" query 'labels(deps, //KyoGram/KyoSettingsUI)'
 ```
 
 The XCTest paths are scoped to the test process. The pinned rules_swift
@@ -230,7 +230,7 @@ The baseline below uses the same Telegram app code with the WASI host fix.
 | KyoGram without changes | 1.44 s | 1 |
 | KyoGram after changing one switch label | 51.75 s | 18 |
 
-The switch label edit recompiled `AstroSettingsUI` and rebuilt link and
+The switch label edit recompiled `KyoSettingsUI` and rebuilt link and
 package outputs. The upstream Swift modules reused cached outputs.
 Restoring the label took 6.45 s and reused the cached KyoGram archive.
 These are single runs with different starting cache states. There is no
@@ -244,7 +244,7 @@ host. Logs and profiles are under `build-input/validation/`.
 The host Bazel persistence test passed. An independent check also read
 each saved value from a fresh process. The configured Bazel path reached
 both fork targets from the app, and `query` found no reverse path from
-`AstroSettingsUI` to `PeerInfoScreen`.
+`KyoSettingsUI` to `PeerInfoScreen`.
 
 The iOS 26.5 simulator booted on Intel and rejected both ARM64 app
 bundles with `Failed to find matching arch`. The x86_64 target is still

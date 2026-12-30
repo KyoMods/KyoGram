@@ -34,7 +34,7 @@ import PeerInfoStoryGridScreen
 import ShareWithPeersScreen
 import ChatEmptyNode
 import NewsScreen
-import AstroSettings
+import KyoSettings
 
 private class DetailsChatPlaceholderNode: ASDisplayNode, NavigationDetailsPlaceholderNode {
     private var presentationData: PresentationData
@@ -273,7 +273,7 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
         // A root tab selected by account restoration or a shortcut has no Back button.
         // Leave navigation visible outside Chats, where the dedicated ellipsis is unavailable.
         tabBarController.rootTabHiddenOnSelection = { [weak chatListController] selected in
-            return AstroSettings().rootDockHiddenOverride(isChatsSelected: selected === chatListController)
+            return KyoSettings().rootDockHiddenOverride(isChatsSelected: selected === chatListController)
         }
         let chatsIndex = controllers.firstIndex(where: { $0 === chatListController }) ?? 0
         tabBarController.setControllers(controllers, selectedIndex: restoreSettignsController != nil ? (controllers.count - 1) : chatsIndex)
@@ -478,7 +478,7 @@ public final class TelegramRootController: NavigationController, TelegramRootCon
             cameraMode: cameraMode,
             customTarget: mediaEditorCustomTarget,
             resumeLiveStream: resumeLiveStream,
-            astroInitialFrontCamera: cameraMode != .live && !resumeLiveStream ? AstroMediaSettings().storyCamera.frontOverride : nil,
+            kyoInitialFrontCamera: cameraMode != .live && !resumeLiveStream ? KyoMediaSettings().storyCamera.frontOverride : nil,
             transitionIn: transitionIn.flatMap {
                 if let sourceView = $0.sourceView {
                     return CameraScreenImpl.TransitionIn(

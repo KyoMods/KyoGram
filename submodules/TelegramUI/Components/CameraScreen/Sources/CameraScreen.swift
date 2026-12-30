@@ -3092,8 +3092,8 @@ public class CameraScreenImpl: ViewController, CameraScreen {
                 cameraFrontPosition = chatCameraInitialFrontPosition(storedFront: cameraFrontPosition, prefersFront: chatParams.prefersFrontCamera, fixesPosition: chatParams.fixesCameraPosition)
             }
             
-            if let astroInitialFrontCamera = controller.astroInitialFrontCamera {
-                cameraFrontPosition = astroInitialFrontCamera
+            if let kyoInitialFrontCamera = controller.kyoInitialFrontCamera {
+                cameraFrontPosition = kyoInitialFrontCamera
             }
 
             self.codeFrameView = CameraCodeFrameView(frame: .zero)
@@ -5369,7 +5369,7 @@ public class CameraScreenImpl: ViewController, CameraScreen {
 
     private let context: AccountContext
     fileprivate let mode: Mode
-    fileprivate let astroInitialFrontCamera: Bool? // KYOGRAM
+    fileprivate let kyoInitialFrontCamera: Bool? // KYOGRAM
     fileprivate let cameraMode: CameraMode
     fileprivate let customTarget: EnginePeer.Id?
     fileprivate let resumeLiveStream: Bool
@@ -5447,7 +5447,7 @@ public class CameraScreenImpl: ViewController, CameraScreen {
         cameraMode: CameraMode = .photo,
         customTarget: EnginePeer.Id? = nil,
         resumeLiveStream: Bool = false,
-        astroInitialFrontCamera: Bool? = nil,
+        kyoInitialFrontCamera: Bool? = nil,
         holder: CameraHolder? = nil,
         transitionIn: TransitionIn?,
         transitionOut: @escaping (Bool) -> TransitionOut?,
@@ -5458,7 +5458,7 @@ public class CameraScreenImpl: ViewController, CameraScreen {
         self.cameraMode = cameraMode
         self.customTarget = customTarget
         self.resumeLiveStream = resumeLiveStream
-        self.astroInitialFrontCamera = astroInitialFrontCamera
+        self.kyoInitialFrontCamera = kyoInitialFrontCamera
         self.holder = holder
         self.transitionIn = transitionIn
         self.transitionOut = transitionOut

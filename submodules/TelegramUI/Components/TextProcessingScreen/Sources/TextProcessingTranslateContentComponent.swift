@@ -10,7 +10,7 @@ import MultilineTextComponent
 import BundleIconComponent
 import TelegramCore
 // KYOGRAM: Translation provider preference.
-import AstroSettings
+import KyoSettings
 import TranslateUI
 import TooltipComponent
 import Markdown
@@ -346,7 +346,7 @@ final class TextProcessingTranslateContentComponent: Component {
                 }
                 
                 // KYOGRAM: Reuse Telegram's existing Google-backed translator for plain text.
-                if case .translate = component.mode, AstroSettings().translationProvider == .google {
+                if case .translate = component.mode, KyoSettings().translationProvider == .google {
                     guard case let .plain(text, _) = component.inputText else {
                         component.externalState.isProcessing = false
                         return
@@ -373,7 +373,7 @@ final class TextProcessingTranslateContentComponent: Component {
                         }
                     })
                 // KYOGRAM: Reuse Telegram's Apple translation service inside its own screen.
-                } else if case .translate = component.mode, AstroSettings().translationProvider == .system {
+                } else if case .translate = component.mode, KyoSettings().translationProvider == .system {
                     guard case let .plain(text, _) = component.inputText,
                           let sourceLanguage = component.externalState.sourceLanguage,
                           let service = engineExperimentalInternalTranslationService else {

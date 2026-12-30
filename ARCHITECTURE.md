@@ -4,9 +4,9 @@
 
 ```text
 KyoGram/
-  AstroSettings/    AstroSettings.swift, AstroStartupStorage.swift
-  AstroSettingsUI/  AstroSettingsController.swift
-  Tests/            AstroSettingsTests.swift
+  KyoSettings/    KyoSettings.swift, KyoStartupStorage.swift
+  KyoSettingsUI/  KyoSettingsController.swift
+  Tests/            KyoSettingsTests.swift
 ```
 
 `PeerInfoScreen` builds Telegram's Settings list. It adds one KyoGram
@@ -14,21 +14,21 @@ section and pushes the KyoGram controller through its existing settings
 navigation.
 
 ```text
-PeerInfoScreen -> AstroSettingsUI -> AstroSettings -> Foundation (SDK)
-AstroSettingsTests ---------------> AstroSettings
+PeerInfoScreen -> KyoSettingsUI -> KyoSettings -> Foundation (SDK)
+KyoSettingsTests ---------------> KyoSettings
 
-AstroSettingsUI -> AccountContext, Display, ItemListUI, PresentationDataUtils,
+KyoSettingsUI -> AccountContext, Display, ItemListUI, PresentationDataUtils,
                    SwiftSignalKit, TelegramPresentationData
 ```
 
-The app storage path is `Telegram → TelegramUIFramework → AstroSettings`.
+The app storage path is `Telegram → TelegramUIFramework → KyoSettings`.
 The settings screen path remains
-`PeerInfoScreen → AstroSettingsUI → AstroSettings`.
+`PeerInfoScreen → KyoSettingsUI → KyoSettings`.
 
 The settings controller uses Telegram presentation data and native list components.
-Navigation visibility and translation provider are local AstroSettings preferences. Folder placement and Apple voice transcription use Telegram shared UI preferences. The chat list hosts the existing folder component and opens Settings from a separate button on the right when navigation is hidden. Manual translation uses Telegram, its existing alternative translation request, or the iOS translation sheet. See `KyoGram/FEATURE_BEHAVIOR.md` for the reference behavior and constraints.
+Navigation visibility and translation provider are local KyoSettings preferences. Folder placement and Apple voice transcription use Telegram shared UI preferences. The chat list hosts the existing folder component and opens Settings from a separate button on the right when navigation is hidden. Manual translation uses Telegram, its existing alternative translation request, or the iOS translation sheet. See `KyoGram/FEATURE_BEHAVIOR.md` for the reference behavior and constraints.
 
-`AstroStartupStorage` pins the app to shared or standalone storage in an
+`KyoStartupStorage` pins the app to shared or standalone storage in an
 Application Support identity file. The configured App Group is preferred; if it
 is unavailable, the signed profile's groups are checked in deterministic order
 against actual container access. Shared storage uses an app-specific subdirectory
@@ -46,7 +46,7 @@ records that require biometric key migration. All members of an App Group can
 access its files; namespacing prevents accidental collisions, not access.
 
 To add a second local visual preference, define its typed property and default
-in `AstroSettings.swift`, add a native list entry in the controller, and pass
+in `KyoSettings.swift`, add a native list entry in the controller, and pass
 the value to the code that renders the affected UI. Extend the store test to
 cover the default and both persisted values. Keep feature-specific behavior
 near its render or action entry point.

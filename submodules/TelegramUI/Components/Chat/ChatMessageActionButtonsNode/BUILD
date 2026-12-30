@@ -12,7 +12,7 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
-        "//KyoGram/AstroSettings",
+        "//KyoGram/KyoSettings",
         "//submodules/TelegramUI/Components/GlassBackgroundComponent",
         "//submodules/SSignalKit/SwiftSignalKit",
         "//submodules/AsyncDisplayKit",

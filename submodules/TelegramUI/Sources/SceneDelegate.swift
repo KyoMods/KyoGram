@@ -1,6 +1,6 @@
 import UIKit
-import AstroSettings // KYOGRAM: Restore the user's activity preference.
-import AstroLiveActivity
+import KyoSettings // KYOGRAM: Restore the user's activity preference.
+import KyoLiveActivity
 
 @objc(SceneDelegate) final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -46,8 +46,8 @@ import AstroLiveActivity
         }
         self.appDelegate?.handleDidBecomeActive()
         // KYOGRAM: Request only while foregrounded and do not duplicate an existing activity.
-        if #available(iOS 16.2, *), AstroSettings().extendedBackgroundNotifications {
-            ensureAstroLiveActivity()
+        if #available(iOS 16.2, *), KyoSettings().extendedBackgroundNotifications {
+            ensureKyoLiveActivity()
         }
     }
 

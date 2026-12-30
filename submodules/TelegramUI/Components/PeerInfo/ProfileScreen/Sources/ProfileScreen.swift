@@ -9,7 +9,7 @@ import ViewControllerComponent
 import TelegramCore
 import TelegramPresentationData
 import AccountContext
-import AstroSettings
+import KyoSettings
 import TelegramUIPreferences
 import PhoneNumberFormat
 import PeerInfoData
@@ -1006,11 +1006,11 @@ public final class ProfileScreen: ViewControllerComponentContainer, PeerInfoScre
         super.viewWillAppear(animated)
         if self.peerId == self.context.account.peerId, profileEntryIsMyProfile(self.entry) {
             self.profileBubbleSurfaceVisible = true
-            let alias = AstroProfilePreferences().alias(accountId: self.context.account.peerId.toInt64())
+            let alias = KyoProfilePreferences().alias(accountId: self.context.account.peerId.toInt64())
             if self.lastVisibleLocalAlias != alias {
                 self.lastVisibleLocalAlias = alias
                 self.pageView?.relayout(transition: .immediate)
-            } else if AstroProfilePreferences().decoration(.floatingBubbles, accountRecordId: self.context.account.id.int64) {
+            } else if KyoProfilePreferences().decoration(.floatingBubbles, accountRecordId: self.context.account.id.int64) {
                 self.pageView?.refreshProfileBubbleVisibility()
             }
         }

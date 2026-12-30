@@ -5,7 +5,7 @@ import XCTest
 final class MediaBoxDerivedPreviewPrunerTests: XCTestCase {
     func testOnlySelectedSafeDerivedPreviewsAreRemoved() throws {
         let fm = FileManager.default
-        let base = fm.temporaryDirectory.appendingPathComponent("AstroPreviewFixture-\(UUID().uuidString)")
+        let base = fm.temporaryDirectory.appendingPathComponent("KyoPreviewFixture-\(UUID().uuidString)")
         let cache = base.appendingPathComponent("cache")
         try fm.createDirectory(at: cache, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: base) }

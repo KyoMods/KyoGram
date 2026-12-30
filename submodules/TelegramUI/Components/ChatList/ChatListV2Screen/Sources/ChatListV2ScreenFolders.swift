@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import UIKit
 import Display
 import SwiftSignalKit
@@ -45,7 +45,7 @@ extension ChatListV2Screen {
             filterItems,
             self.context.engine.data.subscribe(TelegramEngine.EngineData.Item.Peer.Peer(id: accountPeerId)),
             self.context.engine.data.get(TelegramEngine.EngineData.Item.Configuration.UserLimits(isPremium: false)),
-            self.astroHideAllChatsTab.get()
+            self.kyoHideAllChatsTab.get()
         )
         |> deliverOnMainQueue).startStrict(next: { [weak self] countAndFilterItems, accountPeer, limits, hideAllChats in
             guard let self else {
@@ -90,13 +90,13 @@ extension ChatListV2Screen {
             // Do not hide All Chats for a preview, side list, or before the account's
             // folder limits are known. Keep Telegram's native choice with both switches off.
             if self.usesKyoFolderPreferences, isPremium != nil {
-                let preferences = AstroChatListPreferences()
-                let policy = AstroChatListFolderPolicy(
+                let preferences = KyoChatListPreferences()
+                let policy = KyoChatListFolderPolicy(
                     ordered: order.map(\.kyoPreferenceId),
                     accessibleCustomCount: filtersLimit.map(Int.init),
                     wantsHiddenAllChats: hideAllChats
                 )
-                let remembered = self.astroInitialFolderRestore.take(accountStatusKnown: isPremium != nil)
+                let remembered = self.kyoInitialFolderRestore.take(accountStatusKnown: isPremium != nil)
                     ? preferences.rememberedSelection(accountId: accountPeerId.toInt64())
                     : nil
                 let restorable = remembered.flatMap { policy.selectable.contains($0) ? $0 : nil }
@@ -278,7 +278,7 @@ extension ChatListV2Screen {
         }
         let isEditing = self.isReorderingFolders || (self.shared.currentPageData.interactionHost.currentState.editing && !self.didBeginSelectingChatsWhileEditing)
 
-        let compactTitles = self.usesKyoFolderPreferences && AstroChatListPreferences()[.compactFolderTitles]
+        let compactTitles = self.usesKyoFolderPreferences && KyoChatListPreferences()[.compactFolderTitles]
         let tabs = AnyComponent(HorizontalTabsComponent(
             context: self.context,
             theme: presentationData.theme,
@@ -296,7 +296,7 @@ extension ChatListV2Screen {
                     isMainTab = true
                 case let .filter(idValue, text, unread):
                     id = AnyHashable(idValue)
-                    let label = AstroChatListFolderTitle(text.text, compact: compactTitles)
+                    let label = KyoChatListFolderTitle(text.text, compact: compactTitles)
                     title = HorizontalTabsComponent.Tab.Title(text: label.displayText, entities: label.visibleEntities(text.entities, range: \.range), enableAnimations: text.enableAnimations)
                     accessibilityLabel = label.accessibilityLabel
                     if unread.value != 0 {
@@ -380,7 +380,7 @@ extension ChatListV2Screen {
             folderId = .all
         }
         if self.shared.folders?.order.contains(folderId) == true {
-            self.astroInitialFolderRestore.recordDeliberateSelection()
+            self.kyoInitialFolderRestore.recordDeliberateSelection()
         }
         self.shared.switchToFolder?(folderId, nil)
     }
@@ -551,7 +551,7 @@ extension ChatListV2Screen {
         guard self.shared.selectedFolder == id else { return }
         if self.usesKyoFolderPreferences, let folders = self.shared.folders,
            folders.order.contains(id), !folders.isLocked(id, isPremium: self.isPremium) {
-            AstroChatListPreferences().rememberSelection(id.kyoPreferenceId, accountId: self.context.account.peerId.toInt64())
+            KyoChatListPreferences().rememberSelection(id.kyoPreferenceId, accountId: self.context.account.peerId.toInt64())
         }
         guard self.isUnreadOnly else {
             return
@@ -584,7 +584,7 @@ extension ChatListV2Screen {
                 self.setInlineChatList(location: nil)
             }
             if self.shared.folders?.order.contains(.filter(folderId)) == true {
-                self.astroInitialFolderRestore.recordDeliberateSelection()
+                self.kyoInitialFolderRestore.recordDeliberateSelection()
             }
             if self.shared.selectedFolder != .filter(folderId), let switchToFolder = self.shared.switchToFolder {
                 switchToFolder(.filter(folderId), completion)

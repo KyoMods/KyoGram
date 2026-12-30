@@ -28,7 +28,7 @@ swift_library(
         "//submodules/ShimmerEffect",
         "//submodules/DirectMediaImageCache",
         "//submodules/ComponentFlow",
-        "//KyoGram/AstroSettings",
+        "//KyoGram/KyoSettings",
         "//submodules/TelegramNotices",
         "//submodules/TelegramUIPreferences",
         "//submodules/CheckNode",

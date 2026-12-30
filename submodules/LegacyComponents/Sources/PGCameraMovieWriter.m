@@ -30,9 +30,9 @@
     SQueue *_queue;
     
     bool _stopIminent;
-    bool _astroTerminalSent;
-    bool _astroFinalizationStarted;
-    bool _astroHasWrittenVideo;
+    bool _kyoTerminalSent;
+    bool _kyoFinalizationStarted;
+    bool _kyoHasWrittenVideo;
     void (^_finishCompletion)(void);
 }
 @end
@@ -55,11 +55,11 @@
     return self;
 }
 
-- (void)_astroNotifyStartupFailure
+- (void)_kyoNotifyStartupFailure
 {
-    void (^failed)(void) = self.astroStartupFailed;
-    if (failed != nil && !_astroTerminalSent) {
-        _astroTerminalSent = true;
+    void (^failed)(void) = self.kyoStartupFailed;
+    if (failed != nil && !_kyoTerminalSent) {
+        _kyoTerminalSent = true;
         TGDispatchOnMainThread(failed);
     }
 }
@@ -82,15 +82,15 @@
         
         _assetWriter = [[AVAssetWriter alloc] initWithURL:[NSURL fileURLWithPath:path] fileType:[PGCameraMovieWriter outputFileType] error:&error];
 
-        if (_assetWriter == nil && (error != nil || self.astroStartupFailed != nil))
+        if (_assetWriter == nil && (error != nil || self.kyoStartupFailed != nil))
         {
             TGLegacyLog(@"ERROR: camera movie writer failed to initialize: %@", error);
-            [self _astroNotifyStartupFailure];
+            [self _kyoNotifyStartupFailure];
             return;
         }
-        if (self.astroStartupFailed != nil
+        if (self.kyoStartupFailed != nil
             && ![_assetWriter canApplyOutputSettings:_videoOutputSettings forMediaType:AVMediaTypeVideo]) {
-            [self _astroNotifyStartupFailure];
+            [self _kyoNotifyStartupFailure];
             return;
         }
 
@@ -105,7 +105,7 @@
         else
         {
             TGLegacyLog(@"ERROR: camera movie writer failed to add video input");
-            [self _astroNotifyStartupFailure];
+            [self _kyoNotifyStartupFailure];
             return;
         }
         
@@ -120,38 +120,38 @@
             else
             {
                 TGLegacyLog(@"ERROR: camera movie writer failed to add audio input");
-                [self _astroNotifyStartupFailure];
+                [self _kyoNotifyStartupFailure];
                 return;
             }
         }
         
         BOOL writing = [_assetWriter startWriting];
-        if (!writing && self.astroStartupFailed != nil) {
-            [self _astroNotifyStartupFailure];
+        if (!writing && self.kyoStartupFailed != nil) {
+            [self _kyoNotifyStartupFailure];
             return;
         }
         _isRecording = true;
     }];
 }
 
-- (void)_astroReleaseDelayedAudio
+- (void)_kyoReleaseDelayedAudio
 {
     for (id sample in _delayedAudioSamples)
         CFRelease((__bridge CMSampleBufferRef)sample);
     _delayedAudioSamples = nil;
 }
 
-- (void)astroCancelOwnedClip
+- (void)kyoCancelOwnedClip
 {
     [_queue dispatch:^{
-        if (self.astroStartupFailed == nil || _astroFinalizationStarted)
+        if (self.kyoStartupFailed == nil || _kyoFinalizationStarted)
             return; // the capture session rejects the result once in-progress finalization returns
         _isRecording = false;
         _stopIminent = true;
         if (_assetWriter.status == AVAssetWriterStatusWriting)
             [_assetWriter cancelWriting];
-        [self _astroReleaseDelayedAudio];
-        [self _astroNotifyStartupFailure];
+        [self _kyoReleaseDelayedAudio];
+        [self _kyoNotifyStartupFailure];
     }];
 }
 
@@ -161,7 +161,7 @@
     {
         const CFTimeInterval elapsed = fabs(CFAbsoluteTimeGetCurrent() - _captureStartTime);
         if (elapsed < 0.5) {
-            if (self.astroStartupFailed != nil && _isRecording) {
+            if (self.kyoStartupFailed != nil && _isRecording) {
                 // A custom-format clip can be stopped while its writer is still
                 // being created; preserve the minimum duration without losing stop.
                 TGDispatchAfter(0.55 - elapsed, _queue._dispatch_queue, ^{
@@ -175,9 +175,9 @@
         _stopIminent = true;
         _finishCompletion = completion;
 
-        if (self.astroStartupFailed != nil) {
-            if (_assetWriter.status != AVAssetWriterStatusWriting || !_astroHasWrittenVideo) {
-                [self astroCancelOwnedClip];
+        if (self.kyoStartupFailed != nil) {
+            if (_assetWriter.status != AVAssetWriterStatusWriting || !_kyoHasWrittenVideo) {
+                [self kyoCancelOwnedClip];
             } else if (_audioOutputSettings == nil || !CMTIME_IS_VALID(_lastAudioTimeStamp)
                        || CMTimeCompare(_lastVideoTimeStamp, _lastAudioTimeStamp) >= 0) {
                 [self _finishWithCompletion];
@@ -213,11 +213,11 @@
 
 - (void)_finishWithCompletion
 {
-    if (self.astroStartupFailed != nil) {
-        if (_astroFinalizationStarted)
+    if (self.kyoStartupFailed != nil) {
+        if (_kyoFinalizationStarted)
             return;
-        _astroFinalizationStarted = true;
-        [self _astroReleaseDelayedAudio];
+        _kyoFinalizationStarted = true;
+        [self _kyoReleaseDelayedAudio];
     }
     _isRecording = false;
     
@@ -263,8 +263,8 @@
     CFRetain(sampleBuffer);
     [_queue dispatch:^
     {
-        const bool astroOwned = self.astroStartupFailed != nil;
-        if (astroOwned && !_isRecording) {
+        const bool kyoOwned = self.kyoStartupFailed != nil;
+        if (kyoOwned && !_isRecording) {
             CFRelease(sampleBuffer);
             return;
         }
@@ -283,8 +283,8 @@
                 if (self.finishedWithMovieAtURL != nil)
                     self.finishedWithMovieAtURL(_assetWriter.outputURL, CGAffineTransformIdentity, CGSizeZero, 0.0, false);
             }
-            if (astroOwned) {
-                [self _astroReleaseDelayedAudio];
+            if (kyoOwned) {
+                [self _kyoReleaseDelayedAudio];
                 CFRelease(sampleBuffer);
             }
             return;
@@ -301,11 +301,11 @@
                 _startedWriting = true;
             }
             
-            if (astroOwned && !_videoInput.readyForMoreMediaData) {
+            if (kyoOwned && !_videoInput.readyForMoreMediaData) {
                 CFRelease(sampleBuffer);
                 return;
             }
-            while (!astroOwned && !_videoInput.readyForMoreMediaData)
+            while (!kyoOwned && !_videoInput.readyForMoreMediaData)
             {
                 NSDate *maxDate = [NSDate dateWithTimeIntervalSinceNow:0.1];
                 [[NSRunLoop currentRunLoop] runUntilDate:maxDate];
@@ -314,7 +314,7 @@
             bool success = [_videoInput appendSampleBuffer:sampleBuffer];
             if (success) {
                 _lastVideoTimeStamp = timestamp;
-                _astroHasWrittenVideo = astroOwned;
+                _kyoHasWrittenVideo = kyoOwned;
             } else
                 TGLegacyLog(@"ERROR: camera movie writer failed to append pixel buffer");
             
@@ -326,7 +326,7 @@
         {
             if (!_startedWriting)
             {
-                if (!astroOwned || _delayedAudioSamples.count < 60) {
+                if (!kyoOwned || _delayedAudioSamples.count < 60) {
                     [_delayedAudioSamples addObject:(__bridge id _Nonnull)(sampleBuffer)];
                     keepSample = true;
                 }
@@ -338,7 +338,7 @@
                     for (id sample in _delayedAudioSamples)
                     {
                         CMSampleBufferRef buffer = (__bridge CMSampleBufferRef)(sample);
-                        if (!astroOwned || _audioInput.readyForMoreMediaData)
+                        if (!kyoOwned || _audioInput.readyForMoreMediaData)
                             [_audioInput appendSampleBuffer:buffer];
                         CFRelease(buffer);
                     }
@@ -346,11 +346,11 @@
                     _delayedAudioSamples = nil;
                 }
                 
-                if (astroOwned && !_audioInput.readyForMoreMediaData) {
+                if (kyoOwned && !_audioInput.readyForMoreMediaData) {
                     CFRelease(sampleBuffer);
                     return;
                 }
-                while (!astroOwned && !_audioInput.isReadyForMoreMediaData)
+                while (!kyoOwned && !_audioInput.isReadyForMoreMediaData)
                 {
                     NSDate *maxDate = [NSDate dateWithTimeIntervalSinceNow:0.1];
                     [[NSRunLoop currentRunLoop] runUntilDate:maxDate];

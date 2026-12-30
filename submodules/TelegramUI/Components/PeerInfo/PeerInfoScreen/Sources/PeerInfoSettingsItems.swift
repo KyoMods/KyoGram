@@ -1,8 +1,8 @@
-import AstroSettings
+import KyoSettings
 import Foundation
 import UIKit
 // KYOGRAM: Read the fork's settings title and persisted shortcut preference.
-import AstroSettingsUI
+import KyoSettingsUI
 import Display
 import AccountContext
 import TelegramPresentationData
@@ -39,7 +39,7 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
         return []
     }
     
-    let hidePhone = AstroPrivacySettings(accountId: context.account.peerId.toInt64()).hidePhoneInSettings
+    let hidePhone = KyoPrivacySettings(accountId: context.account.peerId.toInt64()).hidePhoneInSettings
     var items: [SettingsSection: [PeerInfoScreenItem]] = [:]
     for section in SettingsSection.allCases {
         items[section] = []
@@ -228,8 +228,8 @@ func settingsItems(data: PeerInfoScreenData?, context: AccountContext, presentat
         }
     }
     
-    items[.shortcuts]!.append(PeerInfoScreenDisclosureItem(id: 0, text: astroSettingsTitle(strings: presentationData.strings), icon: PresentationResourcesSettings.kyoGram, action: {
-        astroPlayConfiguredTouchSound(context: context)
+    items[.shortcuts]!.append(PeerInfoScreenDisclosureItem(id: 0, text: kyoSettingsTitle(strings: presentationData.strings), icon: PresentationResourcesSettings.kyoGram, action: {
+        kyoPlayConfiguredTouchSound(context: context)
         interaction.openSettings(.kyoGram)
     }))
     items[.shortcuts]!.append(PeerInfoScreenDisclosureItem(id: 1, text: presentationData.strings.Settings_SavedMessages, icon: PresentationResourcesSettings.savedMessages, action: {
@@ -492,7 +492,7 @@ func settingsEditingItems(data: PeerInfoScreenData?, state: PeerInfoState, conte
     }
     
     if case let .user(user) = data.peer {
-        let hidePhone = AstroPrivacySettings(accountId: context.account.peerId.toInt64()).hidePhoneInSettings
+        let hidePhone = KyoPrivacySettings(accountId: context.account.peerId.toInt64()).hidePhoneInSettings
         items[.info]!.append(PeerInfoScreenDisclosureItem(id: ItemPhoneNumber, label: .text(hidePhone ? "" : (user.phone.flatMap { formatPhoneNumber(context: context, number: $0) } ?? "")), text: presentationData.strings.Settings_PhoneNumber, icon: PresentationResourcesSettings.recentCalls, action: {
             interaction.openSettings(.phoneNumber)
         }))

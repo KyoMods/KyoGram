@@ -55,7 +55,7 @@ final class KyoTextArrivalRenderingTests: XCTestCase {
         let (row, container, _) = try self.content()
         _ = row.view
         XCTAssertNil(row.view.window)
-        XCTAssertFalse(row.animateAstroTextArrival())
+        XCTAssertFalse(row.animateKyoTextArrival())
         XCTAssertNil(container.layer.animation(forKey: self.arrivalKey))
     }
 
@@ -101,7 +101,7 @@ final class KyoTextArrivalRenderingTests: XCTestCase {
         XCTAssertTrue(row.view.window === window)
         let layer = container.layer
         let opacity = layer.opacity, position = layer.position, transform = layer.transform
-        XCTAssertTrue(row.animateAstroTextArrival())
+        XCTAssertTrue(row.animateKyoTextArrival())
         let group = try XCTUnwrap(layer.animation(forKey: self.arrivalKey) as? CAAnimationGroup)
         let movements = (group.animations ?? []).compactMap { $0 as? CABasicAnimation }
         let rise = try XCTUnwrap(movements.first { $0.keyPath == "transform.translation.y" })
@@ -115,7 +115,7 @@ final class KyoTextArrivalRenderingTests: XCTestCase {
         XCTAssertEqual(layer.opacity, opacity)
         XCTAssertEqual(layer.position, position)
         XCTAssertTrue(CATransform3DEqualToTransform(layer.transform, transform))
-        row.cancelAstroTextArrival()
+        row.cancelKyoTextArrival()
         XCTAssertNil(layer.animation(forKey: self.arrivalKey))
         XCTAssertEqual(layer.opacity, opacity)
     }

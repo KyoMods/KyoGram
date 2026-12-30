@@ -96,8 +96,8 @@ jobs:
           "$KYO_BAZEL" test \
             --repository_cache="$HOME/kyogram-repository-cache" --jobs=3 \
             --nocache_test_results --test_output=errors \
-            //KyoGram/Tests:AstroWallpaperEffectLayoutTests \
-            //KyoGram/Tests:AstroSettingsTests
+            //KyoGram/Tests:KyoWallpaperEffectLayoutTests \
+            //KyoGram/Tests:KyoSettingsTests
       - name: Boot a disposable iPhone simulator
         run: |
           set -euo pipefail
@@ -168,11 +168,11 @@ jobs:
             //submodules/TelegramUI/Components/Chat/ChatMessageActionButtonsNode:InlineButtonGlassPolicyTests \
             //submodules/InstantPageUI:InstantPageUITests \
             //submodules/TelegramUI/Components/Chat/ChatMessageDateAndStatusNode:ChatMessageDateAndStatusNodeTests \
-            //KyoGram/Tests:AstroDetailedThemeTests \
+            //KyoGram/Tests:KyoDetailedThemeTests \
             //submodules/TelegramUI/Components/ChatTitleView:ChatTitleViewTests \
             //KyoGram/Tests:KyoProfileVisualTests \
             //KyoGram/Tests:KyoMediaPreflightTests \
-            //KyoGram/Tests:AstroPhotoCompressionTests \
+            //KyoGram/Tests:KyoPhotoCompressionTests \
             //KyoGram/Tests:KyoSettingsSearchFieldUITests \
             //KyoGram/Tests:KyoVoiceConversionTests \
             //submodules/TelegramUI/Components/ChatControllerInteraction:ChatControllerInteractionTests \

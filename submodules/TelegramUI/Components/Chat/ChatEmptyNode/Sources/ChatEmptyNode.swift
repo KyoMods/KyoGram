@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import UIKit
 import AsyncDisplayKit
 import Display
@@ -151,7 +151,7 @@ public final class ChatEmptyNodeGreetingChatContent: ASDisplayNode, ChatEmptyNod
     @objc private func stickerTapGesture(_ gestureRecognizer: UITapGestureRecognizer) {
         // A setting can change between touch-down and the next layout.
         guard gestureRecognizer.state == .ended, let stickerItem = self.stickerItem, let interaction = self.interaction,
-              !AstroChatOptions().contains(.hideGreetingSticker, accountId: self.context.account.peerId.toInt64()) else { return }
+              !KyoChatOptions().contains(.hideGreetingSticker, accountId: self.context.account.peerId.toInt64()) else { return }
         let _ = interaction.sendSticker(.standalone(media: stickerItem.stickerItem.file._parse()), false, self.view, self.stickerNode.bounds, nil, [])
     }
     
@@ -1599,8 +1599,8 @@ public final class ChatEmptyNode: ASDisplayNode {
         self.addSubnode(self.backgroundNode)
         if let refreshGreeting {
             let accountId = context.account.peerId.toInt64()
-            self.greetingObserver = NotificationCenter.default.addObserver(forName: AstroChatOptions.optionDidChange, object: nil, queue: .main) { notification in
-                guard AstroChatOptions.changed(.hideGreetingSticker, accountId: accountId, in: notification) else { return }
+            self.greetingObserver = NotificationCenter.default.addObserver(forName: KyoChatOptions.optionDidChange, object: nil, queue: .main) { notification in
+                guard KyoChatOptions.changed(.hideGreetingSticker, accountId: accountId, in: notification) else { return }
                 refreshGreeting()
             }
         }
@@ -1721,7 +1721,7 @@ public final class ChatEmptyNode: ASDisplayNode {
             } else {
                 surface = interfaceState.businessIntro == nil ? .conversation : .businessConversation
             }
-            let presentation = surface.presentation(hideInChats: AstroChatOptions().contains(.hideGreetingSticker, accountId: self.context.account.peerId.toInt64()))
+            let presentation = surface.presentation(hideInChats: KyoChatOptions().contains(.hideGreetingSticker, accountId: self.context.account.peerId.toInt64()))
             displayAttachedDescription = presentation.attribution
             if !presentation.card {
                 if let stars = interfaceState.sendPaidMessageStars {

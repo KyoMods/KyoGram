@@ -1,0 +1,171 @@
+import Foundation
+import UIKit
+import AccountContext
+import KyoSettings
+import SwiftSignalKit
+
+/// The profile banner's ordinary view, with a window-change callback that fires even
+/// when reattachment/detachment does not cause a profile layout pass.
+public final class KyoProfileBubbleBackdropView: UIView {
+    var windowChanged: (() -> Void)?
+
+    public override func didMoveToWindow() {
+        super.didMoveToWindow()
+        self.windowChanged?()
+    }
+}
+
+/// Compositor-only decorations behind the avatar. This object exists only while
+/// the My Profile screen is presented; it never handles input or media.
+public final class KyoOwnProfileBubbles {
+    private let accountRecordId: Int64
+    private weak var backdrop: KyoProfileBubbleBackdropView?
+    private weak var observedWindow: UIWindow?
+    private weak var observedScene: UIWindowScene?
+    private var hostActivity = KyoProfileBubbleHostActivity()
+    private var container: CALayer?
+    private var bubbles: [CALayer] = []
+    private var observers: [NSObjectProtocol] = []
+    private let appState = MetaDisposable()
+    private var primaryActiveAndUnlocked = false
+    private var appReduceMotion = false
+    private var region: CGRect?
+    private var tint: UIColor?
+
+    public init(context: AccountContext, backdrop: KyoProfileBubbleBackdropView) {
+        self.accountRecordId = context.account.id.int64
+        self.backdrop = backdrop
+        backdrop.windowChanged = { [weak self] in self?.reconcile() }
+        self.synchronizeHost()
+        let names: [Notification.Name] = [
+            KyoProfilePreferences.decorationDidChange,
+            KyoPowerPreferences.didChange,
+            UIAccessibility.reduceMotionStatusDidChangeNotification,
+            UIAccessibility.reduceTransparencyStatusDidChangeNotification,
+            UIAccessibility.darkerSystemColorsStatusDidChangeNotification,
+            .NSProcessInfoPowerStateDidChange,
+            ProcessInfo.thermalStateDidChangeNotification
+        ]
+        self.observers = names.map { name in
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                self?.reconcile()
+            }
+        }
+        let center = NotificationCenter.default
+        for name in [UIWindow.didBecomeHiddenNotification, UIWindow.didBecomeVisibleNotification] {
+            self.observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                guard let self, let window = note.object as? UIWindow, self.backdrop?.window === window else { return }
+                self.synchronizeHost()
+                self.hostActivity.setWindowVisible(note.name == UIWindow.didBecomeVisibleNotification)
+                self.reconcile()
+            })
+        }
+        for name in [UIScene.willDeactivateNotification, UIScene.didEnterBackgroundNotification, UIScene.didDisconnectNotification, UIScene.didActivateNotification] {
+            self.observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
+                guard let self, let scene = note.object as? UIWindowScene, self.backdrop?.window?.windowScene === scene else { return }
+                self.synchronizeHost()
+                self.hostActivity.setSceneActive(note.name == UIScene.didActivateNotification)
+                self.reconcile()
+            })
+        }
+        let accountRecordId = context.account.id.int64
+        let isPrimary = context.sharedContext.activeAccountsWithInfo |> map { $0.primary?.int64 == accountRecordId } |> distinctUntilChanged
+        let isActive = combineLatest(context.sharedContext.applicationBindings.applicationInForeground, context.sharedContext.applicationBindings.applicationIsActive) |> map { $0 && $1 } |> distinctUntilChanged
+        self.appState.set((combineLatest(
+            isPrimary,
+            isActive,
+            context.sharedContext.appLockContext.isPasscodeLocked,
+            context.sharedContext.presentationData |> map { $0.reduceMotion } |> distinctUntilChanged
+        )
+        |> deliverOnMainQueue).startStrict(next: { [weak self] primary, active, locked, appReduceMotion in
+            guard let self else { return }
+            self.primaryActiveAndUnlocked = primary && active && !locked
+            self.appReduceMotion = appReduceMotion
+            self.reconcile()
+        }))
+    }
+
+    deinit {
+        self.appState.dispose()
+        for observer in self.observers {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        self.remove()
+    }
+
+    public func update(region: CGRect?, tint: UIColor?) {
+        guard self.region != region || self.tint != tint else { return }
+        self.region = region
+        self.tint = tint
+        self.reconcile()
+    }
+
+    private func remove() {
+        for bubble in self.bubbles {
+            bubble.removeAllAnimations()
+        }
+        self.container?.removeFromSuperlayer()
+        self.container = nil
+        self.bubbles.removeAll()
+    }
+
+    private func synchronizeHost() {
+        let window = self.backdrop?.window
+        let scene = window?.windowScene
+        guard self.observedWindow !== window || self.observedScene !== scene else { return }
+        self.observedWindow = window
+        self.observedScene = scene
+        self.hostActivity.reset(windowVisible: window?.isHidden == false, sceneActive: scene?.activationState == .foregroundActive)
+        self.remove()
+    }
+
+    private func reconcile() {
+        self.synchronizeHost()
+        let thermal = ProcessInfo.processInfo.thermalState
+        let powerPrefersStill = ProcessInfo.processInfo.isLowPowerModeEnabled || thermal == .serious || thermal == .critical
+        let mode = KyoProfilePreferences().ownProfileBubbleMode(accountRecordId: self.accountRecordId, ownVisibleProfile: self.region != nil,
+            primaryActiveAndUnlocked: self.primaryActiveAndUnlocked,
+            allowsTransparency: !UIAccessibility.isReduceTransparencyEnabled && !UIAccessibility.isDarkerSystemColorsEnabled,
+            prefersStill: self.appReduceMotion || UIAccessibility.isReduceMotionEnabled || powerPrefersStill)
+        guard let backdrop = self.backdrop, let window = backdrop.window, let scene = window.windowScene,
+              self.hostActivity.allowsMotion(currentWindowVisible: !window.isHidden, currentSceneActive: scene.activationState == .foregroundActive),
+              let tint = self.tint, let region = self.region,
+              region.origin.x.isFinite, region.origin.y.isFinite,
+              mode != .hidden else {
+            self.remove()
+            return
+        }
+        let frames = KyoProfilePreferences.floatingBubbleLayout(size: region.size)
+        guard !frames.isEmpty else {
+            self.remove()
+            return
+        }
+
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let container: CALayer
+        if let current = self.container {
+            container = current
+        } else {
+            container = CALayer()
+            container.zPosition = 1.0 // Above the native cover, inside its already-clipped backdrop.
+            container.masksToBounds = true
+            backdrop.layer.addSublayer(container)
+            self.container = container
+        }
+        container.frame = region
+        for (index, frame) in frames.enumerated() {
+            let bubble: CALayer
+            if self.bubbles.indices.contains(index) {
+                bubble = self.bubbles[index]
+            } else {
+                bubble = CALayer()
+                container.addSublayer(bubble)
+                self.bubbles.append(bubble)
+            }
+            KyoProfilePreferences.updateFloatingBubbleDrift(bubble, index: index, animated: mode == .animated)
+            KyoProfilePreferences.paintFloatingBubble(bubble, frame: frame, tint: tint)
+        }
+        CATransaction.commit()
+    }
+}

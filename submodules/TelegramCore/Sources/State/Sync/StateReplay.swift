@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import Postbox
 import SwiftSignalKit
 internal import TelegramApi
@@ -154,9 +154,9 @@ func replayFinalState(
 
     // A received message can associate an author with a chat; it is not an online-status observation.
     let recordIncomingAuthor: ((PeerId, PeerId) -> Void)?
-    if AstroSettings().saveObservedActivity(accountId: accountPeerId.toInt64()) {
+    if KyoSettings().saveObservedActivity(accountId: accountPeerId.toInt64()) {
         recordIncomingAuthor = { authorId, chatId in
-            astroRecordActivityChat(transaction: transaction, accountPeerId: accountPeerId, peerId: authorId, chatId: chatId)
+            kyoRecordActivityChat(transaction: transaction, accountPeerId: accountPeerId, peerId: authorId, chatId: chatId)
         }
     } else {
         recordIncomingAuthor = nil

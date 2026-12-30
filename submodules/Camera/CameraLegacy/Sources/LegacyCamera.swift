@@ -61,7 +61,7 @@ final class CameraDeviceContext {
         self.output = CameraOutput(exclusive: exclusive, ciContext: ciContext, colorSpace: colorSpace, use32BGRA: isRoundVideo)
     }
     
-    func configure(position: Camera.Position, previewView: LegacyCameraSimplePreviewView?, audio: Bool, photo: Bool, metadata: Bool, preferWide: Bool = false, preferLowerFramerate: Bool = false, switchAudio: Bool = true, astroPreferUltraWide: Bool = false, captureMode: CameraCaptureMode? = nil) {
+    func configure(position: Camera.Position, previewView: LegacyCameraSimplePreviewView?, audio: Bool, photo: Bool, metadata: Bool, preferWide: Bool = false, preferLowerFramerate: Bool = false, switchAudio: Bool = true, kyoPreferUltraWide: Bool = false, captureMode: CameraCaptureMode? = nil) {
         guard let session = self.session else {
             return
         }
@@ -73,10 +73,10 @@ final class CameraDeviceContext {
                 
         let maxDimensions = self.maxDimensions(additional: self.additional, preferWide: preferWide)
         let framerate = self.preferredMaxFrameRate(useLower: preferLowerFramerate)
-        self.device.configure(for: session, position: position, dual: !self.exclusive || self.additional, switchAudio: switchAudio, astroPreferUltraWide: astroPreferUltraWide)
+        self.device.configure(for: session, position: position, dual: !self.exclusive || self.additional, switchAudio: switchAudio, kyoPreferUltraWide: kyoPreferUltraWide)
         let configuredFormat = self.device.configureDeviceFormat(maxDimensions: maxDimensions, maxFramerate: framerate, captureMode: captureMode)
         var choseUltraWide = false
-        if #available(iOS 13.0, *), astroPreferUltraWide {
+        if #available(iOS 13.0, *), kyoPreferUltraWide {
             choseUltraWide = self.device.videoDevice?.deviceType == .builtInUltraWideCamera
         }
         if !choseUltraWide || configuredFormat {
@@ -302,7 +302,7 @@ private final class CameraContext {
                 let preferWide = self.initialConfiguration.preferWide || isRoundVideo
                 let preferLowerFramerate = self.initialConfiguration.preferLowerFramerate || isRoundVideo
                 
-                mainDeviceContext.configure(position: targetPosition, previewView: self.simplePreviewView, audio: self.initialConfiguration.audio, photo: self.initialConfiguration.photo, metadata: self.initialConfiguration.metadata, preferWide: preferWide, preferLowerFramerate: preferLowerFramerate, switchAudio: !isRoundVideo, astroPreferUltraWide: self.initialConfiguration.astroPreferUltraWide, captureMode: self.captureMode)
+                mainDeviceContext.configure(position: targetPosition, previewView: self.simplePreviewView, audio: self.initialConfiguration.audio, photo: self.initialConfiguration.photo, metadata: self.initialConfiguration.metadata, preferWide: preferWide, preferLowerFramerate: preferLowerFramerate, switchAudio: !isRoundVideo, kyoPreferUltraWide: self.initialConfiguration.kyoPreferUltraWide, captureMode: self.captureMode)
                 if isRoundVideo {
                     mainDeviceContext.output.markPositionChange(position: targetPosition)
                 }
@@ -326,7 +326,7 @@ private final class CameraContext {
             let preferWide = self.initialConfiguration.preferWide || (self.positionValue == .front && self.initialConfiguration.isRoundVideo)
             let preferLowerFramerate = self.initialConfiguration.preferLowerFramerate || self.initialConfiguration.isRoundVideo
             
-            self.mainDeviceContext?.configure(position: position, previewView: self.simplePreviewView, audio: self.initialConfiguration.audio, photo: self.initialConfiguration.photo, metadata: self.initialConfiguration.metadata, preferWide: preferWide, preferLowerFramerate: preferLowerFramerate, astroPreferUltraWide: self.initialConfiguration.astroPreferUltraWide, captureMode: self.captureMode)
+            self.mainDeviceContext?.configure(position: position, previewView: self.simplePreviewView, audio: self.initialConfiguration.audio, photo: self.initialConfiguration.photo, metadata: self.initialConfiguration.metadata, preferWide: preferWide, preferLowerFramerate: preferLowerFramerate, kyoPreferUltraWide: self.initialConfiguration.kyoPreferUltraWide, captureMode: self.captureMode)
                         
             self.queue.after(0.5) {
                 self.modeChange = .none
@@ -408,7 +408,7 @@ private final class CameraContext {
                 
                 self.mainDeviceContext = CameraDeviceContext(session: self.session, exclusive: true, additional: false, ciContext: self.ciContext, colorSpace: self.colorSpace, isRoundVideo: self.initialConfiguration.isRoundVideo)
                 self.mainDeviceContext?.device.queue = self.queue
-                self.mainDeviceContext?.configure(position: self.positionValue, previewView: self.simplePreviewView, audio: self.initialConfiguration.audio, photo: self.initialConfiguration.photo, metadata: self.initialConfiguration.metadata, preferWide: preferWide, preferLowerFramerate: preferLowerFramerate, astroPreferUltraWide: self.initialConfiguration.astroPreferUltraWide, captureMode: self.captureMode)
+                self.mainDeviceContext?.configure(position: self.positionValue, previewView: self.simplePreviewView, audio: self.initialConfiguration.audio, photo: self.initialConfiguration.photo, metadata: self.initialConfiguration.metadata, preferWide: preferWide, preferLowerFramerate: preferLowerFramerate, kyoPreferUltraWide: self.initialConfiguration.kyoPreferUltraWide, captureMode: self.captureMode)
             }
             self.mainDeviceContext?.output.processSampleBuffer = { [weak self] sampleBuffer, pixelBuffer, connection in
                 guard let self, let mainDeviceContext = self.mainDeviceContext else {
@@ -621,23 +621,23 @@ private final class CameraContext {
     }
     
     // KYOGRAM: only the dual-camera path owns an additional front device.
-    private var astroActiveZoomDevice: CameraDevice? {
+    private var kyoActiveZoomDevice: CameraDevice? {
         if self.initialConfiguration.isRoundVideo, self.positionValue == .front, let additional = self.additionalDeviceContext {
             return additional.device
         }
         return self.mainDeviceContext?.device
     }
 
-    var astroMaximumZoom: CGFloat {
-        return self.astroActiveZoomDevice?.videoDevice?.maxAvailableVideoZoomFactor ?? 1.0
+    var kyoMaximumZoom: CGFloat {
+        return self.kyoActiveZoomDevice?.videoDevice?.maxAvailableVideoZoomFactor ?? 1.0
     }
 
     func setZoomLevel(_ zoomLevel: CGFloat) {
-        self.astroActiveZoomDevice?.setZoomLevel(zoomLevel)
+        self.kyoActiveZoomDevice?.setZoomLevel(zoomLevel)
     }
 
     func setZoomDelta(_ zoomDelta: CGFloat) {
-        self.astroActiveZoomDevice?.setZoomDelta(zoomDelta)
+        self.kyoActiveZoomDevice?.setZoomDelta(zoomDelta)
     }
     
     func setZoomScale(_ zoomScale: CGFloat) {
@@ -648,7 +648,7 @@ private final class CameraContext {
     }
 
     func rampZoom(_ zoomLevel: CGFloat, rate: CGFloat) {
-        self.astroActiveZoomDevice?.rampZoom(zoomLevel, rate: rate)
+        self.kyoActiveZoomDevice?.rampZoom(zoomLevel, rate: rate)
     }
     
     func takePhoto(orientation captureOrientation: CameraVideoOrientation?) -> Signal<PhotoCaptureResult, NoError> {
@@ -702,7 +702,7 @@ private final class CameraContext {
         
         let previewOrientation = self.simplePreviewView?.videoPreviewLayer.connection?.videoOrientation ?? .portrait
         if self.initialConfiguration.isRoundVideo {
-            return mainDeviceContext.output.startRecording(mode: .roundVideo, orientation: cameraRecordsRoundVideoInPreviewOrientation ? previewOrientation : .portrait, additionalOutput: self.additionalDeviceContext?.output, astroRoundBitrate: self.initialConfiguration.astroRoundBitrate)
+            return mainDeviceContext.output.startRecording(mode: .roundVideo, orientation: cameraRecordsRoundVideoInPreviewOrientation ? previewOrientation : .portrait, additionalOutput: self.additionalDeviceContext?.output, kyoRoundBitrate: self.initialConfiguration.kyoRoundBitrate)
         } else {
             let orientation = captureOrientation?.avCaptureVideoOrientation ?? previewOrientation
             if let additionalDeviceContext = self.additionalDeviceContext {
@@ -844,7 +844,7 @@ final class LegacyCamera: CameraProtocol {
         
         self.metrics = Camera.Metrics(model: DeviceModel.current)
         
-        let session = CameraSession(forRoundVideo: configuration.isRoundVideo, allowsMultiCam: configuration.captureMode == nil && !configuration.astroPreferUltraWide)
+        let session = CameraSession(forRoundVideo: configuration.isRoundVideo, allowsMultiCam: configuration.captureMode == nil && !configuration.kyoPreferUltraWide)
         session.session.automaticallyConfiguresApplicationAudioSession = false
         session.session.automaticallyConfiguresCaptureDeviceForWideColor = false
         session.session.usesApplicationAudioSession = true
@@ -1110,9 +1110,9 @@ final class LegacyCamera: CameraProtocol {
         }
     }
     
-    func astroGetMaximumZoom(_ completion: @escaping (CGFloat) -> Void) {
+    func kyoGetMaximumZoom(_ completion: @escaping (CGFloat) -> Void) {
         self.queue.async { [weak self] in
-            let maximum = self?.contextRef?.takeUnretainedValue().astroMaximumZoom ?? 1.0
+            let maximum = self?.contextRef?.takeUnretainedValue().kyoMaximumZoom ?? 1.0
             Queue.mainQueue().async {
                 completion(maximum)
             }

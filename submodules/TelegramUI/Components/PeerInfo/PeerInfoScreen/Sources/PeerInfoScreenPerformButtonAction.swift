@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettingsUI
+import KyoSettingsUI
 import UIKit
 import Display
 import AccountContext
@@ -408,12 +408,12 @@ extension PeerInfoScreenNode {
                     }, action: { [weak self] _, dismiss in
                         dismiss(.dismissWithoutContent)
                         guard let self else { return }
-                        self.controller?.push(astroContactNoteController(context: self.context, peerId: user.id.toInt64()))
+                        self.controller?.push(kyoContactNoteController(context: self.context, peerId: user.id.toInt64()))
                     })))
                     items.append(.action(ContextMenuActionItem(text: presentationData.strings.kyoText("Reminder.RemindMeToReply", "Remind Me to Reply", "Напомнить об ответе"), icon: { _ in nil }, action: { [weak self] _, dismiss in
                         dismiss(.dismissWithoutContent)
                         guard let self else { return }
-                        astroPresentReplyReminder(context: self.context, peerId: user.id.toInt64(), present: { [weak self] controller in
+                        kyoPresentReplyReminder(context: self.context, peerId: user.id.toInt64(), present: { [weak self] controller in
                             self?.controller?.present(controller, in: .window(.root))
                         })
                     })))

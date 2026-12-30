@@ -1172,7 +1172,7 @@ final class ChatListV2ScreenComponent: Component {
                         self.matchToHeader(page)
                     }
                     if recognizer.state == .ended {
-                        screen.astroInitialFolderRestore.recordDeliberateSelection()
+                        screen.kyoInitialFolderRestore.recordDeliberateSelection()
                     }
                     self.makeCurrent(id)
                 }

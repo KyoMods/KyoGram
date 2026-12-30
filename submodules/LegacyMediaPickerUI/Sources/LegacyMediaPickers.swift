@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings // KYOGRAM
+import KyoSettings // KYOGRAM
 import UIKit
 import LegacyComponents
 import SwiftSignalKit
@@ -379,7 +379,7 @@ public func legacyAssetPickerEnqueueMessages(
     account: Account,
     signals: [Any],
     originalMediaReference: AnyMediaReference? = nil,
-    astroPhotoSettings: (AstroOutgoingPhotoSize, AstroOutgoingPhotoQuality)? = nil
+    kyoPhotoSettings: (KyoOutgoingPhotoSize, KyoOutgoingPhotoQuality)? = nil
 ) -> Signal<[LegacyAssetPickerEnqueueMessage], Void> {
     return Signal { subscriber in
         let disposable = SSignal.combineSignals(signals).start(next: { anyValues in
@@ -398,8 +398,8 @@ public func legacyAssetPickerEnqueueMessages(
                 if let item = (item as? NSDictionary)?.object(forKey: "item") as? LegacyAssetItemWrapper {
                     switch item.item {
                         case let .image(data, thumbnail, caption, stickers, video, adjustments):
-                            let photoEncoding = astroPhotoSettings.flatMap { size, quality in
-                                AstroPhotoSendEncoding.resolve(size: size, quality: quality, forceHD: item.forceHd, isOrdinaryPhoto: video == nil && item.timer == nil && item.price == nil && item.spoiler != true)
+                            let photoEncoding = kyoPhotoSettings.flatMap { size, quality in
+                                KyoPhotoSendEncoding.resolve(size: size, quality: quality, forceHD: item.forceHd, isOrdinaryPhoto: video == nil && item.timer == nil && item.price == nil && item.spoiler != true)
                             }
                             var representations: [TelegramMediaImageRepresentation] = []
                             if let thumbnail = thumbnail {
@@ -420,7 +420,7 @@ public func legacyAssetPickerEnqueueMessages(
                                     let scaledSize: CGSize
                                     let outputImage: UIImage?
                                     if let maximumSide = photoEncoding?.maximumSide,
-                                       let fitted = AstroPhotoSendEncoding.fittedPixels(for: CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale), maximumSide: maximumSide) {
+                                       let fitted = KyoPhotoSendEncoding.fittedPixels(for: CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale), maximumSide: maximumSide) {
                                         scaledSize = fitted
                                         outputImage = scaleImageToPixelSize(image: image, size: fitted)
                                     } else {
@@ -640,7 +640,7 @@ public func legacyAssetPickerEnqueueMessages(
                                         arc4random_buf(&randomId, 8)
                                         let size = CGSize(width: CGFloat(asset.pixelWidth), height: CGFloat(asset.pixelHeight))
                                         let encoding = asset.mediaSubtypes.contains(.photoLive) ? nil : photoEncoding
-                                        let scaledSize = encoding?.maximumSide.flatMap { AstroPhotoSendEncoding.fittedPixels(for: size, maximumSide: $0) }
+                                        let scaledSize = encoding?.maximumSide.flatMap { KyoPhotoSendEncoding.fittedPixels(for: size, maximumSide: $0) }
                                             ?? size.aspectFittedOrSmaller(CGSize(width: 1280, height: 1280))
                                         let resource = PhotoLibraryMediaResource(localIdentifier: asset.localIdentifier, uniqueId: Int64.random(in: Int64.min ... Int64.max), width: encoding?.maximumSide, height: encoding?.maximumSide, quality: encoding?.jpegPercentage, forceHd: item.forceHd)
                                     

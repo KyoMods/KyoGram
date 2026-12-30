@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import CoreList
 import UIKit
 import AsyncDisplayKit
@@ -236,11 +236,11 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
     let contentContainerNode: ChatNodeContainer
     let contentDimNode: ASDisplayNode
     let backgroundNode: WallpaperBackgroundNode
-    private var astroWallpaperDecoration: AstroChatWallpaperDecoration?
+    private var kyoWallpaperDecoration: KyoChatWallpaperDecoration?
     private var topHistoryDecorationNode: ASDisplayNode {
-        return self.astroWallpaperDecoration?.ornamentNode ?? self.historyNodeContainer
+        return self.kyoWallpaperDecoration?.ornamentNode ?? self.historyNodeContainer
     }
-    private var astroChannelFooterObserver: NSObjectProtocol?
+    private var kyoChannelFooterObserver: NSObjectProtocol?
     /// False for a wallpaper its host owns (`ChatExternalWallpaper`, a profile's chat tabs): the chat only reads it
     /// (bubble and service backgrounds, content stats) and never inserts, lays out, retints, fades or animates it.
     private let ownsBackgroundNode: Bool
@@ -1048,7 +1048,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         }
 
         var getMessageTransitionNode: (() -> ChatMessageTransitionNodeImpl?)?
-        self.historyNode = ChatHistoryListNodeImpl(context: context, updatedPresentationData: controller?.updatedPresentationData ?? (context.sharedContext.currentPresentationData.with({ $0 }), context.sharedContext.presentationData), chatLocation: chatLocation, chatLocationContextHolder: chatLocationContextHolder, adMessagesContext: self.adMessagesContext, tag: tag.flatMap { .tag($0) }, source: source, subject: subject, controllerInteraction: controllerInteraction, selectedMessages: self.selectedMessagesPromise.get(), rotated: historyNodeRotated, forcesCoreListBackend: ChatControllerNode.historyForcesCoreListBackend(chatPresentationInterfaceState.mode), isChatPreview: isChatPreview, astroUsesDeviceTextScale: chatPresentationInterfaceState.mode == .standard(.default), messageTransitionNode: {
+        self.historyNode = ChatHistoryListNodeImpl(context: context, updatedPresentationData: controller?.updatedPresentationData ?? (context.sharedContext.currentPresentationData.with({ $0 }), context.sharedContext.presentationData), chatLocation: chatLocation, chatLocationContextHolder: chatLocationContextHolder, adMessagesContext: self.adMessagesContext, tag: tag.flatMap { .tag($0) }, source: source, subject: subject, controllerInteraction: controllerInteraction, selectedMessages: self.selectedMessagesPromise.get(), rotated: historyNodeRotated, forcesCoreListBackend: ChatControllerNode.historyForcesCoreListBackend(chatPresentationInterfaceState.mode), isChatPreview: isChatPreview, kyoUsesDeviceTextScale: chatPresentationInterfaceState.mode == .standard(.default), messageTransitionNode: {
             return getMessageTransitionNode?()
         })
 
@@ -1084,8 +1084,8 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         
         super.init()
 
-        self.astroChannelFooterObserver = NotificationCenter.default.addObserver(forName: AstroChatOptions.optionDidChange, object: nil, queue: .main) { [weak self] notification in
-            guard let self, AstroChatOptions.changed(.hideSubscriberChannelButton, accountId: self.context.account.peerId.toInt64(), in: notification) else { return }
+        self.kyoChannelFooterObserver = NotificationCenter.default.addObserver(forName: KyoChatOptions.optionDidChange, object: nil, queue: .main) { [weak self] notification in
+            guard let self, KyoChatOptions.changed(.hideSubscriberChannelButton, accountId: self.context.account.peerId.toInt64(), in: notification) else { return }
             self.requestLayout(.immediate)
         }
 
@@ -1167,13 +1167,13 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
         // A host can supply the wallpaper itself. Decorations still belong to this
         // chat and must never be embedded in the host's sampled bubble wallpaper.
         if self.context.sharedContext.applicationBindings.isMainApp {
-            let decoration = AstroChatWallpaperDecoration(context: self.context, backgroundNode: self.backgroundNode)
-            self.astroWallpaperDecoration = decoration
+            let decoration = KyoChatWallpaperDecoration(context: self.context, backgroundNode: self.backgroundNode)
+            self.kyoWallpaperDecoration = decoration
             self.contentContainerNode.contentNode.addSubnode(decoration)
             decoration.setFocused(self.isInFocus || controller?.isInFocus == true)
         }
         self.contentContainerNode.contentNode.addSubnode(self.historyNodeContainer)
-        if let decoration = self.astroWallpaperDecoration {
+        if let decoration = self.kyoWallpaperDecoration {
             self.contentContainerNode.contentNode.addSubnode(decoration.ornamentNode)
         }
 
@@ -1357,7 +1357,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
     }
     
     deinit {
-        if let astroChannelFooterObserver { NotificationCenter.default.removeObserver(astroChannelFooterObserver) }
+        if let kyoChannelFooterObserver { NotificationCenter.default.removeObserver(kyoChannelFooterObserver) }
         self.companionSettingsDisposable?.dispose()
         self.interactiveEmojisDisposable?.dispose()
         self.openStickersDisposable?.dispose()
@@ -1473,7 +1473,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
     private var isInFocus: Bool = false
     func inFocusUpdated(isInFocus: Bool) {
         self.isInFocus = isInFocus
-        self.astroWallpaperDecoration?.setFocused(isInFocus)
+        self.kyoWallpaperDecoration?.setFocused(isInFocus)
         self.historyNode.isCoveredByAnotherScreen = !isInFocus
         
         if let inputNode = self.inputNode as? ChatEntityKeyboardInputNode {
@@ -1722,11 +1722,11 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                 if self.ownsBackgroundNode {
                     containerNode.addSubnode(self.backgroundNode)
                 }
-                if let decoration = self.astroWallpaperDecoration {
+                if let decoration = self.kyoWallpaperDecoration {
                     containerNode.addSubnode(decoration)
                 }
                 containerNode.addSubnode(self.historyNodeContainer)
-                if let decoration = self.astroWallpaperDecoration {
+                if let decoration = self.kyoWallpaperDecoration {
                     containerNode.addSubnode(decoration.ornamentNode)
                 }
                 self.contentContainerNode.isHidden = true
@@ -1772,7 +1772,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
                 } else {
                     self.contentContainerNode.contentNode.insertSubnode(self.historyNodeContainer, at: 0)
                 }
-                if let decoration = self.astroWallpaperDecoration {
+                if let decoration = self.kyoWallpaperDecoration {
                     self.contentContainerNode.contentNode.insertSubnode(decoration, belowSubnode: self.historyNodeContainer)
                     self.contentContainerNode.contentNode.insertSubnode(decoration.ornamentNode, aboveSubnode: self.historyNodeContainer)
                 }
@@ -2527,7 +2527,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             }
             self.backgroundNode.updateLayout(size: wallpaperBounds.size, displayMode: displayMode, transition: transition)
         }
-        if let decoration = self.astroWallpaperDecoration {
+        if let decoration = self.kyoWallpaperDecoration {
             transition.updateFrame(node: decoration, frame: wallpaperBounds)
         }
 
@@ -3284,8 +3284,8 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             })
         }
         
-        if let decoration = self.astroWallpaperDecoration {
-            let viewport = AstroWallpaperEffectLayout.ornamentViewport(
+        if let decoration = self.kyoWallpaperDecoration {
+            let viewport = KyoWallpaperEffectLayout.ornamentViewport(
                 size: wallpaperBounds.size, visibleTop: ornamentVisibleTop, visibleBottom: ornamentVisibleBottom,
                 topWallpaperOverlayBottom: topWallpaperOverlayBottom
             )
@@ -4136,7 +4136,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             }
         }
         
-        self.astroWallpaperDecoration?.setHistoryDisplayed(self.restrictedNode == nil && !displayInlineSearch)
+        self.kyoWallpaperDecoration?.setHistoryDisplayed(self.restrictedNode == nil && !displayInlineSearch)
         transition.updateAlpha(node: self.navigateButtons, alpha: showNavigateButtons ? 1.0 : 0.0)
 
         let listBottomInset = self.historyNode.insets.top
@@ -4286,7 +4286,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             if self.ownsBackgroundNode {
                 self.backgroundNode.update(wallpaper: chatPresentationInterfaceState.chatWallpaper, starGift: chatPresentationInterfaceState.theme.starGift, animated: true)
             }
-            if let decoration = self.astroWallpaperDecoration {
+            if let decoration = self.kyoWallpaperDecoration {
                 decoration.update(size: decoration.bounds.size, wallpaper: chatPresentationInterfaceState.chatWallpaper, theme: chatPresentationInterfaceState.theme)
             }
             
@@ -4654,7 +4654,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             context: self.context,
             currentInputData: inputMediaNodeData,
             updatedInputData: self.inputMediaNodeDataPromise.get(),
-            defaultToEmojiTab: AstroChatOptions().contains(.defaultEmojiTab, accountId: self.context.account.peerId.toInt64()) || !self.chatPresentationInterfaceState.interfaceState.effectiveInputState.isEmpty || self.chatPresentationInterfaceState.interfaceState.forwardMessageIds != nil || self.openStickersBeginWithEmoji || self.chatPresentationInterfaceState.focusedPollAddOptionMessageId != nil,
+            defaultToEmojiTab: KyoChatOptions().contains(.defaultEmojiTab, accountId: self.context.account.peerId.toInt64()) || !self.chatPresentationInterfaceState.interfaceState.effectiveInputState.isEmpty || self.chatPresentationInterfaceState.interfaceState.forwardMessageIds != nil || self.openStickersBeginWithEmoji || self.chatPresentationInterfaceState.focusedPollAddOptionMessageId != nil,
             interaction: ChatEntityKeyboardInputNode.Interaction(chatControllerInteraction: self.controllerInteraction, panelInteraction: interfaceInteraction),
             chatPeerId: peerId,
             stateContext: self.inputMediaNodeStateContext,
@@ -6556,7 +6556,7 @@ class ChatControllerNode: ASDisplayNode, ASScrollViewDelegate {
             rotated: self.controllerInteraction.chatIsRotated,
             forcesCoreListBackend: ChatControllerNode.historyForcesCoreListBackend(self.chatPresentationInterfaceState.mode),
             isChatPreview: false,
-            astroUsesDeviceTextScale: self.chatPresentationInterfaceState.mode == .standard(.default),
+            kyoUsesDeviceTextScale: self.chatPresentationInterfaceState.mode == .standard(.default),
             messageTransitionNode: {
                 return nil
             }

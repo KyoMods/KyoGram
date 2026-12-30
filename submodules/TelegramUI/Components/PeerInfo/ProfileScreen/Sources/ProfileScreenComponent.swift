@@ -7,7 +7,7 @@ import ViewControllerComponent
 import TelegramCore
 import TelegramPresentationData
 import AccountContext
-import AstroSettings
+import KyoSettings
 import TelegramUIPreferences
 import TranslateUI
 import ContextUI
@@ -977,7 +977,7 @@ final class ProfileScreenComponent: Component {
 
         private var component: ProfileScreenComponent?
         private weak var state: EmptyComponentState?
-        private var identityCardObserver: AstroProfileDecorationAccessibilityObserver?
+        private var identityCardObserver: KyoProfileDecorationAccessibilityObserver?
         private var profileMetadataObserver: NSObjectProtocol?
         private weak var controller: ProfileScreen?
         /// What each info row does, and each action row's action, from the last layout.
@@ -1017,10 +1017,10 @@ final class ProfileScreenComponent: Component {
             super.init(frame: frame)
 
             self.core.host = self
-            self.identityCardObserver = AstroProfileDecorationAccessibilityObserver { [weak self] in
+            self.identityCardObserver = KyoProfileDecorationAccessibilityObserver { [weak self] in
                 self?.state?.updated(transition: .immediate)
             }
-            self.profileMetadataObserver = NotificationCenter.default.addObserver(forName: AstroProfilePreferences.metadataDidChange, object: nil, queue: .main) { [weak self] _ in
+            self.profileMetadataObserver = NotificationCenter.default.addObserver(forName: KyoProfilePreferences.metadataDidChange, object: nil, queue: .main) { [weak self] _ in
                 self?.state?.updated(transition: .immediate)
             }
 
@@ -1372,7 +1372,7 @@ final class ProfileScreenComponent: Component {
                 // as layers whose colours animate on the look switch (`ProfileInfoRowView.tinted`).
                 var infoRows = ProfileScreenComponent.infoRows(content.infoRows, rowContext: snapshot.rowContext, textContext: textContext, strings: environment.strings, colors: .textSentinels)
                 if let data = component.data, let peer = data.peer, !snapshot.isMediaOnly {
-                    let profileOptions = AstroProfilePreferences()
+                    let profileOptions = KyoProfilePreferences()
                     let strings = environment.strings
                     let isSecretChat = snapshot.isSecretChat || component.peerId.namespace == Namespaces.Peer.SecretChat
                     func appendMetadataRow(_ id: String, _ label: String, _ value: String) {
@@ -1390,9 +1390,9 @@ final class ProfileScreenComponent: Component {
                     for identifier in profileOptions.identifiers(peerId: peer.id.id._internalGetInt64Value(), photoDataCenter: photoDataCenter, isSecretChat: isSecretChat) {
                         switch identifier {
                         case let .peerId(id):
-                            appendMetadataRow("astroPeerId", strings.kyoText("Profile.Value.Id", "Telegram ID", "ID Telegram"), "\(id)")
+                            appendMetadataRow("kyoPeerId", strings.kyoText("Profile.Value.Id", "Telegram ID", "ID Telegram"), "\(id)")
                         case let .photoDataCenter(dc):
-                            appendMetadataRow("astroPhotoDC", strings.kyoText("Profile.Value.PhotoDc", "Profile photo data center", "Дата-центр фото профиля"), "DC \(dc)")
+                            appendMetadataRow("kyoPhotoDC", strings.kyoText("Profile.Value.PhotoDc", "Profile photo data center", "Дата-центр фото профиля"), "DC \(dc)")
                         }
                     }
 
@@ -1607,12 +1607,12 @@ final class ProfileScreenComponent: Component {
                         && !self.isEditing && !(environment.controller()?._presentedInModal ?? false)
                         && component.context.sharedContext.applicationBindings.isMainApp && self.traitCollection.userInterfaceIdiom == .phone
                         && !self.traitCollection.preferredContentSizeCategory.isAccessibilityCategory
-                        && AstroProfileCardLayout.supportsGeometry(width: bandWidth, height: availableSize.height, safeInset: 16)
-                        && AstroProfilePreferences().decoration(.cardLayout, accountRecordId: component.context.account.id.int64)
+                        && KyoProfileCardLayout.supportsGeometry(width: bandWidth, height: availableSize.height, safeInset: 16)
+                        && KyoProfilePreferences().decoration(.cardLayout, accountRecordId: component.context.account.id.int64)
                 } else {
                     cardEnabled = false
                 }
-                let cardSpacing = AstroProfileCardLayout.spacing(cardEnabled: cardEnabled, hasDynamicIsland: environment.deviceMetrics.hasDynamicIsland)
+                let cardSpacing = KyoProfileCardLayout.spacing(cardEnabled: cardEnabled, hasDynamicIsland: environment.deviceMetrics.hasDynamicIsland)
                 // The header (`ProfilePageCore.layOutHeader`): its layout, colours and rest geometry; the cards and the
                 // buttons below take its frames.
                 guard let header = self.core.layOutHeader(ProfilePageHeaderInput(
@@ -1644,23 +1644,23 @@ final class ProfileScreenComponent: Component {
                 let ownBubbles = snapshot.isMyProfile && component.data?.peer?.id == component.context.account.peerId
                     && self.controller?.profileBubbleSurfaceVisible == true && !snapshot.isMediaOnly && !self.isEditing
                     && component.context.sharedContext.applicationBindings.isMainApp
-                    && AstroProfilePreferences().decoration(.floatingBubbles, accountRecordId: component.context.account.id.int64)
-                let bubbleRegion = ownBubbles ? AstroProfilePreferences.floatingBubbleRegion(
+                    && KyoProfilePreferences().decoration(.floatingBubbles, accountRecordId: component.context.account.id.int64)
+                let bubbleRegion = ownBubbles ? KyoProfilePreferences.floatingBubbleRegion(
                     horizontalBand: CGRect(x: bandMinX + 8.0, y: 0.0, width: max(0.0, bandWidth - 16.0), height: 0.0),
                     avatarFrame: layout.avatarFrame, navigationBottom: environment.navigationHeight
                 ) : nil
                 if let bubbleRegion {
                     let bubbleCover = gradient.map { UIColor($0.color(atY: bubbleRegion.midY)) }
-                    self.headerView.updateOwnProfileBubbles(context: component.context, region: bubbleRegion, tint: AstroProfilePreferences.bubbleTint(accent: theme.list.itemAccentColor, cover: bubbleCover, plainSurface: pageColor))
+                    self.headerView.updateOwnProfileBubbles(context: component.context, region: bubbleRegion, tint: KyoProfilePreferences.bubbleTint(accent: theme.list.itemAccentColor, cover: bubbleCover, plainSurface: pageColor))
                 } else {
                     self.headerView.removeOwnProfileBubbles()
                 }
-                let cardPlacement: AstroProfileCardLayout.Placement?
+                let cardPlacement: KyoProfileCardLayout.Placement?
                 if cardEnabled {
                     let availableBottom = [layout.buttonFrames.first?.minY, layout.balancePillFrame?.minY,
                         layout.musicIslandFrame?.minY, layout.leadingCardFrames.first?.minY, layout.cardFrame?.minY]
                         .compactMap { $0 }.min() ?? layout.contentBottom
-                    cardPlacement = AstroProfileCardLayout.placement(width: bandWidth, safeInset: 16, bandMinX: bandMinX,
+                    cardPlacement = KyoProfileCardLayout.placement(width: bandWidth, safeInset: 16, bandMinX: bandMinX,
                         navigationBottom: environment.navigationHeight, contentOffset: 0, avatar: layout.avatarFrame,
                         detailsBottom: max(layout.statusCenterY + 10, layout.statusBadgeFrame?.maxY ?? 0), availableBottom: availableBottom)
                 } else {

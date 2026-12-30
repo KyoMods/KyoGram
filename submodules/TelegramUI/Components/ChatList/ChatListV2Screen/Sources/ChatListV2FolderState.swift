@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import TelegramCore
 import ChatListUI
 import ChatListFilterTabContainerNode
@@ -53,11 +53,11 @@ struct ChatListV2FolderState {
 
 extension ChatListV2FolderId {
     init(kyoPreferenceId: Int32) {
-        self = kyoPreferenceId == AstroChatListPreferences.allChatsId ? .all : .filter(kyoPreferenceId)
+        self = kyoPreferenceId == KyoChatListPreferences.allChatsId ? .all : .filter(kyoPreferenceId)
     }
 
     var kyoPreferenceId: Int32 {
-        return self.filterId ?? AstroChatListPreferences.allChatsId
+        return self.filterId ?? KyoChatListPreferences.allChatsId
     }
 
     init(_ id: ChatListFilterTabEntryId) {

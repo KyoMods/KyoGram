@@ -11,7 +11,7 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
-        "//KyoGram/AstroSettings",
+        "//KyoGram/KyoSettings",
         "//submodules/AccountContext:AccountContext",
         "//submodules/Display:Display",
         "//submodules/ComponentFlow:ComponentFlow",

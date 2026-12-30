@@ -1,5 +1,5 @@
 import UIKit
-import AstroSettings
+import KyoSettings
 import ComponentFlow
 import Display
 import GlassBackgroundComponent
@@ -11,8 +11,8 @@ import TelegramPresentationData
 @MainActor
 final class ProfileHeaderStatusGlass {
     private weak var host: UIView?
-    private var appearance: (account: Int64, decoration: AstroProfileDecoration, theme: PresentationTheme)?
-    private var observer: AstroProfileDecorationAccessibilityObserver?
+    private var appearance: (account: Int64, decoration: KyoProfileDecoration, theme: PresentationTheme)?
+    private var observer: KyoProfileDecorationAccessibilityObserver?
     private var backing: GlassBackgroundView?
 
     func update(shown: (Int64, UIView)?, peerStatus: PeerEmojiStatus?, accountRecordId: Int64, theme: PresentationTheme) {
@@ -27,11 +27,11 @@ final class ProfileHeaderStatusGlass {
             (fileId, isCollectible) = (nil, false)
         }
         if let (shownFileId, host) = shown,
-           let decoration = AstroProfilePreferences.decorationForDisplayedEmojiStatus(displayedFileId: shownFileId, peerStatusFileId: fileId, isCollectible: isCollectible) {
+           let decoration = KyoProfilePreferences.decorationForDisplayedEmojiStatus(displayedFileId: shownFileId, peerStatusFileId: fileId, isCollectible: isCollectible) {
             self.host = host
             self.appearance = (accountRecordId, decoration, theme)
             if self.observer == nil {
-                self.observer = AstroProfileDecorationAccessibilityObserver { [weak self] in self?.refresh() }
+                self.observer = KyoProfileDecorationAccessibilityObserver { [weak self] in self?.refresh() }
             }
         } else {
             self.host = nil
@@ -43,7 +43,7 @@ final class ProfileHeaderStatusGlass {
 
     private func refresh() {
         guard let host = self.host, !host.isHidden, !host.bounds.isEmpty, let appearance = self.appearance,
-              AstroProfilePreferences().usesDecoration(appearance.decoration, accountRecordId: appearance.account, hasExistingContent: true, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled) else {
+              KyoProfilePreferences().usesDecoration(appearance.decoration, accountRecordId: appearance.account, hasExistingContent: true, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled) else {
             self.backing?.removeFromSuperview()
             self.backing = nil
             return

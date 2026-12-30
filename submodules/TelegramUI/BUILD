@@ -2,12 +2,12 @@ load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
 
 # Test the same small integration sources that the TelegramUI app compiles.
 exports_files(
-    ["Sources/AstroNotificationPrivacy.swift", "Sources/AstroAppearancePresentation.swift", "Sources/AstroDetailedThemePresentation.swift"],
+    ["Sources/KyoNotificationPrivacy.swift", "Sources/KyoAppearancePresentation.swift", "Sources/KyoDetailedThemePresentation.swift"],
     visibility = ["//KyoGram/Tests:__pkg__"],
 )
 
 exports_files(
-    ["Sources/AstroWinterWallpaper.swift"],
+    ["Sources/KyoWinterWallpaper.swift"],
     visibility = ["//KyoGram/Tests:__pkg__"],
 )
 
@@ -98,10 +98,10 @@ swift_library(
         "//conditions:default": [],
     }),
     deps = [
-        "//KyoGram/AstroLiveActivity:AstroLiveActivity",  # KYOGRAM: restore active Live Activity
-        "//KyoGram/AstroSettingsUI",
-        "//KyoGram/AstroChatArchive",
-        "//KyoGram/AstroSettings:AstroSettings",  # KYOGRAM: stable private storage identity for sideloaded builds
+        "//KyoGram/KyoLiveActivity:KyoLiveActivity",  # KYOGRAM: restore active Live Activity
+        "//KyoGram/KyoSettingsUI",
+        "//KyoGram/KyoChatArchive",
+        "//KyoGram/KyoSettings:KyoSettings",  # KYOGRAM: stable private storage identity for sideloaded builds
         "//submodules/CrashReporting:CrashReporting",
         "//third-party/recaptcha:RecaptchaEnterprise",
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",

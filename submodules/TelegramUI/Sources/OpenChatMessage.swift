@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings // KYOGRAM
+import KyoSettings // KYOGRAM
 import MediaPlayer
 import AVFAudio
 import Display
@@ -31,7 +31,7 @@ import PeerMessagesMediaPlaylist
 
 func openChatMessageImpl(_ params: OpenChatMessageParams) -> Bool {
     if case .default = params.mode {
-        astroCancelPendingVoiceQueue()
+        kyoCancelPendingVoiceQueue()
     }
     var story: TelegramMediaStory?
     for media in params.message.media {
@@ -293,7 +293,7 @@ func openChatMessageImpl(_ params: OpenChatMessageParams) -> Bool {
                 let location: PeerMessagesPlaylistLocation
                 let playerType: MediaManagerPlayerType
                 var control = SharedMediaPlayerControlAction.playback(.play)
-                let useDownloadedVoiceQueue = AstroMediaSettings().offlineVoiceQueue && astroCanQueueDownloadedVoice(params)
+                let useDownloadedVoiceQueue = KyoMediaSettings().offlineVoiceQueue && kyoCanQueueDownloadedVoice(params)
                 if case let .timecode(time) = params.mode {
                     control = .seek(time)
                 }
@@ -327,7 +327,7 @@ func openChatMessageImpl(_ params: OpenChatMessageParams) -> Bool {
                     }
                     playerType = (file.isVoice || file.isInstantVideo) ? .voice : .file
                 }
-                if !useDownloadedVoiceQueue || !(file.isVoice || file.isInstantVideo) || !astroStartDownloadedVoiceQueue(params, control: control) {
+                if !useDownloadedVoiceQueue || !(file.isVoice || file.isInstantVideo) || !kyoStartDownloadedVoiceQueue(params, control: control) {
                     params.context.sharedContext.mediaManager.setPlaylist((params.context, PeerMessagesMediaPlaylist(context: params.context, location: location, chatLocationContextHolder: params.chatLocationContextHolder)), type: playerType, control: control)
                 }
             

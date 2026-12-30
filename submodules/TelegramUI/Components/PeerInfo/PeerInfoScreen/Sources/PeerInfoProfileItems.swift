@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import UIKit
 import Display
 import AccountContext
@@ -42,7 +42,7 @@ private func peerVerificationDescriptionEntities(_ verification: PeerVerificatio
 
 // The wall is only a presentation of Telegram's existing personal-channel card.
 // Keep the original card unchanged if this is not an ordinary, public broadcast.
-private func astroCanShowProfileWall(user: TelegramUser, personalChannel: PeerInfoPersonalChannelData) -> Bool {
+private func kyoCanShowProfileWall(user: TelegramUser, personalChannel: PeerInfoPersonalChannelData) -> Bool {
     guard !user.isDeleted, user.botInfo == nil,
           case let .channel(channel)? = personalChannel.peer.peer,
           case .broadcast = channel.info,
@@ -168,7 +168,7 @@ func infoItems(
                 label = presentationData.strings.Conversation_StatusSubscribers(Int32(subscriberCount))
             }
             let showProfileWall = chatLocation.peerId?.namespace != Namespaces.Peer.SecretChat
-                && astroCanShowProfileWall(user: user, personalChannel: personalChannel)
+                && kyoCanShowProfileWall(user: user, personalChannel: personalChannel)
             let sectionTitle = showProfileWall
                 ? presentationData.strings.kyoText("Profile.Wall.Title", "PROFILE WALL", "СТЕНА ПРОФИЛЯ")
                 : presentationData.strings.Profile_PersonalChannelSectionTitle
@@ -998,8 +998,8 @@ func infoItems(
     if let peer = data.peer, case .secretChat = peer {
         // Profile metadata does not appear on secret-chat-specific profiles.
     } else if let peer = data.peer, chatLocation.peerId?.namespace != Namespaces.Peer.SecretChat {
-        let options = AstroProfilePreferences()
-        func appendAstroProfileValue(_ id: String, _ label: String, _ value: String) {
+        let options = KyoProfilePreferences()
+        func appendKyoProfileValue(_ id: String, _ label: String, _ value: String) {
             items[.peerInfoTrailing]?.append(PeerInfoScreenLabeledValueItem(
                 id: id,
                 label: label,
@@ -1013,25 +1013,25 @@ func infoItems(
         for identifier in options.identifiers(peerId: peer.id.id._internalGetInt64Value(), photoDataCenter: photoDataCenter, isSecretChat: false) {
             switch identifier {
             case let .peerId(id):
-                appendAstroProfileValue("astroPeerId", presentationData.strings.kyoText("Profile.Value.Id", "Telegram ID", "ID Telegram"), "\(id)")
+                appendKyoProfileValue("kyoPeerId", presentationData.strings.kyoText("Profile.Value.Id", "Telegram ID", "ID Telegram"), "\(id)")
             case let .photoDataCenter(dc):
-                appendAstroProfileValue("astroPhotoDC", presentationData.strings.kyoText("Profile.Value.PhotoDc", "Profile photo data center", "Дата-центр фото профиля"), "DC \(dc)")
+                appendKyoProfileValue("kyoPhotoDC", presentationData.strings.kyoText("Profile.Value.PhotoDc", "Profile photo data center", "Дата-центр фото профиля"), "DC \(dc)")
             }
         }
 
         if case let .user(user) = peer, user.id != context.account.peerId, !user.isDeleted, user.botInfo == nil {
             if options[.registrationDate] {
                 let value: String
-                if let month = AstroProfilePreferences.registrationMonth((data.cachedData as? CachedUserData)?.peerStatusSettings?.registrationDate) {
+                if let month = KyoProfilePreferences.registrationMonth((data.cachedData as? CachedUserData)?.peerStatusSettings?.registrationDate) {
                     value = stringForMonth(strings: presentationData.strings, month: month.monthIndex, ofYear: month.yearSince1900)
                 } else {
                     value = presentationData.strings.kyoText("Profile.Value.Unavailable", "Not provided by Telegram", "Telegram не указал")
                 }
-                appendAstroProfileValue("astroRegistered", presentationData.strings.kyoText("Profile.Value.Registered", "Registration month", "Месяц регистрации"), value)
+                appendKyoProfileValue("kyoRegistered", presentationData.strings.kyoText("Profile.Value.Registered", "Registration month", "Месяц регистрации"), value)
             }
         }
         if let fact = kyoAdditionalProfileFact(peer: peer, accountPeerId: context.account.peerId, isSecretChat: false, options: options, strings: presentationData.strings) {
-            appendAstroProfileValue(fact.id, fact.label, fact.value)
+            appendKyoProfileValue(fact.id, fact.label, fact.value)
         }
     }
 

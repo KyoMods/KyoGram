@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import UIKit
 import AsyncDisplayKit
 import Display
@@ -94,7 +94,7 @@ private final class GiftsTabItemComponent: Component {
 
     final class View: UIView {
         private var glassViews: [GlassBackgroundView] = []
-        private var astroAccessibilityObserver: AstroProfileDecorationAccessibilityObserver?
+        private var kyoAccessibilityObserver: KyoProfileDecorationAccessibilityObserver?
         private let title = ComponentView<Empty>()
         private let icon = ComponentView<Empty>()
         private var iconLayers: [AnyHashable: InlineStickerItemLayer] = [:]
@@ -103,8 +103,8 @@ private final class GiftsTabItemComponent: Component {
 
         override init(frame: CGRect) {
             super.init(frame: frame)
-            self.astroAccessibilityObserver = AstroProfileDecorationAccessibilityObserver(update: { [weak self] in
-                self?.updateAstroGiftGlass()
+            self.kyoAccessibilityObserver = KyoProfileDecorationAccessibilityObserver(update: { [weak self] in
+                self?.updateKyoGiftGlass()
             })
         }
 
@@ -112,13 +112,13 @@ private final class GiftsTabItemComponent: Component {
             fatalError("init(coder:) has not been implemented")
         }
 
-        private func updateAstroGiftGlass() {
+        private func updateKyoGiftGlass() {
             guard let component = self.component else {
                 for view in self.glassViews { view.removeFromSuperview() }
                 self.glassViews.removeAll()
                 return
             }
-            let frames = AstroProfilePreferences().giftPreviewGlassFrames(
+            let frames = KyoProfilePreferences().giftPreviewGlassFrames(
                 accountRecordId: component.context.account.id.int64,
                 decodedIconFrames: self.iconLayers.values.compactMap { $0.hasDecodedMediaFrame ? $0.frame : nil },
                 reduceTransparency: UIAccessibility.isReduceTransparencyEnabled,
@@ -221,7 +221,7 @@ private final class GiftsTabItemComponent: Component {
                             loopCount: 1
                         )
                         animationLayer.isVisibleForAnimations = true
-                        animationLayer.firstDecodedMediaFrame = { [weak self] in self?.updateAstroGiftGlass() }
+                        animationLayer.firstDecodedMediaFrame = { [weak self] in self?.updateKyoGiftGlass() }
                         self.iconLayers[id] = animationLayer
                         animationLayer.zPosition = 1.0
                         self.layer.addSublayer(animationLayer)
@@ -256,7 +256,7 @@ private final class GiftsTabItemComponent: Component {
                 self.iconLayers.removeAll()
             }
             
-            self.updateAstroGiftGlass()
+            self.updateKyoGiftGlass()
 
             let titleFrame = CGRect(origin: CGPoint(x: 0.0, y: 0.0), size: titleSize)
             if let titleView = self.title.view {

@@ -334,7 +334,7 @@ final class CameraOutput: NSObject {
     
     private var currentMode: RecorderMode = .default
     private var recordingCompletionPipe = ValuePipe<VideoCaptureResult>()
-    func startRecording(mode: RecorderMode, position: Camera.Position? = nil, orientation: AVCaptureVideoOrientation, additionalOutput: CameraOutput? = nil, astroRoundBitrate: Int? = nil) -> Signal<CameraRecordingData, CameraRecordingError> {
+    func startRecording(mode: RecorderMode, position: Camera.Position? = nil, orientation: AVCaptureVideoOrientation, additionalOutput: CameraOutput? = nil, kyoRoundBitrate: Int? = nil) -> Signal<CameraRecordingData, CameraRecordingError> {
         guard self.videoRecorder == nil else {
             return .complete()
         }
@@ -353,7 +353,7 @@ final class CameraOutput: NSObject {
             orientation = .landscapeRight
             
             let compressionProperties: [String: Any] = [
-                AVVideoAverageBitRateKey: astroRoundBitrate ?? 1_000_000,
+                AVVideoAverageBitRateKey: kyoRoundBitrate ?? 1_000_000,
                 AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel,
                 AVVideoH264EntropyModeKey: AVVideoH264EntropyModeCABAC
             ]
@@ -388,7 +388,7 @@ final class CameraOutput: NSObject {
         let outputFileURL = URL(fileURLWithPath: outputFilePath)
         
         let videoRecorder = VideoRecorder(
-            configuration: VideoRecorder.Configuration(videoSettings: videoSettings, audioSettings: audioSettings, astroBitrateFallback: mode == .roundVideo && astroRoundBitrate != nil ? 1_000_000 : nil),
+            configuration: VideoRecorder.Configuration(videoSettings: videoSettings, audioSettings: audioSettings, kyoBitrateFallback: mode == .roundVideo && kyoRoundBitrate != nil ? 1_000_000 : nil),
             ciContext: self.ciContext,
             orientation: orientation,
             fileUrl: outputFileURL,

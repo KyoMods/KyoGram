@@ -1,6 +1,6 @@
 import Foundation
 // KYOGRAM: Translation provider preference.
-import AstroSettings
+import KyoSettings
 import UIKit
 import SwiftSignalKit
 import Display
@@ -2039,7 +2039,7 @@ extension ChatControllerImpl {
                        !state.copyProtectionEnabled, !state.myCopyProtectionEnabled,
                        case let .peer(peerId) = strongSelf.chatLocation,
                        let interaction = strongSelf.controllerInteraction, interaction.canReadHistory,
-                       let selection = AstroOwnTextSelection(messages: messageModels, selectedIds: selectedIds, accountPeerId: strongSelf.context.account.peerId),
+                       let selection = KyoOwnTextSelection(messages: messageModels, selectedIds: selectedIds, accountPeerId: strongSelf.context.account.peerId),
                        selection.peerId == peerId {
                         let stillSelected = { [weak strongSelf] in
                             guard let strongSelf, case let .peer(currentPeerId) = strongSelf.chatLocation, currentPeerId == peerId else {
@@ -2048,12 +2048,12 @@ extension ChatControllerImpl {
                             let current = strongSelf.presentationInterfaceState
                             return current.interfaceState.selectionState?.selectedIds == selectedIds && !current.isNotAccessible && !current.copyProtectionEnabled && !current.myCopyProtectionEnabled
                         }
-                        let canOfferExcerptFormats = astroMakeOwnTextExcerpt(messageModels) != nil
+                        let canOfferExcerptFormats = kyoMakeOwnTextExcerpt(messageModels) != nil
                         let chooser = textAlertController(context: strongSelf.context, title: strongSelf.presentationData.strings.kyoText("Chat.Export.SelectionTitle", "Share Selected Messages", "Поделиться выбранными сообщениями"), text: strongSelf.presentationData.strings.kyoText("Chat.Export.SelectionMessage", "Share as usual, or make a file with only the selected text you wrote.", "Поделитесь сообщениями как обычно или сохраните в файл только выбранный текст, который написали вы."), actions: [
                             TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.kyoText("Chat.Export.ShareNormally", "Share Normally", "Поделиться без экспорта"), action: shareNormally),
                             TextAlertAction(type: .defaultAction, title: strongSelf.presentationData.strings.kyoText("Chat.Export.OwnSelection", "Export My Selected Text…", "Экспортировать выбранный текст…"), action: { [weak strongSelf] in
                                 guard let strongSelf, stillSelected() else { return }
-                                astroChooseOwnTextExport(context: strongSelf.context, controllerInteraction: interaction, selection: selection, canOfferExcerptFormats: canOfferExcerptFormats, isStillSelected: stillSelected)
+                                kyoChooseOwnTextExport(context: strongSelf.context, controllerInteraction: interaction, selection: selection, canOfferExcerptFormats: canOfferExcerptFormats, isStillSelected: stillSelected)
                             }),
                             TextAlertAction(type: .genericAction, title: strongSelf.presentationData.strings.Common_Cancel, action: {})
                         ], actionLayout: .vertical)
@@ -4695,7 +4695,7 @@ extension ChatControllerImpl {
             }
             // KYOGRAM: Respect the explicitly selected manual translation provider.
             if #available(iOS 18.0, *) {
-                switch AstroSettings().translationProvider {
+                switch KyoSettings().translationProvider {
                 case .telegram: useSystemTranslation = false
                 case .google: useSystemTranslation = false
                 // KYOGRAM: Show Apple's result in Telegram's translation screen.

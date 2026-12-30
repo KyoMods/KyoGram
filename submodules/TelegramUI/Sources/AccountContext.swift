@@ -2,7 +2,7 @@ import PasscodeCore
 import PasscodeUI
 import LocalAuthentication
 import Foundation
-import AstroSettings // KYOGRAM
+import KyoSettings // KYOGRAM
 import SwiftSignalKit
 import TelegramAudio
 import UIKit
@@ -1065,8 +1065,8 @@ public final class AccountContextImpl: AccountContext {
     
     public func requestCall(peerId: EnginePeer.Id, isVideo: Bool, completion: @escaping () -> Void) {
         // KYOGRAM: ask only on the interactive outgoing-call path, not system callbacks.
-        guard AstroMediaSettings().confirmOutgoingCall else {
-            self.astroPerformOutgoingCall(peerId: peerId, isVideo: isVideo, completion: completion)
+        guard KyoMediaSettings().confirmOutgoingCall else {
+            self.kyoPerformOutgoingCall(peerId: peerId, isVideo: isVideo, completion: completion)
             return
         }
         let _ = (self.engine.data.get(TelegramEngine.EngineData.Item.Peer.Peer(id: peerId))
@@ -1080,13 +1080,13 @@ public final class AccountContextImpl: AccountContext {
             window.present(textAlertController(context: self, title: actionName, text: strings.kyoText("Call.Confirm", "Call {0}?", "Позвонить «{0}»?", arguments: [peer.compactDisplayTitle]), actions: [
                 TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}),
                 TextAlertAction(type: .defaultAction, title: actionName, action: { [weak self] in
-                    self?.astroPerformOutgoingCall(peerId: peerId, isVideo: isVideo, completion: completion)
+                    self?.kyoPerformOutgoingCall(peerId: peerId, isVideo: isVideo, completion: completion)
                 }),
             ]), on: .root)
         })
     }
 
-    private func astroPerformOutgoingCall(peerId: EnginePeer.Id, isVideo: Bool, completion: @escaping () -> Void) {
+    private func kyoPerformOutgoingCall(peerId: EnginePeer.Id, isVideo: Bool, completion: @escaping () -> Void) {
         guard let callResult = self.sharedContext.callManager?.requestCall(context: self, peerId: peerId, isVideo: isVideo, endCurrentIfAny: false) else {
             return
         }

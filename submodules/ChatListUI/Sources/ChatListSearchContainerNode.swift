@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import UIKit
 import AsyncDisplayKit
 import Display
@@ -184,9 +184,9 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
     }
     
     private var validLayout: (ContainerViewLayout, CGFloat)?
-    private var astroWeekWidget: AstroSearchWeekWidget?
-    private var astroWeekNeedsLayout = false
-    private var astroChatListPrefObserver: NSObjectProtocol?
+    private var kyoWeekWidget: KyoSearchWeekWidget?
+    private var kyoWeekNeedsLayout = false
+    private var kyoChatListPrefObserver: NSObjectProtocol?
 
     
     private let sharedOpenStoryDisposable = MetaDisposable()
@@ -230,8 +230,8 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
         self.paneContainerNode.clipsToBounds = true
         
         super.init()
-        self.astroChatListPrefObserver = NotificationCenter.default.addObserver(forName: AstroChatListPreferences.didChange, object: nil, queue: .main) { [weak self] _ in
-            self?.astroRefreshWeekLayoutIfNeeded()
+        self.kyoChatListPrefObserver = NotificationCenter.default.addObserver(forName: KyoChatListPreferences.didChange, object: nil, queue: .main) { [weak self] _ in
+            self?.kyoRefreshWeekLayoutIfNeeded()
         }
 
         
@@ -587,8 +587,8 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
             if let strongSelf = self {
                 let previousTheme = strongSelf.presentationData.theme
                 strongSelf.presentationData = presentationData
-                strongSelf.astroWeekWidget?.update(theme: presentationData.theme, languageCode: presentationData.strings.primaryComponent.languageCode)
-                strongSelf.astroRefreshWeekLayoutIfNeeded()
+                strongSelf.kyoWeekWidget?.update(theme: presentationData.theme, languageCode: presentationData.strings.primaryComponent.languageCode)
+                strongSelf.kyoRefreshWeekLayoutIfNeeded()
 
                 if previousTheme !== presentationData.theme {
                     strongSelf.updateTheme(theme: presentationData.theme)
@@ -621,7 +621,7 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
         self.suggestedFiltersDisposable.dispose()
         self.shareStatusDisposable?.dispose()
         self.sharedOpenStoryDisposable.dispose()
-        if let astroChatListPrefObserver { NotificationCenter.default.removeObserver(astroChatListPrefObserver) }
+        if let kyoChatListPrefObserver { NotificationCenter.default.removeObserver(kyoChatListPrefObserver) }
         self.recentAppsDisposable?.dispose()
         self.refreshedGlobalPostSearchStateDisposable?.dispose()
         
@@ -709,7 +709,7 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
         }
         self.searchOptionsValue = options
         self.searchOptions.set(.single(options))
-        self.astroRefreshWeekLayoutIfNeeded()
+        self.kyoRefreshWeekLayoutIfNeeded()
         
         if let (peerId, isGroup, peerName) = options?.peer {
             let image: UIImage?
@@ -753,7 +753,7 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
         
         self.searchQuery.set(.single(searchQuery))
         self.searchQueryValue = searchQuery
-        self.astroRefreshWeekLayoutIfNeeded()
+        self.kyoRefreshWeekLayoutIfNeeded()
         
         self.suggestedDates.set(.single(suggestDates(for: text, strings: self.presentationData.strings, dateTimeFormat: self.presentationData.dateTimeFormat)))
     }
@@ -791,7 +791,7 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
         self.selectedFilter = .filter(filterKey)
         self.selectedFilterPromise.set(.single(self.selectedFilter))
         self.transitionFraction = transitionFraction
-        self.astroRefreshWeekLayoutIfNeeded()
+        self.kyoRefreshWeekLayoutIfNeeded()
         
         if let (layout, _) = self.validLayout {
             self.updateFilterContainerNode(layout: layout, transition: transition)
@@ -835,38 +835,38 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
         }
     }
     
-    private func astroWeekHorizontalLayout(_ layout: ContainerViewLayout) -> (x: CGFloat, width: CGFloat) {
+    private func kyoWeekHorizontalLayout(_ layout: ContainerViewLayout) -> (x: CGFloat, width: CGFloat) {
         let left = layout.safeInsets.left + 12
         let available = max(0, layout.size.width - left - layout.safeInsets.right - 12)
         let width = min(520, available)
         return (left + floor((available - width) / 2), width)
     }
 
-    private func astroShouldShowWeek(layout: ContainerViewLayout, navigationBarHeight: CGFloat) -> Bool {
+    private func kyoShouldShowWeek(layout: ContainerViewLayout, navigationBarHeight: CGFloat) -> Bool {
         guard case .chatList(.root) = self.location, self.requestPeerType == nil, self.peersFilter.isEmpty,
               self.searchQueryValue == nil, self.searchOptionsValue == nil,
               self.stateValue.selectedMessageIds == nil,
               self.paneContainerNode.currentPaneKey == .chats,
-              AstroChatListPreferences()[.searchClockAndWeek] else { return false }
+              KyoChatListPreferences()[.searchClockAndWeek] else { return false }
         let topInset = navigationBarHeight + self.additionalTopInset
         let resultsEnd = layout.size.height - self.searchResultsBottomInset(layout: layout, selectionInset: nil)
         let filterTop = self.displaySearchFilters ? self.filterContainerFrame(layout: layout).minY : nil
-        let width = self.astroWeekHorizontalLayout(layout).width
+        let width = self.kyoWeekHorizontalLayout(layout).width
         guard width > 0 else { return false }
-        if let widget = self.astroWeekWidget {
-            return AstroSearchWeekCardLayout.canShow(cardHeight: widget.preferredHeight(for: width), topInset: topInset, resultsEnd: resultsEnd, filterTop: filterTop)
+        if let widget = self.kyoWeekWidget {
+            return KyoSearchWeekCardLayout.canShow(cardHeight: widget.preferredHeight(for: width), topInset: topInset, resultsEnd: resultsEnd, filterTop: filterTop)
         }
-        return AstroSearchWeekWidget.fits(width: width, topInset: topInset, resultsEnd: resultsEnd, filterTop: filterTop, traits: self.view.traitCollection, languageCode: self.presentationData.strings.primaryComponent.languageCode)
+        return KyoSearchWeekWidget.fits(width: width, topInset: topInset, resultsEnd: resultsEnd, filterTop: filterTop, traits: self.view.traitCollection, languageCode: self.presentationData.strings.primaryComponent.languageCode)
     }
 
-    private func astroRefreshWeekLayoutIfNeeded() {
-        guard !self.astroWeekNeedsLayout, let (layout, height) = self.validLayout,
-              self.astroShouldShowWeek(layout: layout, navigationBarHeight: height) != (self.astroWeekWidget != nil) else { return }
-        self.astroWeekNeedsLayout = true
+    private func kyoRefreshWeekLayoutIfNeeded() {
+        guard !self.kyoWeekNeedsLayout, let (layout, height) = self.validLayout,
+              self.kyoShouldShowWeek(layout: layout, navigationBarHeight: height) != (self.kyoWeekWidget != nil) else { return }
+        self.kyoWeekNeedsLayout = true
         // Search pane updates may run during layout. Defer the inset change until it returns.
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
-            self.astroWeekNeedsLayout = false
+            self.kyoWeekNeedsLayout = false
             if let (layout, height) = self.validLayout {
                 self.containerLayoutUpdated(layout, navigationBarHeight: height, transition: .immediate)
             }
@@ -930,29 +930,29 @@ public final class ChatListSearchContainerNode: SearchDisplayControllerContentNo
         self.validLayout = (layout, navigationBarHeight)
         
         var topInset = navigationBarHeight + self.additionalTopInset
-        if self.astroShouldShowWeek(layout: layout, navigationBarHeight: navigationBarHeight) {
-            let widget: AstroSearchWeekWidget
-            if let current = self.astroWeekWidget {
+        if self.kyoShouldShowWeek(layout: layout, navigationBarHeight: navigationBarHeight) {
+            let widget: KyoSearchWeekWidget
+            if let current = self.kyoWeekWidget {
                 widget = current
             } else {
-                widget = AstroSearchWeekWidget(frame: .zero)
-                self.astroWeekWidget = widget
+                widget = KyoSearchWeekWidget(frame: .zero)
+                self.kyoWeekWidget = widget
                 widget.preferredHeightDidChange = { [weak self, weak widget] in
                     // Defer: a content-size or locale update can arrive while laying out the search pane.
                     DispatchQueue.main.async { [weak self, weak widget] in
-                        guard let self, let widget, self.astroWeekWidget === widget, let (layout, height) = self.validLayout else { return }
+                        guard let self, let widget, self.kyoWeekWidget === widget, let (layout, height) = self.validLayout else { return }
                         self.containerLayoutUpdated(layout, navigationBarHeight: height, transition: .immediate)
                     }
                 }
                 self.view.addSubview(widget)
             }
             widget.update(theme: self.presentationData.theme, languageCode: self.presentationData.strings.primaryComponent.languageCode)
-            let (x, width) = self.astroWeekHorizontalLayout(layout)
+            let (x, width) = self.kyoWeekHorizontalLayout(layout)
             let height = widget.preferredHeight(for: width)
             transition.updateFrame(view: widget, frame: CGRect(x: x, y: topInset + 2, width: width, height: height))
-            topInset += height + AstroSearchWeekCardLayout.spacingAfterCard
-        } else if let widget = self.astroWeekWidget {
-            self.astroWeekWidget = nil
+            topInset += height + KyoSearchWeekCardLayout.spacingAfterCard
+        } else if let widget = self.kyoWeekWidget {
+            self.kyoWeekWidget = nil
             widget.removeFromSuperview()
         }
 

@@ -378,7 +378,7 @@ final class CameraNeo: NSObject, CameraProtocol {
                         processor: processor,
                         url: outputUrl,
                         hasAudio: self.configuration.audio,
-                        astroBitrate: self.configuration.astroRoundBitrate,
+                        kyoBitrate: self.configuration.kyoRoundBitrate,
                         initialPosition: self.positionValue.with { $0 },
                         mode: self.roundVideoMode,
                         usesMultiCam: self.useMultiCam,
@@ -522,7 +522,7 @@ final class CameraNeo: NSObject, CameraProtocol {
         }
     }
 
-    func astroGetMaximumZoom(_ completion: @escaping (CGFloat) -> Void) {
+    func kyoGetMaximumZoom(_ completion: @escaping (CGFloat) -> Void) {
         self.sessionQueue.async { [weak self] in
             let maximum = self?.activeDevice?.maxAvailableVideoZoomFactor ?? 1.0
             DispatchQueue.main.async {
@@ -672,7 +672,7 @@ final class CameraNeo: NSObject, CameraProtocol {
             return input
         }
         var preferredInput: AVCaptureDeviceInput?
-        if #available(iOS 13.0, *), position == .back, self.configuration.astroPreferUltraWide {
+        if #available(iOS 13.0, *), position == .back, self.configuration.kyoPreferUltraWide {
             preferredInput = usableInput(for: AVCaptureDevice.default(.builtInUltraWideCamera, for: .video, position: .back))
         }
         guard let videoInput = preferredInput ?? usableInput(for: self.makeVideoDevice(position: position)) else {

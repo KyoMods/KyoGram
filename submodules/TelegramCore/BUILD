@@ -3,7 +3,7 @@ load("@build_bazel_rules_apple//apple:ios.bzl", "ios_unit_test")
 load("@build_bazel_rules_apple//apple/testing/default_runner:ios_test_runner.bzl", "ios_test_runner")
 
 # KYOGRAM: Exercise the initialization decision in the host regression tests.
-exports_files(["Sources/AccountManager/AstroAtomicStateInitialization.swift"], visibility = ["//KyoGram/Tests:__pkg__"])
+exports_files(["Sources/AccountManager/KyoAtomicStateInitialization.swift"], visibility = ["//KyoGram/Tests:__pkg__"])
 
 swift_library(
     name = "TelegramCore",
@@ -20,7 +20,7 @@ swift_library(
         "-DTELEGRAM_BOT_PROFILE_WIDGET_API",
     ],
     deps = [
-        "//KyoGram/AstroSettings:AstroSettings",  # KYOGRAM: observation preferences
+        "//KyoGram/KyoSettings:KyoSettings",  # KYOGRAM: observation preferences
         "//submodules/TelegramCore/SyncCore:LeanSyncCoreC",
         "//submodules/TelegramApi:TelegramApi",
         "//submodules/MtProtoKit:MtProtoKit",

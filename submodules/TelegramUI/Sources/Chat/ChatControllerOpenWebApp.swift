@@ -1,4 +1,4 @@
-import AstroSettings
+import KyoSettings
 import Foundation
 import UIKit
 import Display
@@ -39,7 +39,7 @@ func openWebAppImpl(
     /// indicators for one tap read as a bug. When nil, the panel behaves exactly as before, which is
     /// what surfaces with no inline affordance (reply keyboard, pinned-message panel) rely on.
     progress: Promise<Bool>? = nil,
-    astroConfirmedMiniAppWarning: Bool = false
+    kyoConfirmedMiniAppWarning: Bool = false
 ) {
     if context.isFrozen {
         parentController.push(context.sharedContext.makeAccountFreezeInfoScreen(context: context))
@@ -53,8 +53,8 @@ func openWebAppImpl(
         presentationData = context.sharedContext.currentPresentationData.with({ $0 })
     }
     
-    let astroPrivacy = AstroPrivacySettings(accountId: context.account.peerId.toInt64())
-    if !astroConfirmedMiniAppWarning && astroPrivacy.requireWebWarnings {
+    let kyoPrivacy = KyoPrivacySettings(accountId: context.account.peerId.toInt64())
+    if !kyoConfirmedMiniAppWarning && kyoPrivacy.requireWebWarnings {
         let controller = textAlertController(context: context, title: presentationData.strings.kyoText("Web.MiniApp.WarningTitle", "Open a Mini App?", "Открыть мини-приложение?"), text: presentationData.strings.kyoText("Web.MiniApp.WarningBody", "Mini apps can receive data that Telegram shares with their operator. Continue only if you trust the bot.", "Владелец мини-приложения может получить данные, которыми с ним делится Telegram. Продолжайте, только если доверяете боту."), actions: [
             TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {
                 progress?.set(.single(false))
@@ -64,7 +64,7 @@ func openWebAppImpl(
                     progress?.set(.single(false))
                     return
                 }
-                openWebAppImpl(context: context, parentController: parentController, updatedPresentationData: updatedPresentationData, botPeer: botPeer, chatPeer: chatPeer, threadId: threadId, buttonText: buttonText, url: url, simple: simple, source: source, skipTermsOfService: skipTermsOfService, payload: payload, verifyAgeCompletion: verifyAgeCompletion, isOnramp: isOnramp, willOpen: willOpen, opened: opened, progress: progress, astroConfirmedMiniAppWarning: true)
+                openWebAppImpl(context: context, parentController: parentController, updatedPresentationData: updatedPresentationData, botPeer: botPeer, chatPeer: chatPeer, threadId: threadId, buttonText: buttonText, url: url, simple: simple, source: source, skipTermsOfService: skipTermsOfService, payload: payload, verifyAgeCompletion: verifyAgeCompletion, isOnramp: isOnramp, willOpen: willOpen, opened: opened, progress: progress, kyoConfirmedMiniAppWarning: true)
             })
         ], dismissOnOutsideTap: false)
         parentController.present(controller, in: .window(.root))
@@ -760,7 +760,7 @@ public extension ChatControllerImpl {
         ChatControllerImpl.presentBotApp(context: self.context, parentController: self, botApp: botApp, botPeer: botPeer, payload: payload, mode: mode, concealed: concealed, commit: commit)
     }
     
-    internal static func presentBotApp(context: AccountContext, parentController: ViewController, botApp: BotApp?, botPeer: EnginePeer, payload: String?, mode: ResolvedStartAppMode, isOnramp: Bool = false, willOpen: @escaping () -> Void = {}, opened: @escaping () -> Void = {}, concealed: Bool = false, astroConfirmedMiniAppWarning: Bool = false, commit: @escaping () -> Void = {}) {
+    internal static func presentBotApp(context: AccountContext, parentController: ViewController, botApp: BotApp?, botPeer: EnginePeer, payload: String?, mode: ResolvedStartAppMode, isOnramp: Bool = false, willOpen: @escaping () -> Void = {}, opened: @escaping () -> Void = {}, concealed: Bool = false, kyoConfirmedMiniAppWarning: Bool = false, commit: @escaping () -> Void = {}) {
         let chatController = parentController as? ChatControllerImpl
         let peerId: EnginePeer.Id
         let threadId = chatController?.chatLocation.threadId
@@ -786,12 +786,12 @@ public extension ChatControllerImpl {
         let presentationData = updatedPresentationData?.0 ?? context.sharedContext.currentPresentationData.with { $0 }
         
         if let botApp {
-            if !astroConfirmedMiniAppWarning && AstroPrivacySettings(accountId: context.account.peerId.toInt64()).requireWebWarnings {
+            if !kyoConfirmedMiniAppWarning && KyoPrivacySettings(accountId: context.account.peerId.toInt64()).requireWebWarnings {
                 let controller = textAlertController(context: context, title: presentationData.strings.kyoText("Web.MiniApp.WarningTitle", "Open a Mini App?", "Открыть мини-приложение?"), text: presentationData.strings.kyoText("Web.MiniApp.WarningBody", "Mini apps can receive data that Telegram shares with their operator. Continue only if you trust the bot.", "Владелец мини-приложения может получить данные, которыми с ним делится Telegram. Продолжайте, только если доверяете боту."), actions: [
                     TextAlertAction(type: .genericAction, title: presentationData.strings.Common_Cancel, action: {}),
                     TextAlertAction(type: .defaultAction, title: presentationData.strings.kyoText("Web.MiniApp.Open", "Open Mini App", "Открыть мини-приложение"), action: { [weak parentController] in
                         guard let parentController else { return }
-                        self.presentBotApp(context: context, parentController: parentController, botApp: botApp, botPeer: botPeer, payload: payload, mode: mode, isOnramp: isOnramp, willOpen: willOpen, opened: opened, concealed: concealed, astroConfirmedMiniAppWarning: true, commit: commit)
+                        self.presentBotApp(context: context, parentController: parentController, botApp: botApp, botPeer: botPeer, payload: payload, mode: mode, isOnramp: isOnramp, willOpen: willOpen, opened: opened, concealed: concealed, kyoConfirmedMiniAppWarning: true, commit: commit)
                     })
                 ], dismissOnOutsideTap: false)
                 parentController.present(controller, in: .window(.root))

@@ -1,4 +1,4 @@
-import AstroSettings
+import KyoSettings
 import Foundation
 import UIKit
 import Display
@@ -2257,7 +2257,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
                     return
                 }
                 var actions: [ContextMenuAction] = []
-                let hidePhone = strongSelf.isSettings && AstroPrivacySettings(accountId: strongSelf.context.account.peerId.toInt64()).hidePhoneInSettings
+                let hidePhone = strongSelf.isSettings && KyoPrivacySettings(accountId: strongSelf.context.account.peerId.toInt64()).hidePhoneInSettings
                 if copyPhone, !hidePhone, let phone = user.phone, !phone.isEmpty {
                     actions.append(ContextMenuAction(content: .text(title: strongSelf.presentationData.strings.Settings_CopyPhoneNumber, accessibilityLabel: strongSelf.presentationData.strings.Settings_CopyPhoneNumber), action: { [weak self] in
                         if let strongSelf = self {
@@ -4704,7 +4704,7 @@ final class PeerInfoScreenNode: ViewControllerTracingNode, PeerInfoScreenNodePro
         return result
     }
     
-    fileprivate func astroRefreshLocalSettings() {
+    fileprivate func kyoRefreshLocalSettings() {
         self.requestLayout()
     }
 
@@ -7232,7 +7232,7 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
     
     override public func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
-        self.controllerNode.headerNode.setAstroProfileBubblesVisible(false)
+        self.controllerNode.headerNode.setKyoProfileBubblesVisible(false)
 
         self.controllerNode.logoutConfirmationDisposable.set(nil)
         
@@ -7313,9 +7313,9 @@ public final class PeerInfoScreenImpl: ViewController, PeerInfoScreen, KeyShortc
     
     override public func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        self.controllerNode.headerNode.setAstroProfileBubblesVisible(true)
+        self.controllerNode.headerNode.setKyoProfileBubblesVisible(true)
         if self.isSettings {
-            self.controllerNode.astroRefreshLocalSettings()
+            self.controllerNode.kyoRefreshLocalSettings()
         }
         
         DispatchQueue.main.async { [weak self] in

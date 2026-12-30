@@ -10,7 +10,7 @@ swift_library(
         "-warnings-as-errors",
     ],
     deps = [
-        "//KyoGram/AstroSettings",
+        "//KyoGram/KyoSettings",
         "//submodules/AccountContext",
         "//submodules/AsyncDisplayKit",
         "//submodules/TelegramUI/Components/BatchVideoRendering",

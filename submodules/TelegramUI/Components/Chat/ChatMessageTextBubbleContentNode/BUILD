@@ -13,7 +13,7 @@ swift_library(
     ],
     deps = [
         "//submodules/AsyncDisplayKit",
-        "//KyoGram/AstroSettings",  # KYOGRAM: opt-in manual quick translation
+        "//KyoGram/KyoSettings",  # KYOGRAM: opt-in manual quick translation
         "//submodules/Display",
         "//submodules/TelegramCore",
         "//submodules/TextFormat",

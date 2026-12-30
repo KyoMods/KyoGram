@@ -990,7 +990,7 @@ static TGVideoEditAdjustments *TGMediaAssetsPatchedLivePhotoAdjustments(PGPhotoE
     if (selectedItems.count == 0 && currentItem != nil)
         [selectedItems addObject:currentItem];
     
-    if (intent == TGMediaAssetsControllerSendMediaIntent && ![editingContext astroUsesDefaultHighQualityPhoto])
+    if (intent == TGMediaAssetsControllerSendMediaIntent && ![editingContext kyoUsesDefaultHighQualityPhoto])
         [[NSUserDefaults standardUserDefaults] setObject:@(editingContext.isHighQualityPhoto) forKey:@"TG_photoHighQuality_v0"];
     
     if (saveEditedPhotos && storeAssets && editingContext != nil)
@@ -1701,7 +1701,7 @@ static TGVideoEditAdjustments *TGMediaAssetsPatchedLivePhotoAdjustments(PGPhotoE
                     NSMutableDictionary *dict = [[NSMutableDictionary alloc] init];
                     dict[@"type"] = @"editedPhoto";
                     dict[@"image"] = image;
-                    if (editingContext.astroPreserveSelectedImportedPhotoHD && editingContext.isHighQualityPhoto)
+                    if (editingContext.kyoPreserveSelectedImportedPhotoHD && editingContext.isHighQualityPhoto)
                         dict[@"hd"] = @true;
                     
                     if (timer != nil)
@@ -1751,7 +1751,7 @@ static TGVideoEditAdjustments *TGMediaAssetsPatchedLivePhotoAdjustments(PGPhotoE
                     NSMutableDictionary *dict = [[NSMutableDictionary alloc] init];
                     dict[@"type"] = @"editedPhoto";
                     dict[@"image"] = image;
-                    if (editingContext.astroPreserveSelectedImportedPhotoHD && editingContext.isHighQualityPhoto)
+                    if (editingContext.kyoPreserveSelectedImportedPhotoHD && editingContext.isHighQualityPhoto)
                         dict[@"hd"] = @true;
                     
                     if (adjustments.paintingData.stickers.count > 0)

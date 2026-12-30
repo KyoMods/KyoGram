@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings // KYOGRAM
+import KyoSettings // KYOGRAM
 import DeviceAccess
 import UIKit
 import Display
@@ -530,21 +530,21 @@ extension ChatControllerImpl {
                         }
                         strongSelf.presentMediaPicker(saveEditedPhotos: dataSettings.storeEditedPhotos, bannedSendPhotos: bannedSendPhotos, bannedSendVideos: bannedSendVideos, enableMultiselection: enableMultiselection, isEditingMessage: isEditingMessage, mainButton: editCurrentMediaButton, present: { [strongSelf] controller, mediaPickerContext in
                             let _ = currentMediaController.swap(controller)
-                            if #available(iOS 15.0, *), !isEditingMessage, bannedSendPhotos == nil, strongSelf.astroCanPickRecentPhoto {
-                                controller.astroOpenRecentPhotoPicker = (
+                            if #available(iOS 15.0, *), !isEditingMessage, bannedSendPhotos == nil, strongSelf.kyoCanPickRecentPhoto {
+                                controller.kyoOpenRecentPhotoPicker = (
                                     label: strongSelf.presentationData.strings.kyoText("Chat.RecentPhoto.Choose", "Choose a Recent Photo", "Выбрать недавнее фото"),
                                     action: { [weak strongSelf, weak attachmentController] in
                                         guard let attachmentController else { return }
-                                        strongSelf?.astroPresentRecentPhotoPicker(over: attachmentController)
+                                        strongSelf?.kyoPresentRecentPhotoPicker(over: attachmentController)
                                     }
                                 )
                             }
-                            if #available(iOS 15.0, *), !isEditingMessage, bannedSendVideos == nil, strongSelf.astroCanImportRoundVideo {
-                                controller.astroOpenRoundVideoPicker = (
+                            if #available(iOS 15.0, *), !isEditingMessage, bannedSendVideos == nil, strongSelf.kyoCanImportRoundVideo {
+                                controller.kyoOpenRoundVideoPicker = (
                                     title: strongSelf.presentationData.strings.kyoText("Chat.RoundCamera.FromPhotos", "Video Message from Photos", "Кружок из галереи"),
                                     action: { [weak strongSelf, weak attachmentController] in
                                         attachmentController?.dismiss(animated: true, completion: { [weak strongSelf] in
-                                            strongSelf?.astroPresentRoundVideoPicker()
+                                            strongSelf?.kyoPresentRoundVideoPicker()
                                         })
                                     }
                                 )
@@ -569,7 +569,7 @@ extension ChatControllerImpl {
                                 self?.editMessageMediaWithLegacySignals(signals)
                                 completion()
                             } else {
-                                self?.enqueueMediaMessages(fromGallery: fromGallery, signals: signals, astroEncodeOwnPhotos: true, silentPosting: silentPosting, scheduleTime: scheduleTime, parameters: parameters, getAnimatedTransitionSource: getAnimatedTransitionSource, completion: completion)
+                                self?.enqueueMediaMessages(fromGallery: fromGallery, signals: signals, kyoEncodeOwnPhotos: true, silentPosting: silentPosting, scheduleTime: scheduleTime, parameters: parameters, getAnimatedTransitionSource: getAnimatedTransitionSource, completion: completion)
                             }
                         }, preparedCompletion: { [weak self] fromGallery, messages, count, silentPosting, scheduleTime, parameters, getAnimatedTransitionSource, completion in
                             if let self {
@@ -1615,9 +1615,9 @@ extension ChatControllerImpl {
             subject: subject,
             sendPaidMessageStars: self.presentationInterfaceState.sendPaidMessageStars?.value,
             saveEditedPhotos: saveEditedPhotos,
-            astroShowAttachmentCamera: AstroMediaSettings().galleryCamera,
-            astroLiveAttachmentCameraPreview: AstroMediaSettings().galleryLiveCameraPreview,
-            astroPreferHDPhoto: AstroMediaSettings().galleryPhotoHD,
+            kyoShowAttachmentCamera: KyoMediaSettings().galleryCamera,
+            kyoLiveAttachmentCameraPreview: KyoMediaSettings().galleryLiveCameraPreview,
+            kyoPreferHDPhoto: KyoMediaSettings().galleryPhotoHD,
             mainButtonState: mainButton?.state,
             mainButtonHidesOnSelection: mainButton != nil,
             mainButtonAction: mainButton?.action
@@ -2261,26 +2261,26 @@ extension ChatControllerImpl {
                 return
             }
 
-            let mediaSettings = AstroMediaSettings()
+            let mediaSettings = KyoMediaSettings()
             let mayUseChatVideoProfile = enableVideo && !isEditingMessage && cameraPeer != nil
                 && cameraPeer?.id.namespace != Namespaces.Peer.SecretChat
                 && strongSelf.presentationInterfaceState.sendPaidMessageStars == nil
                 && !strongSelf.presentationInterfaceState.copyProtectionEnabled
                 && !strongSelf.presentationInterfaceState.myCopyProtectionEnabled
-            let frontProfile: PGAstroChatVideoProfile? = mayUseChatVideoProfile ? mediaSettings.frontChatVideoProfile.format.flatMap {
-                PGAstroChatVideoProfile(width: $0.width, height: $0.height, fps: $0.fps)
+            let frontProfile: PGKyoChatVideoProfile? = mayUseChatVideoProfile ? mediaSettings.frontChatVideoProfile.format.flatMap {
+                PGKyoChatVideoProfile(width: $0.width, height: $0.height, fps: $0.fps)
             } : nil
-            let rearProfile: PGAstroChatVideoProfile? = mayUseChatVideoProfile ? mediaSettings.rearChatVideoProfile.format.flatMap {
-                PGAstroChatVideoProfile(width: $0.width, height: $0.height, fps: $0.fps)
+            let rearProfile: PGKyoChatVideoProfile? = mayUseChatVideoProfile ? mediaSettings.rearChatVideoProfile.format.flatMap {
+                PGKyoChatVideoProfile(width: $0.width, height: $0.height, fps: $0.fps)
             } : nil
-            presentedLegacyCamera(context: strongSelf.context, peer: cameraPeer, chatLocation: strongSelf.chatLocation, cameraView: cameraView, menuController: nil, parentController: strongSelf, attachmentController: self?.attachmentController, editingMedia: isEditingMessage, saveCapturedPhotos: storeCapturedMedia, mediaGrouping: !isEditingMessage, initialCaption: inputText, hasSchedule: hasSchedule, enablePhoto: enablePhoto, enableVideo: enableVideo, astroPhotoJPEGQuality: CGFloat(mediaSettings.capturedPhotoJPEG.quality), astroHighQualityPhoto: mediaSettings.capturedPhotoHD, astroFrontChatVideoProfile: frontProfile, astroRearChatVideoProfile: rearProfile, sendPaidMessageStars: strongSelf.presentationInterfaceState.sendPaidMessageStars?.value ?? 0, sendMessagesWithSignals: { [weak self] signals, silentPosting, scheduleTime, parameters in
+            presentedLegacyCamera(context: strongSelf.context, peer: cameraPeer, chatLocation: strongSelf.chatLocation, cameraView: cameraView, menuController: nil, parentController: strongSelf, attachmentController: self?.attachmentController, editingMedia: isEditingMessage, saveCapturedPhotos: storeCapturedMedia, mediaGrouping: !isEditingMessage, initialCaption: inputText, hasSchedule: hasSchedule, enablePhoto: enablePhoto, enableVideo: enableVideo, kyoPhotoJPEGQuality: CGFloat(mediaSettings.capturedPhotoJPEG.quality), kyoHighQualityPhoto: mediaSettings.capturedPhotoHD, kyoFrontChatVideoProfile: frontProfile, kyoRearChatVideoProfile: rearProfile, sendPaidMessageStars: strongSelf.presentationInterfaceState.sendPaidMessageStars?.value ?? 0, sendMessagesWithSignals: { [weak self] signals, silentPosting, scheduleTime, parameters in
                 if let strongSelf = self {
                     if isEditingMessage {
                         if let signals {
                             strongSelf.editMessageMediaWithLegacySignals(signals)
                         }
                     } else {
-                        strongSelf.enqueueMediaMessages(signals: signals, astroEncodeOwnPhotos: true, silentPosting: silentPosting, scheduleTime: scheduleTime > 0 ? scheduleTime : nil, parameters: parameters)
+                        strongSelf.enqueueMediaMessages(signals: signals, kyoEncodeOwnPhotos: true, silentPosting: silentPosting, scheduleTime: scheduleTime > 0 ? scheduleTime : nil, parameters: parameters)
                     }
                     if !inputText.string.isEmpty {
                         strongSelf.clearInputText()

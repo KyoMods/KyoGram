@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import UIKit
 import AsyncDisplayKit
 import Display
@@ -305,9 +305,9 @@ private func chatForwardOptions(selfController: ChatControllerImpl, sourceView: 
         }
         
         if canHideNames && hideNamesEnabled {
-            let preferences = AstroChatOptions()
+            let preferences = KyoChatOptions()
             let accountId = selfController.context.account.peerId.toInt64()
-            let choice = AstroSavedForwardOptions(hideNames: hideNames, hideCaptions: hideCaptions && hasCaptions)
+            let choice = KyoSavedForwardOptions(hideNames: hideNames, hideCaptions: hideCaptions && hasCaptions)
             if preferences.savedForwardOptions(accountId: accountId) != choice {
                 items.append(.action(ContextMenuActionItem(text: presentationData.strings.kyoText("Chat.Forward.SaveOptions", "Use These Options for Future Forwards", "Сохранить параметры пересылки"), icon: { _ in nil }, action: { [weak selfController] _, dismiss in
                     guard let selfController, selfController.presentationInterfaceState.interfaceState.forwardMessageIds == initialForwardMessageIds else { return }

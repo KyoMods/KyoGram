@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import UIKit
 import TelegramPresentationData
 import TelegramUIPreferences
@@ -12,16 +12,16 @@ public final class ChatListPresentationData {
     public let nameSortOrder: PresentationPersonNameOrder
     public let nameDisplayOrder: PresentationPersonNameOrder
     public let disableAnimations: Bool
-    public static let astroAppearanceDidChange = AstroChatListPreferences.didChange
+    public static let kyoAppearanceDidChange = KyoChatListPreferences.didChange
 
-    public var hasCurrentAstroAppearance: Bool {
-        return self.astroAppearance == AstroChatListPreferences().appearance
+    public var hasCurrentKyoAppearance: Bool {
+        return self.kyoAppearance == KyoChatListPreferences().appearance
     }
 
-    let astroAppearance: AstroChatListAppearance
-    let astroReadingLayoutAvailable: Bool
+    let kyoAppearance: KyoChatListAppearance
+    let kyoReadingLayoutAvailable: Bool
     
-    public init(theme: PresentationTheme, fontSize: PresentationFontSize, strings: PresentationStrings, dateTimeFormat: PresentationDateTimeFormat, nameSortOrder: PresentationPersonNameOrder, nameDisplayOrder: PresentationPersonNameOrder, disableAnimations: Bool, astroReadingLayoutAvailable: Bool = false) {
+    public init(theme: PresentationTheme, fontSize: PresentationFontSize, strings: PresentationStrings, dateTimeFormat: PresentationDateTimeFormat, nameSortOrder: PresentationPersonNameOrder, nameDisplayOrder: PresentationPersonNameOrder, disableAnimations: Bool, kyoReadingLayoutAvailable: Bool = false) {
         self.theme = theme
         self.fontSize = fontSize
         self.strings = strings
@@ -29,7 +29,7 @@ public final class ChatListPresentationData {
         self.nameSortOrder = nameSortOrder
         self.nameDisplayOrder = nameDisplayOrder
         self.disableAnimations = disableAnimations
-        self.astroAppearance = AstroChatListPreferences().appearance
-        self.astroReadingLayoutAvailable = astroReadingLayoutAvailable
+        self.kyoAppearance = KyoChatListPreferences().appearance
+        self.kyoReadingLayoutAvailable = kyoReadingLayoutAvailable
     }
 }

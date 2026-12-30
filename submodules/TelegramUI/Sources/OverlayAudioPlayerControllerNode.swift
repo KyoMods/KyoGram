@@ -18,7 +18,7 @@ import MultilineTextComponent
 import GlassControls
 import PhotoResources
 import InstantPageUI
-import AstroSettings // KYOGRAM
+import KyoSettings // KYOGRAM
 
 final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestureRecognizerDelegate {
     let ready = Promise<Bool>()
@@ -29,7 +29,7 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
     private let chatLocation: ChatLocation
     private var presentationData: PresentationData
     private let type: MediaManagerPlayerType
-    private let astroFullScreenMusic: Bool
+    private let kyoFullScreenMusic: Bool
     private let requestDismiss: () -> Void
     private let requestShare: (ShareControllerSubject) -> Void
     private let requestSearchByArtist: (String) -> Void
@@ -54,7 +54,7 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
     private let historyFrameTopOverlayNode: ASDisplayNode
     private let historyFrameTopMaskNode: ASImageNode
     private let collapseNode: HighlightableButtonNode
-    private let astroMusicCloseButton = HighlightableButtonNode()
+    private let kyoMusicCloseButton = HighlightableButtonNode()
     private let collapseAccessibilityNode: AccessibilityAreaNode
     private let headerButtons = ComponentView<Empty>()
     private let title = ComponentView<Empty>()
@@ -105,9 +105,9 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
         self.presentationData = context.sharedContext.currentPresentationData.with { $0 }
         self.type = type
         if case .music = type {
-            self.astroFullScreenMusic = AstroMediaSettings().fullScreenMusicPlayer
+            self.kyoFullScreenMusic = KyoMediaSettings().fullScreenMusicPlayer
         } else {
-            self.astroFullScreenMusic = false
+            self.kyoFullScreenMusic = false
         }
         self.requestDismiss = requestDismiss
         self.requestShare = requestShare
@@ -501,14 +501,14 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
         self.contentNode.addSubnode(self.historyNode)
         self.contentNode.addSubnode(self.historyFrameNode)
         self.contentNode.addSubnode(self.controlsNode)
-        if self.astroFullScreenMusic {
+        if self.kyoFullScreenMusic {
             self.contentNode.backgroundColor = self.presentationData.theme.list.modalBlocksBackgroundColor
-            self.astroMusicCloseButton.setImage(UIImage(systemName: "xmark.circle.fill")?.withTintColor(self.presentationData.theme.list.itemPrimaryTextColor), for: [])
-            self.astroMusicCloseButton.isAccessibilityElement = true
-            self.astroMusicCloseButton.accessibilityTraits = .button
-            self.astroMusicCloseButton.accessibilityLabel = self.presentationData.strings.Common_Close
-            self.astroMusicCloseButton.addTarget(self, action: #selector(self.astroCloseMusic), forControlEvents: .touchUpInside)
-            self.contentNode.addSubnode(self.astroMusicCloseButton)
+            self.kyoMusicCloseButton.setImage(UIImage(systemName: "xmark.circle.fill")?.withTintColor(self.presentationData.theme.list.itemPrimaryTextColor), for: [])
+            self.kyoMusicCloseButton.isAccessibilityElement = true
+            self.kyoMusicCloseButton.accessibilityTraits = .button
+            self.kyoMusicCloseButton.accessibilityLabel = self.presentationData.strings.Common_Close
+            self.kyoMusicCloseButton.addTarget(self, action: #selector(self.kyoCloseMusic), forControlEvents: .touchUpInside)
+            self.contentNode.addSubnode(self.kyoMusicCloseButton)
         }
         
         self.historyFrameNode.addSubnode(self.historyFrameLeftOverlayNode)
@@ -771,14 +771,14 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
         self.collapseAccessibilityNode.accessibilityLabel = self.presentationData.strings.VoiceOver_Common_Collapse
         
         self.controlsNode.updatePresentationData(self.presentationData)
-        if self.astroFullScreenMusic {
+        if self.kyoFullScreenMusic {
             self.contentNode.backgroundColor = self.presentationData.theme.list.modalBlocksBackgroundColor
-            self.astroMusicCloseButton.setImage(UIImage(systemName: "xmark.circle.fill")?.withTintColor(self.presentationData.theme.list.itemPrimaryTextColor), for: [])
-            self.astroMusicCloseButton.accessibilityLabel = self.presentationData.strings.Common_Close
+            self.kyoMusicCloseButton.setImage(UIImage(systemName: "xmark.circle.fill")?.withTintColor(self.presentationData.theme.list.itemPrimaryTextColor), for: [])
+            self.kyoMusicCloseButton.accessibilityLabel = self.presentationData.strings.Common_Close
         }
     }
 
-    @objc private func astroCloseMusic() {
+    @objc private func kyoCloseMusic() {
         self.requestDismiss()
     }
 
@@ -938,7 +938,7 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
             return
         }
         
-        if self.astroFullScreenMusic || layout.metrics.widthClass == .regular {
+        if self.kyoFullScreenMusic || layout.metrics.widthClass == .regular {
             transition.updateTransform(layer: self.containerContainingNode.layer, transform: CATransform3DIdentity)
             transition.updateCornerRadius(node: self.containerContainingNode, cornerRadius: 0.0)
             return
@@ -976,7 +976,7 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
     }
     
     private var effectiveHeaderHeight: CGFloat {
-        var headerHeight: CGFloat = self.astroFullScreenMusic ? 48.0 : 38.0
+        var headerHeight: CGFloat = self.kyoFullScreenMusic ? 48.0 : 38.0
         if let playlistLocation = self.playlistLocation as? PeerMessagesPlaylistLocation, case .savedMusic = playlistLocation {
             headerHeight = 78.0
         }
@@ -992,7 +992,7 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
             canReorder = false
         }
         let headerBottom = max(layout.statusBarHeight ?? 0.0, layout.safeInsets.top) + self.effectiveHeaderHeight
-        let list = AstroMusicPlayerLayout.playlistLayout(size: layout.size, headerBottom: headerBottom, controlsHeight: controlsHeight, fullScreen: self.astroFullScreenMusic, canReorder: canReorder)
+        let list = KyoMusicPlayerLayout.playlistLayout(size: layout.size, headerBottom: headerBottom, controlsHeight: controlsHeight, fullScreen: self.kyoFullScreenMusic, canReorder: canReorder)
         let margins = layout.listSideMargins(base: 16.0)
         return (list.frame, UIEdgeInsets(top: list.topInset, left: margins.left, bottom: 0.0, right: margins.right))
     }
@@ -1021,8 +1021,8 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
         let listSideMargins = layout.listSideMargins(base: 16.0)
         let headerHeight = self.effectiveHeaderHeight
         let list = self.playlistLayout(layout, controlsHeight: controlsHeight)
-        if self.astroFullScreenMusic {
-            transition.updateFrame(node: self.astroMusicCloseButton, frame: CGRect(x: max(layout.safeInsets.left, 16.0), y: layoutTopInset, width: 44.0, height: 44.0))
+        if self.kyoFullScreenMusic {
+            transition.updateFrame(node: self.kyoMusicCloseButton, frame: CGRect(x: max(layout.safeInsets.left, 16.0), y: layoutTopInset, width: 44.0, height: 44.0))
         }
         
         transition.updateFrame(node: self.historyNode, frame: list.frame)
@@ -1037,7 +1037,7 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
         }
 
         if let playlistLocation = self.playlistLocation as? PeerMessagesPlaylistLocation, case .savedMusic = playlistLocation {
-            self.astroMusicCloseButton.isHidden = true
+            self.kyoMusicCloseButton.isHidden = true
             let leftControlItems: [GlassControlGroupComponent.Item] = [
                 GlassControlGroupComponent.Item(
                     id: AnyHashable("close"),
@@ -1204,7 +1204,7 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
         if !self.bounds.contains(point) {
             return nil
         }
-        if !self.astroFullScreenMusic && self.albumArtBackground.superview == nil && point.y < self.historyFrameNode.frame.minY {
+        if !self.kyoFullScreenMusic && self.albumArtBackground.superview == nil && point.y < self.historyFrameNode.frame.minY {
             return self.dimNode.view
         }
         return result

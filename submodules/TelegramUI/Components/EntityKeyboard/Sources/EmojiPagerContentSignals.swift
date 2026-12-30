@@ -1760,14 +1760,14 @@ public extension EmojiPagerContentComponent {
             
             var savedStickers: OrderedItemListView?
             var recentStickers: OrderedItemListView?
-            var deviceFavorites: [AstroDeviceStickerFavorite] = []
+            var deviceFavorites: [KyoDeviceStickerFavorite] = []
             for orderedView in view.orderedItemListsViews {
                 if orderedView.collectionId == Namespaces.OrderedItemList.CloudRecentStickers {
                     recentStickers = orderedView
                 } else if orderedView.collectionId == Namespaces.OrderedItemList.CloudSavedStickers {
                     savedStickers = orderedView
-                } else if case .chatStickers = subject, orderedView.collectionId == AstroDeviceStickerFavorite.collectionId {
-                    deviceFavorites = orderedView.items.compactMap { $0.contents.get(AstroDeviceStickerFavorite.self) }
+                } else if case .chatStickers = subject, orderedView.collectionId == KyoDeviceStickerFavorite.collectionId {
+                    deviceFavorites = orderedView.items.compactMap { $0.contents.get(KyoDeviceStickerFavorite.self) }
                 }
             }
             
@@ -1914,9 +1914,9 @@ public extension EmojiPagerContentComponent {
                     found[item.file.fileId.id] = EmojiPagerContentComponent.Item(animationData: data, content: .animation(data), itemFile: item.file, subgroupId: nil, icon: .none, tintMode: .none)
                     availableInPack[collectionId.id, default: []].insert(item.file.fileId.id)
                 }
-                let deviceItems = AstroDeviceStickerFavorite.displayOrder(references: deviceFavorites, availableInPack: availableInPack).compactMap { found[$0.fileId] }
+                let deviceItems = KyoDeviceStickerFavorite.displayOrder(references: deviceFavorites, availableInPack: availableInPack).compactMap { found[$0.fileId] }
                 if !deviceItems.isEmpty {
-                    let id = AstroDeviceStickerFavorite.groupId
+                    let id = KyoDeviceStickerFavorite.groupId
                     itemGroups.append(ItemGroup(supergroupId: id, id: id, title: strings.kyoText("Stickers.OnDevice.Title", "Stickers on This Device", "Стикеры на этом устройстве"), subtitle: nil, actionButtonTitle: nil, isPremiumLocked: false, isFeatured: false, displayPremiumBadges: false, hasEdit: false, headerItem: nil, items: deviceItems))
                 }
             }

@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import UIKit
 import Darwin
 
@@ -99,7 +99,7 @@ public final class SharedDisplayLinkDriver {
     private var isInForeground: Bool = false
     private var isProcessingEvent: Bool = false
     private var isUpdateRequested: Bool = false
-    private var hasAstroFrameBudget = false
+    private var hasKyoFrameBudget = false
     
     private init() {
         let _ = NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: nil, using: { [weak self] _ in
@@ -117,7 +117,7 @@ public final class SharedDisplayLinkDriver {
             self.update()
         })
         
-        for name in [AstroPowerPreferences.didChange, ProcessInfo.thermalStateDidChangeNotification] {
+        for name in [KyoPowerPreferences.didChange, ProcessInfo.thermalStateDidChangeNotification] {
             let _ = NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main, using: { [weak self] _ in
                 self?.requestUpdate()
             })
@@ -179,10 +179,10 @@ public final class SharedDisplayLinkDriver {
             case let .fps(value): clientFPS = value
             case .max: clientFPS = screenFPS
             }
-            let capped = AstroPowerPreferences().requestedFPS(thermal: .current).map {
-                AstroPowerPreferences.boundedDisplayFPS(screen: screenFPS, requested: clientFPS, cap: $0)
+            let capped = KyoPowerPreferences().requestedFPS(thermal: .current).map {
+                KyoPowerPreferences.boundedDisplayFPS(screen: screenFPS, requested: clientFPS, cap: $0)
             }
-            self.hasAstroFrameBudget = capped != nil
+            self.hasKyoFrameBudget = capped != nil
             if #available(iOS 15.0, *) {
                 let maxFps = Float(screenFPS)
                 if let capped {
@@ -250,7 +250,7 @@ public final class SharedDisplayLinkDriver {
                         itemDuration = secondsPerFrame
                         request.lastDuration += duration
                         if request.lastDuration >= secondsPerFrame * 0.95 {
-                            itemDuration = AstroPowerPreferences.callbackDuration(requested: secondsPerFrame, elapsed: request.lastDuration, constrained: self.hasAstroFrameBudget)
+                            itemDuration = KyoPowerPreferences.callbackDuration(requested: secondsPerFrame, elapsed: request.lastDuration, constrained: self.hasKyoFrameBudget)
                             //print("item \(link) accepting cycle: \(request.lastDuration - duration) + \(duration) = \(request.lastDuration) >= \(secondsPerFrame)")
                         } else {
                             //print("item \(link) skipping cycle: \(request.lastDuration - duration) + \(duration) < \(secondsPerFrame)")

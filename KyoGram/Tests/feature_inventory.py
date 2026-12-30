@@ -5,8 +5,8 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-CORE = ROOT / "KyoGram/AstroSettings"
-UI = ROOT / "KyoGram/AstroSettingsUI"
+CORE = ROOT / "KyoGram/KyoSettings"
+UI = ROOT / "KyoGram/KyoSettingsUI"
 DOC = ROOT / "KyoGram/Tests/FeatureInventory.md"
 
 # fixture describes exercising the actual user feature, not the environment
@@ -33,7 +33,7 @@ FAMILIES = {
     "TouchSoundChoice": (DEVICE, "SettingsTests"),
     "TranslationProvider": (MIXED, "SettingsTests"),
 }
-HINTS = {"Astro" + k: spec for keys, spec in FAMILIES.items() for k in keys.split()}
+HINTS = {"Kyo" + k: spec for keys, spec in FAMILIES.items() for k in keys.split()}
 
 # In addition to persisted enums, capture direct switches, actionable rows and
 # menu destinations. Rows that only explain a feature are deliberately omitted.
@@ -71,7 +71,7 @@ def enum_cases(source, name):
 
 
 def related(tests, targets):
-    names = ["Astro" + x for x in tests.split()]
+    names = ["Kyo" + x for x in tests.split()]
     for name in names:
         if name not in targets:
             raise ValueError("Missing Bazel test label: //KyoGram/Tests:" + name)
@@ -90,9 +90,9 @@ def inventory():
     seen = set()
     for path in sorted(CORE.glob("*.swift")):
         source = path.read_text()
-        names = re.findall(r"(?m)^public enum (Astro\w+): [^\n{]*\bCaseIterable\b", source)
-        if path.name == "AstroSettings.swift":
-            names.append("AstroTranslationProvider")
+        names = re.findall(r"(?m)^public enum (Kyo\w+): [^\n{]*\bCaseIterable\b", source)
+        if path.name == "KyoSettings.swift":
+            names.append("KyoTranslationProvider")
         for name in names:
             if name not in HINTS:
                 raise ValueError("Classify the new settings enum: " + name)
@@ -102,17 +102,17 @@ def inventory():
     if seen != set(HINTS):
         raise ValueError("Settings sources changed: " + str(seen.symmetric_difference(HINTS)))
     for name, (controller, fixture, suites) in SCREENS.items():
-        path = UI / f"Astro{controller}.swift"
-        values = [x for x in enum_cases(path.read_text(), "Astro" + name)
+        path = UI / f"Kyo{controller}.swift"
+        values = [x for x in enum_cases(path.read_text(), "Kyo" + name)
                   if not x.endswith(("Description", "Header")) and x not in
                   {"description", "method", "summary", "information", "previewStatus"}]
         result.append(display_row(name, path, values, fixture, related(suites, targets)))
-    path = UI / "AstroPrivacySettingsController.swift"
+    path = UI / "KyoPrivacySettingsController.swift"
     # Direct privacy rows don't use option enums: disabled informational rows
     # are distinct from switches disabled *conditionally* by Ghost Mode.
     privacy = []
     for line in path.read_text().splitlines():
-        m = re.search(r'AstroPrivacyEntry\(stableId: (\d+), title: (.*)', line)
+        m = re.search(r'KyoPrivacyEntry\(stableId: (\d+), title: (.*)', line)
         if not m or "enabled: false" in line:
             continue
         key = re.search(r'language\.text\("Privacy\.(\w+)"|strings\.(\w+)', m[2])

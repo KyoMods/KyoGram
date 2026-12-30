@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import TelegramPresentationData
 import AccountContext
 import TelegramCore
@@ -382,7 +382,7 @@ extension ChatControllerImpl {
                 // inspect and edit them before sending; immediate/multi-share paths are untouched.
                 let defaultDraftOptions = ChatInterfaceForwardOptionsState(hideNames: !hasNotOwnMessages, hideCaptions: false, unhideNamesOnCaptionChange: false)
                 var savedDraftOptions: ChatInterfaceForwardOptionsState?
-                if options == nil, let preference = AstroChatOptions().savedForwardOptions(accountId: accountPeerId.toInt64()),
+                if options == nil, let preference = KyoChatOptions().savedForwardOptions(accountId: accountPeerId.toInt64()),
                    peerId.namespace != Namespaces.Peer.SecretChat, hasNotOwnMessages,
                    !messages.contains(where: {
                        $0.id.namespace != Namespaces.Message.Cloud || $0.isCopyProtected() || $0.containsSecretMedia || $0.restrictedContentAttribute != nil

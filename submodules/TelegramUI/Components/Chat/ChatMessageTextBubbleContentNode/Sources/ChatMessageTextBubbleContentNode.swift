@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings // KYOGRAM
+import KyoSettings // KYOGRAM
 import UIKit
 import AsyncDisplayKit
 import Display
@@ -64,7 +64,7 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
     private let textNode: InteractiveTextNodeWithEntities
 
     private let textAccessibilityOverlayNode: TextAccessibilityOverlayNode
-    private var astroQuickTranslateButton: HighlightableButtonNode?
+    private var kyoQuickTranslateButton: HighlightableButtonNode?
     public var statusNode: ChatMessageDateAndStatusNode?
     private var linkHighlightingNode: LinkHighlightingNode?
     private var shimmeringNode: ShimmeringLinkNode?
@@ -119,10 +119,10 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
                 switch self.visibility {
                 case .none:
                     self.textNode.visibilityRect = nil
-                    self.cancelAstroTextArrival()
+                    self.cancelKyoTextArrival()
                 case let .visible(_, subRect):
                     if subRect.isEmpty {
-                        self.cancelAstroTextArrival()
+                        self.cancelKyoTextArrival()
                     }
                     var subRect = subRect
                     subRect.origin.x = 0.0
@@ -787,7 +787,7 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
                 
                 textFrameWithoutInsets = textFrameWithoutInsets.offsetBy(dx: layoutConstants.text.bubbleInsets.left, dy: topInset)
                 
-                let quickText = messageSelection == nil ? Self.astroEligibleQuickTranslation(item) : nil
+                let quickText = messageSelection == nil ? Self.kyoEligibleQuickTranslation(item) : nil
                 let quickTitle = item.presentationData.strings.Conversation_ContextMenuTranslate
                 let quickFont = Font.semibold(13.0)
                 let quickWidth = quickText != nil ? max(44.0, ceil((quickTitle as NSString).size(withAttributes: [.font: quickFont]).width) + 10.0) : 0.0
@@ -821,27 +821,27 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
                             // retaining its stableId: its own animation should keep playing.
                             if let old = strongSelf.item,
                                old.message.stableId != item.message.stableId || old.message.id.peerId != item.message.id.peerId {
-                                strongSelf.cancelAstroTextArrival()
+                                strongSelf.cancelKyoTextArrival()
                             }
                             strongSelf.item = item
                             if quickText != nil {
                                 let button: HighlightableButtonNode
-                                if let current = strongSelf.astroQuickTranslateButton {
+                                if let current = strongSelf.kyoQuickTranslateButton {
                                     button = current
                                 } else {
                                     button = HighlightableButtonNode()
-                                    button.addTarget(strongSelf, action: #selector(ChatMessageTextBubbleContentNode.astroQuickTranslatePressed), forControlEvents: .touchUpInside)
+                                    button.addTarget(strongSelf, action: #selector(ChatMessageTextBubbleContentNode.kyoQuickTranslatePressed), forControlEvents: .touchUpInside)
                                     button.isAccessibilityElement = true
                                     button.accessibilityTraits = .button
-                                    strongSelf.astroQuickTranslateButton = button
+                                    strongSelf.kyoQuickTranslateButton = button
                                     strongSelf.addSubnode(button)
                                 }
                                 button.accessibilityLabel = quickTitle
                                 button.setTitle(quickTitle, with: quickFont, with: item.presentationData.theme.theme.chat.message.incoming.accentTextColor, for: .normal)
                                 button.frame = CGRect(x: layoutConstants.text.bubbleInsets.left, y: boundingSize.height - bottomInset - quickHeight, width: quickWidth, height: quickHeight)
-                            } else if let button = strongSelf.astroQuickTranslateButton {
+                            } else if let button = strongSelf.kyoQuickTranslateButton {
                                 button.removeFromSupernode()
-                                strongSelf.astroQuickTranslateButton = nil
+                                strongSelf.kyoQuickTranslateButton = nil
                             }
                             if let updatedCachedChatMessageText = updatedCachedChatMessageText {
                                 strongSelf.cachedChatMessageText = updatedCachedChatMessageText
@@ -1182,8 +1182,8 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
               case let .visible(_, visibleRect) = self.visibility, !visibleRect.isEmpty, self.canRenderKyoArrival,
               item.controllerInteraction.kyoTextArrivals.consume(item.message.id, now: CACurrentMediaTime()) else { return }
         let reduceMotion = UIAccessibility.isReduceMotionEnabled || UIAccessibility.isVoiceOverRunning || item.context.sharedContext.currentPresentationData.with { $0.reduceMotion }
-        guard AstroChatEffectsPreferences.shared.usesMotionEffect(.risingMessageText, accountId: item.context.account.id.int64, reduceMotion: reduceMotion) else { return }
-        self.animateAstroTextArrival()
+        guard KyoChatEffectsPreferences.shared.usesMotionEffect(.risingMessageText, accountId: item.context.account.id.int64, reduceMotion: reduceMotion) else { return }
+        self.animateKyoTextArrival()
     }
 
     private var canRenderKyoArrival: Bool {
@@ -1193,16 +1193,16 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
     }
 
     @discardableResult
-    public func animateAstroTextArrival() -> Bool {
+    public func animateKyoTextArrival() -> Bool {
         guard self.canRenderKyoArrival else { return false }
-        self.applyAstroTextArrival()
+        self.applyKyoTextArrival()
         return true
     }
 
     /// The composer already owns a live send transition. Both copies of single-line
     /// text sit inside this container, so animate their shared surface, not two
     /// identically placed strings whose individual fades almost cancel each other.
-    private func applyAstroTextArrival() {
+    private func applyKyoTextArrival() {
         // Async glyph drawing could formerly finish after most of the fade had already played.
         self.textNode.textNode.displayContentsImmediately()
         let layer = self.containerNode.layer
@@ -1226,7 +1226,7 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
         layer.add(arrival, forKey: "KyoGram.textArrival")
     }
 
-    public func cancelAstroTextArrival() {
+    public func cancelKyoTextArrival() {
         // List visibility can change before UIKit has materialized this node.
         guard self.containerNode.isNodeLoaded else { return }
         self.containerNode.layer.removeAnimation(forKey: "KyoGram.textArrival")
@@ -1254,9 +1254,9 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
     }
     
     // KYOGRAM: don't disclose spoilers or private/restricted text to a translation provider.
-    private static func astroEligibleQuickTranslation(_ item: ChatMessageBubbleContentItem) -> (String, [MessageTextEntity])? {
+    private static func kyoEligibleQuickTranslation(_ item: ChatMessageBubbleContentItem) -> (String, [MessageTextEntity])? {
         let message = item.message
-        guard AstroMediaSettings().showQuickTranslation, AstroSettings().translationProvider != .google,
+        guard KyoMediaSettings().showQuickTranslation, KyoSettings().translationProvider != .google,
               item.associatedData.subject == nil, !item.presentationData.isPreview,
               item.associatedData.translateToLanguage == nil, !item.associatedData.showTextAsPlaceholder,
               !item.associatedData.isCopyProtectionEnabled, !message.isCopyProtected(),
@@ -1269,8 +1269,8 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
         return (message.text, entities)
     }
 
-    @objc private func astroQuickTranslatePressed() {
-        guard let item = self.item, let (text, entities) = Self.astroEligibleQuickTranslation(item) else { return }
+    @objc private func kyoQuickTranslatePressed() {
+        guard let item = self.item, let (text, entities) = Self.kyoEligibleQuickTranslation(item) else { return }
         item.controllerInteraction.performTextSelectionAction(item.message, true, NSAttributedString(string: text), entities, .translate)
     }
 
@@ -1280,7 +1280,7 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
     }
 
     override public func tapActionAtPoint(_ point: CGPoint, gesture: TapLongTapOrDoubleTapGesture, isEstimating: Bool) -> ChatMessageBubbleContentTapAction {
-        if let button = self.astroQuickTranslateButton, button.frame.contains(point) {
+        if let button = self.kyoQuickTranslateButton, button.frame.contains(point) {
             return ChatMessageBubbleContentTapAction(content: .ignore)
         }
         if case .tap = gesture {
@@ -1987,7 +1987,7 @@ public class ChatMessageTextBubbleContentNode: ChatMessageBubbleContentNode {
         if smoothTextArrival {
             // The input snapshot travels with the destination. Keep the original
             // single/multi-line handoff and bubble flight; reveal the shared text once.
-            self.applyAstroTextArrival()
+            self.applyKyoTextArrival()
         }
 
         let offset = CGPoint(

@@ -151,7 +151,7 @@
     bool _captionAbove;
     
     bool _highQualityPhoto;
-    bool _astroUsesDefaultHighQualityPhoto;
+    bool _kyoUsesDefaultHighQualityPhoto;
     
     bool _forceLivePhotoEnabled;
 }
@@ -985,21 +985,21 @@
     return [[SSignal single:@(_highQualityPhoto)] then:updateSignal];
 }
 
-- (void)astroApplyDefaultHighQualityPhoto
+- (void)kyoApplyDefaultHighQualityPhoto
 {
-    _astroUsesDefaultHighQualityPhoto = true;
+    _kyoUsesDefaultHighQualityPhoto = true;
     _highQualityPhoto = true;
     _highQualityPhotoPipe.sink(@true);
 }
 
-- (bool)astroUsesDefaultHighQualityPhoto
+- (bool)kyoUsesDefaultHighQualityPhoto
 {
-    return _astroUsesDefaultHighQualityPhoto;
+    return _kyoUsesDefaultHighQualityPhoto;
 }
 
 - (void)setHighQualityPhoto:(bool)highQualityPhoto
 {
-    _astroUsesDefaultHighQualityPhoto = false;
+    _kyoUsesDefaultHighQualityPhoto = false;
     _highQualityPhoto = highQualityPhoto;
     _highQualityPhotoPipe.sink(@(highQualityPhoto));
 }

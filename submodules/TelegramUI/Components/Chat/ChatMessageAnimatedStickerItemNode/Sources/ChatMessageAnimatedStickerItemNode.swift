@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import UIKit
 import AVFoundation
 import AsyncDisplayKit
@@ -1072,7 +1072,7 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
             if let _ = telegramDice {
                 imageSize = displaySize
             } else if let telegramFile = telegramFile {
-                let scale = telegramFile.isSticker ? CGFloat(AstroChatOptions().stickerSize(accountId: item.context.account.peerId.toInt64()).scale) : 1.0
+                let scale = telegramFile.isSticker ? CGFloat(KyoChatOptions().stickerSize(accountId: item.context.account.peerId.toInt64()).scale) : 1.0
                 let fittedDisplaySize = CGSize(width: displaySize.width * scale, height: displaySize.height * scale)
                 if let dimensions = telegramFile.dimensions {
                     imageSize = dimensions.cgSize.aspectFitted(fittedDisplaySize)
@@ -1200,7 +1200,7 @@ public class ChatMessageAnimatedStickerItemNode: ChatMessageItemView {
                 tonAmount = stakeTonAmount
             }
             
-            let options = AstroChatOptions()
+            let options = KyoChatOptions()
             let hidesTime = (telegramFile?.isSticker ?? false) && options.contains(.hideStickerTimes, accountId: item.context.account.peerId.toInt64())
             let dateText = hidesTime ? "" : stringForMessageTimestampStatus(context: item.context, message: EngineMessage(item.message), dateTimeFormat: item.presentationData.dateTimeFormat, nameDisplayOrder: item.presentationData.nameDisplayOrder, strings: item.presentationData.strings, format: .regular, associatedData: item.associatedData)
 

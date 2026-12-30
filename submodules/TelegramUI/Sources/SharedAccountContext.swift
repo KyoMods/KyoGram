@@ -1,6 +1,6 @@
 import Foundation
-import AstroSettings
-import AstroSettingsUI
+import KyoSettings
+import KyoSettingsUI
 import UIKit
 import UserNotifications
 import AsyncDisplayKit
@@ -445,7 +445,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
             self.energyUsageSettings = self.currentAutomaticMediaDownloadSettings.energyUsageSettings
         }
         
-        let appearanceTransforms = applicationBindings.isMainApp ? AstroAppearancePresentation.transforms() : .single(PresentationAppearanceTransform())
+        let appearanceTransforms = applicationBindings.isMainApp ? KyoAppearancePresentation.transforms() : .single(PresentationAppearanceTransform())
         let presentationData: Signal<PresentationData, NoError> = .single(initialPresentationDataAndSettings.presentationData)
         |> then(
             updatedPresentationData(accountManager: self.accountManager, applicationInForeground: self.applicationBindings.applicationInForeground, systemUserInterfaceStyle: mainWindow?.systemUserInterfaceStyle ?? .single(.light), appearanceTransforms: appearanceTransforms)
@@ -2082,7 +2082,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
         }).start()
     }
     
-    public func astroOpenFolderChat(from context: AccountContext, source: ViewController, accountId: AccountRecordId, peer: EnginePeer) {
+    public func kyoOpenFolderChat(from context: AccountContext, source: ViewController, accountId: AccountRecordId, peer: EnginePeer) {
         let _ = (combineLatest(self.appLockContext.isPasscodeLocked, self.activeAccountContexts)
         |> take(1)
         |> deliverOnMainQueue).startStandalone(next: { [weak source] isLocked, accounts in
@@ -2583,15 +2583,15 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     }
     
     public func openExternalUrl(context: AccountContext, urlContext: OpenURLContext, url: String, forceExternal: Bool, presentationData: PresentationData, navigationController: NavigationController?, dismissInput: @escaping () -> Void) {
-        if let components = URLComponents(string: url), AstroLocalRoute.acceptsScheme(components.scheme) {
-            guard let target = AstroLocalRoute(components: components),
+        if let components = URLComponents(string: url), KyoLocalRoute.acceptsScheme(components.scheme) {
+            guard let target = KyoLocalRoute(components: components),
                   let navigationController = navigationController ?? (self.mainWindow?.viewController as? NavigationController) else { return }
             let _ = (self.appLockContext.isPasscodeLocked
             |> take(1)
             |> deliverOnMainQueue).startStandalone(next: { [weak navigationController] isLocked in
                 guard !isLocked, let navigationController else { return }
                 dismissInput()
-                navigationController.pushViewController(astroLocalRouteController(target, context: context))
+                navigationController.pushViewController(kyoLocalRouteController(target, context: context))
             })
             return
         }
@@ -2828,7 +2828,7 @@ public final class SharedAccountContextImpl: SharedAccountContext {
     public func makeChatListController(context: AccountContext, location: ChatListControllerLocation, controlsHistoryPreload: Bool, hideNetworkActivityStatus: Bool, previewing: Bool, enableDebugActions: Bool, isSideList: Bool) -> ChatListController {
         // The process's decision, never the passed context's configuration: a temporary context's is the default.
         let didTapChatRow: () -> Void = { [weak context] in
-            if let context { astroPlayConfiguredTouchSound(context: context) }
+            if let context { kyoPlayConfiguredTouchSound(context: context) }
         }
         if self.chatListV2Enabled == true {
             let controller = ChatListV2Screen(context: context, location: location, controlsHistoryPreload: controlsHistoryPreload, hideNetworkActivityStatus: hideNetworkActivityStatus, previewing: previewing, enableDebugActions: enableDebugActions, isSideList: isSideList)

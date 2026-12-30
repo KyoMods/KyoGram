@@ -1,6 +1,6 @@
 import Foundation
 import UIKit
-import AstroSettings
+import KyoSettings
 import AsyncDisplayKit
 import Display
 import SwiftSignalKit
@@ -548,13 +548,13 @@ public class ChatListItem: ListViewItem {
     let enabledContextActions: EnabledContextActions?
     let hiddenOffset: Bool
     let interaction: ChatListNodeInteraction
-    var astroCompactRows: Bool {
+    var kyoCompactRows: Bool {
         guard case .chatList = self.chatListLocation else { return false }
-        return !self.useCommunityViewLayout && !self.interaction.isSideListMode && self.peerSelection == nil && self.presentationData.astroAppearance.compactRows
+        return !self.useCommunityViewLayout && !self.interaction.isSideListMode && self.peerSelection == nil && self.presentationData.kyoAppearance.compactRows
     }
 
-    var astroAvatarDiameter: CGFloat {
-        let maxDiameter: CGFloat = self.astroCompactRows ? 47.0 : 60.0
+    var kyoAvatarDiameter: CGFloat {
+        let maxDiameter: CGFloat = self.kyoCompactRows ? 47.0 : 60.0
         return min(maxDiameter, floor(self.presentationData.fontSize.baseDisplaySize * maxDiameter / 17.0))
     }
 
@@ -570,7 +570,7 @@ public class ChatListItem: ListViewItem {
     }
     
     let header: ListViewItemHeader?
-    let astroIsDevicePinned: Bool
+    let kyoIsDevicePinned: Bool
 
     public var neighborDescriptor: AnyEquatable {
         return AnyEquatable(ChatListItemNeighborDescriptor(
@@ -619,7 +619,7 @@ public class ChatListItem: ListViewItem {
         }
     }
     
-    public init(presentationData: ChatListPresentationData, context: AccountContext, chatListLocation: ChatListControllerLocation, filterData: ChatListItemFilterData?, index: EngineChatList.Item.Index, content: ChatListItemContent, editing: Bool, hasActiveRevealControls: Bool, selected: Bool, header: ListViewItemHeader?, enabledContextActions: EnabledContextActions?, hiddenOffset: Bool, interaction: ChatListNodeInteraction, useCommunityViewLayout: Bool = false, hideCommunityAvatarBadge: Bool = false, displayHiddenPeerIcon: Bool = false, peerSelection: PeerSelection? = nil, astroIsDevicePinned: Bool = false) {
+    public init(presentationData: ChatListPresentationData, context: AccountContext, chatListLocation: ChatListControllerLocation, filterData: ChatListItemFilterData?, index: EngineChatList.Item.Index, content: ChatListItemContent, editing: Bool, hasActiveRevealControls: Bool, selected: Bool, header: ListViewItemHeader?, enabledContextActions: EnabledContextActions?, hiddenOffset: Bool, interaction: ChatListNodeInteraction, useCommunityViewLayout: Bool = false, hideCommunityAvatarBadge: Bool = false, displayHiddenPeerIcon: Bool = false, peerSelection: PeerSelection? = nil, kyoIsDevicePinned: Bool = false) {
         self.presentationData = presentationData
         self.chatListLocation = chatListLocation
         self.filterData = filterData
@@ -637,7 +637,7 @@ public class ChatListItem: ListViewItem {
         self.hideCommunityAvatarBadge = hideCommunityAvatarBadge
         self.displayHiddenPeerIcon = displayHiddenPeerIcon
         self.peerSelection = peerSelection
-        self.astroIsDevicePinned = astroIsDevicePinned
+        self.kyoIsDevicePinned = kyoIsDevicePinned
     }
     
     public func nodeConfiguredForParams(async: @escaping (@escaping () -> Void) -> Void, params: ListViewItemLayoutParams, synchronousLoads: Bool, neighbors: ListViewItemNeighbors, completion: @escaping (ListViewItemNode, @escaping () -> (Signal<Void, NoError>?, (ListViewItemApply) -> Void)) -> Void) {
@@ -839,7 +839,7 @@ enum RevealOptionKey: Int32 {
         }
     }
 
-    static func canReveal(_ key: Int32, using policy: AstroChatListSwipePolicy) -> Bool {
+    static func canReveal(_ key: Int32, using policy: KyoChatListSwipePolicy) -> Bool {
         return policy.allows(isDelete: Self(rawValue: key)?.removesChat == true)
     }
 }
@@ -2320,7 +2320,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 }
             }
             
-            var avatarDiameter = item.astroAvatarDiameter
+            var avatarDiameter = item.kyoAvatarDiameter
             
             if case let .peer(peerData) = item.content, let customMessageListData = peerData.customMessageListData, customMessageListData.commandPrefix != nil {
                 avatarDiameter = 40.0
@@ -2347,7 +2347,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             } else if avatarPeer.smallProfileImage != nil && overrideImage == nil {
                 self.avatarNode.setPeerV2(context: item.context, theme: item.presentationData.theme, peer: avatarPeer, overrideImage: overrideImage, emptyColor: item.presentationData.theme.list.mediaPlaceholderColor, clipStyle: avatarClipStyle, synchronousLoad: synchronousLoads, displayDimensions: CGSize(width: avatarDiameter, height: avatarDiameter))
             } else {
-                self.avatarNode.setPeer(context: item.context, theme: item.baseTheme ?? item.presentationData.theme, peer: avatarPeer, overrideImage: overrideImage, emptyColor: item.presentationData.theme.list.mediaPlaceholderColor, clipStyle: avatarClipStyle, synchronousLoad: synchronousLoads, displayDimensions: CGSize(width: item.astroCompactRows ? avatarDiameter : 60.0, height: item.astroCompactRows ? avatarDiameter : 60.0))
+                self.avatarNode.setPeer(context: item.context, theme: item.baseTheme ?? item.presentationData.theme, peer: avatarPeer, overrideImage: overrideImage, emptyColor: item.presentationData.theme.list.mediaPlaceholderColor, clipStyle: avatarClipStyle, synchronousLoad: synchronousLoads, displayDimensions: CGSize(width: item.kyoCompactRows ? avatarDiameter : 60.0, height: item.kyoCompactRows ? avatarDiameter : 60.0))
             }
             
             if peer.isPremium && peer.id != item.context.account.peerId {
@@ -2897,8 +2897,8 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             
             let enableChatListPhotos = true
             
-            let astroCompactRows = item.astroCompactRows
-            var avatarDiameter = item.astroAvatarDiameter
+            let kyoCompactRows = item.kyoCompactRows
+            var avatarDiameter = item.kyoAvatarDiameter
             let avatarLeftEdgeInset: CGFloat = item.useCommunityViewLayout ? 10.0 : 16.0
             let avatarLeftInset: CGFloat
             
@@ -3893,7 +3893,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                         currentMentionBadgeImage = PresentationResourcesChatList.badgeBackgroundPollVotes(item.presentationData.theme, diameter: badgeDiameter)
                     }
                     mentionBadgeContent = .mention
-                } else if item.isPinned || item.astroIsDevicePinned, promoInfo == nil, currentBadgeBackgroundImage == nil {
+                } else if item.isPinned || item.kyoIsDevicePinned, promoInfo == nil, currentBadgeBackgroundImage == nil {
                     currentPinnedIconImage = PresentationResourcesChatList.badgeBackgroundPinned(item.presentationData.theme, diameter: badgeDiameter)
                 }
             }
@@ -4218,7 +4218,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             // Both native lists reuse these rows for special surfaces (pickers, topics, search).
             // Leave their distinct author/topic controls and heights alone.
             let isOrdinaryListRow: Bool
-            if item.presentationData.astroReadingLayoutAvailable, !item.interaction.isSideListMode, item.peerSelection == nil,
+            if item.presentationData.kyoReadingLayoutAvailable, !item.interaction.isSideListMode, item.peerSelection == nil,
                !isSearching, !displayAsMessage, !item.useCommunityViewLayout, !item.interaction.isInlineMode,
                item.interaction.inlineNavigationLocation == nil, !item.editing, !item.hiddenOffset,
                promoInfo == nil, forumThread == nil, topForumTopicItems.isEmpty, itemTags.isEmpty, forumThreads.isEmpty,
@@ -4227,15 +4227,15 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             } else {
                 isOrdinaryListRow = false
             }
-            let usesSingleLine = isOrdinaryListRow && item.presentationData.astroAppearance.compactPreview
-            let usesReadingLayout = isOrdinaryListRow && item.presentationData.astroAppearance.readingRows
+            let usesSingleLine = isOrdinaryListRow && item.presentationData.kyoAppearance.compactPreview
+            let usesReadingLayout = isOrdinaryListRow && item.presentationData.kyoAppearance.readingRows
             let usesAdaptiveHeight = usesReadingLayout || usesSingleLine
             if usesSingleLine {
                 if let author = effectiveAuthorTitle {
-                    textAttributedString = AstroChatListRowSizing.inlinePreview(author: author, preview: textAttributedString)
+                    textAttributedString = KyoChatListRowSizing.inlinePreview(author: author, preview: textAttributedString)
                     effectiveAuthorTitle = nil
                 }
-                textAttributedString = AstroChatListRowSizing.singleLinePreview(textAttributedString)
+                textAttributedString = KyoChatListRowSizing.singleLinePreview(textAttributedString)
             }
 
             let (authorLayout, authorApply) = authorLayout(item.context, rawContentWidth - badgeSize, item.presentationData.theme, effectiveAuthorTitle, forumThreads, authorTopicArrowColor)
@@ -4271,7 +4271,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             let textArguments = TextNodeLayoutArguments(
                 attributedString: tintedText.text,
                 backgroundColor: nil,
-                maximumNumberOfLines: AstroChatListRowSizing.previewLines(singleLine: usesSingleLine, expanded: usesReadingLayout, nativeAllowsSecondLine: authorAttributedString == nil && itemTags.isEmpty && forumThread == nil && topForumTopicItems.isEmpty),
+                maximumNumberOfLines: KyoChatListRowSizing.previewLines(singleLine: usesSingleLine, expanded: usesReadingLayout, nativeAllowsSecondLine: authorAttributedString == nil && itemTags.isEmpty && forumThread == nil && topForumTopicItems.isEmpty),
                 truncationType: .end,
                 constrainedSize: CGSize(width: max(1.0, textMaxWidth), height: .greatestFiniteMagnitude),
                 alignment: .natural,
@@ -4287,7 +4287,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             case .forum:
                 maxTitleLines = 2
             case .chatList:
-                maxTitleLines = usesReadingLayout ? AstroChatListRowSizing.expandedLineLimit : 1
+                maxTitleLines = usesReadingLayout ? KyoChatListRowSizing.expandedLineLimit : 1
             }
             
             var titleLeftCutout: CGFloat = 0.0
@@ -4351,7 +4351,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 }
             }
 
-            let swipePolicy = item.presentationData.astroAppearance.swipePolicy
+            let swipePolicy = item.presentationData.kyoAppearance.swipePolicy
             let rowSwipesEnabled = item.interaction.inlineNavigationLocation == nil && swipePolicy != .disabled
             var peerRevealOptions: [ItemListRevealOption]
             var peerLeftRevealOptions: [ItemListRevealOption]
@@ -4516,7 +4516,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                 itemHeight += measureLayout.size.height * 3.0
                 itemHeight += titleSpacing
                 itemHeight += authorSpacing
-                if astroCompactRows && item.presentationData.fontSize.baseDisplaySize <= 17.0 {
+                if kyoCompactRows && item.presentationData.fontSize.baseDisplaySize <= 17.0 {
                     itemHeight -= min(7.0, max(0.0, itemHeight - max(53.0, avatarDiameter + 12.0)))
                 }
             }
@@ -4533,7 +4533,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
             let adaptiveBadgeBottom: CGFloat?
             if usesAdaptiveHeight {
                 let fontScale = item.presentationData.fontSize.itemListBaseFontSize / 17.0
-                let pad = max(4.0, ceil((astroCompactRows ? 4.0 : 6.0) * fontScale))
+                let pad = max(4.0, ceil((kyoCompactRows ? 4.0 : 6.0) * fontScale))
                 let badgeHeight = max(badgeLayout.width > 0.0 ? badgeLayout.height : 0.0, mentionBadgeLayout.width > 0.0 ? mentionBadgeLayout.height : 0.0, currentPinnedIconImage?.size.height ?? 0.0)
                 let dateStatusHeight = max(statusWidth > 0.0 ? 24.0 : 0.0, dateIconImage?.size.height ?? 0.0)
                 let dateBottom = bodyY + 2.0 + max(dateLayout.size.height, ceil((dateLayout.size.height + dateStatusHeight) / 2.0))
@@ -4542,7 +4542,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
                     let buttonHeight = button.size.height + floor(5.0 * fontScale) + floor(4.0 * fontScale)
                     actionBottom = bodyY + 2.0 + dateLayout.size.height + floor(4.0 * fontScale) + 4.0 + buttonHeight
                 }
-                let body = AstroChatListRowSizing.adaptiveBody(contentBottom: visibleContentBottom, headingBottom: dateBottom, avatarDiameter: avatarDiameter, verticalPadding: pad, badgeHeight: badgeHeight, actionBottom: actionBottom)
+                let body = KyoChatListRowSizing.adaptiveBody(contentBottom: visibleContentBottom, headingBottom: dateBottom, avatarDiameter: avatarDiameter, verticalPadding: pad, badgeHeight: badgeHeight, actionBottom: actionBottom)
                 itemHeight = body.height
                 adaptiveBadgeBottom = body.badgeBottom
             } else {
@@ -6337,7 +6337,7 @@ public class ChatListItemNode: ItemListRevealOptionsItemNode {
         
         // Layout is asynchronous. A long drag or a cached VoiceOver action can finish
         // after another screen has switched the policy but before the row is rebound.
-        guard RevealOptionKey.canReveal(option.key, using: AstroChatListPreferences().appearance.swipePolicy) else {
+        guard RevealOptionKey.canReveal(option.key, using: KyoChatListPreferences().appearance.swipePolicy) else {
             self.setRevealOptionsOpened(false, animated: false)
             self.revealOptionsInteractivelyClosed()
             return

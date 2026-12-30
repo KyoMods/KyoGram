@@ -1,4 +1,4 @@
-import AstroSettings
+import KyoSettings
 import Foundation
 import UIKit
 import AsyncDisplayKit
@@ -122,12 +122,12 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     let avatarClippingNode: SparseNode
     let avatarListNode: PeerInfoAvatarListNode
     
-    let backgroundBannerView: AstroProfileBubbleBackdropView
-    private var astroProfileCard: AstroProfileIdentityCardView?
-    private var astroProfileBubbles: AstroOwnProfileBubbles?
-    private var astroProfileSurfaceIsVisible = false
-    private var astroProfileBubbleRegion: CGRect?
-    private var astroProfileBubbleTint: UIColor?
+    let backgroundBannerView: KyoProfileBubbleBackdropView
+    private var kyoProfileCard: KyoProfileIdentityCardView?
+    private var kyoProfileBubbles: KyoOwnProfileBubbles?
+    private var kyoProfileSurfaceIsVisible = false
+    private var kyoProfileBubbleRegion: CGRect?
+    private var kyoProfileBubbleTint: UIColor?
     let backgroundCover = ComponentView<Empty>()
     let giftsCover = ComponentView<Empty>()
     var didSetupBackgroundCover = false
@@ -156,9 +156,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     var statusIconSize: CGSize?
     let titleExpandedStatusIconView: ComponentHostView<Empty>
     var titleExpandedStatusIconSize: CGSize?
-    private var astroDecorationAccessibilityObserver: AstroProfileDecorationAccessibilityObserver?
-    private var astroStatusGlass: GlassBackgroundView?
-    private var astroExpandedStatusGlass: GlassBackgroundView?
+    private var kyoDecorationAccessibilityObserver: KyoProfileDecorationAccessibilityObserver?
+    private var kyoStatusGlass: GlassBackgroundView?
+    private var kyoExpandedStatusGlass: GlassBackgroundView?
     
     var subtitleRating: ComponentView<Empty>?
     
@@ -356,7 +356,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         self.usernameNode = MultiScaleTextNode(stateKeys: [TitleNodeStateRegular, TitleNodeStateExpanded])
         self.usernameNode.displaysAsynchronously = false
         
-        self.backgroundBannerView = AstroProfileBubbleBackdropView(frame: .zero)
+        self.backgroundBannerView = KyoProfileBubbleBackdropView(frame: .zero)
         self.backgroundBannerView.clipsToBounds = true
         self.backgroundBannerView.isUserInteractionEnabled = false
         self.backgroundBannerView.layer.allowsGroupOpacity = true
@@ -494,9 +494,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
     
     override func didLoad() {
         super.didLoad()
-        self.astroDecorationAccessibilityObserver = AstroProfileDecorationAccessibilityObserver(update: { [weak self] in
-            self?.updateAstroStatusGlass()
-            self?.updateAstroProfileBubbleHost()
+        self.kyoDecorationAccessibilityObserver = KyoProfileDecorationAccessibilityObserver(update: { [weak self] in
+            self?.updateKyoStatusGlass()
+            self?.updateKyoProfileBubbleHost()
             self?.requestUpdateLayout?(false)
         })
         
@@ -513,12 +513,12 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         }
     }
     
-    private var astroHidesPhoneInSettings: Bool {
-        return self.isSettings && AstroPrivacySettings(accountId: self.context.account.peerId.toInt64()).hidePhoneInSettings
+    private var kyoHidesPhoneInSettings: Bool {
+        return self.isSettings && KyoPrivacySettings(accountId: self.context.account.peerId.toInt64()).hidePhoneInSettings
     }
 
     @objc private func handlePhoneLongPress(_ gestureRecognizer: UILongPressGestureRecognizer) {
-        if gestureRecognizer.state == .began && !self.astroHidesPhoneInSettings {
+        if gestureRecognizer.state == .began && !self.kyoHidesPhoneInSettings {
             self.displayCopyContextMenu?(self.subtitleNodeRawContainer, true, !self.isAvatarExpanded)
         }
     }
@@ -531,43 +531,43 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         self.displayPremiumIntro?(self.isAvatarExpanded ? self.titleExpandedCredibilityIconView : self.titleCredibilityIconView, nil, .never(), self.isAvatarExpanded)
     }
     
-    func setAstroProfileBubblesVisible(_ visible: Bool) {
-        self.astroProfileSurfaceIsVisible = visible
-        self.updateAstroProfileBubbleHost()
+    func setKyoProfileBubblesVisible(_ visible: Bool) {
+        self.kyoProfileSurfaceIsVisible = visible
+        self.updateKyoProfileBubbleHost()
     }
 
-    private func updateAstroProfileBubbleHost() {
-        guard self.astroProfileSurfaceIsVisible, self.isMyProfile, !self.isSettings,
+    private func updateKyoProfileBubbleHost() {
+        guard self.kyoProfileSurfaceIsVisible, self.isMyProfile, !self.isSettings,
               self.context.sharedContext.applicationBindings.isMainApp,
-              AstroProfilePreferences().decoration(.floatingBubbles, accountRecordId: self.context.account.id.int64) else {
-            self.astroProfileBubbles = nil
+              KyoProfilePreferences().decoration(.floatingBubbles, accountRecordId: self.context.account.id.int64) else {
+            self.kyoProfileBubbles = nil
             return
         }
-        if self.astroProfileBubbles == nil {
-            self.astroProfileBubbles = AstroOwnProfileBubbles(context: self.context, backdrop: self.backgroundBannerView)
+        if self.kyoProfileBubbles == nil {
+            self.kyoProfileBubbles = KyoOwnProfileBubbles(context: self.context, backdrop: self.backgroundBannerView)
         }
-        self.refreshAstroProfileBubbles()
+        self.refreshKyoProfileBubbles()
     }
 
-    private func refreshAstroProfileBubbles() {
-        let region = self.isAvatarExpanded ? nil : self.astroProfileBubbleRegion
-        self.astroProfileBubbles?.update(region: region, tint: self.astroProfileBubbleTint)
+    private func refreshKyoProfileBubbles() {
+        let region = self.isAvatarExpanded ? nil : self.kyoProfileBubbleRegion
+        self.kyoProfileBubbles?.update(region: region, tint: self.kyoProfileBubbleTint)
     }
 
-    private func updateAstroProfileCard(_ placement: AstroProfileCardLayout.Placement?, bannerFrame: CGRect, theme: PresentationTheme, hasCoverColor: Bool) {
+    private func updateKyoProfileCard(_ placement: KyoProfileCardLayout.Placement?, bannerFrame: CGRect, theme: PresentationTheme, hasCoverColor: Bool) {
         guard let placement else {
-            self.astroProfileCard?.removeFromSuperview()
-            self.astroProfileCard = nil
+            self.kyoProfileCard?.removeFromSuperview()
+            self.kyoProfileCard = nil
             return
         }
-        let card: AstroProfileIdentityCardView
-        if let current = self.astroProfileCard {
+        let card: KyoProfileIdentityCardView
+        if let current = self.kyoProfileCard {
             card = current
         } else {
-            card = AstroProfileIdentityCardView(frame: .zero)
+            card = KyoProfileIdentityCardView(frame: .zero)
             card.layer.zPosition = 0.5 // Above the native cover, below the optional avatar bubbles.
             self.backgroundBannerView.addSubview(card)
-            self.astroProfileCard = card
+            self.kyoProfileCard = card
         }
         card.frame = placement.frame.offsetBy(dx: -bannerFrame.minX, dy: -bannerFrame.minY)
         card.alpha = placement.opacity
@@ -575,9 +575,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                     ink: theme.list.itemPrimaryTextColor, isDark: theme.overallDarkAppearance, hasCoverColor: hasCoverColor)
     }
 
-    private func updateAstroStatusGlass() {
+    private func updateKyoStatusGlass() {
         let status: PeerEmojiStatus?
-        let decoration: AstroProfileDecoration?
+        let decoration: KyoProfileDecoration?
         if case let .emojiStatus(value) = self.currentStatusIcon {
             status = value
             if case .starGift = value.content {
@@ -591,7 +591,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         }
         let theme = self.presentationData?.theme
         let enabled = decoration.map { option in
-            AstroProfilePreferences().usesDecoration(option, accountRecordId: self.context.account.id.int64, hasExistingContent: true, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled)
+            KyoProfilePreferences().usesDecoration(option, accountRecordId: self.context.account.id.int64, hasExistingContent: true, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled)
         } ?? false
 
         func apply(_ current: GlassBackgroundView?, host: ComponentHostView<Empty>, expanded: Bool) -> GlassBackgroundView? {
@@ -615,8 +615,8 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             glass.update(size: glass.bounds.size, cornerRadius: glass.bounds.height * 0.5, isDark: expanded || theme.overallDarkAppearance, tintColor: .init(kind: .panel, innerColor: theme.list.itemAccentColor.withAlphaComponent(0.16)), transition: .immediate)
             return glass
         }
-        self.astroStatusGlass = apply(self.astroStatusGlass, host: self.titleStatusIconView, expanded: false)
-        self.astroExpandedStatusGlass = apply(self.astroExpandedStatusGlass, host: self.titleExpandedStatusIconView, expanded: true)
+        self.kyoStatusGlass = apply(self.kyoStatusGlass, host: self.titleStatusIconView, expanded: false)
+        self.kyoExpandedStatusGlass = apply(self.kyoExpandedStatusGlass, host: self.titleExpandedStatusIconView, expanded: true)
     }
 
     func invokeDisplayGiftInfo() {
@@ -812,9 +812,9 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             && !metrics.isTablet && threadData == nil && !isSearching && self.customNavigationContentNode == nil
             && !state.isEditing && !self.isAvatarExpanded && !hasStrip
             && !self.view.traitCollection.preferredContentSizeCategory.isAccessibilityCategory
-            && AstroProfileCardLayout.supportsGeometry(width: width, height: containerHeight, safeInset: containerInset)
-            && AstroProfilePreferences().decoration(.cardLayout, accountRecordId: self.context.account.id.int64)
-        let cardSpacing = AstroProfileCardLayout.spacing(cardEnabled: cardLayout, hasDynamicIsland: deviceMetrics.hasDynamicIsland)
+            && KyoProfileCardLayout.supportsGeometry(width: width, height: containerHeight, safeInset: containerInset)
+            && KyoProfilePreferences().decoration(.cardLayout, accountRecordId: self.context.account.id.int64)
+        let cardSpacing = KyoProfileCardLayout.spacing(cardEnabled: cardLayout, hasDynamicIsland: deviceMetrics.hasDynamicIsland)
 
         let currentSavedMusic = self.profileMusic(peer: peer, screenData: screenData)
         let currentWalletBalance: Int64?
@@ -1407,7 +1407,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         let titleShadowColor: UIColor? = nil
         
         let localHeaderAlias = peer.flatMap {
-            AstroProfilePreferences().ownHeaderAlias(accountId: self.context.account.peerId.toInt64(), viewedPeerId: $0.id.toInt64(), isOwnProfileSurface: self.isMyProfile || self.isSettings)
+            KyoProfilePreferences().ownHeaderAlias(accountId: self.context.account.peerId.toInt64(), viewedPeerId: $0.id.toInt64(), isOwnProfileSurface: self.isMyProfile || self.isSettings)
         }
         var displayStandardTitle = false
         
@@ -1438,7 +1438,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
                 }
             }
             if title.isEmpty {
-                if !self.astroHidesPhoneInSettings, case let .user(user) = peer, let phone = user.phone {
+                if !self.kyoHidesPhoneInSettings, case let .user(user) = peer, let phone = user.phone {
                     title = formatPhoneNumber(context: self.context, number: phone)
                 } else if let addressName = peer.addressName {
                     title = "@\(addressName)"
@@ -1452,7 +1452,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             smallTitleAttributes = MultiScaleTextState.Attributes(font: Font.medium(28.0), color: .white, shadowColor: titleShadowColor)
             
             if self.isSettings, case let .user(user) = peer {
-                var subtitle = self.astroHidesPhoneInSettings ? "" : formatPhoneNumber(context: self.context, number: user.phone ?? "")
+                var subtitle = self.kyoHidesPhoneInSettings ? "" : formatPhoneNumber(context: self.context, number: user.phone ?? "")
                 if let mainUsername = user.addressName, !mainUsername.isEmpty {
                     subtitle = subtitle.isEmpty ? "@\(mainUsername)" : "\(subtitle) • @\(mainUsername)"
                 }
@@ -1876,7 +1876,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             nextIconX += 4.0 + statusIconSize.width
             nextExpandedIconX += 4.0 + titleExpandedStatusIconSize.width
         }
-        self.updateAstroStatusGlass()
+        self.updateKyoStatusGlass()
         
         if let credibilityIconSize = self.credibilityIconSize, let titleExpandedCredibilityIconSize = self.titleExpandedCredibilityIconSize, credibilityIconSize.width > 0.0 {
             let offset = (credibilityIconSize.width + 4.0) / 2.0
@@ -2625,14 +2625,14 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             transition.updateFrame(view: self.backgroundBannerView, frame: bannerFrame)
         }
                         
-        let profileCardPlacement: AstroProfileCardLayout.Placement?
+        let profileCardPlacement: KyoProfileCardLayout.Placement?
         // 13.5 lends the entire banner to the chat/profile transition and
         // suspends header layout until it returns, including this background.
         if cardLayout, backgroundBannerAlpha > 0 {
             let actionTop = actionButtonKeys.isEmpty ? apparentBackgroundHeight : actionButtonRightOrigin.y
             let buttonsTop = buttonKeys.isEmpty ? apparentBackgroundHeight : buttonRightOrigin.y
             let detailsBottom = max(titleFrame.maxY, subtitleFrame.maxY, usernameFrame.maxY) + titleOffset
-            profileCardPlacement = AstroProfileCardLayout.placement(
+            profileCardPlacement = KyoProfileCardLayout.placement(
                 width: width,
                 safeInset: containerInset,
                 navigationBottom: navigationHeight,
@@ -2644,7 +2644,7 @@ final class PeerInfoHeaderNode: ASDisplayNode {
         } else {
             profileCardPlacement = nil
         }
-        self.updateAstroProfileCard(profileCardPlacement, bannerFrame: bannerFrame, theme: presentationData.theme, hasCoverColor: hasCoverColor)
+        self.updateKyoProfileCard(profileCardPlacement, bannerFrame: bannerFrame, theme: presentationData.theme, hasCoverColor: hasCoverColor)
 
         if self.isMyProfile, !self.isSettings, peer?.id == self.context.account.peerId,
            !isSearching, !state.isEditing, !self.isAvatarExpanded, !isMediaOnly,
@@ -2652,13 +2652,13 @@ final class PeerInfoHeaderNode: ASDisplayNode {
             // Trace the avatar's visible band, never the editable content, badges, or name area.
             let top = max(apparentAvatarFrame.minY, navigationHeight + 2.0)
             let bottom = min(apparentAvatarFrame.maxY, apparentBackgroundHeight)
-            self.astroProfileBubbleTint = AstroProfilePreferences.bubbleTint(accent: presentationData.theme.list.itemAccentColor, cover: bubbleCover, plainSurface: presentationData.theme.list.blocksBackgroundColor)
-            self.astroProfileBubbleRegion = CGRect(x: bannerInset, y: top - bannerFrame.minY, width: width, height: max(0.0, bottom - top))
+            self.kyoProfileBubbleTint = KyoProfilePreferences.bubbleTint(accent: presentationData.theme.list.itemAccentColor, cover: bubbleCover, plainSurface: presentationData.theme.list.blocksBackgroundColor)
+            self.kyoProfileBubbleRegion = CGRect(x: bannerInset, y: top - bannerFrame.minY, width: width, height: max(0.0, bottom - top))
         } else {
-            self.astroProfileBubbleRegion = nil
-            self.astroProfileBubbleTint = nil
+            self.kyoProfileBubbleRegion = nil
+            self.kyoProfileBubbleTint = nil
         }
-        self.refreshAstroProfileBubbles()
+        self.refreshKyoProfileBubbles()
 
         let backgroundCoverSize = self.backgroundCover.update(
             transition: ComponentTransition(transition),

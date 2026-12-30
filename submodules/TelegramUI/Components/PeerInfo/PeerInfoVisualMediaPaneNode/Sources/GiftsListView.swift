@@ -1,6 +1,6 @@
 import AsyncDisplayKit
 import UIKit
-import AstroSettings
+import KyoSettings
 import Display
 import ComponentFlow
 import TelegramCore
@@ -47,7 +47,7 @@ final class GiftsListView: UIView {
     private let remainingSelectionCount: Int32
     
     private var dataDisposable: Disposable?
-    private var giftGlassObserver: AstroProfileDecorationAccessibilityObserver?
+    private var giftGlassObserver: KyoProfileDecorationAccessibilityObserver?
     private var profileGiftGlass = false
         
     weak var parentController: ViewController?
@@ -158,7 +158,7 @@ final class GiftsListView: UIView {
         super.init(frame: .zero)
 
         if !self.canSelect {
-            self.giftGlassObserver = AstroProfileDecorationAccessibilityObserver { [weak self] in
+            self.giftGlassObserver = KyoProfileDecorationAccessibilityObserver { [weak self] in
                 guard let self, self.refreshGiftGlass() else { return }
                 self.updateScrolling(transition: .immediate)
             }
@@ -468,7 +468,7 @@ final class GiftsListView: UIView {
     /// Sample on gift/preference/accessibility changes, never for every cell while scrolling.
     @discardableResult
     private func refreshGiftGlass() -> Bool {
-        let enabled = !self.canSelect && AstroProfilePreferences().usesDecoration(
+        let enabled = !self.canSelect && KyoProfilePreferences().usesDecoration(
             .giftGlass, accountRecordId: self.context.account.id.int64,
             hasExistingContent: self.starsProducts?.isEmpty == false,
             reduceTransparency: UIAccessibility.isReduceTransparencyEnabled,

@@ -1,6 +1,6 @@
 import UIKit
 import XCTest
-import AstroSettings
+import KyoSettings
 
 final class KyoWinterRenderingTests: XCTestCase {
     @MainActor
@@ -14,8 +14,8 @@ final class KyoWinterRenderingTests: XCTestCase {
         let size = CGSize(width: 390, height: 844)
         // Replicate a private chat with Telegram's top wallpaper fade
         // and a pinned panel; neither may overlap the ornament host.
-        let viewport = try XCTUnwrap(AstroWallpaperEffectLayout.ornamentViewport(size: size, visibleTop: 139, visibleBottom: 499, topWallpaperOverlayBottom: 181))
-        let layout = try XCTUnwrap(AstroWallpaperEffectLayout(size: size, visibleTop: viewport.minY))
+        let viewport = try XCTUnwrap(KyoWallpaperEffectLayout.ornamentViewport(size: size, visibleTop: 139, visibleBottom: 499, topWallpaperOverlayBottom: 181))
+        let layout = try XCTUnwrap(KyoWallpaperEffectLayout(size: size, visibleTop: viewport.minY))
         XCTAssertEqual(viewport.minY, 181)
         let screen = UIView(frame: CGRect(origin: .zero, size: size))
         screen.backgroundColor = background
@@ -51,7 +51,7 @@ final class KyoWinterRenderingTests: XCTestCase {
         let header = CGRect(x: 0, y: 0, width: size.width, height: viewport.minY)
         let lowerHalf = CGRect(x: 0, y: 500, width: size.width, height: 344)
         let emptyBand = try pixels(lampBand), emptyHeader = try pixels(header), emptyLowerHalf = try pixels(lowerHalf)
-        let winter = AstroWinterWallpaper()
+        let winter = KyoWinterWallpaper()
         host.addSublayer(winter.layer)
         winter.update(layout: layout, isDark: isDark, mode: .still)
         let ornament = try XCTUnwrap(winter.layer.sublayers?.first { $0.name == "KyoGram.winter.garland" })
@@ -107,7 +107,7 @@ final class KyoWinterRenderingTests: XCTestCase {
         for width: CGFloat in [64, 144, 239, 240, 320, 390, 430, 768, 1024, 1366] {
             let string = KyoWinterString(width: width)
             XCTAssertEqual(string.spans.count, width < 240 ? 1 : 2)
-            XCTAssertEqual(string.lights.count, AstroChatEffectsPreferences.winterLightCount(width: width))
+            XCTAssertEqual(string.lights.count, KyoChatEffectsPreferences.winterLightCount(width: width))
             let again = KyoWinterString(width: width)
             XCTAssertEqual(string.lights.map { $0.anchor }, again.lights.map { $0.anchor })
             if string.spans.count == 2 {
@@ -140,10 +140,10 @@ final class KyoWinterRenderingTests: XCTestCase {
 
     @MainActor
     func testOrnamentRasterIsReusedAcrossScrollAndMotionButNotAcrossPalettesOrWidths() throws {
-        let winter = AstroWinterWallpaper()
-        let fixed = try XCTUnwrap(AstroWallpaperEffectLayout(size: CGSize(width: 390, height: 844), visibleTop: 140))
-        let moved = try XCTUnwrap(AstroWallpaperEffectLayout(size: CGSize(width: 390, height: 844), visibleTop: 181))
-        let split = try XCTUnwrap(AstroWallpaperEffectLayout(size: CGSize(width: 239, height: 320), visibleTop: 270))
+        let winter = KyoWinterWallpaper()
+        let fixed = try XCTUnwrap(KyoWallpaperEffectLayout(size: CGSize(width: 390, height: 844), visibleTop: 140))
+        let moved = try XCTUnwrap(KyoWallpaperEffectLayout(size: CGSize(width: 390, height: 844), visibleTop: 181))
+        let split = try XCTUnwrap(KyoWallpaperEffectLayout(size: CGSize(width: 239, height: 320), visibleTop: 270))
         winter.update(layout: fixed, isDark: true, mode: .still)
         let band = try XCTUnwrap(winter.layer.sublayers?.first { $0.name == "KyoGram.winter.garland" })
         let first = try XCTUnwrap(band.contents) as AnyObject
@@ -164,9 +164,9 @@ final class KyoWinterRenderingTests: XCTestCase {
 
     @MainActor
     func testAnimatedSnowHasRenderableCellsAndStopsInStillMode() throws {
-        let layout = try XCTUnwrap(AstroWallpaperEffectLayout(size: CGSize(width: 390, height: 844), visibleTop: 91))
+        let layout = try XCTUnwrap(KyoWallpaperEffectLayout(size: CGSize(width: 390, height: 844), visibleTop: 91))
         let host = CALayer()
-        let winter = AstroWinterWallpaper()
+        let winter = KyoWinterWallpaper()
         host.addSublayer(winter.layer)
         winter.update(layout: layout, isDark: false, mode: .animated)
         let flakes = try XCTUnwrap(winter.layer.sublayers?.first)

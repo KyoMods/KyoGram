@@ -1,6 +1,6 @@
 import Foundation
 // KYOGRAM: Navigation visibility preference.
-import AstroSettings
+import KyoSettings
 import UIKit
 import Postbox
 import SwiftSignalKit
@@ -69,7 +69,7 @@ import AvatarComponent
 
 /// Gate viewing before starting the progress subscription or opening a story. Shared by both chat lists.
 public func kyoConfirmChatListStoryOpening(context: AccountContext, from controller: ViewController, strings: PresentationStrings, isOwnStory: Bool, open: @escaping () -> Void) {
-    guard AstroChatListPreferences()[.confirmOpeningStory] && !isOwnStory else {
+    guard KyoChatListPreferences()[.confirmOpeningStory] && !isOwnStory else {
         open()
         return
     }
@@ -250,7 +250,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
     
     private let stateDisposable = MetaDisposable()
     private let filterDisposable = MetaDisposable()
-    private var astroChatListPreferencesObserver: NSObjectProtocol?
+    private var kyoChatListPreferencesObserver: NSObjectProtocol?
     private let featuredFiltersDisposable = MetaDisposable()
     private var processedFeaturedFilters = false
     
@@ -635,7 +635,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
                     return
                 }
                 if strongSelf.initializedFilters && fraction == 0.0 && !strongSelf.chatListDisplayNode.mainContainerNode.isSwitchingCurrentItemFilterByDragging {
-                    AstroChatListPreferences().rememberSelection(filter.astroPreferenceId, accountId: strongSelf.context.account.peerId.toInt64())
+                    KyoChatListPreferences().rememberSelection(filter.kyoPreferenceId, accountId: strongSelf.context.account.peerId.toInt64())
                 }
                 
                 // "Show Unread" stays on across tabs, but ends on entering a folder that shows only unread chats by
@@ -655,14 +655,14 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
             self.reloadFilters()
         }
         
-        self.astroChatListPreferencesObserver = NotificationCenter.default.addObserver(forName: AstroChatListPreferences.didChange, object: nil, queue: .main) { [weak self] _ in
+        self.kyoChatListPreferencesObserver = NotificationCenter.default.addObserver(forName: KyoChatListPreferences.didChange, object: nil, queue: .main) { [weak self] _ in
             guard let self else { return }
-            self.chatListDisplayNode.mainContainerNode.refreshAstroChatListAppearance()
-            self.chatListDisplayNode.inlineStackContainerNode?.refreshAstroChatListAppearance()
+            self.chatListDisplayNode.mainContainerNode.refreshKyoChatListAppearance()
+            self.chatListDisplayNode.inlineStackContainerNode?.refreshKyoChatListAppearance()
             if case .chatList(.root) = self.location {
                 self.reloadFilters()
             }
-            if AstroChatListPreferences()[.hideStoryStrip] {
+            if KyoChatListPreferences()[.hideStoryStrip] {
                 self.chatListDisplayNode.scrollToTopIfStoriesAreExpanded()
             }
             self.requestLayout(transition: .immediate)
@@ -722,8 +722,8 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
         self.joinForumDisposable.dispose()
         self.actionDisposables.dispose()
         self.powerSavingMonitoringDisposable?.dispose()
-        if let astroChatListPreferencesObserver = self.astroChatListPreferencesObserver {
-            NotificationCenter.default.removeObserver(astroChatListPreferencesObserver)
+        if let kyoChatListPreferencesObserver = self.kyoChatListPreferencesObserver {
+            NotificationCenter.default.removeObserver(kyoChatListPreferencesObserver)
         }
         self.storySubscriptionsDisposable?.dispose()
         self.storyArchiveSubscriptionsDisposable?.dispose()
@@ -1918,7 +1918,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
             } else {
                 isOwnStory = false
             }
-            self.astroConfirmOpeningStory(unlessOwned: isOwnStory) { [weak self, weak itemNode] in
+            self.kyoConfirmOpeningStory(unlessOwned: isOwnStory) { [weak self, weak itemNode] in
                 guard let self else { return }
                 self.chatListHeaderView()?.storyPeerListView()?.cancelLoadingItem()
                 switch subject {
@@ -2063,9 +2063,9 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
             }
             |> distinctUntilChanged
             
-            let astroPowerUpdates = Signal<AstroThermalLevel, NoError> { subscriber in
+            let kyoPowerUpdates = Signal<KyoThermalLevel, NoError> { subscriber in
                 let center = NotificationCenter.default
-                let observers = [AstroPowerPreferences.didChange, ProcessInfo.thermalStateDidChangeNotification].map { name in
+                let observers = [KyoPowerPreferences.didChange, ProcessInfo.thermalStateDidChangeNotification].map { name in
                     center.addObserver(forName: name, object: nil, queue: .main) { _ in
                         subscriber.putNext(.current)
                     }
@@ -2081,7 +2081,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
                 self.context.sharedContext.automaticMediaDownloadSettings,
                 automaticDownloadNetworkType,
                 self.context.sharedContext.applicationBindings.applicationInForeground,
-                astroPowerUpdates
+                kyoPowerUpdates
             )
             |> deliverOnMainQueue).startStrict(next: { [weak self] resources, automaticMediaDownloadSettings, automaticDownloadNetworkType, isInForeground, thermal in
                 guard let self else {
@@ -2094,7 +2094,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
                 }
                 
                 var resources = resources
-                if !autodownloadEnabled || !AstroPowerPreferences().allowsSpeculativeStoryLoading(inForeground: isInForeground, thermal: thermal) {
+                if !autodownloadEnabled || !KyoPowerPreferences().allowsSpeculativeStoryLoading(inForeground: isInForeground, thermal: thermal) {
                     resources.removeAll()
                 }
                 
@@ -2325,7 +2325,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
     override public func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         if case .chatList(.root) = self.location, !self.previewing, !self.isSideList {
-            if let hidden = AstroSettings().chatDockHiddenOnAppearance(
+            if let hidden = KyoSettings().chatDockHiddenOnAppearance(
                 isSearching: self.isSearchActive,
                 isEditing: self.chatListDisplayNode.isEditing,
                 isReordering: self.chatListDisplayNode.isReorderingFilters
@@ -3567,7 +3567,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
     
     @objc func editPressed() {
         // KYOGRAM: Editing actions use Telegram's bottom toolbar.
-        if AstroSettings().hideTabBar {
+        if KyoSettings().hideTabBar {
             (self.parent as? TabBarController)?.updateIsTabBarHidden(false, transition: .immediate)
         }
         if self.secondaryContext == nil {
@@ -3625,7 +3625,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
         }
         self.chatListDisplayNode.isEditing = false
         // KYOGRAM: Return to the chosen navigation mode after editing.
-        if AstroSettings().hideTabBar {
+        if KyoSettings().hideTabBar {
             (self.parent as? TabBarController)?.updateIsTabBarHidden(true, transition: .immediate)
         }
         
@@ -4074,7 +4074,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
                 resolvedItems = []
             }
             
-            let preferences = AstroChatListPreferences()
+            let preferences = KyoChatListPreferences()
             let filtersLimit = isPremium == false ? limits.maxFoldersCount : nil
             let folderIds = resolvedItems.compactMap { entry -> Int32? in
                 if case let .filter(id) = entry.id { return id }
@@ -4091,8 +4091,8 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
             }
             let selectionIds = selectable.filter { $0 != .all || !hideAllChats }
             let remembered = preferences.rememberedSelection(accountId: strongSelf.context.account.peerId.toInt64())
-            let firstItemId = AstroChatListPreferences.startingSelection(saved: remembered, available: selectionIds.map { $0.astroPreferenceId })
-            let firstItemEntryId: ChatListFilterTabEntryId = firstItemId == AstroChatListPreferences.allChatsId ? .all : .filter(firstItemId)
+            let firstItemId = KyoChatListPreferences.startingSelection(saved: remembered, available: selectionIds.map { $0.kyoPreferenceId })
+            let firstItemEntryId: ChatListFilterTabEntryId = firstItemId == KyoChatListPreferences.allChatsId ? .all : .filter(firstItemId)
 
             var selectedEntryId = !strongSelf.initializedFilters ? firstItemEntryId : strongSelf.chatListDisplayNode.mainContainerNode.currentItemFilter
             var resetCurrentEntry = false
@@ -4337,12 +4337,12 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
     }
     
     public func openStoriesFromNotification(peerId: EnginePeer.Id, storyId: Int32) {
-        self.astroConfirmOpeningStory(unlessOwned: peerId == self.context.account.peerId) { [weak self] in
-            self?.astroOpenStoryFromNotification(peerId: peerId, storyId: storyId)
+        self.kyoConfirmOpeningStory(unlessOwned: peerId == self.context.account.peerId) { [weak self] in
+            self?.kyoOpenStoryFromNotification(peerId: peerId, storyId: storyId)
         }
     }
 
-    private func astroOpenStoryFromNotification(peerId: EnginePeer.Id, storyId: Int32) {
+    private func kyoOpenStoryFromNotification(peerId: EnginePeer.Id, storyId: Int32) {
         let presentationData = self.presentationData
         let progressSignal = Signal<Never, NoError> { [weak self] subscriber in
             let controller = OverlayStatusController(theme: presentationData.theme, type: .loading(cancelled: nil))
@@ -4406,16 +4406,16 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
     }
     
     public func openStories(peerId: EnginePeer.Id, completion: @escaping (StoryContainerScreen) -> Void = { _ in }) {
-        self.astroConfirmOpeningStory(unlessOwned: peerId == self.context.account.peerId) { [weak self] in
-            self?.astroOpenConfirmedStory(peerId: peerId, completion: completion)
+        self.kyoConfirmOpeningStory(unlessOwned: peerId == self.context.account.peerId) { [weak self] in
+            self?.kyoOpenConfirmedStory(peerId: peerId, completion: completion)
         }
     }
 
-    private func astroConfirmOpeningStory(unlessOwned isOwnStory: Bool, open: @escaping () -> Void) {
+    private func kyoConfirmOpeningStory(unlessOwned isOwnStory: Bool, open: @escaping () -> Void) {
         kyoConfirmChatListStoryOpening(context: self.context, from: self, strings: self.presentationData.strings, isOwnStory: isOwnStory, open: open)
     }
 
-    private func astroOpenConfirmedStory(peerId: EnginePeer.Id, completion: @escaping (StoryContainerScreen) -> Void) {
+    private func kyoOpenConfirmedStory(peerId: EnginePeer.Id, completion: @escaping (StoryContainerScreen) -> Void) {
         if let navigationBarView = self.chatListDisplayNode.navigationBarView.view as? ChatListNavigationBar.View {
             if navigationBarView.storiesUnlocked {
                 self.shouldFixStorySubscriptionOrder = true
@@ -4897,7 +4897,7 @@ public class ChatListControllerImpl: TelegramBaseController, ChatListController,
         completion?()
         
         // KYOGRAM: Search must restore the user's navigation preference.
-        (self.parent as? TabBarController)?.updateIsTabBarHidden(AstroSettings().hideTabBar, transition: transition)
+        (self.parent as? TabBarController)?.updateIsTabBarHidden(KyoSettings().hideTabBar, transition: transition)
         
         self.isSearchActive = false
         if let navigationController = self.navigationController as? NavigationController {
@@ -6841,14 +6841,14 @@ public func presentChatListTabBarMenu(
         })
         
         var items: [ContextMenuItem] = []
-        let astroPrivacy = AstroPrivacySettings(accountId: context.account.peerId.toInt64())
-        let nextGhostMode = !astroPrivacy.ghostMode
+        let kyoPrivacy = KyoPrivacySettings(accountId: context.account.peerId.toInt64())
+        let nextGhostMode = !kyoPrivacy.ghostMode
         let strings = presentationData.strings
         let ghostModeTitle = nextGhostMode
             ? strings.kyoText("Privacy.GhostMode.Enable", "Enable Ghost Mode", "Включить режим призрака")
             : strings.kyoText("Privacy.GhostMode.Disable", "Disable Ghost Mode", "Выключить режим призрака")
         items.append(.action(ContextMenuActionItem(text: ghostModeTitle, icon: { _ in nil }, action: { _, done in
-            astroPrivacy.ghostMode = nextGhostMode
+            kyoPrivacy.ghostMode = nextGhostMode
             done(.default)
         })))
         items.append(.separator)
@@ -7293,7 +7293,7 @@ public func chatListHeaderSettingsButtons(_ buttons: [NavigationBarComponent.But
         return nil
     }
     let settings = NavigationBarComponent.Button(
-        id: "astro-settings",
+        id: "kyo-settings",
         content: .more,
         requiresOwnSection: true,
         staysInRow: true,
@@ -8304,9 +8304,9 @@ public func resolveChatListNavigationTarget(navigationController: NavigationCont
 }
 
 private extension ChatListFilterTabEntryId {
-    var astroPreferenceId: Int32 {
+    var kyoPreferenceId: Int32 {
         switch self {
-        case .all: return AstroChatListPreferences.allChatsId
+        case .all: return KyoChatListPreferences.allChatsId
         case let .filter(id): return id
         }
     }

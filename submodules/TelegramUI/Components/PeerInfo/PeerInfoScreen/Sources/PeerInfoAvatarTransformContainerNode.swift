@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import UIKit
 import AsyncDisplayKit
 import ContextUI
@@ -26,8 +26,8 @@ final class PeerInfoAvatarTransformContainerNode: ASDisplayNode {
     
     let avatarNode: AvatarNode
     private(set) var avatarStoryView: ComponentView<Empty>?
-    private var astroPhotoRing: CAShapeLayer?
-    private var astroRingAccessibilityObserver: AstroProfileDecorationAccessibilityObserver?
+    private var kyoPhotoRing: CAShapeLayer?
+    private var kyoRingAccessibilityObserver: KyoProfileDecorationAccessibilityObserver?
     var videoNode: UniversalVideoNode?
     var markupNode: AvatarVideoNode?
     var iconView: ComponentView<Empty>?
@@ -79,10 +79,10 @@ final class PeerInfoAvatarTransformContainerNode: ASDisplayNode {
         let previousContentUpdated = self.avatarNode.imageNode.contentUpdated
         self.avatarNode.imageNode.contentUpdated = { [weak self] image in
             previousContentUpdated?(image)
-            self?.refreshAstroPhotoRing()
+            self?.refreshKyoPhotoRing()
         }
-        self.astroRingAccessibilityObserver = AstroProfileDecorationAccessibilityObserver(update: { [weak self] in
-            self?.refreshAstroPhotoRing()
+        self.kyoRingAccessibilityObserver = KyoProfileDecorationAccessibilityObserver(update: { [weak self] in
+            self?.refreshKyoPhotoRing()
         })
         
         self.accessibilityArea.accessibilityTraits = [.button, .image]
@@ -204,16 +204,16 @@ final class PeerInfoAvatarTransformContainerNode: ASDisplayNode {
             inactiveLineWidth: 1.5,
             forceRoundedRect: isForum
         ), transition: ComponentTransition(transition))
-        self.updateAstroPhotoRing(theme: theme, peer: peer, hasStoryIndicator: (self.storyData?.totalCount ?? 0) > 0 || self.storyProgress != nil)
+        self.updateKyoPhotoRing(theme: theme, peer: peer, hasStoryIndicator: (self.storyData?.totalCount ?? 0) > 0 || self.storyProgress != nil)
     }
 
-    private func refreshAstroPhotoRing() {
+    private func refreshKyoPhotoRing() {
         if let params = self.params {
-            self.updateAstroPhotoRing(theme: params.theme, peer: params.peer, hasStoryIndicator: (self.storyData?.totalCount ?? 0) > 0 || self.storyProgress != nil)
+            self.updateKyoPhotoRing(theme: params.theme, peer: params.peer, hasStoryIndicator: (self.storyData?.totalCount ?? 0) > 0 || self.storyProgress != nil)
         }
     }
 
-    private func updateAstroPhotoRing(theme: PresentationTheme, peer: EnginePeer?, hasStoryIndicator: Bool) {
+    private func updateKyoPhotoRing(theme: PresentationTheme, peer: EnginePeer?, hasStoryIndicator: Bool) {
         // A rendered avatar often precedes the gallery response. Do not wait for a gallery
         // entry or suppress the inner accent because the independent outer story ring exists.
         let hasOwnPhoto: Bool
@@ -228,13 +228,13 @@ final class PeerInfoAvatarTransformContainerNode: ASDisplayNode {
         }
         let bounds = self.avatarNode.bounds
         guard bounds.width >= 32.0, bounds.height >= 32.0,
-              AstroProfilePreferences().usesOwnPhotoAccentRing(accountRecordId: self.context.account.id.int64, hasOwnPhoto: hasOwnPhoto, hasStoryIndicator: hasStoryIndicator, isExpanded: self.params?.isExpanded != false, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled) else {
-            self.astroPhotoRing?.removeFromSuperlayer()
-            self.astroPhotoRing = nil
+              KyoProfilePreferences().usesOwnPhotoAccentRing(accountRecordId: self.context.account.id.int64, hasOwnPhoto: hasOwnPhoto, hasStoryIndicator: hasStoryIndicator, isExpanded: self.params?.isExpanded != false, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled) else {
+            self.kyoPhotoRing?.removeFromSuperlayer()
+            self.kyoPhotoRing = nil
             return
         }
 
-        let ring = self.astroPhotoRing ?? CAShapeLayer()
+        let ring = self.kyoPhotoRing ?? CAShapeLayer()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         if ring.superlayer == nil {
@@ -242,7 +242,7 @@ final class PeerInfoAvatarTransformContainerNode: ASDisplayNode {
             // Leave all story geometry and interactions alone. This is painted INSIDE the photo.
             ring.zPosition = 1.0
             self.containerNode.layer.addSublayer(ring)
-            self.astroPhotoRing = ring
+            self.kyoPhotoRing = ring
         }
         ring.frame = self.avatarNode.frame
         let inset: CGFloat = hasStoryIndicator ? 6.5 : 2.5

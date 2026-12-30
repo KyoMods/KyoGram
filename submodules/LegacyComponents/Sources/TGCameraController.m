@@ -151,7 +151,7 @@ static UIImage *TGCameraControllerTurnedOverImage(UIImage *image)
     
     TGCameraControllerIntent _intent;
     PGCamera *_camera;
-    NSUUID *_astroChatVideoProfileOwner;
+    NSUUID *_kyoChatVideoProfileOwner;
     PGCameraVolumeButtonHandler *_buttonHandler;
     
     UIView *_autorotationCorrectionView;
@@ -246,31 +246,31 @@ static UIImage *TGCameraControllerTurnedOverImage(UIImage *image)
     return self;
 }
 
-- (void)astroSetChatVideoProfilesForFront:(PGAstroChatVideoProfile *)front rear:(PGAstroChatVideoProfile *)rear
+- (void)kyoSetChatVideoProfilesForFront:(PGKyoChatVideoProfile *)front rear:(PGKyoChatVideoProfile *)rear
 {
     if (_intent != TGCameraControllerGenericIntent && _intent != TGCameraControllerGenericVideoOnlyIntent)
         return;
 
-    PGAstroChatVideoProfile *supportedFront = [PGCameraCaptureSession astroSupportsChatVideoProfile:front position:PGCameraPositionFront] ? front : nil;
-    PGAstroChatVideoProfile *supportedRear = [PGCameraCaptureSession astroSupportsChatVideoProfile:rear position:PGCameraPositionRear] ? rear : nil;
+    PGKyoChatVideoProfile *supportedFront = [PGCameraCaptureSession kyoSupportsChatVideoProfile:front position:PGCameraPositionFront] ? front : nil;
+    PGKyoChatVideoProfile *supportedRear = [PGCameraCaptureSession kyoSupportsChatVideoProfile:rear position:PGCameraPositionRear] ? rear : nil;
     if (supportedFront == nil && supportedRear == nil)
         return;
 
-    _astroChatVideoProfileOwner = [NSUUID UUID];
-    NSUUID *owner = _astroChatVideoProfileOwner;
+    _kyoChatVideoProfileOwner = [NSUUID UUID];
+    NSUUID *owner = _kyoChatVideoProfileOwner;
     PGCameraCaptureSession *session = _camera.captureSession;
     [[PGCameraCaptureSession cameraQueue] dispatch:^{
-        [session astroSetChatVideoProfilesForOwner:owner front:supportedFront rear:supportedRear];
+        [session kyoSetChatVideoProfilesForOwner:owner front:supportedFront rear:supportedRear];
     }];
 }
 
 - (void)dealloc
 {
-    if (_astroChatVideoProfileOwner != nil) {
-        NSUUID *owner = _astroChatVideoProfileOwner;
+    if (_kyoChatVideoProfileOwner != nil) {
+        NSUUID *owner = _kyoChatVideoProfileOwner;
         PGCameraCaptureSession *session = _camera.captureSession;
         [[PGCameraCaptureSession cameraQueue] dispatch:^{
-            [session astroClearChatVideoProfilesForOwner:owner];
+            [session kyoClearChatVideoProfilesForOwner:owner];
         }];
     }
     _camera.beganModeChange = nil;
@@ -1369,7 +1369,7 @@ static UIImage *TGCameraControllerTurnedOverImage(UIImage *image)
                 }
                 else
                 {
-                    TGCameraCapturedPhoto *capturedPhoto = [[TGCameraCapturedPhoto alloc] initWithImage:result metadata:metadata astroJPEGQuality:strongSelf.astroPhotoJPEGQuality];
+                    TGCameraCapturedPhoto *capturedPhoto = [[TGCameraCapturedPhoto alloc] initWithImage:result metadata:metadata kyoJPEGQuality:strongSelf.kyoPhotoJPEGQuality];
                     [strongSelf addResultItem:capturedPhoto];
                     
                     if (![strongSelf maybePresentResultControllerForItem:capturedPhoto completion:nil])
@@ -1421,9 +1421,9 @@ static UIImage *TGCameraControllerTurnedOverImage(UIImage *image)
         {
             _stopRecordingOnRelease = false;
             
-            const bool astroOwnsClip = _camera.captureSession.astroChatVideoClipState != PGAstroChatVideoClipIdle;
+            const bool kyoOwnsClip = _camera.captureSession.kyoChatVideoClipState != PGKyoChatVideoClipIdle;
             [_camera stopVideoRecording];
-            if (!astroOwnsClip) {
+            if (!kyoOwnsClip) {
                 TGDispatchAfter(0.3, dispatch_get_main_queue(), ^{
                     [_camera setZoomLevel:1.0];
                     [_interfaceView setZoomLevel:1.0 displayNeeded:false];
@@ -1433,7 +1433,7 @@ static UIImage *TGCameraControllerTurnedOverImage(UIImage *image)
             
             // An opted clip may terminate without a result while the legacy
             // timer is pending. Throttle the shutter without disabling it.
-            [_buttonHandler ignoreEventsFor:1.0f andDisable:!astroOwnsClip && [self willPresentResultController]];
+            [_buttonHandler ignoreEventsFor:1.0f andDisable:!kyoOwnsClip && [self willPresentResultController]];
         }
     }
 }
@@ -1706,7 +1706,7 @@ static UIImage *TGCameraControllerTurnedOverImage(UIImage *image)
     {
         editingContext = [[TGMediaEditingContext alloc] init];
         editingContext.sendPaidMessageStars = self.sendPaidMessageStars;
-        if (self.astroHighQualityPhoto) {
+        if (self.kyoHighQualityPhoto) {
             [editingContext setHighQualityPhoto:true];
         }
         if (self.forcedCaption != nil)

@@ -1,4 +1,4 @@
-import AstroSettings
+import KyoSettings
 import AudioToolbox
 import AVFoundation
 import Foundation
@@ -49,8 +49,8 @@ final class KyoMediaPreflightTests: XCTestCase {
     // Exercise the bytes written by the app and its actual System Sound Services
     // registration API. No playback, audio-session activation or microphone access.
     func testSelectableTouchSoundsDecodeAndRegisterWithSystemSoundServices() throws {
-        XCTAssertNil(AstroTouchSoundChoice.off.waveData())
-        for choice in [AstroTouchSoundChoice.softClick, .lowTap] {
+        XCTAssertNil(KyoTouchSoundChoice.off.waveData())
+        for choice in [KyoTouchSoundChoice.softClick, .lowTap] {
             let url = temporaryURL(extension: "wav")
             defer { try? FileManager.default.removeItem(at: url) }
             try XCTUnwrap(choice.waveData()).write(to: url)

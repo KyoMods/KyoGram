@@ -1,6 +1,6 @@
 import Foundation
 import UIKit
-import AstroSettings
+import KyoSettings
 import Display
 import ComponentFlow
 import TelegramCore
@@ -293,7 +293,7 @@ public final class ShareScreen: ViewControllerComponentContainer {
                 return true
             }
         }
-        return AstroSettings().showStoryRepostAction
+        return KyoSettings().showStoryRepostAction
     }
 
     private var offersStory: Bool {

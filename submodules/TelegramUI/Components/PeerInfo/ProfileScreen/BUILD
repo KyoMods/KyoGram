@@ -55,8 +55,8 @@ swift_library(
         ":ProfileScreenBundle",
     ],
     deps = [
-        "//KyoGram/AstroSettings",
-        "//KyoGram/AstroSettingsUI",
+        "//KyoGram/KyoSettings",
+        "//KyoGram/KyoSettingsUI",
         "//submodules/AccountContext",
         "//submodules/AccountUtils",
         "//submodules/CallListUI",

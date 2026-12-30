@@ -3,60 +3,60 @@ load("@build_bazel_rules_apple//apple:ios.bzl", "ios_unit_test")
 load("@build_bazel_rules_apple//apple/testing/default_runner:ios_test_runner.bzl", "ios_test_runner")
 
 swift_test(
-    name = "AstroSettingsTests",
-    srcs = ["AstroSettingsTests.swift", "AstroStorageIntegrationTests.swift", "AstroRootDockTests.swift", "AstroPreferenceUpgradeTests.swift", "AstroChatListFolderPolicyTests.swift", "AstroChatOptionsTests.swift", "AstroLocalMessageHistoryTests.swift", "AstroContactNotesTests.swift", "AstroReplyReminderTests.swift", "AstroChatExcerptTests.swift", "AstroDeviceChatPinsTests.swift", "AstroSearchWeekTests.swift", "AstroChatTextScaleTests.swift", "AstroChatFavoriteReactionsTests.swift", "AstroTouchSoundsTests.swift"],
-    deps = ["//KyoGram/AstroSettings"],
+    name = "KyoSettingsTests",
+    srcs = ["KyoSettingsTests.swift", "KyoStorageIntegrationTests.swift", "KyoRootDockTests.swift", "KyoPreferenceUpgradeTests.swift", "KyoChatListFolderPolicyTests.swift", "KyoChatOptionsTests.swift", "KyoLocalMessageHistoryTests.swift", "KyoContactNotesTests.swift", "KyoReplyReminderTests.swift", "KyoChatExcerptTests.swift", "KyoDeviceChatPinsTests.swift", "KyoSearchWeekTests.swift", "KyoChatTextScaleTests.swift", "KyoChatFavoriteReactionsTests.swift", "KyoTouchSoundsTests.swift"],
+    deps = ["//KyoGram/KyoSettings"],
 )
 
 swift_test(
-    name = "AstroAtomicStateTests",
+    name = "KyoAtomicStateTests",
     srcs = [
-        "AstroAtomicStateTests.swift",
-        "//submodules/TelegramCore:Sources/AccountManager/AstroAtomicStateInitialization.swift",
+        "KyoAtomicStateTests.swift",
+        "//submodules/TelegramCore:Sources/AccountManager/KyoAtomicStateInitialization.swift",
     ],
 )
 
 swift_test(
-    name = "AstroNotificationPrivacyTests",
+    name = "KyoNotificationPrivacyTests",
     srcs = [
-        "AstroNotificationPrivacyTests.swift",
-        "//submodules/TelegramUI:Sources/AstroNotificationPrivacy.swift",
+        "KyoNotificationPrivacyTests.swift",
+        "//submodules/TelegramUI:Sources/KyoNotificationPrivacy.swift",
     ],
 )
 
 swift_test(
-    name = "AstroPrivacySettingsTests",
-    srcs = ["AstroPrivacySettingsTests.swift"],
-    deps = ["//KyoGram/AstroSettings"],
+    name = "KyoPrivacySettingsTests",
+    srcs = ["KyoPrivacySettingsTests.swift"],
+    deps = ["//KyoGram/KyoSettings"],
 )
 
 swift_test(
-    name = "AstroChatArchiveTests",
-    srcs = ["AstroChatArchiveTests.swift", "AstroArchiveTemporaryStoreTests.swift"],
-    deps = ["//KyoGram/AstroChatArchive"],
+    name = "KyoChatArchiveTests",
+    srcs = ["KyoChatArchiveTests.swift", "KyoArchiveTemporaryStoreTests.swift"],
+    deps = ["//KyoGram/KyoChatArchive"],
 )
 
 swift_test(
-    name = "AstroAppearancePresetTests",
-    srcs = ["AstroAppearancePresetTests.swift"],
-    deps = ["//KyoGram/AstroSettings"],
+    name = "KyoAppearancePresetTests",
+    srcs = ["KyoAppearancePresetTests.swift"],
+    deps = ["//KyoGram/KyoSettings"],
 )
 
 swift_test(
-    name = "AstroLocalSendDaysTests",
-    srcs = ["AstroLocalSendDaysTests.swift"],
-    deps = ["//KyoGram/AstroSettings"],
+    name = "KyoLocalSendDaysTests",
+    srcs = ["KyoLocalSendDaysTests.swift"],
+    deps = ["//KyoGram/KyoSettings"],
 )
 
 swift_library(
-    name = "AstroPhotoCompressionTestsLib",
+    name = "KyoPhotoCompressionTestsLib",
     testonly = True,
-    srcs = ["AstroPhotoCompressionTests.swift"],
+    srcs = ["KyoPhotoCompressionTests.swift"],
     deps = ["//submodules/ImageCompression:ImageCompression"],
 )
 
 ios_test_runner(
-    name = "AstroPhotoCompressionTestRunner",
+    name = "KyoPhotoCompressionTestRunner",
     device_type = "iPhone 17",
     os_version = "27.0",  # iPhone 17 runtime on the xcode-27 runner.
 )
@@ -66,7 +66,7 @@ swift_library(
     testonly = True,
     srcs = ["KyoMediaPreflightTests.swift"],
     deps = [
-        "//KyoGram/AstroSettings",
+        "//KyoGram/KyoSettings",
         "//submodules/Media/LocalAudioTranscription",
         "//submodules/SSignalKit/SwiftSignalKit",
     ],
@@ -75,62 +75,62 @@ swift_library(
 ios_unit_test(
     name = "KyoMediaPreflightTests",
     minimum_os_version = "15.0",
-    runner = ":AstroPhotoCompressionTestRunner",
+    runner = ":KyoPhotoCompressionTestRunner",
     deps = [":KyoMediaPreflightTestsLib"],
 )
 
 ios_unit_test(
-    name = "AstroPhotoCompressionTests",
+    name = "KyoPhotoCompressionTests",
     minimum_os_version = "15.0",
-    runner = ":AstroPhotoCompressionTestRunner",
-    deps = [":AstroPhotoCompressionTestsLib"],
+    runner = ":KyoPhotoCompressionTestRunner",
+    deps = [":KyoPhotoCompressionTestsLib"],
 )
 
 swift_test(
-    name = "AstroSettingsDiscoveryTests",
+    name = "KyoSettingsDiscoveryTests",
     srcs = [
-        "AstroSettingsDiscoveryTests.swift",
-        "AstroSettingsLandingVisualsTests.swift",
-        "//KyoGram/AstroSettingsUI:AstroSettingsLandingVisuals.swift",
-        "AstroOrbitGeometryTests.swift",
-        "//KyoGram/AstroSettingsUI:AstroOrbitGeometry.swift",
-        "//KyoGram/AstroSettingsUI:AstroSettingsDiscovery.swift",
-        "//KyoGram/AstroSettingsUI:AstroSettingsIndex.swift",
-        "//KyoGram/AstroSettingsUI:AstroSettingsLabels.swift",
+        "KyoSettingsDiscoveryTests.swift",
+        "KyoSettingsLandingVisualsTests.swift",
+        "//KyoGram/KyoSettingsUI:KyoSettingsLandingVisuals.swift",
+        "KyoOrbitGeometryTests.swift",
+        "//KyoGram/KyoSettingsUI:KyoOrbitGeometry.swift",
+        "//KyoGram/KyoSettingsUI:KyoSettingsDiscovery.swift",
+        "//KyoGram/KyoSettingsUI:KyoSettingsIndex.swift",
+        "//KyoGram/KyoSettingsUI:KyoSettingsLabels.swift",
     ],
-    deps = ["//KyoGram/AstroSettings", "//submodules/MergeLists"],
+    deps = ["//KyoGram/KyoSettings", "//submodules/MergeLists"],
 )
 
 swift_test(
-    name = "AstroAppIconSelectionTests",
-    srcs = ["AstroAppIconSelectionTests.swift"],
-    deps = ["//KyoGram/AstroSettings"],
+    name = "KyoAppIconSelectionTests",
+    srcs = ["KyoAppIconSelectionTests.swift"],
+    deps = ["//KyoGram/KyoSettings"],
 )
 
 swift_test(
-    name = "AstroAppearanceProfilesTests",
-    srcs = ["AstroAppearanceProfilesTests.swift"],
-    deps = ["//KyoGram/AstroSettings"],
+    name = "KyoAppearanceProfilesTests",
+    srcs = ["KyoAppearanceProfilesTests.swift"],
+    deps = ["//KyoGram/KyoSettings"],
 )
 
 swift_test(
-    name = "AstroProfileEmojiStatusGlassTests",
-    srcs = ["AstroProfileEmojiStatusGlassTests.swift"],
-    deps = ["//KyoGram/AstroSettings"],
+    name = "KyoProfileEmojiStatusGlassTests",
+    srcs = ["KyoProfileEmojiStatusGlassTests.swift"],
+    deps = ["//KyoGram/KyoSettings"],
 )
 
 swift_test(
-    name = "AstroProfileCardLayoutTests",
-    srcs = ["AstroProfileCardLayoutTests.swift", "AstroProfilePhotoRingTests.swift"],
-    deps = ["//KyoGram/AstroSettings"],
+    name = "KyoProfileCardLayoutTests",
+    srcs = ["KyoProfileCardLayoutTests.swift", "KyoProfilePhotoRingTests.swift"],
+    deps = ["//KyoGram/KyoSettings"],
 )
 
 
 swift_test(
-    name = "AstroFolderRowTests",
+    name = "KyoFolderRowTests",
     srcs = [
-        "AstroFolderRowTests.swift",
-        "//KyoGram/AstroSettingsUI:AstroFolderRow.swift",
+        "KyoFolderRowTests.swift",
+        "//KyoGram/KyoSettingsUI:KyoFolderRow.swift",
     ],
     deps = ["//submodules/MergeLists"],
 )
@@ -138,17 +138,17 @@ swift_test(
 # TelegramPresentationData links UIKit, so this test runs in the iOS simulator
 # rather than as a host macOS swift_test.
 swift_library(
-    name = "AstroDetailedThemeTestsLib",
+    name = "KyoDetailedThemeTestsLib",
     testonly = True,
     srcs = [
-        "AstroDetailedThemeTests.swift",
-        "AstroPersistentPreferenceKeysTests.swift",
-        "AstroDetailedThemeRendererTests.swift",
-        "//submodules/TelegramUI:Sources/AstroAppearancePresentation.swift",
-        "//submodules/TelegramUI:Sources/AstroDetailedThemePresentation.swift",
+        "KyoDetailedThemeTests.swift",
+        "KyoPersistentPreferenceKeysTests.swift",
+        "KyoDetailedThemeRendererTests.swift",
+        "//submodules/TelegramUI:Sources/KyoAppearancePresentation.swift",
+        "//submodules/TelegramUI:Sources/KyoDetailedThemePresentation.swift",
     ],
     deps = [
-        "//KyoGram/AstroSettings",
+        "//KyoGram/KyoSettings",
         "//submodules/Display",
         "//submodules/SSignalKit/SwiftSignalKit",
         "//submodules/TelegramCore",
@@ -158,27 +158,27 @@ swift_library(
 )
 
 ios_unit_test(
-    name = "AstroDetailedThemeTests",
+    name = "KyoDetailedThemeTests",
     minimum_os_version = "15.0",
-    runner = ":AstroPhotoCompressionTestRunner",
+    runner = ":KyoPhotoCompressionTestRunner",
     # defaultPresentationData reads the production English strings and generated index
     # from the application bundle, not from the injected XCTest bundle.
     test_host = "//Tests/ComposerHarness:ComposerHarness",
-    deps = [":AstroDetailedThemeTestsLib"],
+    deps = [":KyoDetailedThemeTestsLib"],
 )
 
 swift_test(
-    name = "AstroLocalizationTests",
+    name = "KyoLocalizationTests",
     srcs = [
-        "AstroLocalizationTests.swift",
-        "//submodules/TelegramPresentationData:Sources/AstroLocalizationResolver.swift",
+        "KyoLocalizationTests.swift",
+        "//submodules/TelegramPresentationData:Sources/KyoLocalizationResolver.swift",
     ],
 )
 
 swift_test(
-    name = "AstroWallpaperEffectLayoutTests",
-    srcs = ["AstroWallpaperEffectLayoutTests.swift"],
-    deps = ["//KyoGram/AstroSettings"],
+    name = "KyoWallpaperEffectLayoutTests",
+    srcs = ["KyoWallpaperEffectLayoutTests.swift"],
+    deps = ["//KyoGram/KyoSettings"],
 )
 
 # Compile the production ornament renderer, not a reconstruction of its paths.
@@ -187,15 +187,15 @@ swift_library(
     testonly = True,
     srcs = [
         "KyoWinterRenderingTests.swift",
-        "//submodules/TelegramUI:Sources/AstroWinterWallpaper.swift",
+        "//submodules/TelegramUI:Sources/KyoWinterWallpaper.swift",
     ],
-    deps = ["//KyoGram/AstroSettings", "//submodules/Display"],
+    deps = ["//KyoGram/KyoSettings", "//submodules/Display"],
 )
 
 ios_unit_test(
     name = "KyoWinterRenderingTests",
     minimum_os_version = "15.0",
-    runner = ":AstroPhotoCompressionTestRunner",
+    runner = ":KyoPhotoCompressionTestRunner",
     deps = [":KyoWinterRenderingTestsLib"],
 )
 
@@ -205,17 +205,17 @@ swift_library(
     testonly = True,
     srcs = [
         "KyoProfileVisualTests.swift",
-        "AstroProfileCardLayoutTests.swift",
-        "AstroProfilePhotoRingTests.swift",
-        "AstroProfileEmojiStatusGlassTests.swift",
+        "KyoProfileCardLayoutTests.swift",
+        "KyoProfilePhotoRingTests.swift",
+        "KyoProfileEmojiStatusGlassTests.swift",
     ],
-    deps = ["//KyoGram/AstroSettings"],
+    deps = ["//KyoGram/KyoSettings"],
 )
 
 ios_unit_test(
     name = "KyoProfileVisualTests",
     minimum_os_version = "15.0",
-    runner = ":AstroPhotoCompressionTestRunner",
+    runner = ":KyoPhotoCompressionTestRunner",
     deps = [":KyoProfileVisualTestsLib"],
 )
 
@@ -225,15 +225,15 @@ swift_library(
     testonly = True,
     srcs = [
         "KyoSettingsSearchFieldUITests.swift",
-        "//KyoGram/AstroSettingsUI:AstroSettingsLandingVisuals.swift",
-        "//KyoGram/AstroSettingsUI:AstroSettingsSearchField.swift",
+        "//KyoGram/KyoSettingsUI:KyoSettingsLandingVisuals.swift",
+        "//KyoGram/KyoSettingsUI:KyoSettingsSearchField.swift",
     ],
 )
 
 ios_unit_test(
     name = "KyoSettingsSearchFieldUITests",
     minimum_os_version = "15.0",
-    runner = ":AstroPhotoCompressionTestRunner",
+    runner = ":KyoPhotoCompressionTestRunner",
     # Becoming first responder needs UIApplicationMain and a foreground UIWindowScene.
     test_host = "//Tests/ComposerHarness:ComposerHarness",
     deps = [":KyoSettingsSearchFieldUITestsLib"],
@@ -252,6 +252,6 @@ swift_library(
 ios_unit_test(
     name = "KyoVoiceConversionTests",
     minimum_os_version = "15.0",
-    runner = ":AstroPhotoCompressionTestRunner",
+    runner = ":KyoPhotoCompressionTestRunner",
     deps = [":KyoVoiceConversionTestsLib"],
 )

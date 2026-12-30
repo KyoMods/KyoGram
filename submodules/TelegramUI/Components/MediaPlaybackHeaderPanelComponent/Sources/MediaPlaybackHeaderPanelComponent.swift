@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings // KYOGRAM
+import KyoSettings // KYOGRAM
 import ContextUI
 import UIKit
 import Display
@@ -17,7 +17,7 @@ import OverlayStatusController
 import TelegramUIPreferences
 import PresentationDataUtils
 
-private final class AstroMusicPanelSource: ContextReferenceContentSource {
+private final class KyoMusicPanelSource: ContextReferenceContentSource {
     private weak var reference: UIView?
     let shouldBeDismissed: Signal<Bool, NoError>
 
@@ -79,10 +79,10 @@ public final class MediaPlaybackHeaderPanelComponent: Component {
         private weak var state: EmptyComponentState?
         
         private var playlistPreloadDisposable: Disposable?
-        private weak var astroObservedContext: AccountContext?
-        private let astroMusicObservation = MetaDisposable()
-        private var astroMusicState: SharedMediaPlayerItemPlaybackState?
-        private var astroActiveMenu: (playerIndex: Int32, itemId: SharedMediaPlaylistItemId, dismiss: ValuePromise<Bool>)?
+        private weak var kyoObservedContext: AccountContext?
+        private let kyoMusicObservation = MetaDisposable()
+        private var kyoMusicState: SharedMediaPlayerItemPlaybackState?
+        private var kyoActiveMenu: (playerIndex: Int32, itemId: SharedMediaPlaylistItemId, dismiss: ValuePromise<Bool>)?
         
         public override init(frame: CGRect) {
             super.init(frame: frame)
@@ -94,39 +94,39 @@ public final class MediaPlaybackHeaderPanelComponent: Component {
         
         deinit {
             self.playlistPreloadDisposable?.dispose()
-            self.astroMusicObservation.dispose()
-            self.astroActiveMenu?.dismiss.set(true)
+            self.kyoMusicObservation.dispose()
+            self.kyoActiveMenu?.dismiss.set(true)
         }
 
         public override func didMoveToWindow() {
             super.didMoveToWindow()
             if self.window == nil {
-                self.astroActiveMenu?.dismiss.set(true)
-                self.astroActiveMenu = nil
+                self.kyoActiveMenu?.dismiss.set(true)
+                self.kyoActiveMenu = nil
             }
-            self.astroUpdateHeaderControl()
+            self.kyoUpdateHeaderControl()
         }
 
-        private func astroObserveMusic(in context: AccountContext) {
-            guard self.astroObservedContext !== context else { return }
-            self.astroObservedContext = context
-            self.astroMusicState = nil
+        private func kyoObserveMusic(in context: AccountContext) {
+            guard self.kyoObservedContext !== context else { return }
+            self.kyoObservedContext = context
+            self.kyoMusicState = nil
             let shared = context.sharedContext
             let accountId = context.account.id
-            self.astroMusicObservation.set((combineLatest(shared.mediaManager.globalMediaPlayerState, shared.activeAccountContexts, shared.appLockContext.isPasscodeLocked, shared.applicationBindings.applicationIsActive)
+            self.kyoMusicObservation.set((combineLatest(shared.mediaManager.globalMediaPlayerState, shared.activeAccountContexts, shared.appLockContext.isPasscodeLocked, shared.applicationBindings.applicationIsActive)
             |> deliverOnMainQueue).startStrict(next: { [weak self, weak context] playback, accounts, isLocked, isActive in
-                guard let self, let context, self.astroObservedContext === context else { return }
+                guard let self, let context, self.kyoObservedContext === context else { return }
                 if accounts.primary?.account.id == accountId, !isLocked, isActive, let playback,
                    playback.0.id == accountId, case .music = playback.2, case let .state(state) = playback.1 {
-                    self.astroMusicState = state
+                    self.kyoMusicState = state
                 } else {
-                    self.astroMusicState = nil
+                    self.kyoMusicState = nil
                 }
-                self.astroUpdateHeaderControl()
+                self.kyoUpdateHeaderControl()
             }))
         }
 
-        private static func astroIsDownloadedMusic(_ item: SharedMediaPlaylistItem, context: AccountContext) -> Bool {
+        private static func kyoIsDownloadedMusic(_ item: SharedMediaPlaylistItem, context: AccountContext) -> Bool {
             // Require a known, ordinary chat message. Saved-file abstractions,
             // secret resources and items without verifiable message state opt out.
             guard let item = item as? MessageMediaPlaylistItem, let playback = item.playbackData, case .music = playback.type,
@@ -152,39 +152,39 @@ public final class MediaPlaybackHeaderPanelComponent: Component {
             return FileManager.default.isReadableFile(atPath: path)
         }
 
-        private func astroEligibleMusic() -> (MediaPlaybackHeaderPanelComponent, SharedMediaPlayerItemPlaybackState)? {
-            guard self.window != nil, let component, let state = self.astroMusicState,
-                  self.astroObservedContext === component.context,
+        private func kyoEligibleMusic() -> (MediaPlaybackHeaderPanelComponent, SharedMediaPlayerItemPlaybackState)? {
+            guard self.window != nil, let component, let state = self.kyoMusicState,
+                  self.kyoObservedContext === component.context,
                   component.data.account.id == component.context.account.id, case .music = component.data.kind,
                   state.item.id.isEqual(to: component.data.item.id),
-                  Self.astroIsDownloadedMusic(state.item, context: component.context) else { return nil }
+                  Self.kyoIsDownloadedMusic(state.item, context: component.context) else { return nil }
             return (component, state)
         }
 
-        private func astroUpdateHeaderControl() {
-            let eligible = self.astroEligibleMusic()
-            if let active = self.astroActiveMenu,
+        private func kyoUpdateHeaderControl() {
+            let eligible = self.kyoEligibleMusic()
+            if let active = self.kyoActiveMenu,
                eligible.map({ $0.1.playerIndex == active.playerIndex && $0.1.item.id.isEqual(to: active.itemId) }) != true {
                 active.dismiss.set(true)
-                self.astroActiveMenu = nil
+                self.kyoActiveMenu = nil
             }
             if eligible != nil {
-                if self.panel?.containerNode.headerNode.astroMusicControls == nil {
-                    self.panel?.containerNode.headerNode.astroMusicControls = { [weak self] in self?.astroShowMusicControls() ?? false }
+                if self.panel?.containerNode.headerNode.kyoMusicControls == nil {
+                    self.panel?.containerNode.headerNode.kyoMusicControls = { [weak self] in self?.kyoShowMusicControls() ?? false }
                 }
             } else {
-                self.panel?.containerNode.headerNode.astroMusicControls = nil
+                self.panel?.containerNode.headerNode.kyoMusicControls = nil
             }
         }
 
-        private func astroShowMusicControls() -> Bool {
-            guard self.astroActiveMenu == nil, let (component, state) = self.astroEligibleMusic(),
+        private func kyoShowMusicControls() -> Bool {
+            guard self.kyoActiveMenu == nil, let (component, state) = self.kyoEligibleMusic(),
                   let controller = component.controller(), let reference = self.panel?.containerNode.headerNode.view,
                   reference.window != nil else { return false }
             let dismiss = ValuePromise<Bool>(false)
             let itemId = state.item.id
             let playerIndex = state.playerIndex
-            self.astroActiveMenu = (playerIndex, itemId, dismiss)
+            self.kyoActiveMenu = (playerIndex, itemId, dismiss)
             var menu: [ContextMenuItem] = []
             if case let .music(title, performer, _, _, _)? = state.item.displayData {
                 let content = [title, performer].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
@@ -199,7 +199,7 @@ public final class MediaPlaybackHeaderPanelComponent: Component {
                 action: { [weak self] _, finish in
                     finish(.default)
                     self?.performAction({ [weak self] in
-                        guard let self, let (component, state) = self.astroEligibleMusic(),
+                        guard let self, let (component, state) = self.kyoEligibleMusic(),
                               state.playerIndex == playerIndex, state.item.id.isEqual(to: itemId) else { return }
                         // Next/Previous are deliberately not offered: the stock
                         // player may prefetch an adjacent cloud file on a switch.
@@ -207,11 +207,11 @@ public final class MediaPlaybackHeaderPanelComponent: Component {
                     })
                 }
             )))
-            let source = AstroMusicPanelSource(reference: reference, shouldBeDismissed: dismiss.get())
+            let source = KyoMusicPanelSource(reference: reference, shouldBeDismissed: dismiss.get())
             let menuController = makeContextController(presentationData: component.context.sharedContext.currentPresentationData.with { $0 }, source: .reference(source), items: .single(ContextController.Items(content: .list(menu))))
             menuController.dismissed = { [weak self] in
-                if self?.astroActiveMenu?.dismiss === dismiss {
-                    self?.astroActiveMenu = nil
+                if self?.kyoActiveMenu?.dismiss === dismiss {
+                    self?.kyoActiveMenu = nil
                 }
             }
             controller.presentInGlobalOverlay(menuController)
@@ -521,8 +521,8 @@ public final class MediaPlaybackHeaderPanelComponent: Component {
                 }
             }
             
-            self.astroObserveMusic(in: component.context)
-            self.astroUpdateHeaderControl()
+            self.kyoObserveMusic(in: component.context)
+            self.kyoUpdateHeaderControl()
 
             let size = CGSize(width: availableSize.width, height: 40.0)
             let panelFrame = CGRect(origin: CGPoint(), size: size)

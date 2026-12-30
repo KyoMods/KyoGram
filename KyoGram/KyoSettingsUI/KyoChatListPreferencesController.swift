@@ -1,0 +1,60 @@
+import AccountContext
+import KyoSettings
+import Display
+import ItemListUI
+import PresentationDataUtils
+import SwiftSignalKit
+
+private struct KyoChatListPreferenceEntry: ItemListNodeEntry {
+    let order: Int
+    let option: KyoChatListOption
+    let value: Bool
+    let enabled: Bool
+
+    var section: ItemListSectionId { return 0 }
+    var stableId: Int { return self.order }
+    static func < (lhs: Self, rhs: Self) -> Bool { return lhs.order < rhs.order }
+
+    func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
+        let language = KyoSettingsLanguage(strings: presentationData.strings)
+        let set = arguments as! (KyoChatListOption, Bool) -> Void
+        let title = self.option.settingsLabel.display(language)
+        let text: String?
+        switch self.option {
+        case .readingRows:
+            text = language.text("ChatList.MovesTheTimeAndDeliveryStatus", "Chat names and message previews use up to three lines each, depending on length. One-line previews still take priority.", "Названия чатов и текст сообщений занимают до трёх строк каждое, в зависимости от длины текста. Настройка превью в одну строку имеет приоритет.")
+        case .compactPreview:
+            text = language.text("ChatList.OneLineOverridesExpandedRows", "Shows the message text on one line in the chat list, even in the expanded layout.", "В списке чатов текст сообщения занимает одну строку даже в расширенном виде.")
+        case .disableSwipes:
+            text = language.text("ChatList.RowSwipesDoNotAffectNavigation", "Turns off actions on chat rows. Switching folders and swiping back still work.", "Отключает действия при свайпе по строке чата. Переключение папок и свайп назад остаются.")
+        default:
+            text = nil
+        }
+        return ItemListSwitchItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, text: text, value: self.value, enabled: self.enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { set(self.option, $0) })
+    }
+}
+
+func kyoChatListPreferencesController(context: AccountContext) -> ViewController {
+    let preferences = KyoChatListPreferences()
+    let options = KyoChatListOption.allCases
+    let snapshot = ValuePromise(options.map { preferences[$0] }, ignoreRepeated: true)
+    let set: (KyoChatListOption, Bool) -> Void = { option, value in
+        preferences[option] = value
+        if option == .rememberFolder && !value {
+            preferences.clearRememberedSelection(accountId: context.account.peerId.toInt64())
+        }
+        snapshot.set(options.map { preferences[$0] })
+    }
+    let state = combineLatest(context.sharedContext.presentationData, snapshot.get())
+    |> map { presentation, values -> (ItemListControllerState, (ItemListNodeState, (KyoChatListOption, Bool) -> Void)) in
+        let data = ItemListPresentationData(presentation)
+        let swipesDisabled = options.firstIndex(of: .disableSwipes).map { values[$0] } ?? false
+        let entries = zip(options, values).enumerated().map { index, item in
+            return KyoChatListPreferenceEntry(order: index, option: item.0, value: item.1, enabled: item.0 != .hideDeleteSwipe || !swipesDisabled)
+        }
+        let language = KyoSettingsLanguage(strings: presentation.strings)
+        let controller = ItemListControllerState(presentationData: data, title: .text(language.text("ChatList.ChatListAndStories", "Chat List and Stories", "Список чатов и истории")), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentation.strings.Common_Back))
+        return (controller, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), set))
+    }
+    return ItemListController(context: context, state: state)
+}

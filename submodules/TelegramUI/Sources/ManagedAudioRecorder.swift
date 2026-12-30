@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings // KYOGRAM
+import KyoSettings // KYOGRAM
 import SwiftSignalKit
 import CoreMedia
 import AVFoundation
@@ -447,7 +447,7 @@ final class ManagedAudioRecorderContext {
         if self.audioSessionDisposable == nil {
             let queue = self.queue
             // A voice message may record during a call (concurrent session only; the call mutes itself meanwhile).
-            self.audioSessionDisposable = self.mediaManager.audioSession.push(audioSessionType: .voiceMessageRecording(beginWithTone: self.beginWithTone, pauseMusicOnRecording: self.pauseMusicOnRecording), outputMode: AstroMediaSettings().voiceBuiltInMicrophone ? .systemWithBuiltInMicrophone : .system, recordsDuringCalls: true, activate: { [weak self] state in
+            self.audioSessionDisposable = self.mediaManager.audioSession.push(audioSessionType: .voiceMessageRecording(beginWithTone: self.beginWithTone, pauseMusicOnRecording: self.pauseMusicOnRecording), outputMode: KyoMediaSettings().voiceBuiltInMicrophone ? .systemWithBuiltInMicrophone : .system, recordsDuringCalls: true, activate: { [weak self] state in
                 queue.async {
                     if let strongSelf = self, !strongSelf.paused {
                         strongSelf.hasAudioSession = true

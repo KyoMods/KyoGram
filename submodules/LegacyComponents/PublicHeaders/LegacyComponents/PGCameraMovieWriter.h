@@ -3,8 +3,8 @@
 @interface PGCameraMovieWriter : NSObject
 
 // KYOGRAM: only the opt-in chat-video lease observes startup failures.
-@property (nonatomic, copy) void(^astroStartupFailed)(void);
-- (void)astroCancelOwnedClip;
+@property (nonatomic, copy) void(^kyoStartupFailed)(void);
+- (void)kyoCancelOwnedClip;
 
 @property (nonatomic, copy) void(^finishedWithMovieAtURL)(NSURL *url, CGAffineTransform transform, CGSize dimensions, NSTimeInterval duration, bool success);
 

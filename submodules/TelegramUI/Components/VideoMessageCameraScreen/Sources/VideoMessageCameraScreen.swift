@@ -1,7 +1,7 @@
 import Foundation
 import AVFoundation
 import UIKit
-import AstroSettings // KYOGRAM
+import KyoSettings // KYOGRAM
 import Display
 import AsyncDisplayKit
 import ComponentFlow
@@ -348,7 +348,7 @@ private final class VideoMessageCameraScreenComponent: CombinedComponent {
             
             let isFrontCamera = controller.cameraState.position == .back
             camera.togglePosition()
-            controller.node.astroApplyZoomAfterSwitch() // KYOGRAM: switch and zoom are queued in this order.
+            controller.node.kyoApplyZoomAfterSwitch() // KYOGRAM: switch and zoom are queued in this order.
                                     
             self.hapticFeedback.impact(.veryLight)
             
@@ -1008,13 +1008,13 @@ public class VideoMessageCameraScreen: ViewController {
         private let cameraImpl: CameraImpl
         fileprivate var camera: CameraProtocol?
         // KYOGRAM: shared state for pinch and the hands-free zoom slider.
-        private let astroZoomSlider = UISlider()
-        private let astroPreserveZoom = AstroMediaSettings().preserveRoundZoom
-        private let astroPreferUltraWide: Bool
-        private var astroZoom = 1.0
-        private var astroMaximumZoom = 1.0
-        private var astroZoomRangeGeneration = 0
-        private var astroZoomBeforePinch: Double?
+        private let kyoZoomSlider = UISlider()
+        private let kyoPreserveZoom = KyoMediaSettings().preserveRoundZoom
+        private let kyoPreferUltraWide: Bool
+        private var kyoZoom = 1.0
+        private var kyoMaximumZoom = 1.0
+        private var kyoZoomRangeGeneration = 0
+        private var kyoZoomBeforePinch: Double?
         private var pinchStartTimestamp: Double?
         private let updateState: ActionSlot<CameraState>
         
@@ -1125,15 +1125,15 @@ public class VideoMessageCameraScreen: ViewController {
             self.previewContainerContentView.clipsToBounds = true
             self.previewContainerView.addSubview(self.previewContainerContentView)
                         
-            let astroPreferUltraWide: Bool
-            if #available(iOS 13.0, *), AstroMediaSettings().ultraWideRoundCamera {
-                astroPreferUltraWide = AVCaptureDevice.default(.builtInUltraWideCamera, for: .video, position: .back) != nil
+            let kyoPreferUltraWide: Bool
+            if #available(iOS 13.0, *), KyoMediaSettings().ultraWideRoundCamera {
+                kyoPreferUltraWide = AVCaptureDevice.default(.builtInUltraWideCamera, for: .video, position: .back) != nil
             } else {
-                astroPreferUltraWide = false
+                kyoPreferUltraWide = false
             }
-            self.astroPreferUltraWide = astroPreferUltraWide
-            let isDualCameraEnabled = !astroPreferUltraWide && cameraImpl.isDualCameraSupported(forRoundVideo: true)
-            let isFrontPosition = controller.astroInitialFrontCamera // KYOGRAM: configured per recording
+            self.kyoPreferUltraWide = kyoPreferUltraWide
+            let isDualCameraEnabled = !kyoPreferUltraWide && cameraImpl.isDualCameraSupported(forRoundVideo: true)
+            let isFrontPosition = controller.kyoInitialFrontCamera // KYOGRAM: configured per recording
             
             self.mainPreviewView = cameraImpl.makeCameraSimplePreviewView(frame: .zero, main: true, roundVideo: true)
             self.additionalPreviewView = cameraImpl.makeCameraSimplePreviewView(frame: .zero, main: false, roundVideo: true)
@@ -1181,15 +1181,15 @@ public class VideoMessageCameraScreen: ViewController {
             self.previewContainerContentView.addSubview(self.progressView)
             self.previewContainerContentView.addSubview(self.previewBlurView)
             self.previewContainerContentView.addSubview(self.loadingView)
-            self.astroZoomSlider.minimumValue = Float(AstroRoundZoom.range.lowerBound)
-            self.astroZoomSlider.maximumValue = Float(AstroRoundZoom.range.upperBound)
-            self.astroZoomSlider.value = Float(AstroRoundZoom.range.lowerBound)
-            self.astroZoomSlider.minimumTrackTintColor = .white
-            self.astroZoomSlider.maximumTrackTintColor = UIColor.white.withAlphaComponent(0.35)
-            self.astroZoomSlider.accessibilityLabel = self.presentationData.strings.kyoText("Chat.RoundCamera.Zoom", "Zoom", "Приближение")
-            self.astroZoomSlider.isHidden = true
-            self.astroZoomSlider.addTarget(self, action: #selector(self.astroZoomChanged(_:)), for: .valueChanged)
-            self.previewContainerContentView.addSubview(self.astroZoomSlider)
+            self.kyoZoomSlider.minimumValue = Float(KyoRoundZoom.range.lowerBound)
+            self.kyoZoomSlider.maximumValue = Float(KyoRoundZoom.range.upperBound)
+            self.kyoZoomSlider.value = Float(KyoRoundZoom.range.lowerBound)
+            self.kyoZoomSlider.minimumTrackTintColor = .white
+            self.kyoZoomSlider.maximumTrackTintColor = UIColor.white.withAlphaComponent(0.35)
+            self.kyoZoomSlider.accessibilityLabel = self.presentationData.strings.kyoText("Chat.RoundCamera.Zoom", "Zoom", "Приближение")
+            self.kyoZoomSlider.isHidden = true
+            self.kyoZoomSlider.addTarget(self, action: #selector(self.kyoZoomChanged(_:)), for: .valueChanged)
+            self.previewContainerContentView.addSubview(self.kyoZoomSlider)
             
             self.completion.connect { [weak self] result in
                 if let self {
@@ -1270,8 +1270,8 @@ public class VideoMessageCameraScreen: ViewController {
                     photo: false,
                     metadata: false,
                     isRoundVideo: true,
-                    astroPreferUltraWide: self.astroPreferUltraWide,
-                    astroRoundBitrate: AstroMediaSettings().roundBitrate.bitsPerSecond
+                    kyoPreferUltraWide: self.kyoPreferUltraWide,
+                    kyoRoundBitrate: KyoMediaSettings().roundBitrate.bitsPerSecond
                 ),
                 previewView: self.mainPreviewView,
                 secondaryPreviewView: self.additionalPreviewView
@@ -1286,7 +1286,7 @@ public class VideoMessageCameraScreen: ViewController {
                     return
                 }
                 // KYOGRAM: record the actual selected camera, not an unsuccessful switch.
-                self.controller?.astroCameraDidChange(position == .front)
+                self.controller?.kyoCameraDidChange(position == .front)
                 self.cameraState = self.cameraState.updatedPosition(position).updatedFlashMode(flashMode)
                 
                 if !self.cameraState.isDualCameraEnabled {
@@ -1300,66 +1300,66 @@ public class VideoMessageCameraScreen: ViewController {
             camera.startCapture()
             
             self.camera = camera
-            self.astroRefreshZoomRange(apply: nil)
+            self.kyoRefreshZoomRange(apply: nil)
             
             Queue.mainQueue().justDispatch {
                 self.startRecording.invoke(Void())
             }
         }
         
-        @objc private func astroZoomChanged(_ sender: UISlider) {
-            self.astroSetZoom(Double(sender.value))
+        @objc private func kyoZoomChanged(_ sender: UISlider) {
+            self.kyoSetZoom(Double(sender.value))
         }
 
-        fileprivate func astroApplyZoomAfterSwitch() {
-            self.astroRefreshZoomRange(apply: self.astroPreserveZoom ? self.astroZoom : AstroRoundZoom.range.lowerBound)
+        fileprivate func kyoApplyZoomAfterSwitch() {
+            self.kyoRefreshZoomRange(apply: self.kyoPreserveZoom ? self.kyoZoom : KyoRoundZoom.range.lowerBound)
         }
 
-        private func astroRefreshZoomRange(apply desiredZoom: Double?) {
+        private func kyoRefreshZoomRange(apply desiredZoom: Double?) {
             guard let camera = self.camera else { return }
-            self.astroZoomRangeGeneration += 1
-            let generation = self.astroZoomRangeGeneration
-            self.astroZoomSlider.isEnabled = false
-            camera.astroGetMaximumZoom { [weak self] maximum in
-                guard let self, self.astroZoomRangeGeneration == generation else { return }
-                self.astroMaximumZoom = AstroRoundZoom.clamp(Double(maximum))
-                self.astroZoomSlider.maximumValue = Float(self.astroMaximumZoom)
-                self.astroZoomSlider.isEnabled = self.astroMaximumZoom > AstroRoundZoom.range.lowerBound
+            self.kyoZoomRangeGeneration += 1
+            let generation = self.kyoZoomRangeGeneration
+            self.kyoZoomSlider.isEnabled = false
+            camera.kyoGetMaximumZoom { [weak self] maximum in
+                guard let self, self.kyoZoomRangeGeneration == generation else { return }
+                self.kyoMaximumZoom = KyoRoundZoom.clamp(Double(maximum))
+                self.kyoZoomSlider.maximumValue = Float(self.kyoMaximumZoom)
+                self.kyoZoomSlider.isEnabled = self.kyoMaximumZoom > KyoRoundZoom.range.lowerBound
                 if let desiredZoom {
-                    self.astroSetZoom(desiredZoom)
+                    self.kyoSetZoom(desiredZoom)
                 }
                 self.requestUpdateLayout(transition: .immediate)
             }
         }
 
-        private func astroSetZoom(_ value: Double) {
-            self.astroZoom = min(self.astroMaximumZoom, AstroRoundZoom.clamp(value))
-            self.astroZoomSlider.value = Float(self.astroZoom)
-            self.camera?.rampZoom(CGFloat(self.astroZoom), rate: 12.0)
+        private func kyoSetZoom(_ value: Double) {
+            self.kyoZoom = min(self.kyoMaximumZoom, KyoRoundZoom.clamp(value))
+            self.kyoZoomSlider.value = Float(self.kyoZoom)
+            self.camera?.rampZoom(CGFloat(self.kyoZoom), rate: 12.0)
         }
 
         @objc private func handlePinch(_ gestureRecognizer: UIPinchGestureRecognizer) {
             switch gestureRecognizer.state {
             case .began:
                 self.pinchStartTimestamp = CACurrentMediaTime()
-                self.astroZoomBeforePinch = self.astroZoom
+                self.kyoZoomBeforePinch = self.kyoZoom
             case .changed:
-                if let start = self.astroZoomBeforePinch {
-                    self.astroSetZoom(start * Double(gestureRecognizer.scale))
+                if let start = self.kyoZoomBeforePinch {
+                    self.kyoSetZoom(start * Double(gestureRecognizer.scale))
                 }
             case .ended:
                 let start = self.pinchStartTimestamp
                 self.pinchStartTimestamp = nil
-                self.astroZoomBeforePinch = nil
-                if !self.astroPreserveZoom, let start, CACurrentMediaTime() - start > 0.5 {
-                    self.astroSetZoom(AstroRoundZoom.range.lowerBound)
+                self.kyoZoomBeforePinch = nil
+                if !self.kyoPreserveZoom, let start, CACurrentMediaTime() - start > 0.5 {
+                    self.kyoSetZoom(KyoRoundZoom.range.lowerBound)
                 }
             case .cancelled, .failed:
-                if let start = self.astroZoomBeforePinch {
-                    self.astroSetZoom(start)
+                if let start = self.kyoZoomBeforePinch {
+                    self.kyoSetZoom(start)
                 }
                 self.pinchStartTimestamp = nil
-                self.astroZoomBeforePinch = nil
+                self.kyoZoomBeforePinch = nil
             default:
                 break
             }
@@ -1575,8 +1575,8 @@ public class VideoMessageCameraScreen: ViewController {
             }
             
             // The component host also covers the slider. Preserve priority for its real controls.
-            if !self.astroZoomSlider.isHidden, self.astroZoomSlider.isEnabled, !self.isComponentControl(result),
-               let sliderHit = self.astroZoomSlider.hitTest(self.view.convert(point, to: self.astroZoomSlider), with: event) {
+            if !self.kyoZoomSlider.isHidden, self.kyoZoomSlider.isEnabled, !self.isComponentControl(result),
+               let sliderHit = self.kyoZoomSlider.hitTest(self.view.convert(point, to: self.kyoZoomSlider), with: event) {
                 return sliderHit
             }
             if let resultPreviewView = self.resultPreviewView, !self.isComponentControl(result) {
@@ -1824,8 +1824,8 @@ public class VideoMessageCameraScreen: ViewController {
                         
             let previewBounds = CGRect(origin: .zero, size: previewFrame.size)
             let zoomWidth = floor(previewSide * 0.42)
-            self.astroZoomSlider.isHidden = self.astroMaximumZoom <= 1.0 || self.cameraState.recording != .handsFree || self.previewState != nil || self.transitioningToPreview
-            self.astroZoomSlider.frame = CGRect(x: floor((previewSide - zoomWidth) / 2.0), y: previewSide * 0.76, width: zoomWidth, height: 44.0)
+            self.kyoZoomSlider.isHidden = self.kyoMaximumZoom <= 1.0 || self.cameraState.recording != .handsFree || self.previewState != nil || self.transitioningToPreview
+            self.kyoZoomSlider.frame = CGRect(x: floor((previewSide - zoomWidth) / 2.0), y: previewSide * 0.76, width: zoomWidth, height: 44.0)
            
             let previewInnerSize: CGSize
             let additionalPreviewInnerSize: CGSize
@@ -2103,8 +2103,8 @@ public class VideoMessageCameraScreen: ViewController {
     }
     
     fileprivate weak var chatNode: ASDisplayNode?
-    fileprivate let astroInitialFrontCamera: Bool
-    fileprivate let astroCameraDidChange: (Bool) -> Void
+    fileprivate let kyoInitialFrontCamera: Bool
+    fileprivate let kyoCameraDidChange: (Bool) -> Void
     
     public init(
         context: AccountContext,
@@ -2113,8 +2113,8 @@ public class VideoMessageCameraScreen: ViewController {
         viewOnceAvailable: Bool,
         inputPanelFrame: (CGRect, Bool),
         chatNode: ASDisplayNode?,
-        astroInitialFrontCamera: Bool = true,
-        astroCameraDidChange: @escaping (Bool) -> Void = { _ in },
+        kyoInitialFrontCamera: Bool = true,
+        kyoCameraDidChange: @escaping (Bool) -> Void = { _ in },
         completion: @escaping (EnqueueMessage?, Bool?, Int32?, Int32?) -> Void
     ) {
         self.context = context
@@ -2123,8 +2123,8 @@ public class VideoMessageCameraScreen: ViewController {
         self.viewOnceAvailable = viewOnceAvailable
         self.inputPanelFrame = inputPanelFrame
         self.chatNode = chatNode
-        self.astroInitialFrontCamera = astroInitialFrontCamera
-        self.astroCameraDidChange = astroCameraDidChange
+        self.kyoInitialFrontCamera = kyoInitialFrontCamera
+        self.kyoCameraDidChange = kyoCameraDidChange
         self.completion = completion
         
         self.recordingStatus = RecordingStatus(micLevel: self.micLevelValue.get(), duration: self.durationValue.get())
@@ -2467,7 +2467,7 @@ public class VideoMessageCameraScreen: ViewController {
         }
         self.audioSessionType = audioSessionType
       
-        self.audioSessionDisposable = self.context.sharedContext.mediaManager.audioSession.push(audioSessionType: audioSessionType, outputMode: AstroMediaSettings().roundBuiltInMicrophone ? .systemWithBuiltInMicrophone : .system, activate: { [weak self] _ in
+        self.audioSessionDisposable = self.context.sharedContext.mediaManager.audioSession.push(audioSessionType: audioSessionType, outputMode: KyoMediaSettings().roundBuiltInMicrophone ? .systemWithBuiltInMicrophone : .system, activate: { [weak self] _ in
             Logger.shared.log("VideoMessageCamera", "audio session activated")
             if let self {
                 Queue.mainQueue().after(0.05) {

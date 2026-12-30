@@ -31,11 +31,11 @@ final class CameraDevice {
     
     private(set) var audioDevice: AVCaptureDevice? = nil
         
-    func configure(for session: CameraSession, position: Camera.Position, dual: Bool, switchAudio: Bool, astroPreferUltraWide: Bool = false) {
+    func configure(for session: CameraSession, position: Camera.Position, dual: Bool, switchAudio: Bool, kyoPreferUltraWide: Bool = false) {
         self.position = position
         
         var selectedDevice: AVCaptureDevice?
-        if #available(iOS 13.0, *), position == .back, !dual, astroPreferUltraWide,
+        if #available(iOS 13.0, *), position == .back, !dual, kyoPreferUltraWide,
            let ultraWide = AVCaptureDevice.default(.builtInUltraWideCamera, for: .video, position: .back),
            ultraWide.formats.contains(where: { format in
                let size = CMVideoFormatDescriptionGetDimensions(format.formatDescription)

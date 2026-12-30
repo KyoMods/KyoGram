@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import TelegramCore
 import TelegramPresentationData
 import TelegramUIPreferences
@@ -164,7 +164,7 @@ public func stringForMessageTimestampStatus(
         timestamp = orignalDate
     }
     
-    let showSeconds = AstroChatOptions().contains(.timestampSeconds, accountId: context.account.peerId.toInt64())
+    let showSeconds = KyoChatOptions().contains(.timestampSeconds, accountId: context.account.peerId.toInt64())
     func displayedTime(_ value: Int32) -> String {
         return stringForMessageTimestamp(timestamp: value, dateTimeFormat: dateTimeFormat, withSeconds: showSeconds)
     }

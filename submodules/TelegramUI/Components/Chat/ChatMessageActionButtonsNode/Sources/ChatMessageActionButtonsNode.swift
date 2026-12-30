@@ -12,21 +12,21 @@ import TextLoadingEffect
 import ComponentFlow
 import ComponentDisplayAdapters
 import EmojiStatusComponent
-import AstroSettings
+import KyoSettings
 import GlassBackgroundComponent
 import ChatMessageItemCommon
 import StaticGlassBackground
 
 // A visual preference must not override a server-semantic color, permission
 // or payment affordance, or the presentation supplied by Telegram for a custom action.
-func astroAllowsInlineButtonGlass(_ button: ReplyMarkupButton, hasCustomPresentation: Bool) -> Bool {
+func kyoAllowsInlineButtonGlass(_ button: ReplyMarkupButton, hasCustomPresentation: Bool) -> Bool {
     guard !hasCustomPresentation, button.style?.color == nil else { return false }
-    return astroAllowsInlineButtonGlassAction(button.action)
+    return kyoAllowsInlineButtonGlassAction(button.action)
 }
 
 // Shared by the reply keyboard and rich bot pills. This is purely a visual
 // classification: both surfaces retain their existing Telegram action dispatch.
-public func astroAllowsInlineButtonGlassAction(_ action: ReplyMarkupButtonAction) -> Bool {
+public func kyoAllowsInlineButtonGlassAction(_ action: ReplyMarkupButtonAction) -> Bool {
     switch action {
     case .text, .switchInline, .copyText, .openUserProfile:
         return true
@@ -349,7 +349,7 @@ final class ChatMessageActionButtonNode: ASDisplayNode {
         
     }
     
-    private func updateLocalGlass(style: AstroInlineButtonGlass, in host: UIView, frame: CGRect, radius: CGFloat, theme: ChatPresentationThemeData, animation: ListViewItemUpdateAnimation) {
+    private func updateLocalGlass(style: KyoInlineButtonGlass, in host: UIView, frame: CGRect, radius: CGFloat, theme: ChatPresentationThemeData, animation: ListViewItemUpdateAnimation) {
         guard style != .stock else {
             self.localGlassView?.removeFromSuperview()
             self.localGlassView = nil
@@ -376,7 +376,7 @@ final class ChatMessageActionButtonNode: ASDisplayNode {
     /// Bubble mode off: the button as a capsule captured from glass, in place of the plate, its mask and the wallpaper
     /// views behind it.
     /// The title and icons are laid out as on the plate, except the type icon, which moves to the capsule's right end.
-    fileprivate func applyGlass(width: CGFloat, localStyle: AstroInlineButtonGlass, button: ReplyMarkupButton, customInfo: ChatMessageActionButtonsNode.CustomInfo?, theme: ChatPresentationThemeData, attributedTitle: NSAttributedString, titleLayout: TextNodeLayout, titleConstrainedSize: CGSize, iconImage: UIImage?, tintColor: UIColor?, emojiIconSize: CGSize, emojiIconSpacing: CGFloat, titleColor: UIColor, context: AccountContext, message: EngineMessage, title: String, animation: ListViewItemUpdateAnimation) {
+    fileprivate func applyGlass(width: CGFloat, localStyle: KyoInlineButtonGlass, button: ReplyMarkupButton, customInfo: ChatMessageActionButtonsNode.CustomInfo?, theme: ChatPresentationThemeData, attributedTitle: NSAttributedString, titleLayout: TextNodeLayout, titleConstrainedSize: CGSize, iconImage: UIImage?, tintColor: UIColor?, emojiIconSize: CGSize, emojiIconSpacing: CGFloat, titleColor: UIColor, context: AccountContext, message: EngineMessage, title: String, animation: ListViewItemUpdateAnimation) {
         let height = chatMessageBubblelessGlassCapsuleHeight
         let capsuleFrame = CGRect(origin: CGPoint(), size: CGSize(width: max(0.0, width), height: height))
         
@@ -573,8 +573,8 @@ final class ChatMessageActionButtonNode: ASDisplayNode {
             let messageTheme = incoming ? theme.theme.chat.message.incoming : theme.theme.chat.message.outgoing
             
             let isGlass = !bubbleCorners.bubbleMode
-            let allowsRestyling = astroAllowsInlineButtonGlass(button, hasCustomPresentation: customInfo != nil)
-            let glassStyle = AstroChatEffectsPreferences.shared.resolvedInlineButtonGlass(accountId: context.account.id.int64, allowsRestyling: allowsRestyling, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled)
+            let allowsRestyling = kyoAllowsInlineButtonGlass(button, hasCustomPresentation: customInfo != nil)
+            let glassStyle = KyoChatEffectsPreferences.shared.resolvedInlineButtonGlass(accountId: context.account.id.int64, allowsRestyling: allowsRestyling, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled)
             var titleColor = glassStyle == .stock
                 ? bubbleVariableColor(variableColor: messageTheme.actionButtonsTextColor, wallpaper: theme.wallpaper)
                 : theme.theme.rootController.navigationBar.primaryTextColor

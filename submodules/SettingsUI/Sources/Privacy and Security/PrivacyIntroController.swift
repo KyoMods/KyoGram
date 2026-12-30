@@ -1,4 +1,4 @@
-import AstroSettings
+import KyoSettings
 import Foundation
 import UIKit
 import Display
@@ -51,7 +51,7 @@ public enum PrivacyIntroControllerMode {
             case .twoStepVerification:
                 return strings.TwoStepAuth_AdditionalPassword
             case let .changePhoneNumber(phoneNumber):
-                let privacy = AstroPrivacySettings(accountId: context.account.peerId.toInt64())
+                let privacy = KyoPrivacySettings(accountId: context.account.peerId.toInt64())
                 if phoneNumber.isEmpty || privacy.hidePhoneInSettings {
                     return strings.PhoneNumberHelp_ChangeNumber
                 }

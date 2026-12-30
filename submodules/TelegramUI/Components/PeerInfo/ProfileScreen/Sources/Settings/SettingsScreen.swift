@@ -5,7 +5,7 @@ import SwiftSignalKit
 import TelegramCore
 import TelegramPresentationData
 import AccountContext
-import AstroSettings
+import KyoSettings
 import ComponentFlow
 import ViewControllerComponent
 import PeerInfoData
@@ -308,7 +308,7 @@ public final class SettingsScreen: ViewControllerComponentContainer, PeerInfoScr
 
     override public func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        let alias = AstroProfilePreferences().alias(accountId: self.context.account.peerId.toInt64())
+        let alias = KyoProfilePreferences().alias(accountId: self.context.account.peerId.toInt64())
         if self.lastVisibleLocalAlias != alias {
             self.lastVisibleLocalAlias = alias
             self.pageView?.state?.updated(transition: .immediate)

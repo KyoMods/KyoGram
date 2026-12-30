@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings // KYOGRAM
+import KyoSettings // KYOGRAM
 import UIKit
 import AsyncDisplayKit
 import SwiftSignalKit
@@ -942,7 +942,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
     private let playbackControls = ComponentView<Empty>()
     
     private var isCentral: Bool?
-    private var astroAirPlayTask: Task<Void, Never>?
+    private var kyoAirPlayTask: Task<Void, Never>?
     private var _isVisible: Bool?
     private var initiallyActivated = false
     private var hideStatusNodeUntilCentrality = false
@@ -1202,7 +1202,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
     }
     
     deinit {
-        self.astroAirPlayTask?.cancel()
+        self.kyoAirPlayTask?.cancel()
         self.statusDisposable.dispose()
         self.moreButtonStateDisposable.dispose()
         self.mediaPlaybackStateDisposable.dispose()
@@ -1284,7 +1284,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
             playbackControlsIsVisible = false
         }
         
-        let useBottomVideoControls = AstroMediaSettings().bottomVideoControls
+        let useBottomVideoControls = KyoMediaSettings().bottomVideoControls
         let playbackControlsSize = self.playbackControls.update(
             transition: ComponentTransition(transition),
             component: AnyComponent(VideoPlaybackControlsComponent(
@@ -1319,7 +1319,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
         )
         let safeBottom = max(layout.intrinsicInsets.bottom, layout.safeInsets.bottom)
         let bottomReserve = max(safeBottom + 156.0, self.footerContentNode.bounds.height + 16.0)
-        let controlsY = AstroVideoControlsPlacement.verticalOffset(container: Double(layout.size.height), controls: Double(playbackControlsSize.height), top: Double(navigationBarHeight + 8.0), reservedBottom: Double(bottomReserve), preferBottom: useBottomVideoControls)
+        let controlsY = KyoVideoControlsPlacement.verticalOffset(container: Double(layout.size.height), controls: Double(playbackControlsSize.height), top: Double(navigationBarHeight + 8.0), reservedBottom: Double(bottomReserve), preferBottom: useBottomVideoControls)
         let playbackControlsFrame = CGRect(origin: CGPoint(x: floor((layout.size.width - playbackControlsSize.width) / 2.0), y: CGFloat(controlsY)), size: playbackControlsSize)
         if let playbackControlsView = self.playbackControls.view {
             if playbackControlsView.superview == nil {
@@ -2255,8 +2255,8 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
         if self.isCentral != isCentral {
             self.isCentral = isCentral
             if !isCentral {
-                self.astroAirPlayTask?.cancel()
-                self.astroAirPlayTask = nil
+                self.kyoAirPlayTask?.cancel()
+                self.kyoAirPlayTask = nil
             }
             
             if let videoNode = self.videoNode {
@@ -2318,8 +2318,8 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
             let hadPreviousValue = self._isVisible != nil
             self._isVisible = isVisible
             if !isVisible {
-                self.astroAirPlayTask?.cancel()
-                self.astroAirPlayTask = nil
+                self.kyoAirPlayTask?.cancel()
+                self.kyoAirPlayTask = nil
             }
             
             if let item = self.item, let videoNode = self.videoNode {
@@ -3562,7 +3562,7 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
 
 
     // KYOGRAM: external playback is offered only for a complete, ordinary local chat file.
-    private func astroLocalAirPlayURL() -> URL? {
+    private func kyoLocalAirPlayURL() -> URL? {
         guard let item = self.item, !item.isSecret, !item.peerIsCopyProtected,
               item.content is NativeVideoContent,
               let (message, file, isWebpage) = self.contentInfo(), let file, !isWebpage,
@@ -3583,21 +3583,21 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
     }
 
     @available(iOS 15.0, *)
-    private func astroPlayLocalVideoWithAirPlay() {
+    private func kyoPlayLocalVideoWithAirPlay() {
         guard self.isCentral == true, self._isVisible == true, self.view.window != nil,
-              let url = self.astroLocalAirPlayURL(), let itemId = self.item?.id else { return }
+              let url = self.kyoLocalAirPlayURL(), let itemId = self.item?.id else { return }
         let asset = AVURLAsset(url: url)
-        self.astroAirPlayTask?.cancel()
-        self.astroAirPlayTask = Task { @MainActor [weak self] in
+        self.kyoAirPlayTask?.cancel()
+        self.kyoAirPlayTask = Task { @MainActor [weak self] in
             guard let isPlayable = try? await asset.load(.isPlayable), isPlayable,
                   let isProtected = try? await asset.load(.hasProtectedContent), !isProtected,
                   !Task.isCancelled, let self,
                   self.isCentral == true, self._isVisible == true, self.view.window != nil,
-                  self.item?.id == itemId, self.astroLocalAirPlayURL() == url,
+                  self.item?.id == itemId, self.kyoLocalAirPlayURL() == url,
                   let item = self.item else { return }
-            self.astroAirPlayTask = nil
+            self.kyoAirPlayTask = nil
             self.videoNode?.pause()
-            item.present(AstroLocalAirPlayController(asset: asset, startTime: self.playerStatusValue?.timestamp ?? 0.0, doneTitle: self.presentationData.strings.Common_Done), nil)
+            item.present(KyoLocalAirPlayController(asset: asset, startTime: self.playerStatusValue?.timestamp ?? 0.0, doneTitle: self.presentationData.strings.Common_Done), nil)
         }
     }
 
@@ -3756,12 +3756,12 @@ final class UniversalVideoGalleryItemNode: ZoomableContentGalleryItemNode {
                     }
                 }
             } else {
-                if #available(iOS 15.0, *), strongSelf.astroLocalAirPlayURL() != nil {
+                if #available(iOS 15.0, *), strongSelf.kyoLocalAirPlayURL() != nil {
                     items.append(.action(ContextMenuActionItem(text: strongSelf.presentationData.strings.kyoText("Gallery.AirPlay.Play", "Play with AirPlay", "Воспроизвести через AirPlay"), icon: { theme in
                         return generateTintedImage(image: UIImage(systemName: "airplay.video"), color: theme.actionSheet.primaryTextColor)
                     }, action: { [weak self] controller, _ in
                         controller?.dismiss(result: .default, completion: {
-                            self?.astroPlayLocalVideoWithAirPlay()
+                            self?.kyoPlayLocalVideoWithAirPlay()
                         })
                     })))
                 }

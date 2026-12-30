@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import UIKit
 import SwiftSignalKit
 import TelegramCore
@@ -56,14 +56,14 @@ extension ChatControllerImpl {
             default:
                 isOrdinaryHistory = false
             }
-            let deviceFavorites: Signal<AstroDeviceChatFavoriteReactionState?, NoError>
+            let deviceFavorites: Signal<KyoDeviceChatFavoriteReactionState?, NoError>
             if isOrdinaryHistory, !canBypassReactionRestrictions, updatedMessages.count == 1,
                case .standard(.default) = self.presentationInterfaceState.mode,
                case let .peer(peerId) = self.chatLocation, peerId == topMessage.id.peerId,
                self.presentationInterfaceState.presentationReady, !self.presentationInterfaceState.isNotAccessible,
                !self.presentationInterfaceState.copyProtectionEnabled, !self.presentationInterfaceState.myCopyProtectionEnabled,
-               astroEligibleFavoriteReactionAnchor(topMessage) {
-                deviceFavorites = astroDeviceChatFavoriteReactionState(account: self.context.account, peerId: peerId)
+               kyoEligibleFavoriteReactionAnchor(topMessage) {
+                deviceFavorites = kyoDeviceChatFavoriteReactionState(account: self.context.account, peerId: peerId)
             } else {
                 deviceFavorites = .single(nil)
             }
@@ -158,14 +158,14 @@ extension ChatControllerImpl {
                    !self.presentationInterfaceState.copyProtectionEnabled, !self.presentationInterfaceState.myCopyProtectionEnabled,
                    case var .list(menuItems) = actions.content {
                     let getKey: (ReactionItem) -> String? = { item in
-                        return astroFavoriteReactionKey(item, ordinaryBuiltins: deviceFavorites.allowedBuiltinKeys)
+                        return kyoFavoriteReactionKey(item, ordinaryBuiltins: deviceFavorites.allowedBuiltinKeys)
                     }
                     let offered = messageCanReact ? topReactions.compactMap(getKey) : []
                     orderedReactions = messageCanReact ? deviceFavorites.preferred.reorderingExisting(topReactions, eligibleKey: getKey) : topReactions
                     // Clearing local preferences remains available if a chat no longer allows reactions.
                     if !offered.isEmpty || !deviceFavorites.preferred.preferred.isEmpty {
                         menuItems.append(.separator)
-                        menuItems.append(astroDeviceChatFavoriteReactionMenuItem(context: self.context, peerId: topMessage.id.peerId, state: deviceFavorites, offered: offered, interaction: interaction))
+                        menuItems.append(kyoDeviceChatFavoriteReactionMenuItem(context: self.context, peerId: topMessage.id.peerId, state: deviceFavorites, offered: offered, interaction: interaction))
                         actions.content = .list(menuItems)
                     }
                 } else {

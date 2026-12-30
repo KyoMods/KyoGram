@@ -1376,7 +1376,7 @@ swift_library(
         ":WidgetAssets",
     ],
     deps = [
-        "//KyoGram/AstroLiveActivity",  # KYOGRAM: Shared Live Activity attributes.
+        "//KyoGram/KyoLiveActivity",  # KYOGRAM: Shared Live Activity attributes.
         "//submodules/BuildConfig:BuildConfig",
         "//submodules/WidgetItems:WidgetItems_iOS14",
         "//submodules/WidgetItemsUtils:WidgetItemsUtils",

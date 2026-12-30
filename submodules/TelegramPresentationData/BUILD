@@ -32,7 +32,7 @@ swift_library(
 )
 
 exports_files(
-    ["Sources/AstroLocalizationResolver.swift"],
+    ["Sources/KyoLocalizationResolver.swift"],
     visibility = ["//KyoGram/Tests:__pkg__"],
 )
 

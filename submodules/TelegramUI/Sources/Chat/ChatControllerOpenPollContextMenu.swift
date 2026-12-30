@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import UIKit
 import SwiftSignalKit
 import TelegramCore
@@ -60,7 +60,7 @@ extension ChatControllerImpl {
             var items: [ContextMenuItem] = []
             // Holding an option starts on the Option tab, not on the full Poll menu.
             if let interaction = self.controllerInteraction,
-               let preview = astroVisiblePollPreviewMenuItem(chatPresentationInterfaceState: self.presentationInterfaceState, context: self.context, message: message, controllerInteraction: interaction) {
+               let preview = kyoVisiblePollPreviewMenuItem(chatPresentationInterfaceState: self.presentationInterfaceState, context: self.context, message: message, controllerInteraction: interaction) {
                 items.append(preview)
             }
 
@@ -104,7 +104,7 @@ extension ChatControllerImpl {
                 canReply = false
             }
             
-            if canReply, !AstroChatOptions().menuPreference(.hideReply, accountId: self.context.account.peerId.toInt64()) {
+            if canReply, !KyoChatOptions().menuPreference(.hideReply, accountId: self.context.account.peerId.toInt64()) {
                 items.append(.action(ContextMenuActionItem(text: self.presentationData.strings.Chat_Poll_ReplyToOption, icon: { theme in
                     return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Reply"), color: theme.actionSheet.primaryTextColor)
                 }, action: { [weak self] c, _ in

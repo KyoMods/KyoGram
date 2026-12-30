@@ -18,10 +18,10 @@
 
 - (instancetype)initWithImage:(UIImage *)image metadata:(PGCameraShotMetadata *)metadata
 {
-    return [self initWithImage:image metadata:metadata astroJPEGQuality:0.93f];
+    return [self initWithImage:image metadata:metadata kyoJPEGQuality:0.93f];
 }
 
-- (instancetype)initWithImage:(UIImage *)image metadata:(PGCameraShotMetadata *)metadata astroJPEGQuality:(CGFloat)quality
+- (instancetype)initWithImage:(UIImage *)image metadata:(PGCameraShotMetadata *)metadata kyoJPEGQuality:(CGFloat)quality
 {
     self = [super init];
     if (self != nil)

@@ -13,7 +13,7 @@ swift_library(
     ],
     deps = [
         # KYOGRAM: Translation provider preference.
-        "//KyoGram/AstroSettings",
+        "//KyoGram/KyoSettings",
         "//submodules/Display",
         "//submodules/TelegramPresentationData",
         "//submodules/ComponentFlow",

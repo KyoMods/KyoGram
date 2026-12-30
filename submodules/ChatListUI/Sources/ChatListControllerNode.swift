@@ -1,6 +1,6 @@
 import Foundation
 // KYOGRAM: Chat navigation preferences.
-import AstroSettings
+import KyoSettings
 import UIKit
 import AsyncDisplayKit
 import Display
@@ -579,7 +579,7 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
                 }
                 return directions
             }
-            guard self.availableFilters.count > 1 || (!AstroSettings().disableStorySwipe && self.controller?.isStoryPostingAvailable == true && !(self.context.sharedContext.callManager?.hasActiveCall ?? false)) else {
+            guard self.availableFilters.count > 1 || (!KyoSettings().disableStorySwipe && self.controller?.isStoryPostingAvailable == true && !(self.context.sharedContext.callManager?.hasActiveCall ?? false)) else {
                 return []
             }
             guard case .chatList(.root) = self.location else {
@@ -683,7 +683,7 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
         let maxFilterIndex = min(selectableCount, self.availableFilters.count) - 1
 
         let canOpenStoryCamera = self.validLayout?.0.metrics.widthClass == .compact
-            && !AstroSettings().disableStorySwipe // KYOGRAM: Keep the story button available.
+            && !KyoSettings().disableStorySwipe // KYOGRAM: Keep the story button available.
             && self.availableFilters.first?.id == self.selectedId
             && !recognizer.currentAllowedDirections.intersection(.right).isEmpty
             && self.controller?.isStoryPostingAvailable == true
@@ -910,9 +910,9 @@ public final class ChatListContainerNode: ASDisplayNode, ASGestureRecognizerDele
         self.currentItemNode.fixContentOffset(offset: offset)
     }
     
-    func refreshAstroChatListAppearance() {
+    func refreshKyoChatListAppearance() {
         for (_, itemNode) in self.itemNodes {
-            itemNode.listNode.refreshAstroChatListAppearance()
+            itemNode.listNode.refreshKyoChatListAppearance()
         }
     }
 
@@ -1771,7 +1771,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
                             isMainTab = true
                         case let .filter(idValue, text, unread):
                             id = AnyHashable(idValue)
-                            let label = AstroChatListFolderTitle(text.text, compact: AstroChatListPreferences()[.compactFolderTitles])
+                            let label = KyoChatListFolderTitle(text.text, compact: KyoChatListPreferences()[.compactFolderTitles])
                             title = HorizontalTabsComponent.Tab.Title(text: label.displayText, entities: label.visibleEntities(text.entities, range: \.range), enableAnimations: text.enableAnimations)
                             accessibilityLabel = label.accessibilityLabel
                             if unread.value != 0 {
@@ -1918,13 +1918,13 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
         }
         
         // Resolve the hidden-dock action in the header that owns the story and compose buttons.
-        let showAstroSettings: Bool
+        let showKyoSettings: Bool
         if let controller = self.controller, !controller.previewing, !controller.isSideList, case .chatList(.root) = controller.location {
-            showAstroSettings = AstroSettings().hideTabBar && !self.isEditing && self.isSearchDisplayControllerActive == nil
+            showKyoSettings = KyoSettings().hideTabBar && !self.isEditing && self.isSearchDisplayControllerActive == nil
         } else {
-            showAstroSettings = false
+            showKyoSettings = false
         }
-        let headerContent = self.controller?.updateHeaderContent(showSettingsInStorySlot: showAstroSettings)
+        let headerContent = self.controller?.updateHeaderContent(showSettingsInStorySlot: showKyoSettings)
         let navigationBarSize = self.navigationBarView.update(
             transition: transition,
             component: AnyComponent(ChatListNavigationBar(
@@ -2797,7 +2797,7 @@ final class ChatListControllerNode: ASDisplayNode, ASGestureRecognizerDelegate {
 }
 
 public func shouldDisplayStoriesInChatListHeader(storySubscriptions: EngineStorySubscriptions, isHidden: Bool) -> Bool {
-    if AstroChatListPreferences()[.hideStoryStrip] { return false }
+    if KyoChatListPreferences()[.hideStoryStrip] { return false }
     if !storySubscriptions.items.isEmpty {
         return true
     }

@@ -1,0 +1,108 @@
+import Foundation
+import AccountContext
+import KyoSettings
+import Display
+import ItemListUI
+import PresentationDataUtils
+import SwiftSignalKit
+
+private struct KyoProfilePreferencesArguments {
+    let setOption: (KyoProfileOption, Bool) -> Void
+    let setAlias: (String) -> Void
+    let setDecoration: (KyoProfileDecoration, Bool) -> Void
+}
+
+private enum KyoProfilePreferenceEntry: ItemListNodeEntry {
+    case option(Int, KyoProfileOption, Bool)
+    case alias(String)
+    case decorationHeader
+    case decoration(KyoProfileDecoration, Bool)
+
+    var section: ItemListSectionId {
+        switch self {
+        case .option, .alias: return 0
+        case .decorationHeader, .decoration: return 1
+        }
+    }
+    var stableId: Int {
+        switch self {
+        case let .option(index, _, _): return index
+        case .alias: return 10
+        case .decorationHeader: return 11
+        case .decoration(.statusGlass, _): return 12
+        case .decoration(.giftGlass, _): return 13
+        case .decoration(.avatarRing, _): return 14
+        case .decoration(.floatingBubbles, _): return 15
+        case .decoration(.cardLayout, _): return 16
+        }
+    }
+
+    static func < (lhs: Self, rhs: Self) -> Bool { return lhs.stableId < rhs.stableId }
+
+    func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
+        let language = KyoSettingsLanguage(strings: presentationData.strings)
+        let args = arguments as! KyoProfilePreferencesArguments
+        switch self {
+        case let .option(_, option, value):
+            let title = option.settingsLabel.display(language)
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, value: value, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { args.setOption(option, $0) })
+        case .decorationHeader:
+            return ItemListSectionHeaderItem(presentationData: presentationData, text: kyoProfileLocalAppearanceHeading.display(language), sectionId: self.section)
+        case let .decoration(option, value):
+            let title = option.settingsLabel.display(language)
+            let description: String
+            switch option {
+            case .statusGlass:
+                description = language.text("Profile.StylesExistingEmojiStatusesWithoutAdding", "Styles existing emoji statuses, without adding an emoji, a Premium badge, or a verification mark.", "Меняет фон имеющихся эмодзи-статусов. Не добавляет эмодзи, значок Premium или отметку о верификации.")
+            case .giftGlass:
+                description = language.text("Profile.StylesTheExistingGiftsPreviewAnd", "Styles the existing gifts preview and visible gift statuses. Does not add or change gifts.", "Меняет оформление предпросмотра подарков и видимых статусов. Сами подарки не меняются.")
+            case .avatarRing:
+                description = language.text("Profile.DrawsAThinRingInsideYour", "Draws a ring inside your profile photo without covering the story indicator. Hidden when the photo is expanded.", "Обводит ваше фото изнутри, не перекрывая кольцо истории. При разворачивании фото обводка скрывается.")
+            case .floatingBubbles:
+                description = language.text("Profile.AddsAFewSubtleBubblesBehind", "Adds a few subtle bubbles behind your photo on the My Profile screen. Only you can see them. They pause when the profile isn't visible or when accessibility or power settings ask for fewer effects. No gifts are needed.", "За вашим фото в разделе «Мой профиль» появляются пузырьки. Их видите только вы. Анимация останавливается, когда профиль закрыт, а также при ограничении эффектов в настройках устройства. Подарки для этого не нужны.")
+            case .cardLayout:
+                description = language.text("Profile.AnAlternateAvatarAndNameLayout", "An alternate avatar and name layout in ordinary iPhone profiles. Only you see it.", "Новая компоновка аватара и имени в обычных профилях на iPhone. Видна только вам.")
+            }
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, text: description, value: value, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { args.setDecoration(option, $0) })
+        case let .alias(value):
+            return ItemListSingleLineInputItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: NSAttributedString(string: ""), text: value, placeholder: kyoProfileAliasPlaceholder.display(language), maxLength: 48, sectionId: self.section, textUpdated: args.setAlias, action: {})
+        }
+    }
+}
+
+func kyoProfilePreferencesController(context: AccountContext) -> ViewController {
+    let preferences = KyoProfilePreferences()
+    let accountId = context.account.peerId.toInt64()
+    let options = KyoProfileOption.allCases
+    let optionValues = ValuePromise(options.map { preferences[$0] }, ignoreRepeated: true)
+    let alias = ValuePromise(preferences.alias(accountId: accountId) ?? "", ignoreRepeated: true)
+    let accountRecordId = context.account.id.int64
+    let decorations = KyoProfileDecoration.allCases
+    let readDecorations = { decorations.map { preferences.decoration($0, accountRecordId: accountRecordId) } }
+    let decorationValues = ValuePromise(readDecorations(), ignoreRepeated: true)
+    let args = KyoProfilePreferencesArguments(setOption: { option, value in
+        preferences[option] = value
+        optionValues.set(options.map { preferences[$0] })
+    }, setAlias: { value in
+        preferences.setAlias(value, accountId: accountId)
+        alias.set(value)
+    }, setDecoration: { option, value in
+        preferences.setDecoration(option, enabled: value, accountRecordId: accountRecordId)
+        decorationValues.set(readDecorations())
+    })
+
+    let state = combineLatest(context.sharedContext.presentationData, optionValues.get(), alias.get(), decorationValues.get())
+    |> map { presentation, values, aliasValue, decorationValues -> (ItemListControllerState, (ItemListNodeState, KyoProfilePreferencesArguments)) in
+        let data = ItemListPresentationData(presentation)
+        var entries = zip(options, values).enumerated().map { index, item in
+            return KyoProfilePreferenceEntry.option(index, item.0, item.1)
+        }
+        entries.append(.alias(aliasValue))
+        entries.append(.decorationHeader)
+        entries.append(contentsOf: zip(decorations, decorationValues).map { .decoration($0.0, $0.1) })
+        let language = KyoSettingsLanguage(strings: presentation.strings)
+        let controller = ItemListControllerState(presentationData: data, title: .text(language.text("Profile.ProfileInformation", "Profile Information", "Информация профиля")), leftNavigationButton: nil, rightNavigationButton: nil, backNavigationButton: ItemListBackButton(title: presentation.strings.Common_Back))
+        return (controller, (ItemListNodeState(presentationData: data, entries: entries, style: .blocks), args))
+    }
+    return ItemListController(context: context, state: state)
+}

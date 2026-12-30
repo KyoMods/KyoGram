@@ -6,7 +6,7 @@ import TelegramCore
 import TelegramPresentationData
 import PresentationDataUtils
 import AccountContext
-import AstroSettingsUI
+import KyoSettingsUI
 import ContextUI
 import SettingsUI
 import WebUI
@@ -19,7 +19,7 @@ extension SettingsScreen {
     func performRowAction(_ action: SettingsRowAction) {
         switch action {
         case .open(.kyoGram):
-            astroPlayConfiguredTouchSound(context: self.context)
+            kyoPlayConfiguredTouchSound(context: self.context)
             self.openSettings(.kyoGram)
         case let .open(destination):
             self.openSettings(destination)

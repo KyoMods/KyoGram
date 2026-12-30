@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import UIKit
 import AsyncDisplayKit
 import TelegramCore
@@ -616,7 +616,7 @@ public class ChatMessageDateAndStatusNode: ASDisplayNode {
                 }
             }
             if let impressionCount = arguments.impressionCount {
-                let showExactViews = AstroChatOptions().contains(.exactViewCounts, accountId: arguments.context.account.peerId.toInt64())
+                let showExactViews = KyoChatOptions().contains(.exactViewCounts, accountId: arguments.context.account.peerId.toInt64())
                 let viewCountText = showExactViews ? String(impressionCount) : compactNumericCountString(impressionCount, decimalSeparator: arguments.presentationData.dateTimeFormat.decimalSeparator)
                 updatedDateText = viewCountText + " " + updatedDateText
             }
@@ -1584,7 +1584,7 @@ public class ChatMessageDateAndStatusNode: ASDisplayNode {
     }
 }
 
-private func chatMessageShowsReactionChips(accountId: Int64, areTags: Bool, options: AstroChatOptions = AstroChatOptions()) -> Bool {
+private func chatMessageShowsReactionChips(accountId: Int64, areTags: Bool, options: KyoChatOptions = KyoChatOptions()) -> Bool {
     areTags || !options.contains(.hideReactionChips, accountId: accountId)
 }
 
@@ -1594,7 +1594,7 @@ public struct ChatMediaReactionPresentation {
     public let showsChips: Bool
     public let standalone: ReactionsMessageAttribute?
 
-    public init(message: EngineRawMessage, accountPeerId: EnginePeer.Id, isPremium: Bool, forceInline: Bool, options: AstroChatOptions = AstroChatOptions()) {
+    public init(message: EngineRawMessage, accountPeerId: EnginePeer.Id, isPremium: Bool, forceInline: Bool, options: KyoChatOptions = KyoChatOptions()) {
         let areTags = message.areReactionsTags(accountPeerId: accountPeerId)
         self.showsChips = chatMessageShowsReactionChips(accountId: accountPeerId.toInt64(), areTags: areTags, options: options)
         if self.showsChips, !shouldDisplayInlineDateReactions(message: EngineMessage(message), isPremium: isPremium, forceInline: forceInline) {

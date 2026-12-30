@@ -28,7 +28,7 @@ swift_library(
         "//submodules/LocalMediaResources",
         "//submodules/ImageCompression",
         "//submodules/Camera",
-        "//KyoGram/AstroSettings",  # KYOGRAM: local video-message zoom settings
+        "//KyoGram/KyoSettings",  # KYOGRAM: local video-message zoom settings
         "//submodules/Camera/CameraLegacy",
         "//submodules/Camera/CameraNeo",
         "//submodules/Components/MultilineTextComponent",

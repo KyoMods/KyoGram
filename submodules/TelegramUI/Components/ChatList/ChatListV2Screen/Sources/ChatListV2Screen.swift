@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import UIKit
 import Display
 import SwiftSignalKit
@@ -113,12 +113,12 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
     private weak var sideListExpandedProfile: ViewController?
 
     private var presentationDataDisposable: Disposable?
-    private var astroAppearanceObserver: NSObjectProtocol?
+    private var kyoAppearanceObserver: NSObjectProtocol?
     // Accessed only from the main-queue settings observer and the screen's initial setup.
-    private var astroHidesStoryStrip = AstroChatListPreferences()[.hideStoryStrip]
-    private var astroCompactFolderTitles = AstroChatListPreferences()[.compactFolderTitles]
-    let astroHideAllChatsTab = ValuePromise(AstroChatListPreferences()[.hideAllChatsTab], ignoreRepeated: true)
-    var astroInitialFolderRestore = AstroChatListInitialFolderRestore()
+    private var kyoHidesStoryStrip = KyoChatListPreferences()[.hideStoryStrip]
+    private var kyoCompactFolderTitles = KyoChatListPreferences()[.compactFolderTitles]
+    let kyoHideAllChatsTab = ValuePromise(KyoChatListPreferences()[.hideAllChatsTab], ignoreRepeated: true)
+    var kyoInitialFolderRestore = KyoChatListInitialFolderRestore()
 
     var usesKyoFolderPreferences: Bool {
         guard case .chatList(.root) = self.location else { return false }
@@ -208,7 +208,7 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
             rootReadingLayout = false
         }
         func rowPresentation(_ presentationData: PresentationData, readingLayout: Bool) -> ChatListPresentationData {
-            return ChatListPresentationData(theme: presentationData.theme, fontSize: presentationData.listsFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameSortOrder: presentationData.nameSortOrder, nameDisplayOrder: presentationData.nameDisplayOrder, disableAnimations: true, astroReadingLayoutAvailable: readingLayout)
+            return ChatListPresentationData(theme: presentationData.theme, fontSize: presentationData.listsFontSize, strings: presentationData.strings, dateTimeFormat: presentationData.dateTimeFormat, nameSortOrder: presentationData.nameSortOrder, nameDisplayOrder: presentationData.nameDisplayOrder, disableAnimations: true, kyoReadingLayoutAvailable: readingLayout)
         }
         let shared = ChatListV2ScreenShared(
             context: context,
@@ -269,11 +269,11 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
         self.appliedPresentationData = presentationData
         // The Kyo switches do not emit a Telegram theme/language signal. Refresh cached
         // folder pages as well as the visible one, and close a reveal made under the old policy.
-        self.astroAppearanceObserver = NotificationCenter.default.addObserver(forName: ChatListPresentationData.astroAppearanceDidChange, object: nil, queue: .main) { [weak self] _ in
+        self.kyoAppearanceObserver = NotificationCenter.default.addObserver(forName: ChatListPresentationData.kyoAppearanceDidChange, object: nil, queue: .main) { [weak self] _ in
             guard let self else { return }
-            let hidden = AstroChatListPreferences()[.hideStoryStrip]
-            if self.astroHidesStoryStrip != hidden {
-                self.astroHidesStoryStrip = hidden
+            let hidden = KyoChatListPreferences()[.hideStoryStrip]
+            if self.kyoHidesStoryStrip != hidden {
+                self.kyoHidesStoryStrip = hidden
                 if let raw = self.shared.rawStorySubscriptions {
                     self.applyStorySubscriptions(raw)
                     self.shared.onStoriesUpdated?(.immediate)
@@ -283,15 +283,15 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
                 }
             }
             if self.usesKyoFolderPreferences {
-                let preferences = AstroChatListPreferences()
-                self.astroHideAllChatsTab.set(preferences[.hideAllChatsTab])
+                let preferences = KyoChatListPreferences()
+                self.kyoHideAllChatsTab.set(preferences[.hideAllChatsTab])
                 let compactTitles = preferences[.compactFolderTitles]
-                if self.astroCompactFolderTitles != compactTitles {
-                    self.astroCompactFolderTitles = compactTitles
+                if self.kyoCompactFolderTitles != compactTitles {
+                    self.kyoCompactFolderTitles = compactTitles
                     self.headerContentUpdated(transition: .immediate)
                 }
             }
-            if !self.shared.presentationData.hasCurrentAstroAppearance, let data = self.appliedPresentationData {
+            if !self.shared.presentationData.hasCurrentKyoAppearance, let data = self.appliedPresentationData {
                 updateRows(data, true)
             }
         }
@@ -409,8 +409,8 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
     }
 
     deinit {
-        if let astroAppearanceObserver = self.astroAppearanceObserver {
-            NotificationCenter.default.removeObserver(astroAppearanceObserver)
+        if let kyoAppearanceObserver = self.kyoAppearanceObserver {
+            NotificationCenter.default.removeObserver(kyoAppearanceObserver)
         }
         self.presentationDataDisposable?.dispose()
         self.sideListTopicIconsDisposable.dispose()
@@ -450,13 +450,13 @@ public final class ChatListV2Screen: ViewControllerComponentContainer, ChatListC
         guard case .chatList(.root) = self.location, !self.previewing, !self.isSideList else {
             return false
         }
-        return AstroSettings().hideTabBar
+        return KyoSettings().hideTabBar
     }
 
     override public func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         if case .chatList(.root) = self.location, !self.previewing, !self.isSideList,
-           let hidden = AstroSettings().chatDockHiddenOnAppearance(
+           let hidden = KyoSettings().chatDockHiddenOnAppearance(
                isSearching: self.isSearchActive,
                isEditing: self.shared.currentPageData.interactionHost.currentState.editing,
                isReordering: self.isReorderingFolders

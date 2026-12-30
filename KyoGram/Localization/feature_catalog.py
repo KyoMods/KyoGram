@@ -19,7 +19,7 @@ def feature_entries(root):
     ).decode("utf-8").split("\0")
     result = {}
     for location in paths:
-        if not location or location.startswith("KyoGram/AstroSettingsUI/"):
+        if not location or location.startswith("KyoGram/KyoSettingsUI/"):
             continue
         path = root / location
         if not path.is_file():

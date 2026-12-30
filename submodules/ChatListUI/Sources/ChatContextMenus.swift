@@ -1,4 +1,4 @@
-import AstroSettings
+import KyoSettings
 import Foundation
 import UIKit
 import SwiftSignalKit
@@ -139,7 +139,7 @@ public func chatContextMenuItems(context: AccountContext, peerId: EnginePeer.Id,
 
                     var items: [ContextMenuItem] = []
                     if case .chatList(filter: nil) = source, peerGroup == .root, let chatListController {
-                        items.append(contentsOf: astroDeviceChatPinMenuItems(context: context, peer: peer, isServerPinned: isPinned, parentController: chatListController))
+                        items.append(contentsOf: kyoDeviceChatPinMenuItems(context: context, peer: peer, isServerPinned: isPinned, parentController: chatListController))
                     }
 
                     if case let .search(search) = source {
@@ -373,7 +373,7 @@ public func chatContextMenuItems(context: AccountContext, peerId: EnginePeer.Id,
                         
                         if !isCommunity {
                             if peerId.namespace == Namespaces.Peer.CloudUser, peerId != context.account.peerId, !peerId.isRepliesOrVerificationCodes {
-                                let privacy = AstroPrivacySettings(accountId: context.account.peerId.toInt64())
+                                let privacy = KyoPrivacySettings(accountId: context.account.peerId.toInt64())
                                 let isException = privacy.hasGhostException(peerId: peerId.toInt64())
                                 if privacy.ghostMode || isException {
                                     let title = isException

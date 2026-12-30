@@ -40,4 +40,4 @@ take precedence. Increase Contrast uses Telegram’s original appearance. This
 setting changes neither native day/night scheduling nor the portable format.
 
 The structural, readability and profile-isolation XCTest suite is
-`//KyoGram/Tests:AstroDetailedThemeTests` (iOS Simulator).
+`//KyoGram/Tests:KyoDetailedThemeTests` (iOS Simulator).

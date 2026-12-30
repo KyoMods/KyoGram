@@ -13,7 +13,7 @@ swift_library(
     ],
     deps = [
         "//submodules/UrlWhitelist",
-        "//KyoGram/AstroSettings",  # KYOGRAM: local video playback layout
+        "//KyoGram/KyoSettings",  # KYOGRAM: local video playback layout
         "//submodules/SSignalKit/SwiftSignalKit:SwiftSignalKit",
         "//submodules/AsyncDisplayKit:AsyncDisplayKit",
         "//submodules/Display:Display",

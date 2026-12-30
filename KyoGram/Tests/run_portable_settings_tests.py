@@ -38,13 +38,13 @@ EXTRA_SOURCES = {
     ],
     "Sources/ChatControllerInteraction": [f"{CHAT}/Sources/KyoTextArrivalWindow.swift"],
     "Sources/ProfileModel": [f"{PROFILE}/Sources/ProfileNameLines.swift"],
-    "Sources/ChatListUI": [f"{CHAT_LIST}/Sources/AstroSearchWeekCardLayout.swift"],
+    "Sources/ChatListUI": [f"{CHAT_LIST}/Sources/KyoSearchWeekCardLayout.swift"],
     "Sources/ChatMessageItemCommon": [f"{CHAT_COMMON}/Sources/ChatMessageAuthorNameLine.swift"],
     "Sources/ChatTextInputPanelNode": [f"{COMPOSER}/Sources/KyoComposerControls.swift"],
     "Tests/RuntimePolicyTests": [
         f"{CHAT}/Tests/KyoTextArrivalWindowTests.swift",
         f"{PROFILE}/Tests/ProfileNameLinesTests.swift",
-        f"{CHAT_LIST}/Tests/AstroSearchWeekCardLayoutTests.swift",
+        f"{CHAT_LIST}/Tests/KyoSearchWeekCardLayoutTests.swift",
         f"{CHAT_COMMON}/Tests/ChatMessageAuthorNameLineTests.swift",
         f"{COMPOSER}/Tests/KyoComposerControlsTests.swift",
         f"{NOTIFICATIONS}/Sources/NotificationVoiceAttachmentPath.swift",
@@ -54,8 +54,8 @@ EXTRA_SOURCES = {
 PACKAGE = """// swift-tools-version: 5.7
 import PackageDescription
 let package = Package(name: "KyoGramPortableTests", targets: [
-    .target(name: "MergeLists"), .target(name: "AstroSettings"),
-    .testTarget(name: "CoverageTests", dependencies: ["AstroSettings", "MergeLists"]),
+    .target(name: "MergeLists"), .target(name: "KyoSettings"),
+    .testTarget(name: "CoverageTests", dependencies: ["KyoSettings", "MergeLists"]),
     .target(name: "SwiftSignalKit"), .target(name: "ChatControllerInteraction"), .target(name: "ProfileModel"), .target(name: "ChatListUI"), .target(name: "ChatMessageItemCommon"), .target(name: "ChatTextInputPanelNode"),
     .testTarget(name: "RuntimePolicyTests", dependencies: ["SwiftSignalKit", "ChatControllerInteraction", "ProfileModel", "ChatListUI", "ChatMessageItemCommon", "ChatTextInputPanelNode"])
 ])
@@ -71,17 +71,17 @@ def main():
         parser.error("--jobs must be positive")
     with tempfile.TemporaryDirectory(prefix="kyogram-portable-") as temp:
         p = Path(temp)
-        for directory in ("Sources/AstroSettings", "Sources/MergeLists", "Tests/CoverageTests"):
+        for directory in ("Sources/KyoSettings", "Sources/MergeLists", "Tests/CoverageTests"):
             (p / directory).mkdir(parents=True)
-        for f in sorted((KYO / "AstroSettings").glob("*.swift")):
+        for f in sorted((KYO / "KyoSettings").glob("*.swift")):
             # Excluded only from this package, not the normal Apple build.
-            if f.stem not in {"AstroStorageCopy", "AstroStartupStorage"}:
-                shutil.copyfile(f, p / "Sources/AstroSettings" / f.name)
+            if f.stem not in {"KyoStorageCopy", "KyoStartupStorage"}:
+                shutil.copyfile(f, p / "Sources/KyoSettings" / f.name)
         for name in ("Identifiable.swift", "MergeLists.swift"):
             shutil.copyfile(ROOT / "submodules/MergeLists/Sources" / name, p / "Sources/MergeLists" / name)
-        for directory, names, suffix in (("AstroSettingsUI", MENU, ""), ("Tests", SUITES, "Tests")):
+        for directory, names, suffix in (("KyoSettingsUI", MENU, ""), ("Tests", SUITES, "Tests")):
             for name in names:
-                file = f"Astro{name}{suffix}.swift"
+                file = f"Kyo{name}{suffix}.swift"
                 shutil.copyfile(KYO / directory / file, p / "Tests/CoverageTests" / file)
         # This suite conditionally compiles its real UIKit cases only on iOS.
         shutil.copyfile(KYO / "Tests/KyoProfileVisualTests.swift", p / "Tests/CoverageTests/KyoProfileVisualTests.swift")

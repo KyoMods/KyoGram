@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import UIKit
 import Display
 import ComponentFlow
@@ -49,7 +49,7 @@ final class ProfileHeaderView: UIView {
     private let avatar = ComponentView<Empty>()
     private var photoRingAppearance: (accountRecordId: Int64, size: CGSize, color: UIColor)?
     private var photoAccentRing: CAShapeLayer?
-    private var photoDecorationObserver: AstroProfileDecorationAccessibilityObserver?
+    private var photoDecorationObserver: KyoProfileDecorationAccessibilityObserver?
     /// The avatar as the chat's expansion lends it: framed to the circle on screen, the 120 pt avatar inside scaled to
     /// it (slice 2a's suction), so its bounds are always its on-screen size.
     let avatarContainer = ContextControllerSourceView()
@@ -99,10 +99,10 @@ final class ProfileHeaderView: UIView {
     var panePinnedFraction: CGFloat = 0.0
     /// The last layout's rest geometry, for the per-scroll pass (`scroll` is overwritten there).
     var restGeometry: ProfileCollapseInput?
-    private var identityCard: AstroProfileIdentityCardView?
+    private var identityCard: KyoProfileIdentityCardView?
     private var identityCardFrame = CGRect.zero
-    private var bubbleBackdrop: AstroProfileBubbleBackdropView?
-    private var ownBubbles: AstroOwnProfileBubbles?
+    private var bubbleBackdrop: KyoProfileBubbleBackdropView?
+    private var ownBubbles: KyoOwnProfileBubbles?
     private var bubbleAccountRecordId: Int64?
     private var bubbleRegion: CGRect?
     private var bubbleTint: UIColor?
@@ -116,12 +116,12 @@ final class ProfileHeaderView: UIView {
         let accountRecordId = context.account.id.int64
         if self.bubbleAccountRecordId != accountRecordId || self.ownBubbles == nil {
             self.removeOwnProfileBubbles()
-            let backdrop = AstroProfileBubbleBackdropView(frame: .zero)
+            let backdrop = KyoProfileBubbleBackdropView(frame: .zero)
             backdrop.isUserInteractionEnabled = false
             backdrop.accessibilityElementsHidden = true
             self.insertSubview(backdrop, belowSubview: self.avatarContainer)
             self.bubbleBackdrop = backdrop
-            self.ownBubbles = AstroOwnProfileBubbles(context: context, backdrop: backdrop)
+            self.ownBubbles = KyoOwnProfileBubbles(context: context, backdrop: backdrop)
             self.bubbleAccountRecordId = accountRecordId
         }
         self.bubbleBackdrop?.frame = region
@@ -141,17 +141,17 @@ final class ProfileHeaderView: UIView {
     }
 
     // Only the profile page configures this decoration; the Settings header shares this view.
-    func updateIdentityCard(_ placement: AstroProfileCardLayout.Placement?, theme: PresentationTheme, hasCoverColor: Bool) {
+    func updateIdentityCard(_ placement: KyoProfileCardLayout.Placement?, theme: PresentationTheme, hasCoverColor: Bool) {
         guard let placement else {
             self.identityCard?.removeFromSuperview()
             self.identityCard = nil
             return
         }
-        let card: AstroProfileIdentityCardView
+        let card: KyoProfileIdentityCardView
         if let current = self.identityCard {
             card = current
         } else {
-            card = AstroProfileIdentityCardView(frame: .zero)
+            card = KyoProfileIdentityCardView(frame: .zero)
             self.insertSubview(card, at: 0)
             self.identityCard = card
         }
@@ -209,8 +209,8 @@ final class ProfileHeaderView: UIView {
 
     private func refreshPhotoAccentRing() {
         guard let appearance = self.photoRingAppearance, let avatarView = self.avatar.view,
-              let pathFrame = AstroProfilePreferences.ownPhotoAccentRingFrame(size: appearance.size),
-              AstroProfilePreferences().usesDecoration(.avatarRing, accountRecordId: appearance.accountRecordId, hasExistingContent: true, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled) else {
+              let pathFrame = KyoProfilePreferences.ownPhotoAccentRingFrame(size: appearance.size),
+              KyoProfilePreferences().usesDecoration(.avatarRing, accountRecordId: appearance.accountRecordId, hasExistingContent: true, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled) else {
             if let ring = self.photoAccentRing {
                 ring.removeFromSuperlayer()
                 self.photoAccentRing = nil
@@ -655,7 +655,7 @@ final class ProfileHeaderView: UIView {
            ProfileHeaderView.avatarOverride(snapshot) == nil {
             self.photoRingAppearance = (context.account.id.int64, avatarSize, theme.list.itemAccentColor)
             if self.photoDecorationObserver == nil {
-                self.photoDecorationObserver = AstroProfileDecorationAccessibilityObserver { [weak self] in
+                self.photoDecorationObserver = KyoProfileDecorationAccessibilityObserver { [weak self] in
                     self?.refreshPhotoAccentRing()
                 }
             }
@@ -1092,7 +1092,7 @@ final class ProfileHeaderView: UIView {
             let frame = self.identityCardFrame
             writer.center(card, CGPoint(x: frame.midX, y: frame.midY - scroll + childScroll))
             let hidden = hidesAvatarForPhoto || self.hidesAvatarForStories || self.hidesTitleForSearch
-            writer.alpha(card, hidden ? 0 : AstroProfileCardLayout.opacity(contentOffset: scroll))
+            writer.alpha(card, hidden ? 0 : KyoProfileCardLayout.opacity(contentOffset: scroll))
         }
 
         // The avatar, drawn into the island (F §3.7): the circle on screen, the 120 pt avatar scaled into it, its soft

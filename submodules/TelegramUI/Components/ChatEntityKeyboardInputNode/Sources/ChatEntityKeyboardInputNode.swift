@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import UIKit
 import Display
 import AsyncDisplayKit
@@ -193,7 +193,7 @@ public final class ChatEntityKeyboardInputNode: ChatInputNode {
             areUnicodeEmojiEnabled: true,
             areCustomEmojiEnabled: areCustomEmojiEnabled,
             chatPeerId: chatPeerId,
-            preferUnicodeFirst: AstroChatOptions().contains(.unicodeEmojiFirst, accountId: context.account.peerId.toInt64()),
+            preferUnicodeFirst: KyoChatOptions().contains(.unicodeEmojiFirst, accountId: context.account.peerId.toInt64()),
             hasSearch: hasSearch,
             forceHasPremium: forceHasPremium,
             hideBackground: hideBackground,
@@ -201,7 +201,7 @@ public final class ChatEntityKeyboardInputNode: ChatInputNode {
         )
 
         let stickerNamespaces: [ItemCollectionId.Namespace] = [Namespaces.ItemCollection.CloudStickerPacks]
-        let stickerOrderedItemListCollectionIds: [Int32] = [Namespaces.OrderedItemList.CloudSavedStickers, Namespaces.OrderedItemList.CloudRecentStickers, Namespaces.OrderedItemList.CloudAllPremiumStickers, AstroDeviceStickerFavorite.collectionId]
+        let stickerOrderedItemListCollectionIds: [Int32] = [Namespaces.OrderedItemList.CloudSavedStickers, Namespaces.OrderedItemList.CloudRecentStickers, Namespaces.OrderedItemList.CloudAllPremiumStickers, KyoDeviceStickerFavorite.collectionId]
 
         let strings = context.sharedContext.currentPresentationData.with({ $0 }).strings
 
@@ -2950,11 +2950,11 @@ public final class EmojiContentPeekBehaviorImpl: EmojiContentPeekBehavior {
                     }
 
                     let installedPack = groupId.base as? ItemCollectionId
-                    let isLocalGroup = groupId == AnyHashable(AstroDeviceStickerFavorite.groupId)
+                    let isLocalGroup = groupId == AnyHashable(KyoDeviceStickerFavorite.groupId)
                     let canShowLocalFavorite = chatPeerId != nil && file.isSticker && !file.isPremiumSticker
                         && (isLocalGroup || installedPack?.namespace == Namespaces.ItemCollection.CloudStickerPacks)
                     let localFavoriteState: Signal<(saved: Bool, canAdd: Bool), NoError> = canShowLocalFavorite
-                        ? astroDeviceStickerFavoriteState(postbox: context.account.postbox, fileId: file.fileId, installedPack: installedPack) : .single((false, false))
+                        ? kyoDeviceStickerFavoriteState(postbox: context.account.postbox, fileId: file.fileId, installedPack: installedPack) : .single((false, false))
 
                     return combineLatest(
                         context.engine.stickers.isStickerSaved(id: file.fileId),
@@ -3050,7 +3050,7 @@ public final class EmojiContentPeekBehaviorImpl: EmojiContentPeekBehavior {
                                 let isLocalFavorite = localFavoriteState.saved
                                 menuItems.append(.action(ContextMenuActionItem(text: isLocalFavorite ? "Remove from Device Favorites" : "Favorite on This Device", icon: { _ in nil }, action: { _, dismiss in
                                     dismiss(.default)
-                                    let _ = (astroSetDeviceStickerFavorite(postbox: context.account.postbox, fileId: file.fileId, installedPack: installedPack, saved: !isLocalFavorite)
+                                    let _ = (kyoSetDeviceStickerFavorite(postbox: context.account.postbox, fileId: file.fileId, installedPack: installedPack, saved: !isLocalFavorite)
                                     |> deliverOnMainQueue).startStandalone(next: { result in
                                         let text: String
                                         switch result {

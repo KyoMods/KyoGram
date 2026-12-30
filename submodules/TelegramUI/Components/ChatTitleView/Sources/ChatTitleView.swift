@@ -11,7 +11,7 @@ import ActivityIndicator
 import TelegramStringFormatting
 import PeerPresenceStatusManager
 import ChatTitleActivityNode
-import AstroSettings
+import KyoSettings
 import LocalizedPeerData
 import PhoneNumberFormat
 import AnimatedCountLabelNode
@@ -766,7 +766,7 @@ public final class ChatTitleView: UIView, NavigationBarTitleView {
         }
         
         let reduceMotion = UIAccessibility.isReduceMotionEnabled
-        let typingStyle: ChatTypingIndicatorStyle = reduceMotion ? .stationary : (AstroChatEffectsPreferences.shared.usesMotionEffect(.typingWave, accountId: self.context.account.id.int64, reduceMotion: reduceMotion) ? .wave : .standard)
+        let typingStyle: ChatTypingIndicatorStyle = reduceMotion ? .stationary : (KyoChatEffectsPreferences.shared.usesMotionEffect(.typingWave, accountId: self.context.account.id.int64, reduceMotion: reduceMotion) ? .wave : .standard)
         if self.activityNode.transitionToState(state, animation: enableAnimation && !reduceMotion ? .slide : .none, typingStyle: typingStyle) {
             if !self.manualLayout, let size = self.validLayout {
                 let _ = self.updateLayout(availableSize: size, transition: enableAnimation && !reduceMotion ? .animated(duration: 0.3, curve: .spring) : .immediate)

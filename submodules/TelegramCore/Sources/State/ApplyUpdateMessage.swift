@@ -1,4 +1,4 @@
-import AstroSettings
+import KyoSettings
 import Foundation
 internal import TelegramApi
 import Postbox
@@ -167,7 +167,7 @@ func applyMediaResourceChanges(from: RichTextMessageAttribute, to: RichTextMessa
 
 /// A successful ordinary private reply is an opt-in acknowledgement of the
 /// incoming message it directly addresses; never infer that newer messages were read.
-private func astroMarkReadAfterDeliveredReply(
+private func kyoMarkReadAfterDeliveredReply(
     transaction: Transaction,
     stateManager: AccountStateManager,
     accountPeerId: PeerId,
@@ -181,7 +181,7 @@ private func astroMarkReadAfterDeliveredReply(
           peerId != accountPeerId, !peerId.isRepliesOrVerificationCodes,
           sentMessage.id.namespace == Namespaces.Message.Local, sentMessage.scheduleTime == nil,
           sentMessage.threadId == nil, sentMessage.forwardInfo == nil,
-          AstroPrivacySettings(accountId: accountPeerId.toInt64()).markPrivateChatReadAfterReply,
+          KyoPrivacySettings(accountId: accountPeerId.toInt64()).markPrivateChatReadAfterReply,
           let reply = sentMessage.attributes.compactMap({ $0 as? ReplyMessageAttribute }).first,
           reply.messageId.peerId == peerId, reply.messageId.namespace == Namespaces.Message.Cloud,
           let incoming = transaction.getMessage(reply.messageId), incoming.flags.contains(.Incoming),
@@ -267,7 +267,7 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
         }
         
         var updatedMessage: StoreMessage?
-        var astroAcknowledgedText: (pending: Message, id: Int32, timestamp: Int32)?
+        var kyoAcknowledgedText: (pending: Message, id: Int32, timestamp: Int32)?
         
         var bubbleUpEmojiOrStickersets: [ItemCollectionId] = []
         
@@ -289,8 +289,8 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
                 text = updatedMessage.text
                 forwardInfo = updatedMessage.forwardInfo
                 threadId = updatedMessage.threadId
-                if case let .Id(id) = updatedMessage.id, astroIsOrdinaryTextAcknowledgment(updatedMessage, accountPeerId: accountPeerId) {
-                    astroAcknowledgedText = (currentMessage, id.id, updatedMessage.timestamp)
+                if case let .Id(id) = updatedMessage.id, kyoIsOrdinaryTextAcknowledgment(updatedMessage, accountPeerId: accountPeerId) {
+                    kyoAcknowledgedText = (currentMessage, id.id, updatedMessage.timestamp)
                 }
             } else if case let .updateShortSentMessage(updateShortSentMessageData) = result {
                 let (_, _, _, _, _, apiMedia, entities, ttlPeriod) = (updateShortSentMessageData.flags, updateShortSentMessageData.id, updateShortSentMessageData.pts, updateShortSentMessageData.ptsCount, updateShortSentMessageData.date, updateShortSentMessageData.media, updateShortSentMessageData.entities, updateShortSentMessageData.ttlPeriod)
@@ -301,7 +301,7 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
                 let entitiesFlag: Int32 = 1 << 7
                 if flags & outgoingFlag != 0, flags & ~(outgoingFlag | entitiesFlag) == 0,
                    apiMedia == nil, ttlPeriod == nil {
-                    astroAcknowledgedText = (currentMessage, updateShortSentMessageData.id, updateShortSentMessageData.date)
+                    kyoAcknowledgedText = (currentMessage, updateShortSentMessageData.id, updateShortSentMessageData.date)
                 }
                 let (mediaValue, _, nonPremium, hasSpoiler, _, _) = textMediaAndExpirationTimerFromApiMedia(apiMedia, currentMessage.id.peerId)
                 if let mediaValue = mediaValue {
@@ -539,10 +539,10 @@ func applyUpdateMessage(postbox: Postbox, stateManager: AccountStateManager, mes
         
         if let updatedMessage, case let .Id(id) = updatedMessage.id {
             let isPendingProcessing = updatedMessage.attributes.contains { $0 is PendingProcessingMessageAttribute }
-            if !isPendingProcessing, let evidence = astroAcknowledgedText, evidence.id == id.id {
-                astroRecordOwnTextDelivery(transaction: transaction, accountPeerId: accountPeerId, sentMessage: evidence.pending, deliveredId: id, deliveredTimestamp: evidence.timestamp)
+            if !isPendingProcessing, let evidence = kyoAcknowledgedText, evidence.id == id.id {
+                kyoRecordOwnTextDelivery(transaction: transaction, accountPeerId: accountPeerId, sentMessage: evidence.pending, deliveredId: id, deliveredTimestamp: evidence.timestamp)
             }
-            astroMarkReadAfterDeliveredReply(transaction: transaction, stateManager: stateManager, accountPeerId: accountPeerId, sentMessage: message, deliveredId: id, isPendingProcessing: isPendingProcessing)
+            kyoMarkReadAfterDeliveredReply(transaction: transaction, stateManager: stateManager, accountPeerId: accountPeerId, sentMessage: message, deliveredId: id, isPendingProcessing: isPendingProcessing)
             pendingMessageEvent(PeerPendingMessageDelivered(
                 id: id,
                 isSilent: updatedMessage.attributes.contains(where: { attribute in
@@ -764,7 +764,7 @@ func applyUpdateGroupMessages(postbox: Postbox, stateManager: AccountStateManage
                 return nil
             }
             let isPendingProcessing = updatedMessage.attributes.contains { $0 is PendingProcessingMessageAttribute }
-            astroMarkReadAfterDeliveredReply(transaction: transaction, stateManager: stateManager, accountPeerId: stateManager.accountPeerId, sentMessage: message, deliveredId: id, isPendingProcessing: isPendingProcessing)
+            kyoMarkReadAfterDeliveredReply(transaction: transaction, stateManager: stateManager, accountPeerId: stateManager.accountPeerId, sentMessage: message, deliveredId: id, isPendingProcessing: isPendingProcessing)
             return PeerPendingMessageDelivered(
                 id: id,
                 isSilent: updatedMessage.attributes.contains(where: { attribute in

@@ -768,7 +768,7 @@ public final class ManagedAudioSessionImpl: NSObject, ManagedAudioSession {
         
         let wasPlaybackActive = self.currentTypeAndOutputMode?.0.isPlay ?? false
         self.currentTypeAndOutputMode = nil
-        self.astroMicrophoneOverrideActive = false
+        self.kyoMicrophoneOverrideActive = false
         
         managedAudioSessionLog("ManagedAudioSession setting active false")
         do {
@@ -858,10 +858,10 @@ public final class ManagedAudioSessionImpl: NSObject, ManagedAudioSession {
         applyVoiceChatOutputModeToAudioSession(outputMode: outputMode)
     }
     
-    private var astroMicrophoneOverrideActive = false
+    private var kyoMicrophoneOverrideActive = false
 
     private func setupOutputMode(_ outputMode: AudioSessionOutputMode, type: ManagedAudioSessionType) throws {
-        try applyAudioSessionOutputMode(outputMode, type: type, isHeadsetPluggedIn: self.isHeadsetPluggedInValue, builtInOverrideActive: &self.astroMicrophoneOverrideActive)
+        try applyAudioSessionOutputMode(outputMode, type: type, isHeadsetPluggedIn: self.isHeadsetPluggedInValue, builtInOverrideActive: &self.kyoMicrophoneOverrideActive)
     }
     
     private func activate() {

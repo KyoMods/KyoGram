@@ -11,7 +11,7 @@ private enum ApplicationSpecificPreferencesKeyValues: Int32 {
     case textProcessingEditingState = 22
     case walletState = 23
     // KyoGram 13.0 already persisted notification privacy at 24. Keep it across upgrades.
-    case astroNotificationDisplaySettings = 24
+    case kyoNotificationDisplaySettings = 24
     // The global QR look is new in 13.5; its fork-local key must never alias the saved privacy preference.
     case qrStudioLook = 0x4B59_0001
     case qrStudioPeerLook = 25
@@ -31,7 +31,7 @@ public struct ApplicationSpecificPreferencesKeys {
     public static let mediaAutoSaveSettings: EngineDataBuffer = applicationSpecificPreferencesKey(ApplicationSpecificPreferencesKeyValues.mediaAutoSaveSettings.rawValue)
     public static let ageVerificationState: EngineDataBuffer = applicationSpecificPreferencesKey(ApplicationSpecificPreferencesKeyValues.ageVerificationState.rawValue)
     public static let walletState: EngineDataBuffer = applicationSpecificPreferencesKey(ApplicationSpecificPreferencesKeyValues.walletState.rawValue)
-    public static let astroNotificationDisplaySettings: EngineDataBuffer = applicationSpecificPreferencesKey(ApplicationSpecificPreferencesKeyValues.astroNotificationDisplaySettings.rawValue)
+    public static let kyoNotificationDisplaySettings: EngineDataBuffer = applicationSpecificPreferencesKey(ApplicationSpecificPreferencesKeyValues.kyoNotificationDisplaySettings.rawValue)
     public static let qrStudioLook: EngineDataBuffer = applicationSpecificPreferencesKey(ApplicationSpecificPreferencesKeyValues.qrStudioLook.rawValue)
     /// The messages whose derived data holds a message widget's storage (MessageWidgetStorage), for "Clear cache".
     public static let messageWidgetStorageIndex: EngineDataBuffer = applicationSpecificPreferencesKey(ApplicationSpecificPreferencesKeyValues.messageWidgetStorageIndex.rawValue)

@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings // KYOGRAM: Respect per-account observed presence settings.
+import KyoSettings // KYOGRAM: Respect per-account observed presence settings.
 import UIKit
 import TelegramCore
 import SwiftSignalKit
@@ -1264,7 +1264,7 @@ public func peerInfoScreenData(
                             let timestamp = CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970
                             var (text, isActivity) = stringAndActivityForUserPresence(strings: strings, dateTimeFormat: dateTimeFormat, presence: EnginePeer.Presence(presence), relativeTo: Int32(timestamp), expanded: true)
                             // KYOGRAM: Show a local observation only when exact presence is unavailable.
-                            if !isActivity, AstroSettings().saveObservedActivity(accountId: context.account.peerId.toInt64()), let observed = manager.observedTimestamp, observed <= Int32(timestamp) {
+                            if !isActivity, KyoSettings().saveObservedActivity(accountId: context.account.peerId.toInt64()), let observed = manager.observedTimestamp, observed <= Int32(timestamp) {
                                 switch presence.status {
                                 case .none, .recently, .lastWeek, .lastMonth:
                                     let approximate = EnginePeer.Presence(status: .present(until: observed), lastActivity: 0)
@@ -1313,7 +1313,7 @@ public func peerInfoScreenData(
                 }
                 |> distinctUntilChanged)
                 // KYOGRAM: Observe the same account-scoped value used by the chat title.
-                let disposable = combineLatest(presenceSignal, astroObservedActivity(account: context.account, peerId: userPeerId)).start(next: { inputData, observedTimestamp in
+                let disposable = combineLatest(presenceSignal, kyoObservedActivity(account: context.account, peerId: userPeerId)).start(next: { inputData, observedTimestamp in
                     let _ = manager.with { $0.observedTimestamp = observedTimestamp }
                     switch inputData {
                     case let .bot(subscriberCount):
@@ -1347,7 +1347,7 @@ public func peerInfoScreenData(
                                     // KYOGRAM: Refresh the approximate relative time while the profile stays open.
                                     let now = Int32(CFAbsoluteTimeGetCurrent() + NSTimeIntervalSince1970)
                                     let (_, online) = stringAndActivityForUserPresence(strings: strings, dateTimeFormat: dateTimeFormat, presence: EnginePeer.Presence(presence), relativeTo: now, expanded: true)
-                                    if !online, AstroSettings().saveObservedActivity(accountId: context.account.peerId.toInt64()), let observed = observedTimestamp, observed <= now {
+                                    if !online, KyoSettings().saveObservedActivity(accountId: context.account.peerId.toInt64()), let observed = observedTimestamp, observed <= now {
                                         switch presence.status {
                                         case .none, .recently, .lastWeek, .lastMonth:
                                             updateManager.reset(presence: EnginePeer.Presence(status: .present(until: min(observed, now - 1)), lastActivity: 0))

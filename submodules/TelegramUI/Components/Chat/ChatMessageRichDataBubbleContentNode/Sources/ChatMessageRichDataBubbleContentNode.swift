@@ -18,7 +18,7 @@ import TextSelectionNode
 import StreamingTextReveal
 import ShimmeringLinkNode
 import WalletContext
-import AstroSettings
+import KyoSettings
 import ChatMessageActionButtonsNode
 
 public class ChatMessageRichDataBubbleContentNode: ChatMessageBubbleContentNode {
@@ -907,14 +907,14 @@ public class ChatMessageRichDataBubbleContentNode: ChatMessageBubbleContentNode 
                 let buttonSuccessForegroundColor = isIncoming ? buttonSuccessColor : UIColor.white
                 
                 // Async layout reads only the stored preference. The UIKit pill resolves accessibility when painted.
-                let glassStyle = AstroChatEffectsPreferences.shared.inlineButtonGlass(accountId: item.context.account.id.int64)
+                let glassStyle = KyoChatEffectsPreferences.shared.inlineButtonGlass(accountId: item.context.account.id.int64)
                 let chatButtonGlassTint: ((InstantPageButton) -> UIColor?)?
                 if glassStyle == .stock {
                     chatButtonGlassTint = nil
                 } else {
                     let tint: UIColor = glassStyle == .tinted ? item.presentationData.theme.theme.list.itemAccentColor.withAlphaComponent(0.26) : .clear
                     chatButtonGlassTint = { button in
-                        guard astroAllowsInlineButtonGlassAction(button.action) else { return nil }
+                        guard kyoAllowsInlineButtonGlassAction(button.action) else { return nil }
                         return tint
                     }
                 }

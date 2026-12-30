@@ -11,8 +11,8 @@ swift_library(
     ],
     deps = [
         # KYOGRAM: Settings entry point.
-        "//KyoGram/AstroSettingsUI",
-        "//KyoGram/AstroSettings:AstroSettings",  # KYOGRAM: observed presence preference
+        "//KyoGram/KyoSettingsUI",
+        "//KyoGram/KyoSettings:KyoSettings",  # KYOGRAM: observed presence preference
         "//submodules/UrlWhitelist",
         "//submodules/TelegramUI/Components/NavigationBarNode",
         "//submodules/TelegramUI/Components/NavigationBarComponent",

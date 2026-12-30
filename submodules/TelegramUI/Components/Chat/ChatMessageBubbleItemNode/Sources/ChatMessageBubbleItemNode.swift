@@ -1,5 +1,5 @@
 import Foundation
-import AstroSettings
+import KyoSettings
 import UIKit
 import AsyncDisplayKit
 import Display
@@ -517,7 +517,7 @@ private func contentNodeMessagesAndClassesForItem(_ item: ChatMessageItem) -> ([
     }
     
     let hideReactionChips = !firstMessage.areReactionsTags(accountPeerId: item.context.account.peerId)
-        && AstroChatOptions().contains(.hideReactionChips, accountId: item.context.account.peerId.toInt64())
+        && KyoChatOptions().contains(.hideReactionChips, accountId: item.context.account.peerId.toInt64())
     if !hideReactionChips && !reactionsAreInline && !hideAllAdditionalInfo, let reactionsAttribute = mergedMessageReactions(attributes: firstMessage.attributes, isTags: firstMessage.areReactionsTags(accountPeerId: item.context.account.peerId)), !reactionsAttribute.reactions.isEmpty {
         if result.last?.1 == ChatMessageTextBubbleContentNode.self {
         } else if item.bubbleStyle == .bubblelessCard && result.last?.1 != ChatMessageCommentFooterContentNode.self {
@@ -796,10 +796,10 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
     /// this, since no further call will arrive to reset it.
     private var trailingItemSpaceOffset: CGFloat = 0.0
     private let backgroundWallpaperNode: ChatMessageBubbleBackdrop
-    private var astroTintCanUseLayout = false
+    private var kyoTintCanUseLayout = false
     private let backgroundNode: ChatMessageBackground
     private var backgroundHighlightNode: ChatMessageBackground?
-    private var astroGlowNode: ASImageNode?
+    private var kyoGlowNode: ASImageNode?
     private let shadowNode: ChatMessageShadowNode
     private var clippingNode: ChatMessageBubbleClippingNode
     /// Without bubbles, a card's outline (polls, checklists, giveaways, calls); nil for every other message.
@@ -940,7 +940,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
     
     private var replyRecognizer: ChatSwipeToReplyRecognizer?
     private var currentSwipeAction: ChatControllerInteractionSwipeAction?
-    private var astroCurrentSwipeChoice: AstroMessageSwipeChoice = .reply
+    private var kyoCurrentSwipeChoice: KyoMessageSwipeChoice = .reply
     
     override public var visibility: ListViewItemNodeVisibility {
         didSet {
@@ -1132,7 +1132,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             guard let self, let item = self.item else {
                 return
             }
-            self.syncAstroGlowVisibility(isExtracted: isExtractedToContextPreview)
+            self.syncKyoGlowVisibility(isExtracted: isExtractedToContextPreview)
             for contentNode in self.contentNodes {
                 contentNode.willUpdateIsExtractedToContextPreview(isExtractedToContextPreview)
             }
@@ -1150,10 +1150,10 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             // The outgoing send flight publishes only the committed extraction callback.
             // A layout while the bubble is flying hides its halo; restore it on landing
             // even when the row keeps its frame and receives no subsequent layout.
-            self.syncAstroGlowVisibility(isExtracted: isExtractedToContextPreview)
+            self.syncKyoGlowVisibility(isExtracted: isExtractedToContextPreview)
             self.backgroundWallpaperNode.setMaskMode(self.backgroundMaskMode)
             self.backgroundNode.setMaskMode(self.backgroundMaskMode)
-            self.refreshAstroMessageMaterialTint()
+            self.refreshKyoMessageMaterialTint()
             if !isExtractedToContextPreview, let (rect, size) = self.absoluteRect {
                 self.updateAbsoluteRect(rect, within: size)
             }
@@ -1192,7 +1192,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
     override public func cancelInsertionAnimations() {
         self.shadowNode.layer.removeAllAnimations()
         for case let textNode as ChatMessageTextBubbleContentNode in self.contentNodes {
-            textNode.cancelAstroTextArrival()
+            textNode.cancelKyoTextArrival()
         }
 
         func process(node: ASDisplayNode) {
@@ -1267,12 +1267,12 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         }
         
         process(node: self)
-        self.animateAstroTextArrivalIfEnabled()
+        self.animateKyoTextArrivalIfEnabled()
     }
 
     override public func animateArrival() {
         super.animateArrival()
-        self.animateAstroTextArrivalIfEnabled()
+        self.animateKyoTextArrivalIfEnabled()
     }
 
     private var lastTextArrivalStableId: UInt32?
@@ -1281,16 +1281,16 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         guard let item = self.item, !item.presentationData.isPreview, !self.isStreamingContent else {
             return false
         }
-        return AstroChatEffectsPreferences.shared.usesMotionEffect(.risingMessageText, accountId: item.context.account.id.int64, reduceMotion: UIAccessibility.isReduceMotionEnabled || UIAccessibility.isVoiceOverRunning || item.context.sharedContext.currentPresentationData.with { $0.reduceMotion })
+        return KyoChatEffectsPreferences.shared.usesMotionEffect(.risingMessageText, accountId: item.context.account.id.int64, reduceMotion: UIAccessibility.isReduceMotionEnabled || UIAccessibility.isVoiceOverRunning || item.context.sharedContext.currentPresentationData.with { $0.reduceMotion })
     }
 
-    public func animateAstroTextArrivalIfEnabled() {
+    public func animateKyoTextArrivalIfEnabled() {
         // Incoming nodes own their animation when their glyphs are visible. Generic row
         // callbacks also run during some history loads and are not an incoming-event signal.
         guard let message = self.item?.message, !message.flags.contains(.Incoming),
               self.usesSmoothTextArrival, self.lastTextArrivalStableId != message.stableId else { return }
         for case let textNode as ChatMessageTextBubbleContentNode in self.contentNodes {
-            if textNode.animateAstroTextArrival() {
+            if textNode.animateKyoTextArrival() {
                 self.lastTextArrivalStableId = message.stableId
             }
         }
@@ -1320,7 +1320,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 })
             }
         }
-        self.animateAstroTextArrivalIfEnabled()
+        self.animateKyoTextArrivalIfEnabled()
     }
     
     public func animateFromLoadingPlaceholder(delay: Double, transition: ContainedViewLayoutTransition) {
@@ -1702,19 +1702,19 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     return false
                 }
                 
-                let choice = AstroChatOptions().swipeChoice(accountId: item.context.account.peerId.toInt64())
+                let choice = KyoChatOptions().swipeChoice(accountId: item.context.account.peerId.toInt64())
                 guard choice != .off else { return false }
                 if choice != .reply {
                     guard item.message.id.namespace == Namespaces.Message.Cloud else { return false }
                     if choice == .select {
-                        guard item.controllerInteraction.astroCanSwipeSelectMessage?(item.message) == true else { return false }
+                        guard item.controllerInteraction.kyoCanSwipeSelectMessage?(item.message) == true else { return false }
                     }
                     if choice == .reaction {
                         guard !item.message.areReactionsTags(accountPeerId: item.context.account.peerId),
                               canAddMessageReactions(message: EngineMessage(item.message)) else { return false }
                     }
                 }
-                strongSelf.astroCurrentSwipeChoice = choice
+                strongSelf.kyoCurrentSwipeChoice = choice
                 let action = item.controllerInteraction.canSetupReply(item.message)
                 strongSelf.currentSwipeAction = action
                 if case .none = action {
@@ -1960,7 +1960,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             if case .peer = item.chatLocation, !isPreview, !isEphemeralMessage,
                firstMessage.adAttribute == nil, !firstMessage.media.contains(where: { $0 is TelegramMediaAction }),
                firstMessage.id.peerId == chatLocationPeerId, let channel = firstMessage.peers[chatLocationPeerId] as? TelegramChannel, case .broadcast = channel.info {
-                isWideChannelPost = AstroChatOptions().contains(.wideChannelPosts, accountId: item.context.account.peerId.toInt64())
+                isWideChannelPost = KyoChatOptions().contains(.wideChannelPosts, accountId: item.context.account.peerId.toInt64())
             } else {
                 isWideChannelPost = false
             }
@@ -2358,7 +2358,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         }
         
         if isWideChannelPost && !bubbleStyle.isBubbleless && !isUnsupportedContent {
-            maximumContentWidth = AstroChatOptions.channelPostContentWidth(safeWidth: baseWidth, edgeInset: layoutConstants.bubble.edgeInset,
+            maximumContentWidth = KyoChatOptions.channelPostContentWidth(safeWidth: baseWidth, edgeInset: layoutConstants.bubble.edgeInset,
                 contentInsets: layoutConstants.bubble.contentInsets.left + layoutConstants.bubble.contentInsets.right,
                 avatarInset: avatarInset, selectionInset: item.content.isInSelection ? max(0, chatMessageSelectionContentOffset(incoming: incoming, bubbleMode: item.presentationData.chatBubbleCorners.bubbleMode)) : 0,
                 deliveryInset: deliveryFailedInset, hasSideControl: (needsShareButton || needsSummarizeButton) && !isSidePanelOpen)
@@ -2783,7 +2783,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         
         let bubbleReactions: ReactionsMessageAttribute
         let hideReactionChips = !item.message.areReactionsTags(accountPeerId: item.context.account.peerId)
-            && AstroChatOptions().contains(.hideReactionChips, accountId: item.context.account.peerId.toInt64())
+            && KyoChatOptions().contains(.hideReactionChips, accountId: item.context.account.peerId.toInt64())
         if !hideReactionChips && (needReactions || forceReactionsOutside) {
             bubbleReactions = mergedMessageReactions(attributes: item.message.attributes, isTags: item.message.areReactionsTags(accountPeerId: item.context.account.peerId)) ?? ReactionsMessageAttribute(canViewList: false, isTags: false, reactions: [], recentPeers: [], topPeers: [])
         } else {
@@ -3200,7 +3200,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     } else {
                         isGroup = chatPeer is TelegramGroup
                     }
-                    if AstroChatEffectsPreferences.shared.showsAuthorMiniAvatar(accountId: item.context.account.id.int64, hasVisibleDirectGroupAuthor: isGroup, availableWidth: maximumNodeWidth, hasNativeAvatar: hasAvatar, hasNativeAvatarHeader: item.hasNativeAuthorAvatarHeader) {
+                    if KyoChatEffectsPreferences.shared.showsAuthorMiniAvatar(accountId: item.context.account.id.int64, hasVisibleDirectGroupAuthor: isGroup, availableWidth: maximumNodeWidth, hasNativeAvatar: hasAvatar, hasNativeAvatarHeader: item.hasNativeAuthorAvatarHeader) {
                         hasTitleAvatar = true
                         titleAvatarDiameter = 20.0
                     }
@@ -3273,7 +3273,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     if !item.presentationData.isPreview, !overrideEffectiveAuthor, !isEphemeralMessage,
                        firstMessage.forwardInfo == nil, firstMessage.adAttribute == nil,
                        !firstMessage.attributes.contains(where: { $0 is InlineBotMessageAttribute || $0 is GuestChatMessageAttribute }) {
-                        let appearance = AstroAppearancePreferences().options.resolved(increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled)
+                        let appearance = KyoAppearancePreferences().options.resolved(increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled)
                         switch appearance.senderColors {
                         case .theme:
                             break
@@ -6679,7 +6679,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         // Outside both branches on purpose: the animated one only touches the background when the
         // frame CHANGED, and a tear can move while the bubble does not.
         let glow: ChatMessageShadowNode.Glow?
-        let glowStyle = AstroChatEffectsPreferences.shared.bubbleGlowStyle(accountId: item.context.account.id.int64, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled)
+        let glowStyle = KyoChatEffectsPreferences.shared.bubbleGlowStyle(accountId: item.context.account.id.int64, reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled)
         if glowStyle != .off, unsupportedZones.isEmpty, !item.bubbleStyle.isBubbleless, !item.presentationData.isPreview {
             let theme = item.presentationData.theme.theme.chat.message
             let corners = item.presentationData.chatBubbleCorners
@@ -6713,14 +6713,14 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         // Keep the opt-in halo behind this bubble, rather than behind the whole list.
         let glowImage = glow.flatMap { ChatMessageShadowNode.glowImage(type: shadowType, glow: $0) }
         strongSelf.shadowNode.setType(type: glowImage == nil || glowStyle == .solidOutline ? backgroundType : .none, hasWallpaper: hasWallpaper, graphics: graphics)
-        strongSelf.updateAstroGlowImage(glowImage, backgroundFrame: backgroundFrame, animation: animation)
+        strongSelf.updateKyoGlowImage(glowImage, backgroundFrame: backgroundFrame, animation: animation)
         strongSelf.updateBackgroundTear(unsupportedZones, backgroundFrame: backgroundFrame, animation: animation)
         strongSelf.updateBubblelessTear(zones: bubblelessStripZones, width: params.width, theme: item.presentationData.theme.theme)
         if strongSelf.bubblelessContextLiftView != nil {
             strongSelf.updateBubblelessContextLiftLayout(backgroundFrame: backgroundFrame, item: item, animation: animation)
         }
-        strongSelf.astroTintCanUseLayout = unsupportedZones.isEmpty && !item.bubbleStyle.isBubbleless
-        strongSelf.refreshAstroMessageMaterialTint(item: item, size: backgroundFrame.size)
+        strongSelf.kyoTintCanUseLayout = unsupportedZones.isEmpty && !item.bubbleStyle.isBubbleless
+        strongSelf.refreshKyoMessageMaterialTint(item: item, size: backgroundFrame.size)
 
         // Without bubbles the pressed message lifts on a card sized to its content, from the frames laid out above (spec
         // 5.9, 6.9). Round videos, torn strips and cards lift without their header.
@@ -6898,7 +6898,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     case let .optionalAction(f):
                         f()
                     case let .openContextMenu(openContextMenu):
-                        if case .doubleTap = gesture, item.controllerInteraction.astroEditOwnMessage?(openContextMenu.tapMessage) == true {
+                        if case .doubleTap = gesture, item.controllerInteraction.kyoEditOwnMessage?(openContextMenu.tapMessage) == true {
                             return
                         }
                         if canAddMessageReactions(message: EngineMessage(openContextMenu.tapMessage)) {
@@ -6910,7 +6910,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 } else if case .tap = gesture {
                     item.controllerInteraction.clickThroughMessage(self.view, location)
                 } else if case .doubleTap = gesture {
-                    if item.controllerInteraction.astroEditOwnMessage?(item.message) == true {
+                    if item.controllerInteraction.kyoEditOwnMessage?(item.message) == true {
                         return
                     }
                     if canAddMessageReactions(message: EngineMessage(item.message)) {
@@ -7900,7 +7900,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         
         self.backgroundNode.isHidden = hasHiddenBackground
         self.backgroundWallpaperNode.isHidden = hasHiddenBackground
-        self.syncAstroGlowVisibility(isExtracted: self.mainContextSourceNode.isExtractedToContextPreview)
+        self.syncKyoGlowVisibility(isExtracted: self.mainContextSourceNode.isExtractedToContextPreview)
     }
     
     override public func updateAutomaticMediaDownloadSettings() {
@@ -8450,7 +8450,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
             
                 if let item = self.item, self.swipeToReplyNode == nil {
                     let icon: ChatMessageSwipeToReplyNode.Action
-                    switch self.astroCurrentSwipeChoice {
+                    switch self.kyoCurrentSwipeChoice {
                     case .select: icon = .select
                     case .menu: icon = .menu
                     case .reaction: icon = .like
@@ -8510,14 +8510,14 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                             case .none:
                                 break
                             case .reply:
-                                if self.astroCurrentSwipeChoice == AstroChatOptions().swipeChoice(accountId: item.context.account.peerId.toInt64()) {
-                                    switch self.astroCurrentSwipeChoice {
+                                if self.kyoCurrentSwipeChoice == KyoChatOptions().swipeChoice(accountId: item.context.account.peerId.toInt64()) {
+                                    switch self.kyoCurrentSwipeChoice {
                                     case .off:
                                         break
                                     case .reply:
                                         item.controllerInteraction.setupReply(item.message.id)
                                     case .select:
-                                        if item.controllerInteraction.astroCanSwipeSelectMessage?(item.message) == true {
+                                        if item.controllerInteraction.kyoCanSwipeSelectMessage?(item.message) == true {
                                             item.controllerInteraction.toggleMessagesSelection([item.message.id], true)
                                         }
                                     case .menu:
@@ -8570,15 +8570,15 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
         self.updateAbsoluteRectInternal(rect, within: containerSize)
     }
 
-    private func syncAstroGlowVisibility(isExtracted: Bool) {
-        self.astroGlowNode?.isHidden = isExtracted || self.backgroundNode.isHidden
+    private func syncKyoGlowVisibility(isExtracted: Bool) {
+        self.kyoGlowNode?.isHidden = isExtracted || self.backgroundNode.isHidden
     }
 
-    func updateAstroGlowImage(_ glowImage: UIImage?, backgroundFrame: CGRect, animation: ListViewItemUpdateAnimation) {
+    func updateKyoGlowImage(_ glowImage: UIImage?, backgroundFrame: CGRect, animation: ListViewItemUpdateAnimation) {
         if let glowImage {
             let frame = backgroundFrame.insetBy(dx: -10.0, dy: -10.0)
             let node: ASImageNode
-            if let current = self.astroGlowNode {
+            if let current = self.kyoGlowNode {
                 node = current
                 animation.animator.updateFrame(layer: node.layer, frame: frame, completion: nil)
             } else {
@@ -8590,28 +8590,28 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                 // Keep the outside-only halo above the wallpaper cutout/native
                 // fill, but below text, links and other message content.
                 self.mainContextSourceNode.contentNode.insertSubnode(node, aboveSubnode: self.backgroundNode)
-                self.astroGlowNode = node
+                self.kyoGlowNode = node
             }
             if node.image !== glowImage { node.image = glowImage }
-            self.syncAstroGlowVisibility(isExtracted: self.mainContextSourceNode.isExtractedToContextPreview)
+            self.syncKyoGlowVisibility(isExtracted: self.mainContextSourceNode.isExtractedToContextPreview)
         } else {
-            self.astroGlowNode?.removeFromSupernode()
-            self.astroGlowNode = nil
+            self.kyoGlowNode?.removeFromSupernode()
+            self.kyoGlowNode = nil
         }
     }
 
-    public func refreshAstroMessageMaterialTint() {
-        self.refreshAstroMessageMaterialTint(item: self.item, size: self.backgroundWallpaperNode.bounds.size)
+    public func refreshKyoMessageMaterialTint() {
+        self.refreshKyoMessageMaterialTint(item: self.item, size: self.backgroundWallpaperNode.bounds.size)
     }
 
-    private func refreshAstroMessageMaterialTint(item: ChatMessageItem?, size: CGSize) {
+    private func refreshKyoMessageMaterialTint(item: ChatMessageItem?, size: CGSize) {
         let enabled: Bool
         if let item,
-           self.astroTintCanUseLayout, self.contentNodes.count == 1,
+           self.kyoTintCanUseLayout, self.contentNodes.count == 1,
            self.contentNodes.first is ChatMessageTextBubbleContentNode,
            item.content.firstMessage.media.isEmpty, item.content.firstMessage.adAttribute == nil,
            !item.presentationData.isPreview, !self.mainContextSourceNode.isExtractedToContextPreview {
-            enabled = AstroChatEffectsPreferences.shared.usesMessageGlassTint(accountId: item.context.account.id.int64,
+            enabled = KyoChatEffectsPreferences.shared.usesMessageGlassTint(accountId: item.context.account.id.int64,
                 reduceTransparency: UIAccessibility.isReduceTransparencyEnabled, increaseContrast: UIAccessibility.isDarkerSystemColorsEnabled)
         } else {
             enabled = false

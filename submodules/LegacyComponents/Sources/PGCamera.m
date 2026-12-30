@@ -134,7 +134,7 @@ typedef void (^PGCameraPhotoCompletion)(UIImage *image, PGCameraShotMetadata *me
         PGCamera *strongSelf = weakSelf;
         if (strongSelf != nil && notification.object == strongSelf.captureSession)
             [strongSelf _cancelPendingPhotoCapture];
-        [strongSelf.captureSession astroAbortChatVideoForCaptureStop];
+        [strongSelf.captureSession kyoAbortChatVideoForCaptureStop];
     }];
     TGDispatchAfter(1.5f, [PGCameraCaptureSession cameraQueue]._dispatch_queue, ^
     {
@@ -144,7 +144,7 @@ typedef void (^PGCameraPhotoCompletion)(UIImage *image, PGCameraShotMetadata *me
         
         [strongSelf _unsubscribeFromCameraChanges];
         
-        [strongSelf.captureSession astroAbortChatVideoForCaptureStop];
+        [strongSelf.captureSession kyoAbortChatVideoForCaptureStop];
         for (AVCaptureInput *input in strongSelf.captureSession.inputs)
             [strongSelf.captureSession removeInput:input];
         for (AVCaptureOutput *output in strongSelf.captureSession.outputs)
@@ -175,9 +175,9 @@ typedef void (^PGCameraPhotoCompletion)(UIImage *image, PGCameraShotMetadata *me
         }];
     }
 
-    if (self.captureSession.astroChatVideoClipState != PGAstroChatVideoClipIdle) {
+    if (self.captureSession.kyoChatVideoClipState != PGKyoChatVideoClipIdle) {
         [[PGCameraCaptureSession cameraQueue] dispatch:^{
-            [self.captureSession astroAbortChatVideoForCaptureStop];
+            [self.captureSession kyoAbortChatVideoForCaptureStop];
         }];
     } else if (self.isRecordingVideo) {
         [self stopVideoRecording];
@@ -291,7 +291,7 @@ typedef void (^PGCameraPhotoCompletion)(UIImage *image, PGCameraShotMetadata *me
     
     [[PGCameraCaptureSession cameraQueue] dispatch:^
     {
-        [self.captureSession astroAbortChatVideoForCaptureStop];
+        [self.captureSession kyoAbortChatVideoForCaptureStop];
         [self _cancelPendingPhotoCapture];
         if (_invalidated)
         {
@@ -530,7 +530,7 @@ typedef void (^PGCameraPhotoCompletion)(UIImage *image, PGCameraShotMetadata *me
         
         if (CFAbsoluteTimeGetCurrent() - _captureStartTime > 1.5) {
             startRecording();
-        } else if (![self.captureSession astroStageChatVideoForDelay:1.5 begin:startRecording cancelled:^{
+        } else if (![self.captureSession kyoStageChatVideoForDelay:1.5 begin:startRecording cancelled:^{
             if (self.finishedVideoRecording != nil)
                 self.finishedVideoRecording(moment);
             if (completion != nil)
@@ -551,7 +551,7 @@ typedef void (^PGCameraPhotoCompletion)(UIImage *image, PGCameraShotMetadata *me
 {
     [[PGCameraCaptureSession cameraQueue] dispatch:^
     {
-        const bool wasStaged = self.captureSession.astroChatVideoClipState == PGAstroChatVideoClipStaged;
+        const bool wasStaged = self.captureSession.kyoChatVideoClipState == PGKyoChatVideoClipStaged;
         [self.captureSession stopVideoRecording];
         if (wasStaged)
             return; // the cancelled staged completion owns this UI transition
@@ -566,7 +566,7 @@ typedef void (^PGCameraPhotoCompletion)(UIImage *image, PGCameraShotMetadata *me
 
 - (bool)isRecordingVideo
 {
-    return self.captureSession.astroChatVideoClipState != PGAstroChatVideoClipIdle || self.captureSession.movieWriter.isRecording;
+    return self.captureSession.kyoChatVideoClipState != PGKyoChatVideoClipIdle || self.captureSession.movieWriter.isRecording;
 }
 
 - (NSTimeInterval)videoRecordingDuration
@@ -768,7 +768,7 @@ typedef void (^PGCameraPhotoCompletion)(UIImage *image, PGCameraShotMetadata *me
 
 - (PGCameraPosition)togglePosition
 {
-    if (self.captureSession.astroChatVideoClipState != PGAstroChatVideoClipIdle)
+    if (self.captureSession.kyoChatVideoClipState != PGKyoChatVideoClipIdle)
         return self.captureSession.currentCameraPosition;
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wdeprecated-declarations"
