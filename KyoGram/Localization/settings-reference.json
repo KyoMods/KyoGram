@@ -483,6 +483,83 @@
       "KyoChatArchiveImport.swift:36"
     ]
   },
+  "AutoReply.Description": {
+    "en": "Automatically replies once per private chat on the first message or on a new calendar day (resets at 00:00 local time, even after a message at 23:59). Skips bots, groups, channels, secret chats and service messages. Never sends read receipts and honors Ghost Mode silent send.",
+    "ru": "Автоматически отвечает один раз в личном чате при первом сообщении или в новый календарный день (сброс в 00:00 по местному времени, даже если предыдущее сообщение было в 23:59). Пропускает ботов, группы, каналы, секретные чаты и служебные сообщения. Не отправляет отметки о прочтении и учитывает бесшумную отправку режима призрака.",
+    "sources": [
+      "KyoAutoReplyController.swift:70"
+    ]
+  },
+  "AutoReply.EmptyBody": {
+    "en": "Write the message you want to send before enabling Auto-Responder.",
+    "ru": "Сначала укажите текст, который будет отправляться автоматически.",
+    "sources": [
+      "KyoAutoReplyController.swift:149"
+    ]
+  },
+  "AutoReply.EmptyTitle": {
+    "en": "Enter a Reply Message",
+    "ru": "Введите текст ответа",
+    "sources": [
+      "KyoAutoReplyController.swift:148"
+    ]
+  },
+  "AutoReply.Enable": {
+    "en": "Enable Auto-Responder",
+    "ru": "Включить автоответчик",
+    "sources": [
+      "KyoAutoReplyController.swift:60"
+    ]
+  },
+  "AutoReply.MessageHeader": {
+    "en": "Reply Message",
+    "ru": "Текст автоответчика",
+    "sources": [
+      "KyoAutoReplyController.swift:80"
+    ]
+  },
+  "AutoReply.Placeholder": {
+    "en": "For example: I’m away right now and will reply later.",
+    "ru": "Например: сейчас не на связи, отвечу позже.",
+    "sources": [
+      "KyoAutoReplyController.swift:88"
+    ]
+  },
+  "AutoReply.ResetAction": {
+    "en": "Reset",
+    "ru": "Сбросить",
+    "sources": [
+      "KyoAutoReplyController.swift:177"
+    ]
+  },
+  "AutoReply.ResetConfirmBody": {
+    "en": "People who already received a reply today will receive it again on their next new message.",
+    "ru": "Люди, уже получившие ответ сегодня, снова получат его при следующем новом сообщении.",
+    "sources": [
+      "KyoAutoReplyController.swift:174"
+    ]
+  },
+  "AutoReply.ResetConfirmTitle": {
+    "en": "Reset Auto-Responder History?",
+    "ru": "Сбросить историю автоответчика?",
+    "sources": [
+      "KyoAutoReplyController.swift:173"
+    ]
+  },
+  "AutoReply.ResetHistory": {
+    "en": "Reset Daily History ({0})",
+    "ru": "Сбросить историю ответов ({0})",
+    "sources": [
+      "KyoAutoReplyController.swift:96"
+    ]
+  },
+  "AutoReply.SaveError": {
+    "en": "The reply message could not be saved. Keep it within 1,024 characters.",
+    "ru": "Не удалось сохранить текст. Максимум — 1024 символа.",
+    "sources": [
+      "KyoAutoReplyController.swift:201"
+    ]
+  },
   "ChatEffects.AccentTintAndBlur": {
     "en": "Accent Tint and Blur",
     "ru": "Цветной фон с размытием",
@@ -760,56 +837,56 @@
     "en": "Local Contact Note",
     "ru": "Личная заметка о контакте",
     "sources": [
-      "KyoContactNoteController.swift:40"
+      "KyoContactNoteController.swift:43"
     ]
   },
   "ContactNote.OnePhrasePerLine": {
     "en": "One phrase per line",
     "ru": "Одна фраза на строку",
     "sources": [
-      "KyoContactNoteController.swift:49"
+      "KyoContactNoteController.swift:62"
     ]
   },
   "ContactNote.PrivateNote": {
     "en": "Private note",
     "ru": "Личная заметка",
     "sources": [
-      "KyoContactNoteController.swift:40"
+      "KyoContactNoteController.swift:44"
     ]
   },
   "ContactNote.QuickReplies": {
     "en": "Quick Replies",
     "ru": "Быстрые ответы",
     "sources": [
-      "KyoContactNoteController.swift:49"
+      "KyoContactNoteController.swift:61"
     ]
   },
   "ContactNote.SavedOnlyOnThisDeviceFor": {
     "en": "Saved only on this device for this account, not in Telegram. Clear the field and tap Done to remove the note.",
     "ru": "Заметка хранится только на этом устройстве для текущего аккаунта, а не в Telegram. Чтобы удалить её, очистите поле и нажмите «Готово».",
     "sources": [
-      "KyoContactNoteController.swift:40"
+      "KyoContactNoteController.swift:45"
     ]
   },
   "ContactNote.TheLocalNoteCouldNotBe": {
     "en": "The local note could not be saved.",
     "ru": "Не удалось сохранить заметку на устройстве.",
     "sources": [
-      "KyoContactNoteController.swift:40"
+      "KyoContactNoteController.swift:46"
     ]
   },
   "ContactNote.UseUpTo8PhrasesWith": {
     "en": "Use up to 8 phrases with at most 120 characters each.",
     "ru": "Можно добавить до 8 фраз, не более 120 символов в каждой.",
     "sources": [
-      "KyoContactNoteController.swift:49"
+      "KyoContactNoteController.swift:64"
     ]
   },
   "ContactNote.WriteOnePhrasePerLineUp": {
     "en": "Save up to 8 phrases, one per line. In a chat, touch and hold a message, then choose Insert Saved Phrase. It appears in the text field; you decide whether to send.",
     "ru": "Сохраните до 8 фраз, каждую с новой строки. В чате зажмите сообщение и выберите «Вставить сохранённую фразу». Она появится в поле ввода. Отправляете её вы.",
     "sources": [
-      "KyoContactNoteController.swift:49"
+      "KyoContactNoteController.swift:63"
     ]
   },
   "Folders.AddChat": {
@@ -830,8 +907,8 @@
     "en": "Cancel",
     "ru": "Отмена",
     "sources": [
-      "KyoLocalFoldersController.swift:301",
-      "KyoLocalFoldersController.swift:435"
+      "KyoLocalFoldersController.swift:304",
+      "KyoLocalFoldersController.swift:438"
     ]
   },
   "Folders.ChatsAcrossAccounts": {
@@ -839,14 +916,14 @@
     "ru": "Чаты всех аккаунтов",
     "sources": [
       "KyoLocalFoldersController.swift:169",
-      "KyoLocalFoldersController.swift:440"
+      "KyoLocalFoldersController.swift:443"
     ]
   },
   "Folders.ChatsWillNotBeDeleted": {
     "en": "Chats will not be deleted.",
     "ru": "Сами чаты останутся.",
     "sources": [
-      "KyoLocalFoldersController.swift:300"
+      "KyoLocalFoldersController.swift:303"
     ]
   },
   "Folders.CreateLocalFolder": {
@@ -860,7 +937,7 @@
     "en": "Delete Folder",
     "ru": "Удалить папку",
     "sources": [
-      "KyoLocalFoldersController.swift:302"
+      "KyoLocalFoldersController.swift:305"
     ]
   },
   "Folders.DeleteLocalFolder": {
@@ -874,7 +951,7 @@
     "en": "Delete Local Folder?",
     "ru": "Удалить локальную папку?",
     "sources": [
-      "KyoLocalFoldersController.swift:300"
+      "KyoLocalFoldersController.swift:303"
     ]
   },
   "Folders.FolderName": {
@@ -902,7 +979,7 @@
     "en": "Local Folder",
     "ru": "Локальная папка",
     "sources": [
-      "KyoLocalFoldersController.swift:321"
+      "KyoLocalFoldersController.swift:324"
     ]
   },
   "Folders.NewLocalFolderName": {
@@ -916,21 +993,21 @@
     "en": "No matching chats in the latest lists.",
     "ru": "Среди недавних чатов нет подходящих.",
     "sources": [
-      "KyoLocalFoldersController.swift:354"
+      "KyoLocalFoldersController.swift:357"
     ]
   },
   "Folders.NoRecentChatsAcrossYourAccounts": {
     "en": "No recent chats across your accounts.",
     "ru": "В ваших аккаунтах пока нет недавних чатов.",
     "sources": [
-      "KyoLocalFoldersController.swift:419"
+      "KyoLocalFoldersController.swift:422"
     ]
   },
   "Folders.Open0As1": {
     "en": "Open {0} as {1}?",
     "ru": "Открыть чат «{0}» в аккаунте «{1}»?",
     "sources": [
-      "KyoLocalFoldersController.swift:434"
+      "KyoLocalFoldersController.swift:437"
     ]
   },
   "Folders.PrivateChatsAwaitingYourReply": {
@@ -951,7 +1028,7 @@
     "en": "Protect this local folder with your device passcode or Face ID.",
     "ru": "Подтвердите защиту папки код-паролем устройства или с помощью Face ID.",
     "sources": [
-      "KyoLocalFoldersController.swift:290"
+      "KyoLocalFoldersController.swift:293"
     ]
   },
   "Folders.Remove0FromFolder": {
@@ -979,14 +1056,14 @@
     "en": "Switch Account?",
     "ru": "Переключить аккаунт?",
     "sources": [
-      "KyoLocalFoldersController.swift:434"
+      "KyoLocalFoldersController.swift:437"
     ]
   },
   "Folders.SwitchAndOpen": {
     "en": "Switch and Open",
     "ru": "Переключиться и открыть",
     "sources": [
-      "KyoLocalFoldersController.swift:436"
+      "KyoLocalFoldersController.swift:439"
     ]
   },
   "Folders.TurnOffFolderLock": {
@@ -1000,7 +1077,7 @@
     "en": "Turn off the lock for this local folder.",
     "ru": "Подтвердите отключение блокировки папки.",
     "sources": [
-      "KyoLocalFoldersController.swift:290"
+      "KyoLocalFoldersController.swift:293"
     ]
   },
   "Folders.UnlockThisLocalChatFolder": {
@@ -1028,7 +1105,7 @@
     "en": "Uses the recent chats available in Chats and Archive.",
     "ru": "Здесь учитываются недавние чаты из основного списка и архива.",
     "sources": [
-      "KyoLocalFoldersController.swift:355"
+      "KyoLocalFoldersController.swift:358"
     ]
   },
   "LocalActivity.AnActiveDayIsAUtc": {
@@ -1123,88 +1200,102 @@
       "KyoLocalHistoryController.swift:100"
     ]
   },
+  "Media.AppleMusicPlayerUI": {
+    "en": "Apple Music UI",
+    "ru": "Плеер в стиле Apple Music",
+    "sources": [
+      "KyoMediaSettingsController.swift:262"
+    ]
+  },
+  "Media.AppleMusicPlayerUIDescription": {
+    "en": "Replaces the music player with a full-screen Now Playing layout with blurred artwork, capsule scrubber, volume bar and queue toggle.",
+    "ru": "Заменяет музыкальный плеер полноэкранным экраном «Сейчас играет» с размытой обложкой, капсульной шкалой, громкостью и переключением очереди.",
+    "sources": [
+      "KyoMediaSettingsController.swift:264"
+    ]
+  },
   "Media.AppliesToNewVideosRecordedIn": {
     "en": "Applies to new videos recorded in the chat camera. Unsupported formats fall back to Automatic. Telegram may resize a video when sending it.",
     "ru": "Применяется к новым видео, снятым в чате. Если формат не поддерживается, камера выберет его автоматически. При отправке Telegram может изменить разрешение.",
     "sources": [
-      "KyoMediaSettingsController.swift:236"
+      "KyoMediaSettingsController.swift:244"
     ]
   },
   "Media.AskEachTime": {
     "en": "Ask Each Time",
     "ru": "Спрашивать каждый раз",
     "sources": [
-      "KyoMediaSettingsController.swift:165"
+      "KyoMediaSettingsController.swift:173"
     ]
   },
   "Media.AttachmentGallery": {
     "en": "Attachment Gallery",
     "ru": "Галерея вложений",
     "sources": [
-      "KyoMediaSettingsController.swift:156"
+      "KyoMediaSettingsController.swift:164"
     ]
   },
   "Media.Automatic": {
     "en": "Automatic",
     "ru": "Автоматически",
     "sources": [
-      "KyoMediaSettingsController.swift:233"
+      "KyoMediaSettingsController.swift:241"
     ]
   },
   "Media.AutomaticBitrate": {
     "en": "Automatic Bitrate",
     "ru": "Автоматический битрейт",
     "sources": [
-      "KyoMediaSettingsController.swift:216"
+      "KyoMediaSettingsController.swift:224"
     ]
   },
   "Media.BrowsePhotosVideosAndGifsTogether": {
     "en": "Browse Photos, Videos and GIFs Together",
     "ru": "Показывать фото, видео и GIF вместе",
     "sources": [
-      "KyoMediaSettingsController.swift:223"
+      "KyoMediaSettingsController.swift:231"
     ]
   },
   "Media.Calls": {
     "en": "Calls",
     "ru": "Звонки",
     "sources": [
-      "KyoMediaSettingsController.swift:158"
+      "KyoMediaSettingsController.swift:166"
     ]
   },
   "Media.CameraCalls": {
     "en": "Camera & Calls",
     "ru": "Камера и звонки",
     "sources": [
-      "KyoMediaSettingsController.swift:320"
+      "KyoMediaSettingsController.swift:338"
     ]
   },
   "Media.ChangesOrdinaryPhotosSelectedFromPhotos": {
     "en": "Changes ordinary photos selected from Photos or taken in chat before uploading. HD, files and protected photos keep their usual behavior.",
     "ru": "Настройка применяется перед отправкой к обычным фото из галереи или камеры чата. Она не влияет на HD-фото, файлы и защищённые фото.",
     "sources": [
-      "KyoMediaSettingsController.swift:248"
+      "KyoMediaSettingsController.swift:256"
     ]
   },
   "Media.ChangesTheRecordedVideoTrimmingA": {
     "en": "Changes the recorded video. Trimming a clip may re-encode it at a different bitrate.",
     "ru": "Настройка влияет на запись. При обрезке видео может быть перекодировано с другим битрейтом.",
     "sources": [
-      "KyoMediaSettingsController.swift:221"
+      "KyoMediaSettingsController.swift:229"
     ]
   },
   "Media.ChatCameraPhotos": {
     "en": "Chat Camera Photos",
     "ru": "Фото с камеры чата",
     "sources": [
-      "KyoMediaSettingsController.swift:197"
+      "KyoMediaSettingsController.swift:205"
     ]
   },
   "Media.ChatTranslation": {
     "en": "Chat Translation",
     "ru": "Перевод в чате",
     "sources": [
-      "KyoMediaSettingsController.swift:227"
+      "KyoMediaSettingsController.swift:235"
     ]
   },
   "Media.ChatVideoCameraFront": {
@@ -1225,257 +1316,271 @@
     "en": "Compact (0.75 Mbps)",
     "ru": "Компактное (0,75 Мбит/с)",
     "sources": [
-      "KyoMediaSettingsController.swift:215"
+      "KyoMediaSettingsController.swift:223"
     ]
   },
   "Media.CompactJpeg": {
     "en": "Compact JPEG",
     "ru": "JPEG малого размера",
     "sources": [
-      "KyoMediaSettingsController.swift:203"
+      "KyoMediaSettingsController.swift:211"
     ]
   },
   "Media.ConfirmBeforeCalling": {
     "en": "Confirm Before Calling",
     "ru": "Подтверждать звонки",
     "sources": [
-      "KyoMediaSettingsController.swift:260"
+      "KyoMediaSettingsController.swift:276"
     ]
   },
   "Media.ContinueWithDownloadedMessagesInThis": {
     "en": "Continue with downloaded messages in this chat. No next clip is downloaded. Tapping an undownloaded clip still opens it normally without starting a queue.",
     "ru": "Подряд воспроизводятся только уже загруженные сообщения этого чата. Нажатие на незагруженное сообщение открывает его как обычно, без очереди.",
     "sources": [
-      "KyoMediaSettingsController.swift:187"
+      "KyoMediaSettingsController.swift:195"
     ]
   },
   "Media.DefaultToHdForCapturedPhotos": {
     "en": "Default to HD for Captured Photos",
     "ru": "Снимать фото в HD по умолчанию",
     "sources": [
-      "KyoMediaSettingsController.swift:199"
+      "KyoMediaSettingsController.swift:207"
     ]
   },
   "Media.DefaultToHdForPhotos": {
     "en": "Default to HD for Photos",
     "ru": "Выбирать HD для фото по умолчанию",
     "sources": [
-      "KyoMediaSettingsController.swift:195"
+      "KyoMediaSettingsController.swift:203"
     ]
   },
   "Media.FrontCamera": {
     "en": "Front Camera",
     "ru": "Фронтальная камера",
     "sources": [
-      "KyoMediaSettingsController.swift:162",
-      "KyoMediaSettingsController.swift:172"
+      "KyoMediaSettingsController.swift:170",
+      "KyoMediaSettingsController.swift:180"
     ]
   },
   "Media.FullScreenMusicPlayer": {
     "en": "Full-Screen Music Player",
     "ru": "Полноэкранный плеер",
     "sources": [
-      "KyoMediaSettingsController.swift:252"
+      "KyoMediaSettingsController.swift:260"
     ]
   },
   "Media.High18Mbps": {
     "en": "High (1.8 Mbps)",
     "ru": "Высокое (1,8 Мбит/с)",
     "sources": [
-      "KyoMediaSettingsController.swift:217"
+      "KyoMediaSettingsController.swift:225"
     ]
   },
   "Media.HigherQualityByDefault": {
     "en": "Higher Quality by Default",
     "ru": "Высокое качество по умолчанию",
     "sources": [
-      "KyoMediaSettingsController.swift:258"
+      "KyoMediaSettingsController.swift:274"
     ]
   },
   "Media.JpegQualityControlsTheOriginalCaptured": {
     "en": "JPEG quality controls the original captured photo. Telegram can still resize or recompress it when sending.",
     "ru": "Качество JPEG применяется к исходному снимку. При отправке Telegram может уменьшить или повторно сжать фото.",
     "sources": [
-      "KyoMediaSettingsController.swift:209"
+      "KyoMediaSettingsController.swift:217"
+    ]
+  },
+  "Media.KeepAudioInBackground": {
+    "en": "Keep Audio Playing in Background",
+    "ru": "Воспроизводить аудио в фоне",
+    "sources": [
+      "KyoMediaSettingsController.swift:266"
+    ]
+  },
+  "Media.KeepAudioInBackgroundDescription": {
+    "en": "Keeps music and voice messages playing after leaving KyoGram, adds Lock Screen controls for voice messages, and ignores the proximity sensor while in the background.",
+    "ru": "Музыка и голосовые сообщения продолжают играть после выхода из KyoGram; для голосовых появляются элементы на экране блокировки, а датчик приближения в фоне игнорируется.",
+    "sources": [
+      "KyoMediaSettingsController.swift:268"
     ]
   },
   "Media.KeepZoomWhenSwitchingCameras": {
     "en": "Keep Zoom When Switching Cameras",
     "ru": "Сохранять масштаб при смене камеры",
     "sources": [
-      "KyoMediaSettingsController.swift:177"
+      "KyoMediaSettingsController.swift:185"
     ]
   },
   "Media.LastUsedCamera": {
     "en": "Last Used Camera",
     "ru": "Последняя использованная камера",
     "sources": [
-      "KyoMediaSettingsController.swift:164",
-      "KyoMediaSettingsController.swift:171"
+      "KyoMediaSettingsController.swift:172",
+      "KyoMediaSettingsController.swift:179"
     ]
   },
   "Media.LiveCameraPreview": {
     "en": "Live Camera Preview",
     "ru": "Показывать изображение с камеры",
     "sources": [
-      "KyoMediaSettingsController.swift:193"
+      "KyoMediaSettingsController.swift:201"
     ]
   },
   "Media.MaximumQualityJpeg": {
     "en": "Maximum-quality JPEG",
     "ru": "JPEG максимального качества",
     "sources": [
-      "KyoMediaSettingsController.swift:205"
+      "KyoMediaSettingsController.swift:213"
     ]
   },
   "Media.Music": {
     "en": "Music",
     "ru": "Музыка",
     "sources": [
-      "KyoMediaSettingsController.swift:250"
+      "KyoMediaSettingsController.swift:258"
     ]
   },
   "Media.OpensTelegramOrIosTranslationFor": {
     "en": "Opens Telegram or iOS translation for eligible incoming text when you tap Translate. No text is sent automatically.",
     "ru": "Нажмите «Перевести», чтобы перевести входящий текст средствами Telegram или iOS, если перевод доступен. Текст не отправляется автоматически.",
     "sources": [
-      "KyoMediaSettingsController.swift:254"
+      "KyoMediaSettingsController.swift:270"
     ]
   },
   "Media.OrdinaryVideos": {
     "en": "Ordinary Videos",
     "ru": "Обычные видео",
     "sources": [
-      "KyoMediaSettingsController.swift:256"
+      "KyoMediaSettingsController.swift:272"
     ]
   },
   "Media.PreferBuiltInMicrophone": {
     "en": "Prefer Built-in Microphone",
     "ru": "Предпочитать встроенный микрофон",
     "sources": [
-      "KyoMediaSettingsController.swift:181",
-      "KyoMediaSettingsController.swift:183"
+      "KyoMediaSettingsController.swift:189",
+      "KyoMediaSettingsController.swift:191"
     ]
   },
   "Media.QueueDownloadedVoiceAndVideoMessages": {
     "en": "Queue Downloaded Voice and Video Messages",
     "ru": "Воспроизводить загруженные голосовые и видеосообщения подряд",
     "sources": [
-      "KyoMediaSettingsController.swift:185"
+      "KyoMediaSettingsController.swift:193"
     ]
   },
   "Media.QuickTranslateButton": {
     "en": "Quick Translate Button",
     "ru": "Кнопка быстрого перевода",
     "sources": [
-      "KyoMediaSettingsController.swift:229"
+      "KyoMediaSettingsController.swift:237"
     ]
   },
   "Media.RearCamera": {
     "en": "Rear Camera",
     "ru": "Основная камера",
     "sources": [
-      "KyoMediaSettingsController.swift:163",
-      "KyoMediaSettingsController.swift:173"
+      "KyoMediaSettingsController.swift:171",
+      "KyoMediaSettingsController.swift:181"
     ]
   },
   "Media.SentPhotosJpegQuality": {
     "en": "Sent Photos: JPEG Quality",
     "ru": "Качество JPEG при отправке фото",
     "sources": [
-      "KyoMediaSettingsController.swift:243"
+      "KyoMediaSettingsController.swift:251"
     ]
   },
   "Media.SentPhotosMaximumSize": {
     "en": "Sent Photos: Maximum Size",
     "ru": "Максимальный размер отправляемых фото",
     "sources": [
-      "KyoMediaSettingsController.swift:238"
+      "KyoMediaSettingsController.swift:246"
     ]
   },
   "Media.ShowGalleryCamera": {
     "en": "Show Gallery Camera",
     "ru": "Показывать камеру в галерее",
     "sources": [
-      "KyoMediaSettingsController.swift:191"
+      "KyoMediaSettingsController.swift:199"
     ]
   },
   "Media.SplitTranscriptsBySentence": {
     "en": "Split Transcripts by Sentence",
     "ru": "Делить расшифровку на предложения",
     "sources": [
-      "KyoMediaSettingsController.swift:189"
+      "KyoMediaSettingsController.swift:197"
     ]
   },
   "Media.StandardJpeg": {
     "en": "Standard JPEG",
     "ru": "Стандартный JPEG",
     "sources": [
-      "KyoMediaSettingsController.swift:204"
+      "KyoMediaSettingsController.swift:212"
     ]
   },
   "Media.StoryCamera": {
     "en": "Story Camera",
     "ru": "Камера для историй",
     "sources": [
-      "KyoMediaSettingsController.swift:152"
+      "KyoMediaSettingsController.swift:160"
     ]
   },
   "Media.TelegramDefault": {
     "en": "Telegram Default",
     "ru": "Как в Telegram",
     "sources": [
-      "KyoMediaSettingsController.swift:240",
-      "KyoMediaSettingsController.swift:245"
+      "KyoMediaSettingsController.swift:248",
+      "KyoMediaSettingsController.swift:253"
     ]
   },
   "Media.Use05RearCameraWhen": {
     "en": "Use 0.5× Rear Camera When Available",
     "ru": "Использовать камеру 0,5×, если она доступна",
     "sources": [
-      "KyoMediaSettingsController.swift:179"
+      "KyoMediaSettingsController.swift:187"
     ]
   },
   "Media.Value0P1Fps": {
     "en": "{0}p · {1} FPS",
     "ru": "{0}p · {1} кадр/с",
     "sources": [
-      "KyoMediaSettingsController.swift:233"
+      "KyoMediaSettingsController.swift:241"
     ]
   },
   "Media.Value0PxOnTheLongestSide": {
     "en": "{0} px on the longest side",
     "ru": "{0} пикс. по длинной стороне",
     "sources": [
-      "KyoMediaSettingsController.swift:240"
+      "KyoMediaSettingsController.swift:248"
     ]
   },
   "Media.VideoControlsNearBottom": {
     "en": "Video Controls Near Bottom",
     "ru": "Размещать кнопки плеера внизу",
     "sources": [
-      "KyoMediaSettingsController.swift:225"
+      "KyoMediaSettingsController.swift:233"
     ]
   },
   "Media.VideoMessageCamera": {
     "en": "Video Message Camera",
     "ru": "Камера для видеосообщений",
     "sources": [
-      "KyoMediaSettingsController.swift:150"
+      "KyoMediaSettingsController.swift:158"
     ]
   },
   "Media.VideoMessageRecordingQuality": {
     "en": "Video Message Recording Quality",
     "ru": "Качество записи видеосообщений",
     "sources": [
-      "KyoMediaSettingsController.swift:211"
+      "KyoMediaSettingsController.swift:219"
     ]
   },
   "Media.VoiceMessages": {
     "en": "Voice Messages",
     "ru": "Голосовые сообщения",
     "sources": [
-      "KyoMediaSettingsController.swift:154"
+      "KyoMediaSettingsController.swift:162"
     ]
   },
   "Power.LimitAnimationsAndPreloadsAtCritical": {
@@ -1917,14 +2022,22 @@
     "en": "Transcribes downloaded voice messages on this device using the app language. Audio is not sent to Apple.",
     "ru": "Расшифровывает скачанные голосовые сообщения на устройстве, на языке приложения. Аудио не отправляется Apple.",
     "sources": [
-      "KyoSettingsLabels.swift:228"
+      "KyoSettingsLabels.swift:229"
     ]
   },
   "Settings.AppleVoiceTranscription": {
     "en": "Apple Voice Transcription",
     "ru": "Расшифровка голосовых через Apple",
     "sources": [
-      "KyoSettingsLabels.swift:227"
+      "KyoSettingsLabels.swift:228"
+    ]
+  },
+  "Settings.AutoReply": {
+    "en": "Auto-Responder",
+    "ru": "Автоответчик",
+    "sources": [
+      "KyoAutoReplyController.swift:222",
+      "KyoSettingsLabels.swift:196"
     ]
   },
   "Settings.AutomaticPreviewCacheCleanup": {
@@ -1938,7 +2051,7 @@
     "en": "Background Notifications",
     "ru": "Фоновые уведомления",
     "sources": [
-      "KyoSettingsLabels.swift:223"
+      "KyoSettingsLabels.swift:224"
     ]
   },
   "Settings.CameraCalls": {
@@ -1987,79 +2100,79 @@
     "en": "Confirm Before Sending GIFs",
     "ru": "Подтверждать отправку GIF",
     "sources": [
-      "KyoSettingsLabels.swift:200"
+      "KyoSettingsLabels.swift:201"
     ]
   },
   "Settings.ConfirmBeforeSendingStickers": {
     "en": "Confirm Before Sending Stickers",
     "ru": "Подтверждать отправку стикеров",
     "sources": [
-      "KyoSettingsLabels.swift:199"
+      "KyoSettingsLabels.swift:200"
     ]
   },
   "Settings.DevSettings": {
     "en": "Dev Settings",
     "ru": "Настройки разработчика",
     "sources": [
-      "KyoSettingsController.swift:412",
-      "KyoSettingsController.swift:415",
-      "KyoSettingsController.swift:423"
+      "KyoSettingsController.swift:430",
+      "KyoSettingsController.swift:433",
+      "KyoSettingsController.swift:441"
     ]
   },
   "Settings.DimDeletedTextInLocalHistory": {
     "en": "Dim Deleted Text in Local History",
     "ru": "Приглушать удалённый текст в локальной истории",
     "sources": [
-      "KyoSettingsLabels.swift:197"
+      "KyoSettingsLabels.swift:198"
     ]
   },
   "Settings.DisableSwipeToOpenStoryCamera": {
     "en": "Disable Swipe to Open Story Camera",
     "ru": "Отключить открытие камеры историй свайпом",
     "sources": [
-      "KyoSettingsLabels.swift:231"
+      "KyoSettingsLabels.swift:232"
     ]
   },
   "Settings.DonTSwipeToTheNext": {
     "en": "Don't Swipe to the Next Channel",
     "ru": "Не переходить свайпом к следующему каналу",
     "sources": [
-      "KyoSettingsLabels.swift:209"
+      "KyoSettingsLabels.swift:210"
     ]
   },
   "Settings.DonTSwipeToTheNext2": {
     "en": "Don't Swipe to the Next Topic",
     "ru": "Не переходить свайпом к следующей теме",
     "sources": [
-      "KyoSettingsLabels.swift:210"
+      "KyoSettingsLabels.swift:211"
     ]
   },
   "Settings.DoubleTapMyTextMessagesTo": {
     "en": "Double-Tap My Text Messages to Edit",
     "ru": "Двойное касание для правки своих сообщений",
     "sources": [
-      "KyoSettingsLabels.swift:203"
+      "KyoSettingsLabels.swift:204"
     ]
   },
   "Settings.EachModeKeepsASeparateCopy": {
     "en": "Each mode keeps a separate copy. Restart KyoGram to switch.",
     "ru": "В каждом режиме хранится отдельная копия данных. Чтобы переключиться, перезапустите KyoGram.",
     "sources": [
-      "KyoSettingsController.swift:399"
+      "KyoSettingsController.swift:417"
     ]
   },
   "Settings.ExpandChannelPostsToAvailableWidth": {
     "en": "Expand Channel Posts to Available Width",
     "ru": "Развернуть публикации канала на всю ширину",
     "sources": [
-      "KyoSettingsLabels.swift:207"
+      "KyoSettingsLabels.swift:208"
     ]
   },
   "Settings.ExtendedBackgroundActivity": {
     "en": "Extended Background Activity",
     "ru": "Продлённая фоновая активность",
     "sources": [
-      "KyoSettingsLabels.swift:225"
+      "KyoSettingsLabels.swift:226"
     ]
   },
   "Settings.Folders": {
@@ -2073,7 +2186,7 @@
     "en": "Folders at Bottom",
     "ru": "Папки внизу",
     "sources": [
-      "KyoSettingsLabels.swift:229"
+      "KyoSettingsLabels.swift:230"
     ]
   },
   "Settings.GhostMode": {
@@ -2094,56 +2207,56 @@
     "en": "Hide Bottom Navigation",
     "ru": "Скрыть нижнюю навигацию",
     "sources": [
-      "KyoSettingsLabels.swift:230"
+      "KyoSettingsLabels.swift:231"
     ]
   },
   "Settings.HideChannelSubscriberBar": {
     "en": "Hide Channel Subscriber Bar",
     "ru": "Скрыть панель подписчиков канала",
     "sources": [
-      "KyoSettingsLabels.swift:208"
+      "KyoSettingsLabels.swift:209"
     ]
   },
   "Settings.HideGreetingStickers": {
     "en": "Hide Greeting Stickers",
     "ru": "Скрыть приветственные стикеры",
     "sources": [
-      "KyoSettingsLabels.swift:201"
+      "KyoSettingsLabels.swift:202"
     ]
   },
   "Settings.HideReactionChipsOnMessages": {
     "en": "Hide Reaction Chips on Messages",
     "ru": "Скрыть реакции на сообщениях",
     "sources": [
-      "KyoSettingsLabels.swift:204"
+      "KyoSettingsLabels.swift:205"
     ]
   },
   "Settings.HideSendAsForMyAccount": {
     "en": "Hide Send As for My Account",
     "ru": "Скрыть выбор отправителя",
     "sources": [
-      "KyoSettingsLabels.swift:206"
+      "KyoSettingsLabels.swift:207"
     ]
   },
   "Settings.HideSponsoredMessages": {
     "en": "Hide Sponsored Messages",
     "ru": "Скрыть спонсорские сообщения",
     "sources": [
-      "KyoSettingsLabels.swift:202"
+      "KyoSettingsLabels.swift:203"
     ]
   },
   "Settings.HideTheRecordingButton": {
     "en": "Hide the Recording Button",
     "ru": "Скрыть кнопку записи",
     "sources": [
-      "KyoSettingsLabels.swift:205"
+      "KyoSettingsLabels.swift:206"
     ]
   },
   "Settings.HideTheTimeOnStickers": {
     "en": "Hide the Time on Stickers",
     "ru": "Скрыть время на стикерах",
     "sources": [
-      "KyoSettingsLabels.swift:212"
+      "KyoSettingsLabels.swift:213"
     ]
   },
   "Settings.ImportExportTransfer": {
@@ -2186,7 +2299,7 @@
     "en": "Limited",
     "ru": "Ограниченный режим",
     "sources": [
-      "KyoSettingsController.swift:395"
+      "KyoSettingsController.swift:413"
     ]
   },
   "Settings.LocalAndSmartFolders": {
@@ -2200,7 +2313,7 @@
     "en": "Local Message History",
     "ru": "Локальная история сообщений",
     "sources": [
-      "KyoSettingsLabels.swift:196"
+      "KyoSettingsLabels.swift:197"
     ]
   },
   "Settings.MediaCalls": {
@@ -2270,7 +2383,7 @@
     "en": "My Message-Sending Statistics",
     "ru": "Моя статистика отправок",
     "sources": [
-      "KyoSettingsLabels.swift:218"
+      "KyoSettingsLabels.swift:219"
     ]
   },
   "Settings.NoMatchesInThisMenuTry": {
@@ -2284,35 +2397,35 @@
     "en": "Show Results Preview in Poll Menu",
     "ru": "Показывать результаты в меню опроса",
     "sources": [
-      "KyoSettingsLabels.swift:216"
+      "KyoSettingsLabels.swift:217"
     ]
   },
   "Settings.OfferRepeatTextInTheMessage": {
     "en": "Offer Repeat Text in the Message Menu",
     "ru": "Повтор текста через меню сообщения",
     "sources": [
-      "KyoSettingsLabels.swift:198"
+      "KyoSettingsLabels.swift:199"
     ]
   },
   "Settings.OpenLocalArchivePreview": {
     "en": "Open Local Archive Preview",
     "ru": "Открыть локальный архив для просмотра",
     "sources": [
-      "KyoSettingsLabels.swift:217"
+      "KyoSettingsLabels.swift:218"
     ]
   },
   "Settings.OpenTheEmojiTabByDefault": {
     "en": "Open the Emoji Tab by Default",
     "ru": "Открывать вкладку эмодзи по умолчанию",
     "sources": [
-      "KyoSettingsLabels.swift:213"
+      "KyoSettingsLabels.swift:214"
     ]
   },
   "Settings.PlaysSilentAudioInTheBackground": {
     "en": "Plays silent audio in the background and shows a Live Activity. May increase battery use and interfere with audio. Requires Background Notifications.",
     "ru": "Беззвучное аудио и Live Activity поддерживают работу в фоне. Может увеличивать расход заряда и мешать воспроизведению. Требуются фоновые уведомления.",
     "sources": [
-      "KyoSettingsLabels.swift:226"
+      "KyoSettingsLabels.swift:227"
     ]
   },
   "Settings.PollResultsAlreadyVisible": {
@@ -2354,7 +2467,7 @@
     "en": "Put Standard Emoji First",
     "ru": "Сначала показывать стандартные эмодзи",
     "sources": [
-      "KyoSettingsLabels.swift:214"
+      "KyoSettingsLabels.swift:215"
     ]
   },
   "Settings.QuickReplies": {
@@ -2368,21 +2481,21 @@
     "en": "Receive notifications in the background when standard push notifications are unavailable. Delivery depends on iOS limitations.",
     "ru": "Получать уведомления в фоне, если обычные push-уведомления недоступны. Доставка зависит от ограничений iOS.",
     "sources": [
-      "KyoSettingsLabels.swift:224"
+      "KyoSettingsLabels.swift:225"
     ]
   },
   "Settings.RememberExactReadDatesForThis": {
     "en": "Remember exact read dates for this account returned by Telegram when you view message details. Dates unavailable from Telegram cannot be recovered.",
     "ru": "Сохраняет точные даты прочтения, полученные от Telegram при просмотре сведений о сообщении. Недоступные даты восстановить нельзя.",
     "sources": [
-      "KyoSettingsLabels.swift:222"
+      "KyoSettingsLabels.swift:223"
     ]
   },
   "Settings.RememberWhenAPersonWasObserved": {
     "en": "Remember when a person was observed online on this account. A ~ marks an approximate time. Telegram may not provide an online status.",
     "ru": "Запоминает, когда аккаунт видел человека в сети. Знак ~ означает примерное время. Telegram может не предоставлять статус.",
     "sources": [
-      "KyoSettingsLabels.swift:220"
+      "KyoSettingsLabels.swift:221"
     ]
   },
   "Settings.ReopenScreensOrRestartTheApp": {
@@ -2403,21 +2516,21 @@
     "en": "Restart KyoGram to apply.",
     "ru": "Перезапустите KyoGram, чтобы применить изменения.",
     "sources": [
-      "KyoSettingsController.swift:415"
+      "KyoSettingsController.swift:433"
     ]
   },
   "Settings.SaveObservedActivity": {
     "en": "Save Observed Activity",
     "ru": "Сохранять замеченную активность",
     "sources": [
-      "KyoSettingsLabels.swift:219"
+      "KyoSettingsLabels.swift:220"
     ]
   },
   "Settings.SaveReadDates": {
     "en": "Save Read Dates",
     "ru": "Сохранять даты прочтения",
     "sources": [
-      "KyoSettingsLabels.swift:221"
+      "KyoSettingsLabels.swift:222"
     ]
   },
   "Settings.SendAsButtonForPersonalIdentity": {
@@ -2431,7 +2544,7 @@
     "en": "Show Exact Post View Counts",
     "ru": "Показывать точное число просмотров",
     "sources": [
-      "KyoSettingsLabels.swift:215"
+      "KyoSettingsLabels.swift:216"
     ]
   },
   "Settings.ShowRepostToStoryInShare": {
@@ -2445,7 +2558,7 @@
     "en": "Show Seconds in Message Times",
     "ru": "Показывать секунды во времени сообщения",
     "sources": [
-      "KyoSettingsLabels.swift:211"
+      "KyoSettingsLabels.swift:212"
     ]
   },
   "Settings.SponsoredMessageCardsOnly": {
@@ -2459,7 +2572,7 @@
     "en": "Standalone",
     "ru": "Автономный режим",
     "sources": [
-      "KyoSettingsController.swift:397"
+      "KyoSettingsController.swift:415"
     ]
   },
   "Settings.StandardStickerSize": {
@@ -2522,14 +2635,14 @@
     "en": "Telegram and Google receive the text you choose to translate. System translation depends on iOS and language availability.",
     "ru": "Telegram и Google получают текст, который вы выбрали для перевода. Системный перевод зависит от iOS и доступности языка.",
     "sources": [
-      "KyoSettingsLabels.swift:235"
+      "KyoSettingsLabels.swift:236"
     ]
   },
   "Settings.TheStorageRequestCouldNotBe": {
     "en": "The storage request could not be saved.",
     "ru": "Не удалось сохранить выбранный режим хранения.",
     "sources": [
-      "KyoSettingsController.swift:412"
+      "KyoSettingsController.swift:430"
     ]
   },
   "Settings.ThemesAccentsPaletteBubbleCornersSender": {
@@ -2564,21 +2677,21 @@
     "en": "Translate with Google",
     "ru": "Перевод через Google",
     "sources": [
-      "KyoSettingsLabels.swift:233"
+      "KyoSettingsLabels.swift:234"
     ]
   },
   "Settings.TranslateWithIos": {
     "en": "Translate with iOS",
     "ru": "Перевод средствами iOS",
     "sources": [
-      "KyoSettingsLabels.swift:234"
+      "KyoSettingsLabels.swift:235"
     ]
   },
   "Settings.TranslateWithTelegram": {
     "en": "Translate with Telegram",
     "ru": "Перевод через Telegram",
     "sources": [
-      "KyoSettingsLabels.swift:232"
+      "KyoSettingsLabels.swift:233"
     ]
   },
   "Settings.UseClassicGlassInsteadOfLiquid": {
@@ -2722,6 +2835,20 @@
       "KyoDetailedThemePreviewController.swift:280"
     ]
   },
+  "TouchSound.CrispPop": {
+    "en": "Crisp Pop",
+    "ru": "Лёгкий хлопок",
+    "sources": [
+      "KyoTouchSoundController.swift:198"
+    ]
+  },
+  "TouchSound.GlassTick": {
+    "en": "Glass Tick",
+    "ru": "Стеклянный тик",
+    "sources": [
+      "KyoTouchSoundController.swift:200"
+    ]
+  },
   "TouchSound.LowTap": {
     "en": "Low Tap",
     "ru": "Глухой стук",
@@ -2775,7 +2902,7 @@
     "en": "Preview Selected Sound",
     "ru": "Прослушать выбранный звук",
     "sources": [
-      "KyoTouchSoundController.swift:201"
+      "KyoTouchSoundController.swift:206"
     ]
   },
   "TouchSound.PreviewSpeakerOnly": {
@@ -2799,6 +2926,20 @@
       "KyoTouchSoundController.swift:156"
     ]
   },
+  "TouchSound.SilkDrop": {
+    "en": "Silk Drop",
+    "ru": "Мягкая капля",
+    "sources": [
+      "KyoTouchSoundController.swift:201"
+    ]
+  },
+  "TouchSound.SoftChime": {
+    "en": "Soft Chime",
+    "ru": "Тихий перезвон",
+    "sources": [
+      "KyoTouchSoundController.swift:202"
+    ]
+  },
   "TouchSound.SoftClick": {
     "en": "Soft Click",
     "ru": "Мягкий щелчок",
@@ -2810,14 +2951,21 @@
     "en": "Plays when you open a chat from the list, tap KyoGram settings, or change chat text size or favorite reactions. Respects system sound settings; silent during calls, recording, and playback.",
     "ru": "Звук при открытии чата из списка, нажатии настроек KyoGram, смене размера текста или избранной реакции. Учитывает системные настройки звука; не играет во время звонка, записи или воспроизведения.",
     "sources": [
-      "KyoTouchSoundController.swift:205"
+      "KyoTouchSoundController.swift:210"
     ]
   },
   "TouchSound.TouchSounds": {
     "en": "Touch Sounds",
     "ru": "Звуки нажатий",
     "sources": [
-      "KyoTouchSoundController.swift:262"
+      "KyoTouchSoundController.swift:267"
+    ]
+  },
+  "TouchSound.WarmWood": {
+    "en": "Warm Wood",
+    "ru": "Тёплое дерево",
+    "sources": [
+      "KyoTouchSoundController.swift:199"
     ]
   }
 }

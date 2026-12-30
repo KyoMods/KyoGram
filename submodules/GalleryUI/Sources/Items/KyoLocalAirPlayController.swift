@@ -9,6 +9,7 @@ final class KyoLocalAirPlayController: ViewController {
     private let doneButton = UIButton(type: .system)
     private let player: AVPlayer
     private let doneTitle: String
+    private var didAutoPlay = false
 
     init(asset: AVAsset, startTime: Double, doneTitle: String) {
         self.doneTitle = doneTitle
@@ -43,7 +44,10 @@ final class KyoLocalAirPlayController: ViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        self.player.play()
+        if !self.didAutoPlay {
+            self.didAutoPlay = true
+            self.player.play()
+        }
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -54,7 +58,12 @@ final class KyoLocalAirPlayController: ViewController {
     override func containerLayoutUpdated(_ layout: ContainerViewLayout, transition: ContainedViewLayoutTransition) {
         super.containerLayoutUpdated(layout, transition: transition)
         transition.updateFrame(view: self.nativeController.view, frame: CGRect(origin: .zero, size: layout.size))
-        transition.updateFrame(view: self.doneButton, frame: CGRect(x: layout.size.width - layout.safeInsets.right - 74.0, y: max(layout.safeInsets.top, layout.statusBarHeight ?? 0.0) + 10.0, width: 62.0, height: 44.0))
+        self.doneButton.sizeToFit()
+        let buttonWidth = max(62.0, min(layout.size.width - layout.safeInsets.left - layout.safeInsets.right - 24.0, ceil(self.doneButton.bounds.width) + 24.0))
+        let buttonX = self.view.effectiveUserInterfaceLayoutDirection == .rightToLeft
+            ? layout.safeInsets.left + 12.0
+            : layout.size.width - layout.safeInsets.right - buttonWidth - 12.0
+        transition.updateFrame(view: self.doneButton, frame: CGRect(x: buttonX, y: max(layout.safeInsets.top, layout.statusBarHeight ?? 0.0) + 10.0, width: buttonWidth, height: 44.0))
     }
 
     @objc private func finish() {

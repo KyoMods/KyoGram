@@ -132,4 +132,22 @@ final class KyoLocalMessageHistoryTests: XCTestCase {
             XCTAssertTrue(store.entries(accountId: 1, now: now).isEmpty)
         }
     }
+
+    func testDisableSweepsOrphanedGenerationFilesAndRenamedChatStillAttributesOwnDeletion() throws {
+        try self.testStore { store, directory in
+            let now = Date(timeIntervalSince1970: 2_000_000)
+            store.setEnabled(true, accountId: 5)
+            let generation = try XCTUnwrap(store.activeGeneration(accountId: 5))
+            let orphan = directory.appendingPathComponent("5-\(UUID().uuidString).json")
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try Data("[]".utf8).write(to: orphan)
+            let seen = KyoHistoryObservation(key: KyoHistoryMessageKey(peerId: 10, messageId: 42, usesGlobalId: true), chatTitle: "Old Title", text: "mine", revision: 1)
+            let renamed = KyoHistoryObservation(key: seen.key, chatTitle: "New Title", text: "mine", revision: 1)
+            store.observe([seen], accountId: 5, generation: generation, now: now)
+            store.markDeletedByYou(validated: [renamed], accountId: 5, generation: generation, now: now)
+            XCTAssertEqual(store.entries(accountId: 5, generation: generation, now: now).map(\.kind), [.deletedByYou])
+            store.setEnabled(false, accountId: 5)
+            XCTAssertFalse(FileManager.default.fileExists(atPath: orphan.path))
+        }
+    }
 }

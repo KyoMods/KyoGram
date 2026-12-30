@@ -32,6 +32,7 @@ swift_library(
         "KyoChatTextScale.swift",
         "KyoChatFavoriteReactions.swift",
         "KyoTouchSounds.swift",
+        "KyoAutoReply.swift",
         "KyoPasscodeMigration.swift",
         "KyoPrivacySettings.swift",
         "KyoLocalSendDays.swift",

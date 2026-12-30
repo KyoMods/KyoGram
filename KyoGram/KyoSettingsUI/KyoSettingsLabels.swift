@@ -78,7 +78,7 @@ extension KyoSettingsEntry {
         switch self {
         case .classicAppearance, .disableNativeGlass, .chatEffects, .appearancePresets, .localAppearanceThemes, .appIcon: return .appearance
         case .observedActivity, .observedActivityDescription, .readDates, .readDatesDescription, .activityPrivacy, .localHistory, .localHistoryDescription, .localHistoryLink, .chatOption(.fadeDeletedHistory, _), .localSendActivity, .botNotice: return .privacy
-        case .chatOption, .messageMenuOption, .messageSwipeChoice, .quickRepliesLink, .touchSounds: return .chats
+        case .chatOption, .messageMenuOption, .messageSwipeChoice, .quickRepliesLink, .autoReply, .touchSounds: return .chats
         case .profilePreferences: return .profiles
         case .foldersAtBottom, .hideTabBar: return .tabs
         case .localFolders: return .folders
@@ -193,6 +193,7 @@ extension KyoSettingsEntry {
         case .localHistory: return .init("Settings.KeepLocalMessageHistory", "Keep Local Message History", "Хранить историю сообщений на устройстве")
         case .localHistoryDescription: return .init("Settings.KeepRecentEditsAndDeletionsOf", "Keep recent edits and deletions of ordinary text already visible on this device. No protected chats or media. Limited to 7 days and 128 entries; disabling clears this account's archive.", "Хранит правки и удаления обычного текста, уже виденного на устройстве. Защищённые чаты и медиа не сохраняются. Лимит: 7 дней и 128 записей. Выключение удалит архив этого аккаунта.")
         case .quickRepliesLink: return .init("Settings.QuickReplies", "Quick Replies", "Быстрые ответы")
+        case .autoReply: return .init("Settings.AutoReply", "Auto-Responder", "Автоответчик")
         case .localHistoryLink: return .init("Settings.LocalMessageHistory", "Local Message History", "Локальная история сообщений")
         case .chatOption(.fadeDeletedHistory, _): return .init("Settings.DimDeletedTextInLocalHistory", "Dim Deleted Text in Local History", "Приглушать удалённый текст в локальной истории")
         case .chatOption(.repeatTextInComposer, _): return .init("Settings.OfferRepeatTextInTheMessage", "Offer Repeat Text in the Message Menu", "Повтор текста через меню сообщения")

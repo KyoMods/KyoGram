@@ -20,6 +20,7 @@ enum KyoSettingsEntry: Comparable {
     case localHistoryDescription
     case localHistoryLink
     case quickRepliesLink
+    case autoReply
     case stickerSize(KyoStickerSize, Bool)
     case localArchivePreview
     case messageMenuOption(KyoMessageMenuOption, Bool)
@@ -83,6 +84,7 @@ enum KyoSettingsEntry: Comparable {
         case .localFolders: return 517
         case let .messageMenuOption(option, _): return option.rawValue
         case .quickRepliesLink: return 635
+        case .autoReply: return 636
         case .localSendActivity: return 182
         case let .messageSwipeChoice(choice, _): return choice.rawValue
         case .previewCache: return 518

@@ -1,6 +1,5 @@
 import KyoSettings
 import Foundation
-import KyoSettings
 import UIKit
 import TelegramCore
 import AsyncDisplayKit
@@ -515,7 +514,11 @@ func kyoVisiblePollPreviewMenuItem(chatPresentationInterfaceState: ChatPresentat
     })
     guard !counts.isEmpty else { return nil }
     let strings = chatPresentationInterfaceState.strings
-    return .action(ContextMenuActionItem(text: strings.kyoText("Chat.Poll.PreviewResults", "Preview Poll Results", "Посмотреть результаты опроса"), icon: { _ in nil }, action: { controller, dismiss in
+    // KYOGRAM: Add chart.bar icon for Preview Poll Results.
+    return .action(ContextMenuActionItem(text: strings.kyoText("Chat.Poll.PreviewResults", "Preview Poll Results", "Посмотреть результаты опроса"), icon: { theme in
+        let config = UIImage.SymbolConfiguration(pointSize: 18.0, weight: .regular)
+        return UIImage(systemName: "chart.bar", withConfiguration: config)?.withTintColor(theme.contextMenu.primaryColor, renderingMode: .alwaysOriginal)
+    }, action: { controller, dismiss in
         let show = {
             controllerInteraction.presentController(textAlertController(context: context, title: poll.text, text: counts.joined(separator: "\n"), actions: [
                 TextAlertAction(type: .defaultAction, title: strings.Common_OK, action: {})
@@ -1036,7 +1039,10 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
            peerId != context.account.peerId, !peerId.isRepliesOrVerificationCodes {
             let privacy = KyoPrivacySettings(accountId: context.account.peerId.toInt64())
             if !privacy.automaticallyReadsPrivateChat(peerId: peerId.toInt64()) {
-                actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.kyoText("Chat.ReadReceipt.MarkThrough", "Mark this and earlier messages as read", "Отметить это и предыдущие как прочитанные"), icon: { _ in nil }, action: { controller, completion in
+                // KYOGRAM: Add native MarkAsRead icon.
+                actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.kyoText("Chat.ReadReceipt.MarkThrough", "Mark this and earlier messages as read", "Отметить это и предыдущие как прочитанные"), icon: { theme in
+                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/MarkAsRead"), color: theme.contextMenu.primaryColor)
+                }, action: { controller, completion in
                     let apply = {
                         guard controllerInteraction.canReadHistory else { return }
                         let _ = context.engine.messages.applyMaxReadIndexInteractively(index: message.index).startStandalone()
@@ -1066,7 +1072,11 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
            case let .peer(peerId) = chatPresentationInterfaceState.chatLocation, peerId == message.id.peerId,
            let selection = KyoOwnTextSelection(messages: [message], selectedIds: [message.id], accountPeerId: context.account.peerId) {
             let canOfferExcerptFormats = kyoMakeOwnTextExcerpt([message]) != nil
-            actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.kyoText("Chat.Export.OwnMessage", "Export My Text…", "Экспортировать мой текст…"), icon: { _ in nil }, action: { controller, _ in
+            // KYOGRAM: Add share/export icon.
+            actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.kyoText("Chat.Export.OwnMessage", "Export My Text…", "Экспортировать мой текст…"), icon: { theme in
+                let config = UIImage.SymbolConfiguration(pointSize: 18.0, weight: .regular)
+                return UIImage(systemName: "square.and.arrow.up", withConfiguration: config)?.withTintColor(theme.contextMenu.primaryColor, renderingMode: .alwaysOriginal)
+            }, action: { controller, _ in
                 controller?.dismiss(completion: {
                     kyoChooseOwnTextExport(context: context, controllerInteraction: controllerInteraction, selection: selection, canOfferExcerptFormats: canOfferExcerptFormats)
                 })
@@ -1324,9 +1334,16 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
         if canAppendToLocalDraft {
             let phrases = KyoQuickReplies().phrases(accountId: context.account.id.int64)
             if !phrases.isEmpty {
-                actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.kyoText("Chat.SavedPhrases.Insert", "Insert Saved Phrase", "Вставить сохранённую фразу"), icon: { _ in nil }, action: { controller, _ in
+                // KYOGRAM: Add icons for Saved Phrases menu and entries.
+                actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.kyoText("Chat.SavedPhrases.Insert", "Insert Saved Phrase", "Вставить сохранённую фразу"), icon: { theme in
+                    let config = UIImage.SymbolConfiguration(pointSize: 18.0, weight: .regular)
+                    return UIImage(systemName: "text.bubble", withConfiguration: config)?.withTintColor(theme.contextMenu.primaryColor, renderingMode: .alwaysOriginal)
+                }, action: { controller, _ in
                     let choices: [ContextMenuItem] = phrases.map { phrase in
-                        return .action(ContextMenuActionItem(text: phrase, textLayout: .multiline, icon: { _ in nil }, action: { controller, dismiss in
+                        return .action(ContextMenuActionItem(text: phrase, textLayout: .multiline, icon: { theme in
+                            let config = UIImage.SymbolConfiguration(pointSize: 17.0, weight: .regular)
+                            return UIImage(systemName: "text.quote", withConfiguration: config)?.withTintColor(theme.contextMenu.primaryColor, renderingMode: .alwaysOriginal)
+                        }, action: { controller, dismiss in
                             let insert = {
                                 interfaceInteraction.updateTextInputStateAndMode { current, _ in
                                     let draft = current.inputText
@@ -1519,8 +1536,10 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
         if canAppendToLocalDraft, messages.count == 1, kyoOptions.contains(.repeatTextInComposer, accountId: kyoAccountId),
            message.id.namespace == Namespaces.Message.Cloud, message.id.peerId.namespace != Namespaces.Peer.SecretChat,
            !isCopyProtected, kyoHistoryAllowsText(message) {
+            // KYOGRAM: Distinct text.badge.plus icon for Repeat Text in Composer.
             actions.append(.action(ContextMenuActionItem(text: chatPresentationInterfaceState.strings.kyoText("Chat.Message.RepeatText", "Repeat Text in Composer", "Добавить текст в черновик"), icon: { theme in
-                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Copy"), color: theme.actionSheet.primaryTextColor)
+                let config = UIImage.SymbolConfiguration(pointSize: 18.0, weight: .regular)
+                return UIImage(systemName: "text.badge.plus", withConfiguration: config)?.withTintColor(theme.contextMenu.primaryColor, renderingMode: .alwaysOriginal)
             }, action: { _, dismiss in
                 dismiss(.default)
                 // Append structurally instead of rebuilding or replacing the sender's current draft.
@@ -1537,8 +1556,10 @@ func contextMenuForChatPresentationInterfaceState(chatPresentationInterfaceState
            message.id.peerId.namespace != Namespaces.Peer.SecretChat, kyoHistoryAllowsText(message),
            let preview = KyoMessageMenuPreview.textJSON(message.text) {
             let title = chatPresentationInterfaceState.strings.kyoText("Chat.Message.PreviewTextJSON", "Preview Text as JSON", "Посмотреть текст в JSON")
+            // KYOGRAM: Distinct curlybraces icon for Preview Text as JSON.
             actions.append(.action(ContextMenuActionItem(text: title, icon: { theme in
-                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Info"), color: theme.actionSheet.primaryTextColor)
+                let config = UIImage.SymbolConfiguration(pointSize: 18.0, weight: .regular)
+                return UIImage(systemName: "curlybraces", withConfiguration: config)?.withTintColor(theme.contextMenu.primaryColor, renderingMode: .alwaysOriginal)
             }, action: { controller, dismiss in
                 let show = {
                     controllerInteraction.presentController(textAlertController(context: context, title: title, text: preview, actions: [

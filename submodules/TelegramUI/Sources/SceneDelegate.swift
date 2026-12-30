@@ -45,8 +45,8 @@ import KyoLiveActivity
             return
         }
         self.appDelegate?.handleDidBecomeActive()
-        // KYOGRAM: Request only while foregrounded and do not duplicate an existing activity.
-        if #available(iOS 16.2, *), KyoSettings().extendedBackgroundNotifications {
+        // KYOGRAM: Request only while foregrounded, when background notifications are enabled, and do not duplicate an existing activity.
+        if #available(iOS 16.2, *), KyoSettings().backgroundNotifications, KyoSettings().extendedBackgroundNotifications {
             ensureKyoLiveActivity()
         }
     }

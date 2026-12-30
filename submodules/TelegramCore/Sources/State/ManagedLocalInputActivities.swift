@@ -79,13 +79,14 @@ private final class ManagedLocalTypingActivitiesContext {
 private extension PeerInputActivity {
     var kyoPublicationKind: KyoPrivacySettings.ActivityKind? {
         switch self {
-        case .typingText:
+        case .typingText, .choosingSticker, .playingGame, .interactingWithEmoji, .seeingEmojiInteraction:
             return .typing
         case .recordingVoice, .recordingInstantVideo:
             return .recording
         case .uploadingFile, .uploadingPhoto, .uploadingVideo, .uploadingInstantVideo:
             return .uploading
-        case .playingGame, .speakingInGroupCall, .choosingSticker, .interactingWithEmoji, .seeingEmojiInteraction:
+        case .speakingInGroupCall:
+            // Keep active group call speaking indicators functional while suppressing chat activities.
             return nil
         }
     }

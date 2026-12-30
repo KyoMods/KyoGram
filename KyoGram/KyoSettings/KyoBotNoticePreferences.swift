@@ -11,6 +11,7 @@ public final class KyoBotNoticePreferences {
     private let defaults: UserDefaults
     private let lock = NSLock()
     private var shown = Set<Key>()
+    private var shownOrder: [Key] = []
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -21,6 +22,8 @@ public final class KyoBotNoticePreferences {
     }
 
     public func isEnabled(accountId: Int64) -> Bool {
+        self.lock.lock()
+        defer { self.lock.unlock() }
         return self.defaults.bool(forKey: self.preferenceKey(accountId))
     }
 
@@ -30,17 +33,22 @@ public final class KyoBotNoticePreferences {
         self.defaults.set(enabled, forKey: self.preferenceKey(accountId))
         if !enabled {
             self.shown = self.shown.filter { $0.accountId != accountId }
+            self.shownOrder.removeAll { $0.accountId == accountId }
         }
     }
 
     public func markShownIfNeeded(accountId: Int64, botId: Int64) -> Bool {
         self.lock.lock()
         defer { self.lock.unlock() }
-        guard self.isEnabled(accountId: accountId) else { return false }
+        guard self.defaults.bool(forKey: self.preferenceKey(accountId)) else { return false }
         let key = Key(accountId: accountId, botId: botId)
-        if self.shown.count >= 4096 && !self.shown.contains(key) {
-            self.shown.removeAll(keepingCapacity: true)
+        guard !self.shown.contains(key) else { return false }
+        if self.shownOrder.count >= 4096 {
+            let evicted = self.shownOrder.removeFirst()
+            self.shown.remove(evicted)
         }
-        return self.shown.insert(key).inserted
+        self.shown.insert(key)
+        self.shownOrder.append(key)
+        return true
     }
 }

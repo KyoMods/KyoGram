@@ -304,7 +304,8 @@ final class MessageHistoryIndexTable: Table {
             let nearest = self.messageHistoryHoleIndexTable.closest(peerId: peerId, namespace: namespace, space: .everywhere, range: minId ... maxId)
             if intersectingHolesOnly {
                 // closest also returns neighbouring holes outside the requested ids.
-                holes = nearest.intersects(integersIn: Int(minId)...Int(maxId))
+                // IndexSet ranges require non-negative bounds.
+                holes = maxId >= 0 ? nearest.intersects(integersIn: max(0, Int(minId))...Int(maxId)) : false
             } else {
                 holes = !nearest.isEmpty
             }

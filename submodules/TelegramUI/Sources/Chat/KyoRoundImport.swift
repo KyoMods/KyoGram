@@ -463,7 +463,12 @@ private final class KyoRoundImportEditor: UIViewController, UIDocumentPickerDele
             do {
                 let result = try await Self.export(source: source, range: timeRange, x: x, y: y, style: style)
                 try Task.checkCancellation()
-                guard let self, self.hasActivePresentation else { return }
+                guard let self else { return }
+                guard self.hasActivePresentation else {
+                    self.setEditingEnabled(true)
+                    self.status.text = ""
+                    return
+                }
                 if saveOnly {
                     self.savedResult = result
                     let picker = UIDocumentPickerViewController(forExporting: [result.file.url], asCopy: true)
@@ -473,6 +478,7 @@ private final class KyoRoundImportEditor: UIViewController, UIDocumentPickerDele
                 } else if self.completion(self, result) {
                     self.dismiss(animated: true)
                 } else {
+                    self.setEditingEnabled(true)
                     self.status.text = self.strings.kyoText("Chat.RoundStudio.Unavailable", "Video messages are no longer available in this chat.", "В этом чате больше нельзя отправить кружок.")
                 }
             } catch is CancellationError {
@@ -656,17 +662,38 @@ extension ChatControllerImpl {
                           self.viewIfLoaded?.window?.rootViewController === root,
                           self.effectiveNavigationController?.topViewController === self,
                           self.chatLocation == chatLocation, self.chatLocation.peerId == peerId,
-                          self.kyoCanImportRoundVideo, let data = try? Data(contentsOf: result.file.url) else { return false }
-                    let resource = LocalFileMediaResource(fileId: Int64.random(in: Int64.min ... Int64.max), size: Int64(data.count))
-                    let thumbnail = LocalFileMediaResource(fileId: Int64.random(in: Int64.min ... Int64.max))
-                    self.context.engine.resources.storeResourceData(id: EngineMediaResource.Id(resource.id), data: data, synchronous: true)
-                    self.context.engine.resources.storeResourceData(id: EngineMediaResource.Id(thumbnail.id), data: result.thumbnail)
-                    let previews = [TelegramMediaImageRepresentation(dimensions: PixelDimensions(width: 320, height: 320), resource: thumbnail, progressiveSizes: [], immediateThumbnailData: nil, hasVideo: false, isPersonal: false)]
-                    let file = TelegramMediaFile(fileId: EngineMedia.Id(namespace: Namespaces.Media.LocalFile, id: Int64.random(in: Int64.min ... Int64.max)), partialReference: nil, resource: resource, previewRepresentations: previews, videoThumbnails: [], immediateThumbnailData: nil, mimeType: "video/mp4", size: Int64(data.count), attributes: [
-                        .FileName(fileName: "video.mp4"),
-                        .Video(duration: min(60.0, result.duration), size: PixelDimensions(width: 400, height: 400), flags: [.instantRoundVideo], preloadSize: nil, coverTime: nil, videoCodec: nil)
-                    ], alternativeRepresentations: [])
-                    self.sendMessages([.message(text: "", attributes: [], inlineStickers: [:], mediaReference: .standalone(media: file), threadId: chatLocation.threadId, replyToMessageId: reply, replyToStoryId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: [])], media: true)
+                          self.kyoCanImportRoundVideo else { return false }
+                    let tempFile = result.file
+                    let fileURL = tempFile.url
+                    let thumbnailData = result.thumbnail
+                    let duration = result.duration
+                    DispatchQueue.global(qos: .userInitiated).async { [weak self, weak root, weak editor] in
+                        let data = withExtendedLifetime(tempFile) {
+                            try? Data(contentsOf: fileURL)
+                        }
+                        guard let data else {
+                            DispatchQueue.main.async {
+                                editor?.dismiss(animated: true)
+                            }
+                            return
+                        }
+                        DispatchQueue.main.async {
+                            guard let self, let root,
+                                  self.viewIfLoaded?.window?.rootViewController === root,
+                                  self.chatLocation == chatLocation, self.chatLocation.peerId == peerId,
+                                  self.kyoCanImportRoundVideo else { return }
+                            let resource = LocalFileMediaResource(fileId: Int64.random(in: Int64.min ... Int64.max), size: Int64(data.count))
+                            let thumbnail = LocalFileMediaResource(fileId: Int64.random(in: Int64.min ... Int64.max))
+                            self.context.engine.resources.storeResourceData(id: EngineMediaResource.Id(resource.id), data: data, synchronous: true)
+                            self.context.engine.resources.storeResourceData(id: EngineMediaResource.Id(thumbnail.id), data: thumbnailData)
+                            let previews = [TelegramMediaImageRepresentation(dimensions: PixelDimensions(width: 320, height: 320), resource: thumbnail, progressiveSizes: [], immediateThumbnailData: nil, hasVideo: false, isPersonal: false)]
+                            let file = TelegramMediaFile(fileId: EngineMedia.Id(namespace: Namespaces.Media.LocalFile, id: Int64.random(in: Int64.min ... Int64.max)), partialReference: nil, resource: resource, previewRepresentations: previews, videoThumbnails: [], immediateThumbnailData: nil, mimeType: "video/mp4", size: Int64(data.count), attributes: [
+                                .FileName(fileName: "video.mp4"),
+                                .Video(duration: min(60.0, duration), size: PixelDimensions(width: 400, height: 400), flags: [.instantRoundVideo], preloadSize: nil, coverTime: nil, videoCodec: nil)
+                            ], alternativeRepresentations: [])
+                            self.sendMessages([.message(text: "", attributes: [], inlineStickers: [:], mediaReference: .standalone(media: file), threadId: chatLocation.threadId, replyToMessageId: reply, replyToStoryId: nil, localGroupingKey: nil, correlationId: nil, bubbleUpEmojiOrStickersets: [])], media: true)
+                        }
+                    }
                     return true
                 })
                 let navigation = UINavigationController(rootViewController: editor)

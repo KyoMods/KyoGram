@@ -69,9 +69,7 @@ final class KyoBackgroundNotifications {
                     }
                     let muted = message.attributes.contains { ($0 as? NotificationInfoMessageAttribute)?.flags.contains(.muted) ?? false }
                     let identifier = "kyo_\(accountId.int64)_\(peerId.toInt64())_\(message.id.namespace)_\(message.id.id)"
-                    guard self.recent.insert(identifier).inserted else { continue }
-                    self.order.append(identifier)
-                    if self.order.count > 2048 { self.recent.remove(self.order.removeFirst()) }
+                    guard !self.recent.contains(identifier) else { continue }
                     let content = UNMutableNotificationContent()
                     let privacy = kyoNotificationPrivacy(isPasscodeLocked: isLocked, displayName: inApp.displayNameOnLockscreen, displayPreviews: inApp.displayPreviews, peerPreviews: previews, isSecretChat: peerId.namespace == Namespaces.Peer.SecretChat)
                     let presentation = context.sharedContext.currentPresentationData.with { $0 }
@@ -147,17 +145,24 @@ final class KyoBackgroundNotifications {
                     }
                     let finalContent = displayedContent
                     let center = UNUserNotificationCenter.current()
-                    center.getDeliveredNotifications { delivered in
-                        guard UIApplication.shared.applicationState == .background, KyoSettings().backgroundNotifications else { return }
-                        guard !delivered.contains(where: { notification in
-                            if notification.request.identifier == identifier { return true }
-                            let info = notification.request.content.userInfo
-                            return (info["accountId"] as? NSNumber)?.int64Value == accountId.int64
-                                && (info["peerId"] as? NSNumber)?.int64Value == peerId.toInt64()
-                                && (info["messageId.namespace"] as? NSNumber)?.int32Value == message.id.namespace
-                                && (info["messageId.id"] as? NSNumber)?.int32Value == message.id.id
-                        }) else { return }
-                        center.add(UNNotificationRequest(identifier: identifier, content: finalContent, trigger: nil))
+                    center.getDeliveredNotifications { [weak self] delivered in
+                        DispatchQueue.main.async {
+                            guard let self else { return }
+                            guard UIApplication.shared.applicationState == .background, KyoSettings().backgroundNotifications else { return }
+                            guard !self.recent.contains(identifier) else { return }
+                            guard !delivered.contains(where: { notification in
+                                if notification.request.identifier == identifier { return true }
+                                let info = notification.request.content.userInfo
+                                return (info["accountId"] as? NSNumber)?.int64Value == accountId.int64
+                                    && (info["peerId"] as? NSNumber)?.int64Value == peerId.toInt64()
+                                    && (info["messageId.namespace"] as? NSNumber)?.int32Value == message.id.namespace
+                                    && (info["messageId.id"] as? NSNumber)?.int32Value == message.id.id
+                            }) else { return }
+                            self.recent.insert(identifier)
+                            self.order.append(identifier)
+                            if self.order.count > 2048 { self.recent.remove(self.order.removeFirst()) }
+                            center.add(UNNotificationRequest(identifier: identifier, content: finalContent, trigger: nil))
+                        }
                     }
                 }
             })

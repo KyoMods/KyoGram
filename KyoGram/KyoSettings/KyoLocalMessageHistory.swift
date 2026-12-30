@@ -90,6 +90,13 @@ public final class KyoLocalMessageHistory {
             if let previous, let url = self.file(accountId, previous) {
                 try? FileManager.default.removeItem(at: url)
             }
+            if !enabled, let directory = self.directory,
+               let files = try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) {
+                let prefix = "\(accountId)-"
+                for url in files where url.lastPathComponent.hasPrefix(prefix) && url.pathExtension == "json" {
+                    try? FileManager.default.removeItem(at: url)
+                }
+            }
             if enabled {
                 self.defaults.set(UUID().uuidString, forKey: self.key(accountId))
             }
@@ -148,8 +155,9 @@ public final class KyoLocalMessageHistory {
 
     public func markDeletedByYou(validated: [KyoHistoryObservation], accountId: Int64, generation expected: UUID, now: Date = Date()) {
         self.recordDeletion(kind: .deletedByYou, accountId: accountId, expected: expected, now: now) { observation in
-            // A refreshed or replaced visible version cannot acquire an outdated attribution.
-            return validated.contains(observation)
+            // A refreshed or replaced visible version cannot acquire an outdated attribution,
+            // while renaming the chat itself must not break matching the exact text revision.
+            return validated.contains { $0.key == observation.key && $0.text == observation.text && $0.revision == observation.revision }
         }
     }
 
@@ -211,8 +219,12 @@ public final class KyoLocalMessageHistory {
         return self.readWithExpiry(accountId, now: now).0
     }
 
+    private static let maxHistoryFileBytes = 4 * 1024 * 1024
+
     private func readWithExpiry(_ accountId: Int64, now: Date) -> ([KyoHistoryEntry], Bool) {
         guard let generation = self.generation(accountId), let file = self.file(accountId, generation),
+              let size = (try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? NSNumber)?.intValue,
+              size >= 0, size <= Self.maxHistoryFileBytes,
               let data = try? Data(contentsOf: file),
               let records = try? JSONDecoder().decode([KyoHistoryEntry].self, from: data) else { return ([], false) }
         let retained = records.filter { now.timeIntervalSince($0.capturedAt) <= Self.retention }
@@ -231,6 +243,10 @@ public final class KyoLocalMessageHistory {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let data = try JSONEncoder().encode(retained)
             #if os(iOS)
+            var noBackupDirectory = directory
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? noBackupDirectory.setResourceValues(values)
             try data.write(to: file, options: [.atomic, .completeFileProtection])
             #else
             try data.write(to: file, options: [.atomic])

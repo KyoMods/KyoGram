@@ -539,6 +539,7 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
     public var customPlaceholder: String?
     public var customIsDisabled: Bool = false
     public var customLeftAction: LeftAction?
+    private var hadCustomLeftAction = false
     public var customSecondaryLeftAction: LeftAction?
     public var customRightAction: RightAction?
     public var customSecondaryRightAction: RightAction?
@@ -3029,14 +3030,17 @@ public class ChatTextInputPanelNode: ChatInputPanelNode, ASEditableTextNodeDeleg
            self.messagesSendGlyphNeedsUpdate(theme: interfaceState.theme) {
             self.updateNormalSendGlyph(interfaceState: interfaceState)
         }
+        let hasCustomLeftAction = self.customLeftAction != nil
         if themeUpdated || isFirstTime || wasEditingMedia != isEditingMedia || hadMediaDraft != hasMediaDraft
+            || self.hadCustomLeftAction != hasCustomLeftAction
             || hasConversationHull != (self.conversationComposerGlass != nil) {
+            self.hadCustomLeftAction = hasCustomLeftAction
             let image: UIImage?
             if hasConversationHull {
                 let configuration = UIImage.SymbolConfiguration(pointSize: 20.0, weight: .medium)
                 image = UIImage(systemName: "plus", withConfiguration: configuration)?.withRenderingMode(.alwaysTemplate)
                     ?? PresentationResourcesChat.chatInputPanelAttachmentButtonImage(interfaceState.theme)
-            } else if self.customLeftAction != nil {
+            } else if hasCustomLeftAction {
                 image = nil
             } else if hasMediaDraft {
                 image = UIImage(bundleImageName: "Chat/Context Menu/Delete")?.withRenderingMode(.alwaysTemplate)

@@ -1,24 +1,34 @@
 # KyoGram architecture
 
-`KyoGram` contains two Swift libraries and one host test.
+`KyoGram` contains three Swift libraries, one UI library, and its test targets.
 
 ```text
 KyoGram/
-  KyoSettings/    KyoSettings.swift, KyoStartupStorage.swift
-  KyoSettingsUI/  KyoSettingsController.swift
-  Tests/            KyoSettingsTests.swift
+  KyoSettings/      33 Swift files (preferences, policies, storage/migration)
+  KyoChatArchive/   KyoChatArchive.swift, KyoExportTemporaryFile.swift
+  KyoLiveActivity/  KyoLiveActivity.swift
+  KyoSettingsUI/    30 Swift files (native settings screens, search, previews)
+  Localization/     catalog extractors & reference JSONs (401 + 143 keys)
+  Resources/        AppIcons/ (primary, 8 alternates, settings marks, scripts)
+  Tests/            44 Swift files (22 Bazel targets) + ChatRemoval/ + FullClient/
 ```
 
-`PeerInfoScreen` builds Telegram's Settings list. It adds one KyoGram
-section and pushes the KyoGram controller through its existing settings
-navigation.
+`PeerInfoScreen` and `ProfileScreen` build Telegram's Settings list. They add
+a KyoGram entry before Saved Messages and push the KyoGram controller through
+existing settings navigation.
 
 ```text
-PeerInfoScreen -> KyoSettingsUI -> KyoSettings -> Foundation (SDK)
-KyoSettingsTests ---------------> KyoSettings
+PeerInfoScreen / ProfileScreen -> KyoSettingsUI -> KyoSettings -> Foundation (SDK)
+                                                -> KyoChatArchive
+                                                -> KyoLiveActivity
+KyoSettingsTests --------------------------------> KyoSettings
 
-KyoSettingsUI -> AccountContext, Display, ItemListUI, PresentationDataUtils,
-                   SwiftSignalKit, TelegramPresentationData
+KyoSettingsUI -> AccountContext, AccountUtils, AlertUI, AppBundle,
+                 AsyncDisplayKit, ComponentFlow, Display,
+                 GlassBackgroundComponent, ItemListUI, LegacyComponents,
+                 LegacyMediaPickerUI, PresentationDataUtils, SwiftSignalKit,
+                 TelegramAudio, TelegramCore, TelegramPresentationData,
+                 TelegramUIPreferences
 ```
 
 The app storage path is `Telegram → TelegramUIFramework → KyoSettings`.

@@ -4,7 +4,7 @@ load("@build_bazel_rules_apple//apple/testing/default_runner:ios_test_runner.bzl
 
 swift_test(
     name = "KyoSettingsTests",
-    srcs = ["KyoSettingsTests.swift", "KyoStorageIntegrationTests.swift", "KyoRootDockTests.swift", "KyoPreferenceUpgradeTests.swift", "KyoChatListFolderPolicyTests.swift", "KyoChatOptionsTests.swift", "KyoLocalMessageHistoryTests.swift", "KyoContactNotesTests.swift", "KyoReplyReminderTests.swift", "KyoChatExcerptTests.swift", "KyoDeviceChatPinsTests.swift", "KyoSearchWeekTests.swift", "KyoChatTextScaleTests.swift", "KyoChatFavoriteReactionsTests.swift", "KyoTouchSoundsTests.swift"],
+    srcs = ["KyoSettingsTests.swift", "KyoStorageIntegrationTests.swift", "KyoRootDockTests.swift", "KyoPreferenceUpgradeTests.swift", "KyoChatListFolderPolicyTests.swift", "KyoChatOptionsTests.swift", "KyoLocalMessageHistoryTests.swift", "KyoContactNotesTests.swift", "KyoReplyReminderTests.swift", "KyoChatExcerptTests.swift", "KyoDeviceChatPinsTests.swift", "KyoSearchWeekTests.swift", "KyoChatTextScaleTests.swift", "KyoChatFavoriteReactionsTests.swift", "KyoTouchSoundsTests.swift", "KyoAutoReplyTests.swift"],
     deps = ["//KyoGram/KyoSettings"],
 )
 

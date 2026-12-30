@@ -42,7 +42,13 @@ public func kyoCopyStorage(source: URL, destination: URL, fileManager: FileManag
         throw KyoStorageCopyError.destinationExists
     }
     let parent = destination.deletingLastPathComponent()
+    #if os(iOS)
+    try fileManager.createDirectory(at: parent, withIntermediateDirectories: true, attributes: [
+        .protectionKey: FileProtectionType.completeUntilFirstUserAuthentication
+    ])
+    #else
     try fileManager.createDirectory(at: parent, withIntermediateDirectories: true)
+    #endif
     let staging = parent.appendingPathComponent(".kyogram-copy-\(UUID().uuidString)", isDirectory: true)
     defer { try? fileManager.removeItem(at: staging) }
     let copyingManager = FileManager()

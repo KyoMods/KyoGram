@@ -1,5 +1,7 @@
 import Foundation
+import UIKit
 import AccountContext
+import AppBundle
 import KyoSettings
 import ContextUI
 import Display
@@ -44,7 +46,9 @@ func kyoDeviceChatPinMenuItems(context: AccountContext, peer: EnginePeer, isServ
     if !isServerPinned || isPinned {
         items.append(.action(ContextMenuActionItem(text: isPinned
             ? strings.kyoText("ChatList.DevicePin.Unpin", "Unpin on This Device", "Открепить на этом устройстве")
-            : strings.kyoText("ChatList.DevicePin.Pin", "Pin on This Device", "Закрепить на этом устройстве"), icon: { _ in nil }, action: { [weak parentController] controller, dismiss in
+            : strings.kyoText("ChatList.DevicePin.Pin", "Pin on This Device", "Закрепить на этом устройстве"), icon: { theme in
+            return generateTintedImage(image: UIImage(bundleImageName: isPinned ? "Chat/Context Menu/Unpin" : "Chat/Context Menu/Pin"), color: theme.contextMenu.primaryColor)
+        }, action: { [weak parentController] controller, dismiss in
             let apply = {
                 guard let parentController else { return }
                 if isPinned {
@@ -75,7 +79,10 @@ func kyoDeviceChatPinMenuItems(context: AccountContext, peer: EnginePeer, isServ
         })))
     }
     if !pins.isEmpty {
-        items.append(.action(ContextMenuActionItem(text: strings.kyoText("ChatList.DevicePin.ClearMenu", "Clear Device Pins…", "Снять локальные закрепления…"), icon: { _ in nil }, action: { [weak parentController] controller, _ in
+        items.append(.action(ContextMenuActionItem(text: strings.kyoText("ChatList.DevicePin.ClearMenu", "Clear Device Pins…", "Снять локальные закрепления…"), textColor: .destructive, icon: { theme in
+            let config = UIImage.SymbolConfiguration(pointSize: 18.0, weight: .regular)
+            return UIImage(systemName: "pin.slash", withConfiguration: config)?.withTintColor(theme.contextMenu.destructiveColor, renderingMode: .alwaysOriginal)
+        }, action: { [weak parentController] controller, _ in
             controller?.dismiss(completion: {
                 guard let parentController else { return }
                 let strings = context.sharedContext.currentPresentationData.with { $0.strings }

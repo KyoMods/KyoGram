@@ -371,7 +371,7 @@ private final class KyoDetailedThemeSampleNode: ListViewItemNode {
             self.chatStatus.textColor = UIColor(rgb: theme.inputPlaceholder)
             self.avatar.frame = avatarFrame
             self.avatar.layer.cornerRadius = avatarFrame.height / 2
-            self.avatar.font = .systemFont(ofSize: 14, weight: .semibold)
+            self.avatar.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(for: .systemFont(ofSize: 14, weight: .semibold), maximumPointSize: 20)
             self.avatar.text = String(chatTitleText.prefix(1))
             self.avatar.textColor = UIColor(rgb: theme.outgoingText)
             self.avatar.backgroundColor = outgoingFill

@@ -247,7 +247,6 @@ public final class SharedDisplayLinkDriver {
                     switch request.framesPerSecond {
                     case let .fps(value):
                         let secondsPerFrame = 1.0 / CGFloat(value)
-                        itemDuration = secondsPerFrame
                         request.lastDuration += duration
                         if request.lastDuration >= secondsPerFrame * 0.95 {
                             itemDuration = KyoPowerPreferences.callbackDuration(requested: secondsPerFrame, elapsed: request.lastDuration, constrained: self.hasKyoFrameBudget)

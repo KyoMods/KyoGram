@@ -124,6 +124,7 @@ public struct KyoChatEffectsPreferences {
         guard self.inlineButtonGlass(accountId: accountId) != style else { return }
         self.defaults.set(style.rawValue, forKey: "KyoGram.chatEffects.\(accountId).inlineButtonGlass")
         if self.defaults === UserDefaults.standard {
+            NotificationCenter.default.post(name: Self.didChange, object: nil)
             NotificationCenter.default.post(name: Self.rowAppearanceDidChange(accountId: accountId), object: nil)
         }
     }

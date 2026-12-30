@@ -168,13 +168,21 @@ final class InstantPageV2ButtonPillView: UIView {
 
         let recognizer = UITapGestureRecognizer(target: self, action: #selector(self.tapped))
         self.addGestureRecognizer(recognizer)
+        for name in [UIAccessibility.reduceTransparencyStatusDidChangeNotification, UIAccessibility.darkerSystemColorsStatusDidChangeNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(self.accessibilityAppearanceChanged), name: name, object: nil)
+        }
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     deinit {
+        NotificationCenter.default.removeObserver(self)
         self.progressDisposable?.dispose()
+    }
+
+    @objc private func accessibilityAppearanceChanged() {
+        self.applyColors()
     }
 
     func update(attachment: InstantPageInlineButtonAttachment, theme: InstantPageTheme) {

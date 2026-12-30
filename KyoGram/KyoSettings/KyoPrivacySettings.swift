@@ -128,6 +128,7 @@ public struct KyoPrivacySettings {
     public var silentSend: SilentSend {
         get { self.defaults.string(forKey: self.key("silentSend")).flatMap(SilentSend.init(rawValue:)) ?? .never }
         nonmutating set {
+            guard self.silentSend != newValue else { return }
             self.defaults.set(newValue.rawValue, forKey: self.key("silentSend"))
             NotificationCenter.default.post(name: Self.publicationDidChange, object: NSNumber(value: self.accountId))
         }

@@ -30,6 +30,20 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
     private var presentationData: PresentationData
     private let type: MediaManagerPlayerType
     private let kyoFullScreenMusic: Bool
+    // KYOGRAM: Apple Music style Now Playing player mode.
+    private let kyoAppleMusicUI: Bool
+    private var kyoAppleMusicView: KyoAppleMusicPlayerView?
+    private let kyoAppleMusicBackButton = HighlightableButtonNode()
+    private var kyoAppleMusicShowingQueue = false
+    private let kyoAppleMusicDisposable = MetaDisposable()
+    private let kyoAppleMusicArtworkDisposable = MetaDisposable()
+    private var kyoAppleMusicLastArtwork: SharedMediaPlaybackAlbumArt?
+    private var kyoAppleMusicOrder: MusicPlaybackSettingsOrder = .regular
+    private var kyoAppleMusicLooping: MusicPlaybackSettingsLooping = .none
+    private var kyoAppleMusicRate: AudioPlaybackRate = .x1
+    private var kyoAppleMusicPerformer: String?
+    private var kyoAppleMusicSavedState: Bool?
+    private var kyoAppleMusicLastState: KyoAppleMusicPlayerState?
     private let requestDismiss: () -> Void
     private let requestShare: (ShareControllerSubject) -> Void
     private let requestSearchByArtist: (String) -> Void
@@ -105,8 +119,11 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
         self.presentationData = context.sharedContext.currentPresentationData.with { $0 }
         self.type = type
         if case .music = type {
-            self.kyoFullScreenMusic = KyoMediaSettings().fullScreenMusicPlayer
+            let mediaSettings = KyoMediaSettings()
+            self.kyoAppleMusicUI = mediaSettings.appleMusicPlayerUI
+            self.kyoFullScreenMusic = self.kyoAppleMusicUI ? false : mediaSettings.fullScreenMusicPlayer
         } else {
+            self.kyoAppleMusicUI = false
             self.kyoFullScreenMusic = false
         }
         self.requestDismiss = requestDismiss
@@ -510,6 +527,78 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
             self.kyoMusicCloseButton.addTarget(self, action: #selector(self.kyoCloseMusic), forControlEvents: .touchUpInside)
             self.contentNode.addSubnode(self.kyoMusicCloseButton)
         }
+        if self.kyoAppleMusicUI {
+            let playerView = KyoAppleMusicPlayerView()
+            playerView.onDismiss = { [weak self] in
+                self?.requestDismiss()
+            }
+            playerView.onTogglePlayPause = { [weak self] in
+                guard let self else { return }
+                self.context.sharedContext.mediaManager.playlistControl(.playback(.togglePlayPause), type: self.type)
+            }
+            playerView.onPrevious = { [weak self] in
+                guard let self else { return }
+                self.context.sharedContext.mediaManager.playlistControl(.previous, type: self.type)
+            }
+            playerView.onNext = { [weak self] in
+                guard let self else { return }
+                self.context.sharedContext.mediaManager.playlistControl(.next, type: self.type)
+            }
+            playerView.onSeek = { [weak self] time in
+                guard let self else { return }
+                self.context.sharedContext.mediaManager.playlistControl(.seek(time), type: self.type)
+            }
+            playerView.onToggleShuffle = { [weak self] in
+                guard let self else { return }
+                let nextOrder: MusicPlaybackSettingsOrder = self.kyoAppleMusicOrder == .random ? .regular : .random
+                let _ = updateMusicPlaybackSettingsInteractively(accountManager: self.context.sharedContext.accountManager, {
+                    return $0.withUpdatedOrder(nextOrder)
+                }).startStandalone()
+                self.context.sharedContext.mediaManager.playlistControl(.setOrder(nextOrder), type: self.type)
+            }
+            playerView.onCycleRepeat = { [weak self] in
+                guard let self else { return }
+                let nextLooping: MusicPlaybackSettingsLooping
+                switch self.kyoAppleMusicLooping {
+                case .none:
+                    nextLooping = .all
+                case .all:
+                    nextLooping = .item
+                case .item:
+                    nextLooping = .none
+                }
+                let _ = updateMusicPlaybackSettingsInteractively(accountManager: self.context.sharedContext.accountManager, {
+                    return $0.withUpdatedLooping(nextLooping)
+                }).startStandalone()
+                self.context.sharedContext.mediaManager.playlistControl(.setLooping(nextLooping), type: self.type)
+            }
+            playerView.onToggleQueue = { [weak self] in
+                self?.setKyoAppleMusicQueueVisible(true, animated: true)
+            }
+            playerView.onToggleSaved = { [weak self] in
+                guard let self, let file = self.controlsNode.currentFileReference, let isSaved = self.isSaved else { return }
+                if isSaved {
+                    self.removeFromSavedMusic(file: file)
+                } else {
+                    self.addToSavedMusic(file: file)
+                }
+            }
+            playerView.onMoreTapped = { [weak self] sourceView in
+                self?.presentKyoAppleMusicMoreMenu(sourceView: sourceView)
+            }
+            playerView.onArtistTapped = { [weak self] performer in
+                self?.requestSearchByArtist(performer)
+            }
+            self.kyoAppleMusicView = playerView
+            self.contentNode.view.addSubview(playerView)
+
+            self.kyoAppleMusicBackButton.cornerRadius = 18.0
+            self.kyoAppleMusicBackButton.clipsToBounds = true
+            self.kyoAppleMusicBackButton.addTarget(self, action: #selector(self.kyoShowAppleMusicPlayer), forControlEvents: .touchUpInside)
+            self.contentNode.addSubnode(self.kyoAppleMusicBackButton)
+            self.updateKyoAppleMusicBackButtonAppearance()
+            self.setKyoAppleMusicQueueVisible(false, animated: false)
+        }
         
         self.historyFrameNode.addSubnode(self.historyFrameLeftOverlayNode)
         self.historyFrameNode.addSubnode(self.historyFrameRightOverlayNode)
@@ -634,6 +723,13 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
         self.setupReordering()
         
         self.albumArtBackground.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(self.albumArtTapped(_:))))
+
+        if self.kyoAppleMusicUI {
+            self.kyoAppleMusicDisposable.set((context.sharedContext.mediaManager.musicMediaPlayerState
+            |> deliverOnMainQueue).startStrict(next: { [weak self] value in
+                self?.updateKyoAppleMusicState(value)
+            }))
+        }
     }
     
     deinit {
@@ -641,6 +737,8 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
         self.replacementHistoryNodeReadyDisposable.dispose()
         self.dataDisposable?.dispose()
         self.saveMediaDisposable?.dispose()
+        self.kyoAppleMusicDisposable.dispose()
+        self.kyoAppleMusicArtworkDisposable.dispose()
     }
     
     override func didLoad() {
@@ -654,6 +752,9 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
         panRecognizer.cancelsTouchesInView = true
         panRecognizer.shouldBegin = { [weak self] point in
             guard let self else {
+                return false
+            }
+            if self.kyoAppleMusicUI && !self.kyoAppleMusicShowingQueue {
                 return false
             }
             if self.historyFrameTopOverlayNode.bounds.contains(self.view.convert(point, to: self.historyFrameTopOverlayNode.view)) {
@@ -776,10 +877,244 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
             self.kyoMusicCloseButton.setImage(UIImage(systemName: "xmark.circle.fill")?.withTintColor(self.presentationData.theme.list.itemPrimaryTextColor), for: [])
             self.kyoMusicCloseButton.accessibilityLabel = self.presentationData.strings.Common_Close
         }
+        if self.kyoAppleMusicUI {
+            self.updateKyoAppleMusicBackButtonAppearance()
+            if var state = self.kyoAppleMusicLastState {
+                state.strings = self.kyoAppleMusicStrings()
+                self.kyoAppleMusicLastState = state
+                self.kyoAppleMusicView?.updateState(state, animated: false)
+            }
+        }
     }
 
     @objc private func kyoCloseMusic() {
         self.requestDismiss()
+    }
+
+    @objc private func kyoShowAppleMusicPlayer() {
+        self.setKyoAppleMusicQueueVisible(false, animated: true)
+    }
+
+    private func kyoAppleMusicStrings() -> KyoAppleMusicPlayerStrings {
+        let s = self.presentationData.strings
+        return KyoAppleMusicPlayerStrings(
+            unknownTrack: s.MediaPlayer_UnknownTrack,
+            unknownArtist: s.MediaPlayer_UnknownArtist,
+            queue: s.kyoText("Media.Queue", "Queue", "Очередь"),
+            nowPlaying: s.kyoText("Media.NowPlaying", "Now Playing", "Сейчас играет"),
+            shuffle: s.kyoText("Media.Shuffle", "Shuffle", "Перемешать"),
+            repeatMode: s.kyoText("Media.Repeat", "Repeat", "Повтор"),
+            repeatOne: s.kyoText("Media.RepeatOne", "Repeat One", "Повторять трек"),
+            airPlay: s.kyoText("Media.AirPlay", "AirPlay", "AirPlay"),
+            moreOptions: s.kyoText("Media.MoreOptions", "More Options", "Ещё"),
+            addToProfile: s.kyoText("Media.AddToProfile", "Add to Profile", "Добавить в профиль"),
+            removeFromProfile: s.kyoText("Media.RemoveFromProfile", "Remove from Profile", "Убрать из профиля"),
+            previousTrack: s.kyoText("Media.PreviousTrack", "Previous Track", "Предыдущий трек"),
+            nextTrack: s.kyoText("Media.NextTrack", "Next Track", "Следующий трек"),
+            play: s.kyoText("Media.Play", "Play", "Воспроизвести"),
+            pause: s.kyoText("Media.Pause", "Pause", "Пауза"),
+            playbackPosition: s.kyoText("Media.PlaybackPosition", "Playback Position", "Позиция воспроизведения")
+        )
+    }
+
+    private func updateKyoAppleMusicBackButtonAppearance() {
+        let theme = self.presentationData.theme
+        self.kyoAppleMusicBackButton.backgroundColor = theme.list.itemCheckColors.fillColor
+        let config = UIImage.SymbolConfiguration(pointSize: 13.0, weight: .semibold)
+        let image = UIImage(systemName: "waveform", withConfiguration: config)?.withTintColor(theme.list.itemCheckColors.foregroundColor, renderingMode: .alwaysOriginal)
+        self.kyoAppleMusicBackButton.setTitle(self.presentationData.strings.kyoText("Media.NowPlaying", "Now Playing", "Сейчас играет"), with: Font.semibold(13.0), with: theme.list.itemCheckColors.foregroundColor, for: [])
+        self.kyoAppleMusicBackButton.setImage(image, for: [])
+        self.kyoAppleMusicBackButton.contentEdgeInsets = UIEdgeInsets(top: 0.0, left: 12.0, bottom: 0.0, right: 14.0)
+        self.kyoAppleMusicBackButton.contentSpacing = 6.0
+        self.kyoAppleMusicBackButton.accessibilityLabel = self.presentationData.strings.kyoText("Media.NowPlaying", "Now Playing", "Сейчас играет")
+    }
+
+    private func setKyoAppleMusicQueueVisible(_ visible: Bool, animated: Bool) {
+        self.kyoAppleMusicShowingQueue = visible
+        guard let playerView = self.kyoAppleMusicView else { return }
+        let apply = {
+            playerView.alpha = visible ? 0.0 : 1.0
+            playerView.isUserInteractionEnabled = !visible
+            let queueAlpha: CGFloat = visible ? 1.0 : 0.0
+            self.historyBackgroundNode.alpha = queueAlpha
+            self.historyNode.alpha = queueAlpha
+            self.historyFrameNode.alpha = queueAlpha
+            self.controlsNode.alpha = queueAlpha
+            self.kyoAppleMusicBackButton.alpha = queueAlpha
+            self.historyNode.isUserInteractionEnabled = visible
+            self.historyFrameNode.isUserInteractionEnabled = visible
+            self.controlsNode.isUserInteractionEnabled = visible
+            self.kyoAppleMusicBackButton.isUserInteractionEnabled = visible
+        }
+        if animated && !UIAccessibility.isReduceMotionEnabled {
+            UIView.animate(withDuration: 0.28, delay: 0.0, options: [.beginFromCurrentState, .curveEaseInOut], animations: apply)
+        } else {
+            apply()
+        }
+    }
+
+    private func updateKyoAppleMusicState(_ value: (Account, SharedMediaPlayerItemPlaybackStateOrLoading, MediaManagerPlayerType)?) {
+        guard let playerView = self.kyoAppleMusicView else { return }
+        var title: String?
+        var performer: String?
+        var isPlaying = false
+        var isBuffering = false
+        var timestamp = 0.0
+        var generationTimestamp = 0.0
+        var duration = 0.0
+        var baseRate = 1.0
+        var artworkValue: (Account, SharedMediaPlaybackAlbumArt)?
+
+        if let (account, stateOrLoading, _) = value, case let .state(state) = stateOrLoading {
+            self.kyoAppleMusicOrder = state.order
+            self.kyoAppleMusicLooping = state.looping
+            self.kyoAppleMusicRate = AudioPlaybackRate(state.status.baseRate)
+            timestamp = state.status.timestamp
+            generationTimestamp = state.status.generationTimestamp
+            duration = state.status.duration
+            baseRate = state.status.baseRate
+            switch state.status.status {
+            case .playing:
+                isPlaying = true
+            case let .buffering(_, whilePlaying, _, _):
+                isPlaying = whilePlaying
+                isBuffering = true
+            case .paused:
+                isPlaying = false
+            }
+            if let displayData = state.item.displayData {
+                switch displayData {
+                case let .music(trackTitle, trackPerformer, albumArt, _, _):
+                    title = trackTitle
+                    performer = trackPerformer
+                    if let albumArt {
+                        artworkValue = (account, albumArt)
+                    }
+                case let .voice(author, _):
+                    title = author?.displayTitle(strings: self.presentationData.strings, displayOrder: self.presentationData.nameDisplayOrder)
+                    performer = self.presentationData.strings.kyoText("Media.VoiceMessage", "Voice Message", "Голосовое сообщение")
+                case let .instantVideo(author, _, _):
+                    title = author?.displayTitle(strings: self.presentationData.strings, displayOrder: self.presentationData.nameDisplayOrder)
+                }
+            }
+        }
+        self.kyoAppleMusicPerformer = performer
+        self.kyoAppleMusicSavedState = self.isSaved
+
+        if let (account, albumArt) = artworkValue {
+            if self.kyoAppleMusicLastArtwork != albumArt {
+                self.kyoAppleMusicLastArtwork = albumArt
+                self.kyoAppleMusicArtworkDisposable.set((playerAlbumArt(engine: TelegramEngine(account: account), fileReference: albumArt.fullSizeResource.file, albumArt: albumArt, thumbnail: false)
+                |> map { generator -> UIImage? in
+                    let arguments = TransformImageArguments(corners: ImageCorners(), imageSize: CGSize(width: 640.0, height: 640.0), boundingSize: CGSize(width: 640.0, height: 640.0), intrinsicInsets: .zero)
+                    return generator(arguments)?.generateImage()
+                }
+                |> deliverOnMainQueue).startStrict(next: { [weak self] image in
+                    self?.kyoAppleMusicView?.setArtwork(image, animated: true)
+                }))
+            }
+        } else if self.kyoAppleMusicLastArtwork != nil {
+            self.kyoAppleMusicLastArtwork = nil
+            self.kyoAppleMusicArtworkDisposable.set(nil)
+            playerView.setArtwork(nil, animated: true)
+        }
+
+        let playerState = KyoAppleMusicPlayerState(
+            title: title,
+            performer: performer,
+            isPlaying: isPlaying,
+            isBuffering: isBuffering,
+            timestamp: timestamp,
+            generationTimestamp: generationTimestamp,
+            duration: duration,
+            baseRate: baseRate,
+            order: self.kyoAppleMusicOrder,
+            looping: self.kyoAppleMusicLooping,
+            savedMusic: self.kyoAppleMusicSavedState,
+            copyProtected: self.copyProtectionEnabled,
+            strings: self.kyoAppleMusicStrings()
+        )
+        self.kyoAppleMusicLastState = playerState
+        playerView.updateState(playerState, animated: true)
+    }
+
+    private func presentKyoAppleMusicMoreMenu(sourceView: UIView) {
+        let s = self.presentationData.strings
+        var items: [ContextMenuItem] = []
+        if let file = self.controlsNode.currentFileReference, let isSaved = self.isSaved {
+            let title = isSaved
+                ? s.kyoText("Media.RemoveFromProfile", "Remove from Profile", "Убрать из профиля")
+                : s.MediaPlayer_ContextMenu_SaveTo_Profile
+            let symbol = isSaved ? "minus.circle" : "plus.circle"
+            items.append(.action(ContextMenuActionItem(text: title, icon: { theme in
+                return UIImage(systemName: symbol)?.withTintColor(theme.contextMenu.primaryColor, renderingMode: .alwaysOriginal)
+            }, action: { [weak self] _, dismiss in
+                dismiss(.default)
+                guard let self else { return }
+                if isSaved {
+                    self.removeFromSavedMusic(file: file)
+                } else {
+                    self.addToSavedMusic(file: file)
+                }
+            })))
+        }
+        if !self.copyProtectionEnabled, let file = self.controlsNode.currentFileReference {
+            items.append(.action(ContextMenuActionItem(text: s.kyoText("Media.ShareTrack", "Share", "Поделиться"), icon: { theme in
+                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Forward"), color: theme.contextMenu.primaryColor)
+            }, action: { [weak self] _, dismiss in
+                dismiss(.default)
+                self?.requestShare(.media(file.abstract, nil))
+            })))
+        }
+        items.append(.action(ContextMenuActionItem(text: s.kyoText("Media.PlaybackSpeed", "Playback Speed", "Скорость воспроизведения"), icon: { theme in
+            return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Speed"), color: theme.contextMenu.primaryColor)
+        }, action: { [weak self] controller, _ in
+            guard let self else { return }
+            let rates: [(String, AudioPlaybackRate)] = [("0.5×", .x0_5), ("1×", .x1), ("1.25×", .custom(1250)), ("1.5×", .x1_5), ("2×", .x2)]
+            var subItems: [ContextMenuItem] = [
+                .action(ContextMenuActionItem(text: s.Common_Back, icon: { theme in
+                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Back"), color: theme.contextMenu.primaryColor)
+                }, iconPosition: .left, action: { c, _ in
+                    c?.popItems()
+                })),
+                .separator
+            ]
+            for (label, rate) in rates {
+                let isCurrent = abs(self.kyoAppleMusicRate.doubleValue - rate.doubleValue) < 0.01
+                subItems.append(.action(ContextMenuActionItem(text: label, icon: { theme in
+                    guard isCurrent else { return nil }
+                    return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Check"), color: theme.contextMenu.primaryColor)
+                }, action: { [weak self] _, dismiss in
+                    dismiss(.default)
+                    self?.context.sharedContext.mediaManager.playlistControl(.setBaseRate(rate), type: self?.type)
+                })))
+            }
+            controller?.pushItems(items: .single(ContextController.Items(content: .list(subItems))))
+        })))
+        if let performer = self.kyoAppleMusicPerformer, !performer.isEmpty {
+            items.append(.action(ContextMenuActionItem(text: s.kyoText("Media.SearchByArtist", "Search by Artist", "Искать по исполнителю"), icon: { theme in
+                return UIImage(systemName: "magnifyingglass")?.withTintColor(theme.contextMenu.primaryColor, renderingMode: .alwaysOriginal)
+            }, action: { [weak self] _, dismiss in
+                dismiss(.default)
+                self?.requestSearchByArtist(performer)
+            })))
+        }
+        let nextOrder: MusicPlaybackSettingsOrder = self.kyoAppleMusicOrder == .reversed ? .regular : .reversed
+        items.append(.action(ContextMenuActionItem(text: s.kyoText("Media.ReverseOrder", "Reverse Order", "Обратный порядок"), icon: { theme in
+            if self.kyoAppleMusicOrder == .reversed {
+                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Check"), color: theme.contextMenu.primaryColor)
+            }
+            return UIImage(systemName: "arrow.up.arrow.down")?.withTintColor(theme.contextMenu.primaryColor, renderingMode: .alwaysOriginal)
+        }, action: { [weak self] _, dismiss in
+            dismiss(.default)
+            guard let self else { return }
+            let _ = updateMusicPlaybackSettingsInteractively(accountManager: self.context.sharedContext.accountManager, {
+                return $0.withUpdatedOrder(nextOrder)
+            }).startStandalone()
+            self.context.sharedContext.mediaManager.playlistControl(.setOrder(nextOrder), type: self.type)
+        })))
+        let controller = makeContextController(presentationData: self.presentationData, source: .reference(KyoAppleMusicMoreReferenceSource(sourceView: sourceView)), items: .single(ContextController.Items(content: .list(items))), gesture: nil)
+        self.getParentController()?.presentInGlobalOverlay(controller)
     }
 
     private func dismissAllTooltips() {
@@ -938,7 +1273,7 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
             return
         }
         
-        if self.kyoFullScreenMusic || layout.metrics.widthClass == .regular {
+        if self.kyoFullScreenMusic || (self.kyoAppleMusicUI && !self.kyoAppleMusicShowingQueue) || layout.metrics.widthClass == .regular {
             transition.updateTransform(layer: self.containerContainingNode.layer, transform: CATransform3DIdentity)
             transition.updateCornerRadius(node: self.containerContainingNode, cornerRadius: 0.0)
             return
@@ -1023,6 +1358,25 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
         let list = self.playlistLayout(layout, controlsHeight: controlsHeight)
         if self.kyoFullScreenMusic {
             transition.updateFrame(node: self.kyoMusicCloseButton, frame: CGRect(x: max(layout.safeInsets.left, 16.0), y: layoutTopInset, width: 44.0, height: 44.0))
+        }
+        if let playerView = self.kyoAppleMusicView {
+            playerView.frame = CGRect(origin: .zero, size: layout.size)
+            playerView.updateSafeInsets(UIEdgeInsets(top: layoutTopInset, left: layout.safeInsets.left, bottom: layout.intrinsicInsets.bottom, right: layout.safeInsets.right))
+            let isSavedMusicLocation: Bool
+            if let playlistLocation = self.playlistLocation as? PeerMessagesPlaylistLocation, case .savedMusic = playlistLocation {
+                isSavedMusicLocation = true
+            } else {
+                isSavedMusicLocation = false
+            }
+            let backSize = self.kyoAppleMusicBackButton.measure(CGSize(width: 220.0, height: 36.0))
+            let pillWidth = max(116.0, backSize.width)
+            transition.updateFrame(node: self.kyoAppleMusicBackButton, frame: CGRect(x: layout.size.width - max(layout.safeInsets.right, 16.0) - pillWidth, y: layoutTopInset + (isSavedMusicLocation ? 56.0 : 10.0), width: pillWidth, height: 36.0))
+            if self.kyoAppleMusicSavedState != self.isSaved, var state = self.kyoAppleMusicLastState {
+                self.kyoAppleMusicSavedState = self.isSaved
+                state.savedMusic = self.isSaved
+                self.kyoAppleMusicLastState = state
+                playerView.updateState(state, animated: false)
+            }
         }
         
         transition.updateFrame(node: self.historyNode, frame: list.frame)
@@ -1204,7 +1558,7 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
         if !self.bounds.contains(point) {
             return nil
         }
-        if !self.kyoFullScreenMusic && self.albumArtBackground.superview == nil && point.y < self.historyFrameNode.frame.minY {
+        if !self.kyoFullScreenMusic && !(self.kyoAppleMusicUI && !self.kyoAppleMusicShowingQueue) && self.albumArtBackground.superview == nil && point.y < self.historyFrameNode.frame.minY {
             return self.dimNode.view
         }
         return result
@@ -1704,6 +2058,18 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
             let contextController = makeContextController(presentationData: presentationData, source: source, items: .single(ContextController.Items(content: .list(items))), recognizer: recognizer, gesture: gesture)
             self.getParentController()?.presentInGlobalOverlay(contextController)
         })
+    }
+}
+
+private final class KyoAppleMusicMoreReferenceSource: ContextReferenceContentSource {
+    private let sourceView: UIView
+
+    init(sourceView: UIView) {
+        self.sourceView = sourceView
+    }
+
+    func transitionInfo() -> ContextControllerReferenceViewInfo? {
+        return ContextControllerReferenceViewInfo(referenceView: self.sourceView, contentAreaInScreenSpace: mainWindowScreenBounds)
     }
 }
 

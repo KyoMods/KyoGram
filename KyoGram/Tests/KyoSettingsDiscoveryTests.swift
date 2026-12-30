@@ -22,7 +22,7 @@ final class KyoSettingsDiscoveryTests: XCTestCase {
         .localTranscription(false), .localTranscriptionDescription, .foldersAtBottom(false),
         .hideTabBar(false), .disableStorySwipe(false), .observedActivity(false), .observedActivityDescription,
         .readDates(false), .readDatesDescription, .activityPrivacy, .localHistory(true), .localHistoryDescription,
-        .localHistoryLink, .quickRepliesLink, .localArchivePreview, .localSendActivity,
+        .localHistoryLink, .quickRepliesLink, .autoReply, .localArchivePreview, .localSendActivity,
         .translation(.telegram, true), .translation(.google, false), .translation(.system, false), .translationDescription,
         .mediaSettings, .chatListPreferences, .profilePreferences, .powerPreferences, .botNotice(true),
         .classicAppearance(true), .disableNativeGlass(false), .showStoryRepost(false), .localFolders,

@@ -37,7 +37,7 @@ final class RichTypedGlyphFade: NSObject {
         for name in [UIAccessibility.reduceMotionStatusDidChangeNotification, UIAccessibility.voiceOverStatusDidChangeNotification] {
             NotificationCenter.default.addObserver(self, selector: #selector(accessibilityChanged(_:)), name: name, object: nil)
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + fade.duration) { self.cancel() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + fade.duration) { [weak self] in self?.cancel() }
     }
 
     @objc private func accessibilityChanged(_ notification: Notification) { cancel() }

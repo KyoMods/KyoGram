@@ -379,7 +379,12 @@ public func chatContextMenuItems(context: AccountContext, peerId: EnginePeer.Id,
                                     let title = isException
                                         ? strings.kyoText("Privacy.GhostMode.RemoveException", "Remove Ghost Exception", "Убрать чат из исключений")
                                         : strings.kyoText("Privacy.GhostMode.AddException", "Exclude Chat from Ghost Mode", "Добавить чат в исключения режима призрака")
-                                    items.append(.action(ContextMenuActionItem(text: title, icon: { _ in nil }, action: { _, done in
+                                    // KYOGRAM: Add eye / eye.slash icon matching Ghost Mode state.
+                                    let ghostSymbol = isException ? "eye.slash" : "eye"
+                                    items.append(.action(ContextMenuActionItem(text: title, icon: { theme in
+                                        let config = UIImage.SymbolConfiguration(pointSize: 18.0, weight: .regular)
+                                        return UIImage(systemName: ghostSymbol, withConfiguration: config)?.withTintColor(theme.contextMenu.primaryColor, renderingMode: .alwaysOriginal)
+                                    }, action: { _, done in
                                         privacy.setGhostException(!isException, peerId: peerId.toInt64())
                                         done(.default)
                                     })))

@@ -1715,7 +1715,7 @@ public class ChatMessageBubbleItemNode: ChatMessageItemView, ChatMessagePreviewI
                     }
                 }
                 strongSelf.kyoCurrentSwipeChoice = choice
-                let action = item.controllerInteraction.canSetupReply(item.message)
+                let action = choice == .reply ? item.controllerInteraction.canSetupReply(item.message) : .reply
                 strongSelf.currentSwipeAction = action
                 if case .none = action {
                     return false

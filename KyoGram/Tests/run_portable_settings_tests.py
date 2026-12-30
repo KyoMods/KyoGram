@@ -15,7 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 KYO = ROOT / "KyoGram"
 SUITES = """
-AppIconSelection AppearancePreset AppearanceProfiles ChatExcerpt ChatFavoriteReactions ChatListFolderPolicy
+AppIconSelection AppearancePreset AppearanceProfiles AutoReply ChatExcerpt ChatFavoriteReactions ChatListFolderPolicy
 ChatOptions ChatTextScale ContactNotes DeviceChatPins FolderRow LocalMessageHistory
 LocalSendDays OrbitGeometry PreferenceUpgrade PrivacySettings ProfileCardLayout
 ProfileEmojiStatusGlass ProfilePhotoRing ReplyReminder RootDock SearchWeek Settings SettingsDiscovery

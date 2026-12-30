@@ -379,7 +379,8 @@ static AVCaptureDeviceFormat *KyoChatVideoFormatForDevice(AVCaptureDevice *devic
         case PGCameraModeSquareSwing:
         {
             self.sessionPreset = AVCaptureSessionPresetInputPriority;
-            NSInteger stockFrameRate = mode == PGCameraFrameRate;
+            // KYOGRAM: Restore the default camera frame rate instead of comparing mode to 30.
+            NSInteger stockFrameRate = PGCameraFrameRate;
             bool applied = [self _kyoApplyChatVideoProfileToDevice:_videoDevice defaultFrameRate:stockFrameRate];
             if (!applied)
                 [self switchToBestVideoFormatForDevice:_videoDevice];

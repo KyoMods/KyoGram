@@ -62,7 +62,9 @@ public struct KyoStartupStorage {
     ) throws {
         let identityDirectory = applicationSupportURL.appendingPathComponent("KyoGram", isDirectory: true)
         let identityURL = identityDirectory.appendingPathComponent(".storage-identity")
-        let current = try Self.readIdentity(at: identityURL, fileManager: fileManager)
+        let legacyURL = applicationSupportURL.appendingPathComponent("KyoGramStandalone/.storage-identity")
+        let currentURL = fileManager.fileExists(atPath: identityURL.path) ? identityURL : legacyURL
+        let current = try Self.readIdentity(at: currentURL, fileManager: fileManager)
         guard current.mode != requested else { return }
         let requestedName = requested == .standalone ? "standalone" : "shared"
         let targetURL = identityDirectory.appendingPathComponent(".storage-identity.\(requestedName)")
@@ -124,9 +126,15 @@ public struct KyoStartupStorage {
         }
         let stage = sharedContainerURL.deletingLastPathComponent().appendingPathComponent(".kyogram-migration-\(UUID().uuidString)", isDirectory: true)
         var committed = false
+        var movedToShared = false
         var rollbackKeychain: (() -> Void)?
         defer {
-            if !committed { rollbackKeychain?() }
+            if !committed {
+                rollbackKeychain?()
+                if movedToShared {
+                    try? fileManager.removeItem(at: sharedContainerURL)
+                }
+            }
             try? fileManager.removeItem(at: stage)
         }
         try kyoCopyStorage(source: standaloneURL, destination: stage, fileManager: fileManager)
@@ -137,7 +145,17 @@ public struct KyoStartupStorage {
         }
         let sharedIdentityScope = UUID().uuidString
         rollbackKeychain = try migrateKeychain(scope, sharedKeychainAccessGroup, sharedIdentityScope)
+        #if os(iOS)
+        try fileManager.createDirectory(at: identityDirectory, withIntermediateDirectories: true, attributes: [
+            .protectionKey: FileProtectionType.completeUntilFirstUserAuthentication
+        ])
+        #else
         try fileManager.createDirectory(at: identityDirectory, withIntermediateDirectories: true)
+        #endif
+        var backupValues = URLResourceValues()
+        backupValues.isExcludedFromBackup = true
+        var excludedIdentityDirectory = identityDirectory
+        try? excludedIdentityDirectory.setResourceValues(backupValues)
         let backupURL = identityDirectory.appendingPathComponent(".storage-identity.standalone")
         let original = try Data(contentsOf: currentURL)
         if fileManager.fileExists(atPath: backupURL.path) {
@@ -150,6 +168,7 @@ public struct KyoStartupStorage {
             #endif
         }
         try fileManager.moveItem(at: stage, to: sharedContainerURL)
+        movedToShared = true
         let sharedIdentity = Identity(scope: sharedIdentityScope, noticeAcknowledged: true, mode: .shared, groupIdentifier: groupIdentifier, sharedContainerPath: sharedContainerURL.standardizedFileURL.path)
         try Self.writeIdentity(sharedIdentity, to: identityURL, fileManager: fileManager)
         committed = true
@@ -364,7 +383,7 @@ public struct KyoStartupStorage {
             }
             let identity = try PropertyListDecoder().decode(Identity.self, from: Data(contentsOf: identityURL, options: .mappedIfSafe))
             guard identity.mode == .shared || identity.scope.flatMap(UUID.init(uuidString:)) != nil,
-                  identity.mode != .shared || ((identity.scope == nil || identity.scope.flatMap(UUID.init(uuidString:)) != nil) && identity.groupIdentifier?.hasPrefix("group.") == true) else {
+                  identity.mode != .shared || ((identity.scope == nil || identity.scope.flatMap(UUID.init(uuidString:)) != nil) && identity.groupIdentifier?.hasPrefix("group.") == true && identity.sharedContainerPath?.isEmpty == false) else {
                 throw KyoStartupStorageError.invalidIdentity
             }
             return identity

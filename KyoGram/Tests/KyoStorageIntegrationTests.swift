@@ -466,4 +466,27 @@ final class KyoStorageIntegrationTests: XCTestCase {
         }
     }
 
+    func testRestoreModeReadsLegacyStandaloneIdentityAndRejectsSharedWithoutPath() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let support = root.appendingPathComponent("support", isDirectory: true)
+        let legacyDir = support.appendingPathComponent("KyoGramStandalone", isDirectory: true)
+        let shared = root.appendingPathComponent("shared", isDirectory: true)
+        try FileManager.default.createDirectory(at: legacyDir.appendingPathComponent("telegram-data"), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: shared.appendingPathComponent("telegram-data"), withIntermediateDirectories: true)
+        let identityDir = support.appendingPathComponent("KyoGram", isDirectory: true)
+        try FileManager.default.createDirectory(at: identityDir, withIntermediateDirectories: true)
+        let legacyPlist: [String: Any] = ["scope": UUID().uuidString, "noticeAcknowledged": true, "mode": ["standalone": [String: String]()]]
+        try PropertyListSerialization.data(fromPropertyList: legacyPlist, format: .binary, options: 0).write(to: legacyDir.appendingPathComponent(".storage-identity"))
+        let sharedPlist: [String: Any] = ["noticeAcknowledged": true, "mode": ["shared": [String: String]()], "groupIdentifier": "group.test", "sharedContainerPath": shared.standardizedFileURL.path]
+        try PropertyListSerialization.data(fromPropertyList: sharedPlist, format: .binary, options: 0).write(to: identityDir.appendingPathComponent(".storage-identity.shared"))
+        try KyoStartupStorage.restoreMode(.shared, applicationSupportURL: support, sharedContainerURL: shared, groupIdentifier: "group.test", sharedKeychainAccessGroup: "group.test", keychainAccess: { _, _, _ in .available })
+        XCTAssertEqual(try KyoStartupStorage.currentMode(applicationSupportURL: support), .shared)
+        let missingPathPlist: [String: Any] = ["noticeAcknowledged": true, "mode": ["shared": [String: String]()], "groupIdentifier": "group.test"]
+        try PropertyListSerialization.data(fromPropertyList: missingPathPlist, format: .binary, options: 0).write(to: identityDir.appendingPathComponent(".storage-identity"))
+        XCTAssertThrowsError(try KyoStartupStorage.currentMode(applicationSupportURL: support)) { error in
+            XCTAssertEqual(error as? KyoStartupStorageError, .invalidIdentity)
+        }
+    }
+
 }

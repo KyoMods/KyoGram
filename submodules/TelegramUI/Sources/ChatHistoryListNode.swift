@@ -1,6 +1,5 @@
 import KyoSettings
 import Foundation
-import KyoSettings
 import UIKit
 import SwiftSignalKit
 import Display
@@ -40,7 +39,6 @@ import ChatMessageBubbleItemNode
 import ChatMessageTransitionNode
 import ChatControllerInteraction
 import DustEffect
-import KyoSettings
 import UrlHandling
 import TextFormat
 import ChatNewThreadInfoItem

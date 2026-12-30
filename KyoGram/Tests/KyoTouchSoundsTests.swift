@@ -44,12 +44,15 @@ final class KyoTouchSoundsTests: XCTestCase {
         XCTAssertNil(KyoTouchSoundBlock.outputRestriction(audioIsBusy: false, usesBuiltInSpeakerOnly: true))
     }
 
-    func testTwoDistinctQuietWavesDecodeAsShortMonoPcm() throws {
+    func testDistinctQuietWavesDecodeAsShortMonoPcm() throws {
         XCTAssertNil(KyoTouchSoundChoice.off.waveData())
-        let click = try XCTUnwrap(KyoTouchSoundChoice.softClick.waveData())
-        let tap = try XCTUnwrap(KyoTouchSoundChoice.lowTap.waveData())
-        XCTAssertNotEqual(click, tap)
-        for (wave, expectedFrames) in [(click, 720), (tap, 1_080)] {
+        var seen = Set<Data>()
+        let playable = KyoTouchSoundChoice.allCases.filter { $0 != .off }
+        XCTAssertEqual(playable.count, 7)
+        for choice in playable {
+            let wave = try XCTUnwrap(choice.waveData(), "\(choice)")
+            XCTAssertTrue(seen.insert(wave).inserted, "Duplicate waveform for \(choice)")
+            let expectedFrames = choice.frameCount
             func u16(_ i: Int) -> UInt16 { UInt16(wave[i]) | (UInt16(wave[i + 1]) << 8) }
             func u32(_ i: Int) -> UInt32 { UInt32(u16(i)) | (UInt32(u16(i + 2)) << 16) }
             XCTAssertEqual(String(decoding: wave[0..<4], as: UTF8.self), "RIFF")
@@ -63,10 +66,10 @@ final class KyoTouchSoundsTests: XCTestCase {
             XCTAssertEqual(u32(40), UInt32(expectedFrames * 2))
             let pcm = stride(from: 44, to: wave.count, by: 2).map { Int(Int16(bitPattern: u16($0))) }
             XCTAssertEqual(pcm.count, expectedFrames)
-            XCTAssertEqual(pcm.first, 0)
-            XCTAssertEqual(pcm.last, 0)
-            XCTAssertGreaterThan(pcm.max() ?? 0, 1_000)
-            XCTAssertLessThanOrEqual(pcm.map(abs).max() ?? 0, 6_000)
+            XCTAssertEqual(pcm.first, 0, "\(choice) must start at zero")
+            XCTAssertEqual(pcm.last, 0, "\(choice) must end at zero")
+            XCTAssertGreaterThan(pcm.max() ?? 0, 1_000, "\(choice) should be audible")
+            XCTAssertLessThanOrEqual(pcm.map(abs).max() ?? 0, 6_000, "\(choice) must stay quiet")
         }
     }
 }

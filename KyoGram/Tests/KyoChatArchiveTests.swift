@@ -59,6 +59,9 @@ final class KyoChatArchiveTests: XCTestCase {
         XCTAssertThrowsError(try KyoChatArchive.importTXT(Data(repeating: 0x61, count: KyoChatArchive.maxTextBytes + 1)))
         XCTAssertThrowsError(try KyoChatArchive.importTXT(Data([0xff])))
         XCTAssertThrowsError(try KyoChatArchive.importTXT(Data([0x61, 0x00])))
+        XCTAssertThrowsError(try KyoChatArchive.importTXT(Data("abc\u{202e}def".utf8)))
+        XCTAssertThrowsError(try KyoChatArchive.importTXT(Data("abc\u{2066}def\u{2069}".utf8)))
+        XCTAssertEqual(try KyoChatArchive.importTXT(Data("می\u{200c}خواهم 👨‍👩‍👧‍👦".utf8)), "می\u{200c}خواهم 👨‍👩‍👧‍👦")
         XCTAssertThrowsError(try KyoChatArchive.exportMessage(" ", sentAt: Date()))
         let zip = try self.archive()
         var oversizedHeader = zip

@@ -349,6 +349,9 @@ final class TextProcessingTranslateContentComponent: Component {
                 if case .translate = component.mode, KyoSettings().translationProvider == .google {
                     guard case let .plain(text, _) = component.inputText else {
                         component.externalState.isProcessing = false
+                        if !self.isUpdating {
+                            self.state?.updated(transition: .spring(duration: 0.4))
+                        }
                         return
                     }
                     component.externalState.isProcessing = true
@@ -378,6 +381,9 @@ final class TextProcessingTranslateContentComponent: Component {
                           let sourceLanguage = component.externalState.sourceLanguage,
                           let service = engineExperimentalInternalTranslationService else {
                         component.externalState.isProcessing = false
+                        if !self.isUpdating {
+                            self.state?.updated(transition: .spring(duration: 0.4))
+                        }
                         return
                     }
                     component.externalState.isProcessing = true
@@ -389,6 +395,14 @@ final class TextProcessingTranslateContentComponent: Component {
                         if let text = translated?[AnyHashable(0)] {
                             component.externalState.result = (result.language, .plain(text: text, entities: []), [])
                         }
+                        if !self.isUpdating {
+                            self.state?.updated(transition: .spring(duration: 0.4))
+                        }
+                    }, error: { [weak self] _ in
+                        guard let self, let component = self.component else {
+                            return
+                        }
+                        component.externalState.isProcessing = false
                         if !self.isUpdating {
                             self.state?.updated(transition: .spring(duration: 0.4))
                         }

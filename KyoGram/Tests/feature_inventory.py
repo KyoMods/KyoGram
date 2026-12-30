@@ -15,6 +15,7 @@ ACCOUNT = "Signed-in simulator; appropriate chat/content"
 DEVICE = "iPhone + test account"
 MIXED = "Signed-in simulator + device cases below"
 FAMILIES = {
+    "AppIcon": (ACCOUNT, "AppIconSelectionTests"),
     "AppearancePalettePreset AppearanceAccent AppearanceBubbleShape AppearanceSenderColors AppearanceProfile":
         (ACCOUNT, "AppearanceProfilesTests DetailedThemeTests"),
     "ChatEffect": (ACCOUNT, "SettingsTests WallpaperEffectLayoutTests"),

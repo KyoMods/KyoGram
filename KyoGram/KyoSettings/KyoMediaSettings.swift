@@ -317,6 +317,8 @@ public struct KyoMediaSettings {
     private static let galleryPhotoHDKey = "KyoGram.galleryPhotoHD"
     private static let combineGalleryMediaKey = "KyoGram.combineGalleryMedia"
     private static let fullScreenMusicKey = "KyoGram.fullScreenMusicPlayer"
+    private static let appleMusicPlayerUIKey = "KyoGram.appleMusicPlayerUI"
+    private static let keepAudioPlayingInBackgroundKey = "KyoGram.keepAudioPlayingInBackground"
     private static let bottomVideoControlsKey = "KyoGram.bottomVideoControls"
     private static let higherVideoQualityKey = "KyoGram.higherVideoQuality"
     private static let showQuickTranslationKey = "KyoGram.showQuickTranslation"
@@ -427,6 +429,16 @@ public struct KyoMediaSettings {
     public var fullScreenMusicPlayer: Bool {
         get { self.defaults.bool(forKey: Self.fullScreenMusicKey) }
         nonmutating set { self.defaults.set(newValue, forKey: Self.fullScreenMusicKey) }
+    }
+
+    public var appleMusicPlayerUI: Bool {
+        get { self.defaults.bool(forKey: Self.appleMusicPlayerUIKey) }
+        nonmutating set { self.defaults.set(newValue, forKey: Self.appleMusicPlayerUIKey) }
+    }
+
+    public var keepAudioPlayingInBackground: Bool {
+        get { self.defaults.object(forKey: Self.keepAudioPlayingInBackgroundKey) as? Bool ?? true }
+        nonmutating set { self.defaults.set(newValue, forKey: Self.keepAudioPlayingInBackgroundKey) }
     }
 
     public var bottomVideoControls: Bool {

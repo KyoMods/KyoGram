@@ -82,6 +82,8 @@ extension KyoSettingsEntry: ItemListNodeEntry {
             return ItemListTextItem(presentationData: presentationData, text: .plain(title), sectionId: self.section)
         case .quickRepliesLink:
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(635, true) })
+        case .autoReply:
+            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(636, true) })
         case .localHistoryLink:
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(521, true) })
         case let .chatOption(option, enabled):
@@ -209,6 +211,7 @@ public func kyoSettingsController(context: AccountContext) -> ViewController {
         }
         entries.append(contentsOf: KyoChatOption.allCases.filter { $0 != .fadeDeletedHistory || historyEnabled }.map { .chatOption($0, enabledChatOptions.contains($0)) })
         entries.append(.quickRepliesLink)
+        entries.append(.autoReply)
         entries.append(contentsOf: KyoMessageMenuOption.allCases.map { .messageMenuOption($0, enabledMenuOptions.contains($0)) })
         entries.append(contentsOf: KyoMessageSwipeChoice.allCases.map { .messageSwipeChoice($0, $0 == swipeChoice) })
         entries.append(contentsOf: KyoStickerSize.allCases.map { .stickerSize($0, $0 == stickerSize) })
@@ -279,6 +282,8 @@ public func kyoSettingsController(context: AccountContext) -> ViewController {
                 push(kyoLocalHistoryController(context: context))
             } else if item == 635 {
                 push(kyoQuickRepliesController(context: context))
+            } else if item == 636 {
+                push(kyoAutoReplyController(context: context))
             } else if let menuOption = KyoMessageMenuOption(rawValue: item) {
                 chatOptions.setMenuPreference(menuOption, enabled: value, accountId: chatAccountId)
                 enabledMenuOptions.set(chatOptions.enabledMenuOptions(accountId: chatAccountId))
@@ -294,6 +299,31 @@ public func kyoSettingsController(context: AccountContext) -> ViewController {
             } else if item == 1 {
                 settings.backgroundNotifications = value
                 background.set(value)
+                if !value {
+                    settings.extendedBackgroundNotifications = false
+                    extended.set(false)
+                    if #available(iOS 16.2, *) {
+                        Task {
+                            for activity in Activity<KyoLiveActivity>.activities {
+                                await activity.end(nil, dismissalPolicy: .immediate)
+                            }
+                        }
+                    }
+                }
+            } else if item == 2 {
+                settings.extendedBackgroundNotifications = value
+                extended.set(value)
+                if #available(iOS 16.2, *) {
+                    if value && settings.backgroundNotifications {
+                        ensureKyoLiveActivity()
+                    } else if !value {
+                        Task {
+                            for activity in Activity<KyoLiveActivity>.activities {
+                                await activity.end(nil, dismissalPolicy: .immediate)
+                            }
+                        }
+                    }
+                }
             } else if item == 11 {
                 settings.setSaveReadDates(value, accountId: context.account.peerId.toInt64())
                 readDates.set(value)
@@ -303,7 +333,7 @@ public func kyoSettingsController(context: AccountContext) -> ViewController {
             } else if item == 9 {
                 settings.disableStorySwipe = value
                 disableStorySwipe.set(value)
-            } else if item >= 6 {
+            } else if item == 6 || item == 7 || item == 8 {
                 let provider: KyoTranslationProvider = item == 6 ? .telegram : (item == 7 ? .google : .system)
                 settings.translationProvider = provider
                 translationProvider.set(provider)
@@ -320,20 +350,6 @@ public func kyoSettingsController(context: AccountContext) -> ViewController {
                     }
                     return current
                 }).startStandalone()
-            } else {
-                settings.extendedBackgroundNotifications = value
-                extended.set(value)
-                if #available(iOS 16.2, *) {
-                    if value {
-                        ensureKyoLiveActivity()
-                    } else {
-                        Task {
-                            for activity in Activity<KyoLiveActivity>.activities {
-                                await activity.end(nil, dismissalPolicy: .immediate)
-                            }
-                        }
-                    }
-                }
             }
         }
 
@@ -391,6 +407,8 @@ private enum KyoDevEntry: ItemListNodeEntry {
         let language = KyoSettingsLanguage(strings: presentationData.strings)
         let select = arguments as! (KyoStorageModeRequest) -> Void
         switch self {
+        // KyoGram presents app-private .standalone storage as "Limited" (no App Group extensions)
+        // and App Group-backed .shared storage as "Standalone" (full feature parity).
         case let .standalone(selected):
             return ItemListCheckboxItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: language.text("Settings.Limited", "Limited", "Ограниченный режим"), style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { select(.standalone) })
         case let .shared(selected):

@@ -63,6 +63,10 @@ private enum KyoMediaSettingsEntry: ItemListNodeEntry {
     case combineGalleryMedia(Bool)
     case musicHeader
     case fullScreenMusic(Bool)
+    case appleMusicPlayerUI(Bool)
+    case appleMusicPlayerUIDescription
+    case keepAudioInBackground(Bool)
+    case keepAudioInBackgroundDescription
     case translationHeader
     case quickTranslation(Bool)
     case quickTranslationDescription
@@ -82,7 +86,7 @@ private enum KyoMediaSettingsEntry: ItemListNodeEntry {
         case .videoHeader, .higherVideoQuality: return 6
         case .roundVideoQualityHeader, .roundBitrate, .roundBitrateDescription: return 7
         case .translationHeader, .quickTranslation, .quickTranslationDescription: return 8
-        case .musicHeader, .fullScreenMusic: return 9
+        case .musicHeader, .fullScreenMusic, .appleMusicPlayerUI, .appleMusicPlayerUIDescription, .keepAudioInBackground, .keepAudioInBackgroundDescription: return 9
         case .outgoingPhotoSizeHeader, .outgoingPhotoSize: return 10
         case .outgoingPhotoQualityHeader, .outgoingPhotoQuality, .outgoingPhotoDescription: return 11
         case let .chatVideoProfileHeader(side), let .chatVideoProfile(side, _, _): return side == .front ? 12 : 13
@@ -126,6 +130,10 @@ private enum KyoMediaSettingsEntry: ItemListNodeEntry {
         case .quickTranslationDescription: return 82
         case .musicHeader: return 90
         case .fullScreenMusic: return 91
+        case .appleMusicPlayerUI: return 92
+        case .appleMusicPlayerUIDescription: return 93
+        case .keepAudioInBackground: return 94
+        case .keepAudioInBackgroundDescription: return 95
         case .outgoingPhotoSizeHeader: return 100
         case let .outgoingPhotoSize(value, _): return 101 + (KyoOutgoingPhotoSize.allCases.firstIndex(of: value) ?? 0)
         case .outgoingPhotoQualityHeader: return 110
@@ -250,6 +258,14 @@ private enum KyoMediaSettingsEntry: ItemListNodeEntry {
             return ItemListSectionHeaderItem(presentationData: presentationData, text: language.text("Media.Music", "Music", "Музыка"), sectionId: self.section)
         case let .fullScreenMusic(value):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: language.text("Media.FullScreenMusicPlayer", "Full-Screen Music Player", "Полноэкранный плеер"), value: value, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { update(.fullScreenMusic($0)) })
+        case let .appleMusicPlayerUI(value):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: language.text("Media.AppleMusicPlayerUI", "Apple Music UI", "Плеер в стиле Apple Music"), value: value, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { update(.appleMusicPlayerUI($0)) })
+        case .appleMusicPlayerUIDescription:
+            return ItemListTextItem(presentationData: presentationData, text: .plain(language.text("Media.AppleMusicPlayerUIDescription", "Replaces the music player with a full-screen Now Playing layout with blurred artwork, capsule scrubber, volume bar and queue toggle.", "Заменяет музыкальный плеер полноэкранным экраном «Сейчас играет» с размытой обложкой, капсульной шкалой, громкостью и переключением очереди.")), sectionId: self.section)
+        case let .keepAudioInBackground(value):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: language.text("Media.KeepAudioInBackground", "Keep Audio Playing in Background", "Воспроизводить аудио в фоне"), value: value, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { update(.keepAudioInBackground($0)) })
+        case .keepAudioInBackgroundDescription:
+            return ItemListTextItem(presentationData: presentationData, text: .plain(language.text("Media.KeepAudioInBackgroundDescription", "Keeps music and voice messages playing after leaving KyoGram, adds Lock Screen controls for voice messages, and ignores the proximity sensor while in the background.", "Музыка и голосовые сообщения продолжают играть после выхода из KyoGram; для голосовых появляются элементы на экране блокировки, а датчик приближения в фоне игнорируется.")), sectionId: self.section)
         case .quickTranslationDescription:
             return ItemListTextItem(presentationData: presentationData, text: .plain(language.text("Media.OpensTelegramOrIosTranslationFor", "Opens Telegram or iOS translation for eligible incoming text when you tap Translate. No text is sent automatically.", "Нажмите «Перевести», чтобы перевести входящий текст средствами Telegram или iOS, если перевод доступен. Текст не отправляется автоматически.")), sectionId: self.section)
         case .videoHeader:
@@ -288,6 +304,8 @@ func kyoMediaSettingsController(context: AccountContext) -> ViewController {
         case let .roundBitrate(value, _): settings.roundBitrate = value
         case let .quickTranslation(value): settings.showQuickTranslation = value
         case let .fullScreenMusic(value): settings.fullScreenMusicPlayer = value
+        case let .appleMusicPlayerUI(value): settings.appleMusicPlayerUI = value
+        case let .keepAudioInBackground(value): settings.keepAudioPlayingInBackground = value
         case let .outgoingPhotoSize(value, _): settings.outgoingPhotoSize = value
         case let .outgoingPhotoQuality(value, _): settings.outgoingPhotoQuality = value
         case let .chatVideoProfile(side, profile, _):
@@ -296,7 +314,7 @@ func kyoMediaSettingsController(context: AccountContext) -> ViewController {
             } else {
                 settings.rearChatVideoProfile = profile
             }
-        case .roundHeader, .storyHeader, .voiceHeader, .callHeader, .galleryHeader, .attachmentPhotoHeader, .attachmentPhotoDescription, .videoHeader, .roundVideoQualityHeader, .roundBitrateDescription, .translationHeader, .quickTranslationDescription, .musicHeader, .outgoingPhotoSizeHeader, .outgoingPhotoQualityHeader, .outgoingPhotoDescription, .offlineVoiceQueueDescription, .chatVideoProfileHeader, .chatVideoProfileDescription: return
+        case .roundHeader, .storyHeader, .voiceHeader, .callHeader, .galleryHeader, .attachmentPhotoHeader, .attachmentPhotoDescription, .videoHeader, .roundVideoQualityHeader, .roundBitrateDescription, .translationHeader, .quickTranslationDescription, .musicHeader, .appleMusicPlayerUIDescription, .keepAudioInBackgroundDescription, .outgoingPhotoSizeHeader, .outgoingPhotoQualityHeader, .outgoingPhotoDescription, .offlineVoiceQueueDescription, .chatVideoProfileHeader, .chatVideoProfileDescription: return
         }
         version += 1
         changes.set(version)
@@ -336,7 +354,7 @@ func kyoMediaSettingsController(context: AccountContext) -> ViewController {
         entries += KyoRoundBitrate.allCases.map { .roundBitrate($0, $0 == settings.roundBitrate) }
         entries.append(.roundBitrateDescription)
         entries += [.translationHeader, .quickTranslation(settings.showQuickTranslation), .quickTranslationDescription]
-        entries += [.musicHeader, .fullScreenMusic(settings.fullScreenMusicPlayer)]
+        entries += [.musicHeader, .fullScreenMusic(settings.fullScreenMusicPlayer), .appleMusicPlayerUI(settings.appleMusicPlayerUI), .appleMusicPlayerUIDescription, .keepAudioInBackground(settings.keepAudioPlayingInBackground), .keepAudioInBackgroundDescription]
         entries.append(.outgoingPhotoSizeHeader)
         entries += KyoOutgoingPhotoSize.allCases.map { .outgoingPhotoSize($0, $0 == settings.outgoingPhotoSize) }
         entries.append(.outgoingPhotoQualityHeader)

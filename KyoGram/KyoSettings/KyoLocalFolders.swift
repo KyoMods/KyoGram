@@ -54,6 +54,8 @@ public struct KyoLocalFolders {
             entries[index] = folder
         } else if entries.count < 50 {
             entries.append(folder)
+        } else {
+            return entries
         }
         self.persist(entries, accountId: accountId)
         return entries

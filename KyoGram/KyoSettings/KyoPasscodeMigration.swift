@@ -27,7 +27,21 @@ public func kyoCopyPasscodeItems(
               let id = record["id"] as? String, !id.isEmpty else {
             throw KyoPasscodeMigrationError.invalidCredential
         }
-        if record["biometricAccount"] is String || record["pendingBiometricAccount"] is String || !(record["biometricCleanup"] as? [String] ?? []).isEmpty {
+        func isPresent(_ key: String) -> Bool {
+            guard let value = record[key] else { return false }
+            return !(value is NSNull)
+        }
+        let hasBiometricCleanup: Bool
+        if let cleanup = record["biometricCleanup"], !(cleanup is NSNull) {
+            if let entries = cleanup as? [Any] {
+                hasBiometricCleanup = !entries.isEmpty
+            } else {
+                hasBiometricCleanup = true
+            }
+        } else {
+            hasBiometricCleanup = false
+        }
+        if isPresent("biometricAccount") || isPresent("pendingBiometricAccount") || hasBiometricCleanup {
             throw KyoPasscodeMigrationError.biometricMigrationUnavailable
         }
     }

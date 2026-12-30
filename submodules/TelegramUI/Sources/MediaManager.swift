@@ -17,6 +17,7 @@ import DeviceProximity
 import MediaResources
 import PhotoResources
 import PeerMessagesMediaPlaylist
+import KyoSettings // KYOGRAM
 
 enum SharedMediaPlayerGroup: Int {
     case music = 0
@@ -268,8 +269,16 @@ public final class MediaManagerImpl: NSObject, MediaManager {
         self.globalControlsDisposable.set((combineLatest(self.globalMediaPlayerState, self.presentationData)
         |> deliverOnMainQueue).startStrict(next: { stateAndType, presentationData in
             var updatedGlobalControlOptions = GlobalControlOptions()
+            // KYOGRAM: Expose Lock Screen / Control Center controls and metadata for voice messages in background too.
+            let kyoKeepVoiceInBackground = KyoMediaSettings().keepAudioPlayingInBackground
+            var isEligibleForGlobalControls = false
             if let (_, stateOrLoading, type) = stateAndType, case let .state(state) = stateOrLoading {
                 if type == .music {
+                    isEligibleForGlobalControls = true
+                } else if type == .voice && kyoKeepVoiceInBackground, case .voice = state.item.displayData {
+                    isEligibleForGlobalControls = true
+                }
+                if isEligibleForGlobalControls {
                     updatedGlobalControlOptions.insert(.previous)
                     updatedGlobalControlOptions.insert(.next)
                     updatedGlobalControlOptions.insert(.seek)
@@ -282,7 +291,7 @@ public final class MediaManagerImpl: NSObject, MediaManager {
                 }
             }
             
-            if let (account, stateOrLoading, type) = stateAndType, type == .music, case let .state(state) = stateOrLoading, let displayData = state.item.displayData {
+            if let (account, stateOrLoading, _) = stateAndType, isEligibleForGlobalControls, case let .state(state) = stateOrLoading, let displayData = state.item.displayData {
                 if previousDisplayData != displayData {
                     previousDisplayData = displayData
                     
@@ -299,10 +308,21 @@ public final class MediaManagerImpl: NSObject, MediaManager {
                             
                             nowPlayingInfo[MPMediaItemPropertyTitle] = titleText
                             nowPlayingInfo[MPMediaItemPropertyArtist] = subtitleText
-                        case let .voice(author, _):
-                            let titleText: String = author?.debugDisplayTitle ?? ""
-                            
+                        case let .voice(author, peer):
+                            let voiceLabel = presentationData.strings.kyoText("Media.VoiceMessage", "Voice Message", "Голосовое сообщение")
+                            let authorTitle = author?.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder) ?? ""
+                            let titleText = authorTitle.isEmpty ? voiceLabel : authorTitle
+                            let subtitleText: String
+                            if let peer, peer.id != author?.id {
+                                let peerTitle = peer.displayTitle(strings: presentationData.strings, displayOrder: presentationData.nameDisplayOrder)
+                                subtitleText = peerTitle.isEmpty ? voiceLabel : "\(peerTitle) · \(voiceLabel)"
+                            } else {
+                                subtitleText = authorTitle.isEmpty ? "" : voiceLabel
+                            }
                             nowPlayingInfo[MPMediaItemPropertyTitle] = titleText
+                            if !subtitleText.isEmpty {
+                                nowPlayingInfo[MPMediaItemPropertyArtist] = subtitleText
+                            }
                         case let .instantVideo(author, _, _):
                             let titleText: String = author?.debugDisplayTitle ?? ""
                             

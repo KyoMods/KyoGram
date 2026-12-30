@@ -268,12 +268,13 @@ public struct KyoWallpaperEffectPalette: Equatable {
         }
 
         public func resolve(contentIsDark: Bool?, photoBrightness: CGFloat? = nil, flatPhotoRGB: UInt32? = nil) -> KyoWallpaperEffectPalette {
+            let dimOpacity = min(1, max(0, self.photoDimOpacity))
             let isDark: Bool
             if self.surfaceColors.isEmpty {
-                if self.photoDimOpacity > 0, let photoBrightness {
+                if dimOpacity > 0, let photoBrightness {
                     // Photo stats describe the original pixels, below the black dim layer.
-                    isDark = photoBrightness * (1 - self.photoDimOpacity) <= 0.55
-                } else if self.photoDimOpacity >= 0.45 {
+                    isDark = photoBrightness * (1 - dimOpacity) <= 0.55
+                } else if dimOpacity >= 0.45 {
                     // Even a white photo is dark behind this much black; works before decoding.
                     isDark = true
                 } else {
@@ -287,7 +288,7 @@ public struct KyoWallpaperEffectPalette: Equatable {
             if self.surfaceColors.isEmpty, let flatPhotoRGB {
                 // A uniform photo is as capable of hiding a same-color wash as a
                 // declared color wallpaper. Compare against its *displayed* color.
-                let brightness = min(1, max(0, 1 - self.photoDimOpacity))
+                let brightness = min(1, max(0, 1 - dimOpacity))
                 func component(_ shift: Int) -> UInt32 {
                     return UInt32((CGFloat((flatPhotoRGB >> shift) & 255) * brightness).rounded()) << shift
                 }

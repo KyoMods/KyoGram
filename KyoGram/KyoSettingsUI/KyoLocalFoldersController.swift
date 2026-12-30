@@ -281,7 +281,10 @@ private func kyoLocalFolderEditor(context: AccountContext, folder: KyoLocalFolde
                       let select, select.isViewLoaded, select.view.window != nil else { return }
                 if case .secretChat = peer { return }
                 var edited = current
-                edited.peerIds.append(peer.id.toInt64())
+                let peerId = peer.id.toInt64()
+                if !edited.peerIds.contains(peerId) {
+                    edited.peerIds.append(peerId)
+                }
                 save(edited)
                 select.dismiss()
             }
@@ -289,7 +292,7 @@ private func kyoLocalFolderEditor(context: AccountContext, folder: KyoLocalFolde
         } else if key == "lock" {
             let reason = current.requiresOwnerAuthentication ? language.text("Folders.TurnOffTheLockForThis", "Turn off the lock for this local folder.", "Подтвердите отключение блокировки папки.") : language.text("Folders.ProtectThisLocalFolderWithYour", "Protect this local folder with your device passcode or Face ID.", "Подтвердите защиту папки код-паролем устройства или с помощью Face ID.")
             kyoFolderAuth(context: context, owner: controller, reason: reason) { [weak controller] authenticated in
-                guard authenticated, let controller, controller.view.window != nil,
+                guard authenticated, let controller, !controller.isExpired, controller.view.window != nil,
                       controller.navigationController?.topViewController === controller else { return }
                 var edited = current
                 edited.requiresOwnerAuthentication.toggle()

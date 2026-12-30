@@ -25,7 +25,13 @@ public struct KyoChatExcerpt: Equatable {
               Set(rows.map { $0.id }).count == rows.count else { return nil }
         var remaining = Self.maximumTextBytes
         for row in rows {
-            guard row.id > 0, row.timestamp > 0, !row.text.isEmpty else { return nil }
+            guard row.id > 0, row.timestamp > 0,
+                  !row.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                  row.text.unicodeScalars.allSatisfy({ scalar in
+                      let value = scalar.value
+                      let isBidiControl = (0x202a ... 0x202e).contains(value) || (0x2066 ... 0x2069).contains(value)
+                      return !isBidiControl && ([UInt32(9), 10, 13].contains(value) || (value >= 32 && !(0x7f ... 0x9f).contains(value)))
+                  }) else { return nil }
             let bytes = row.text.utf8.count
             guard bytes <= remaining else { return nil }
             remaining -= bytes

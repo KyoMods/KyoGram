@@ -3919,7 +3919,7 @@ public final class MediaPickerScreenImpl: ViewController, MediaPickerScreen, Att
         let strings = self.presentationData.strings
         if self.selectionCount == 0, let roundPicker = self.kyoOpenRoundVideoPicker {
             let items: [ContextMenuItem] = [.action(ContextMenuActionItem(text: roundPicker.title, icon: { theme in
-                return UIImage(systemName: "video.circle")?.withTintColor(theme.contextMenu.primaryColor)
+                return UIImage(systemName: "video.circle")?.withTintColor(theme.contextMenu.primaryColor, renderingMode: .alwaysOriginal)
             }, action: { _, dismiss in
                 dismiss(.default)
                 roundPicker.action()

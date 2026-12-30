@@ -410,7 +410,11 @@ extension PeerInfoScreenNode {
                         guard let self else { return }
                         self.controller?.push(kyoContactNoteController(context: self.context, peerId: user.id.toInt64()))
                     })))
-                    items.append(.action(ContextMenuActionItem(text: presentationData.strings.kyoText("Reminder.RemindMeToReply", "Remind Me to Reply", "Напомнить об ответе"), icon: { _ in nil }, action: { [weak self] _, dismiss in
+                    // KYOGRAM: Add bell.badge icon for Remind Me to Reply.
+                    items.append(.action(ContextMenuActionItem(text: presentationData.strings.kyoText("Reminder.RemindMeToReply", "Remind Me to Reply", "Напомнить об ответе"), icon: { theme in
+                        let config = UIImage.SymbolConfiguration(pointSize: 18.0, weight: .regular)
+                        return UIImage(systemName: "bell.badge", withConfiguration: config)?.withTintColor(theme.contextMenu.primaryColor, renderingMode: .alwaysOriginal)
+                    }, action: { [weak self] _, dismiss in
                         dismiss(.dismissWithoutContent)
                         guard let self else { return }
                         kyoPresentReplyReminder(context: self.context, peerId: user.id.toInt64(), present: { [weak self] controller in

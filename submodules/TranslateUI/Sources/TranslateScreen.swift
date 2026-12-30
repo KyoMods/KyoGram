@@ -39,6 +39,7 @@ public func presentTranslateScreen(
         break
     }
     // KYOGRAM: Respect the explicitly selected manual translation provider.
+    #if !targetEnvironment(macCatalyst)
     if #available(iOS 18.0, *) {
         switch KyoSettings().translationProvider {
         case .telegram: useSystemTranslation = false
@@ -46,6 +47,7 @@ public func presentTranslateScreen(
         case .system: useSystemTranslation = true
         }
     }
+    #endif
     
     if useSystemTranslation {
         presentSystemTranslateScreen(context: context, text: text)

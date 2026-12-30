@@ -26,6 +26,8 @@ public struct KyoSettings {
     private static let translationProviderKey = "KyoGram.translationProvider"
     private static let storageModeRequestKey = "KyoGram.storageModeRequest"
     private static let storageMigrationInProgressKey = "KyoGram.storageMigrationInProgress"
+    private static let classicSettingsAppearanceKey = "KyoGram.classicSettingsAppearance"
+    private static let showStoryRepostActionKey = "KyoGram.showStoryRepostAction"
 
     private let defaults: UserDefaults
 
@@ -108,13 +110,13 @@ public struct KyoSettings {
     }
 
     public var classicSettingsAppearance: Bool {
-        get { return self.defaults.bool(forKey: "KyoGram.classicSettingsAppearance") }
-        nonmutating set { self.defaults.set(newValue, forKey: "KyoGram.classicSettingsAppearance") }
+        get { return self.defaults.bool(forKey: Self.classicSettingsAppearanceKey) }
+        nonmutating set { self.defaults.set(newValue, forKey: Self.classicSettingsAppearanceKey) }
     }
 
     public var showStoryRepostAction: Bool {
-        get { return self.defaults.object(forKey: "KyoGram.showStoryRepostAction") as? Bool ?? true }
-        nonmutating set { self.defaults.set(newValue, forKey: "KyoGram.showStoryRepostAction") }
+        get { return self.defaults.object(forKey: Self.showStoryRepostActionKey) as? Bool ?? true }
+        nonmutating set { self.defaults.set(newValue, forKey: Self.showStoryRepostActionKey) }
     }
 
     public func synchronize() -> Bool {

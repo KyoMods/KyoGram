@@ -66,7 +66,7 @@ def validate_tables(source, only_settings, require_complete, root=KYO.parent):
             match = STRINGS_LINE.fullmatch(line)
             if not match:
                 raise ValueError(f"{table}:{lineno}: expected one .strings key/value per line")
-            full_key, value = map(json.loads, match.groups())
+            full_key, value = (json.loads(part.replace("\\'", "'")) for part in match.groups())
             if full_key in seen or not full_key.startswith("KyoGram.") or not value.strip():
                 raise ValueError(f"{table}:{lineno}: duplicate, missing namespace, or empty value: {full_key}")
             seen.add(full_key)

@@ -209,4 +209,23 @@ final class KyoPrivacySettingsTests: XCTestCase {
         XCTAssertTrue(reloaded.publishes(.recording))
         XCTAssertTrue(reloaded.publishes(.uploading))
     }
+
+    func testSilentSendPostsOnlyWhenChanged() throws {
+        let suite = "KyoPrivacySilentSend.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let privacy = KyoPrivacySettings(accountId: 777, defaults: defaults)
+        let received = expectation(description: "only actual silentSend changes notify")
+        received.expectedFulfillmentCount = 2
+        received.assertForOverFulfill = true
+        let token = NotificationCenter.default.addObserver(forName: KyoPrivacySettings.publicationDidChange, object: nil, queue: nil) { notification in
+            if (notification.object as? NSNumber)?.int64Value == 777 { received.fulfill() }
+        }
+        defer { NotificationCenter.default.removeObserver(token) }
+        privacy.silentSend = .never
+        privacy.silentSend = .ghostOnly
+        privacy.silentSend = .ghostOnly
+        privacy.silentSend = .always
+        wait(for: [received], timeout: 1)
+    }
 }

@@ -27,7 +27,9 @@ func kyoFavoriteReactionKey(_ item: ReactionItem, ordinaryBuiltins: Set<String>)
 func kyoDeviceChatFavoriteReactionMenuItem(context: AccountContext, peerId: EnginePeer.Id, state: KyoDeviceChatFavoriteReactionState, offered: [String], interaction: ChatControllerInteraction) -> ContextMenuItem {
     let strings = context.sharedContext.currentPresentationData.with { $0.strings }
     let tr: (String, String, String) -> String = { strings.kyoText($0, $1, $2) }
-    return .action(ContextMenuActionItem(text: tr("Chat.FavoriteReactions.Title", "Favorite Reactions for This Chat", "Избранные реакции для этого чата"), icon: { _ in nil }, action: { controller, _ in
+    return .action(ContextMenuActionItem(text: tr("Chat.FavoriteReactions.Title", "Favorite Reactions for This Chat", "Избранные реакции для этого чата"), icon: { theme in
+        return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Fave"), color: theme.contextMenu.primaryColor)
+    }, action: { controller, _ in
         let update: (KyoDeviceChatFavoriteChange) -> Void = { change in
             kyoWithActiveChatAccount(context: context, interaction: interaction) {
                 let _ = (kyoUpdateDeviceChatFavoriteReactions(account: context.account, peerId: peerId, change: change)
@@ -61,7 +63,9 @@ func kyoDeviceChatFavoriteReactionMenuItem(context: AccountContext, peerId: Engi
             }))
         }
         if !state.preferred.preferred.isEmpty {
-            items.append(.action(ContextMenuActionItem(text: tr("Chat.FavoriteReactions.Clear", "Clear Chat Favorites", "Очистить избранные реакции чата"), textColor: .destructive, icon: { _ in nil }, action: { controller, dismiss in
+            items.append(.action(ContextMenuActionItem(text: tr("Chat.FavoriteReactions.Clear", "Clear Chat Favorites", "Очистить избранные реакции чата"), textColor: .destructive, icon: { theme in
+                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Delete"), color: theme.contextMenu.destructiveColor)
+            }, action: { controller, dismiss in
                 let apply = { update(.clear) }
                 if let controller {
                     controller.dismiss(completion: apply)

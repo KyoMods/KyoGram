@@ -85,7 +85,9 @@ public enum KyoChatArchive {
         guard let text = String(data: data, encoding: .utf8),
               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               text.unicodeScalars.allSatisfy({ scalar in
-                  [UInt32(9), 10, 13].contains(scalar.value) || (scalar.value >= 32 && !(0x7f ... 0x9f).contains(scalar.value))
+                  let value = scalar.value
+                  let isBidiControl = (0x202a ... 0x202e).contains(value) || (0x2066 ... 0x2069).contains(value)
+                  return !isBidiControl && ([UInt32(9), 10, 13].contains(value) || (value >= 32 && !(0x7f ... 0x9f).contains(value)))
               }) else {
             throw Failure.text
         }

@@ -2317,6 +2317,8 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
             let url = context.url
             if let buildConfig = self.buildConfig, self.acceptsLaunchURL(url, buildConfig: buildConfig) {
                 self.openUrlWhenReady(url: url, external: true)
+            } else if self.buildConfig == nil, KyoLocalRoute.acceptsScheme(url.scheme) {
+                self.openUrlWhenReady(url: url, external: true)
             } else {
                 self.handleOpenURL(url)
             }
@@ -2602,8 +2604,8 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
         self.kyoBackgroundRefreshRegistered = kyoRefreshRegistered
         let cleanupTaskId = "\(baseAppBundleId).cleanup"
 
-        BGTaskScheduler.shared.register(forTaskWithIdentifier: cleanupTaskId, using: DispatchQueue.main) { task in
-            guard self.kyoReadyForBackgroundTasks else {
+        BGTaskScheduler.shared.register(forTaskWithIdentifier: cleanupTaskId, using: DispatchQueue.main) { [weak self] task in
+            guard let self, self.kyoReadyForBackgroundTasks else {
                 task.setTaskCompleted(success: false)
                 return
             }

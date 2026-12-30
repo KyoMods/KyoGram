@@ -10,6 +10,7 @@ import AccountContext
 import TelegramUniversalVideoContent
 import DeviceProximity
 import PeerMessagesMediaPlaylist
+import KyoSettings // KYOGRAM
 
 private enum SharedMediaPlaybackItem: Equatable {
     case audio(MediaPlayer)
@@ -185,6 +186,8 @@ final class SharedMediaPlayer {
     var cancelled: (() -> Void)?
     
     private var inForegroundDisposable: Disposable?
+    // KYOGRAM: Track foreground state to prevent pocket-pausing voice messages in background.
+    private var kyoIsInForeground = true
     
     private var currentPrefetchItems: (SharedMediaPlaybackDataSource, SharedMediaPlaybackDataSource)?
     private let prefetchDisposable = MetaDisposable()
@@ -380,10 +383,30 @@ final class SharedMediaPlayer {
             self?._playbackStateValue = value
         })
         
+        self.inForegroundDisposable = (inForeground
+        |> distinctUntilChanged
+        |> deliverOnMainQueue).startStrict(next: { [weak self] value in
+            guard let strongSelf = self else {
+                return
+            }
+            strongSelf.kyoIsInForeground = value
+            if value, strongSelf.controlPlaybackWithProximity {
+                let currentForceAudioToSpeaker = !DeviceProximityManager.shared().currentValue()
+                if strongSelf.forceAudioToSpeaker != currentForceAudioToSpeaker {
+                    strongSelf.forceAudioToSpeaker = currentForceAudioToSpeaker
+                    strongSelf.playbackItem?.setForceAudioToSpeaker(currentForceAudioToSpeaker)
+                }
+            }
+        })
+
         if controlPlaybackWithProximity {
             self.proximityManagerIndex = DeviceProximityManager.shared().add { [weak self] value in
                 let forceAudioToSpeaker = !value
                 if let strongSelf = self, strongSelf.forceAudioToSpeaker != forceAudioToSpeaker {
+                    // KYOGRAM: Keep voice messages playing undisturbed when Telegram is in the background.
+                    if strongSelf.type == .voice, !strongSelf.kyoIsInForeground, KyoMediaSettings().keepAudioPlayingInBackground {
+                        return
+                    }
                     strongSelf.forceAudioToSpeaker = forceAudioToSpeaker
                     strongSelf.playbackItem?.setForceAudioToSpeaker(forceAudioToSpeaker)
                     if !forceAudioToSpeaker {

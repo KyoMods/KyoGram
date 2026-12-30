@@ -54,7 +54,7 @@ struct KyoAppearancePresentation: Equatable {
             guard let variants = cloud.theme.settings, let first = variants.first else { return nil }
             let preferred = settings.themePreferredBaseTheme[reference.index]
             let matching = variants.first { candidate in
-                (candidate.baseTheme == .classic || candidate.baseTheme == .day) && candidate.baseTheme == preferred
+                candidate.baseTheme == preferred
             }
             let base = matching?.baseTheme ?? first.baseTheme
             return base == .night || base == .tinted
@@ -106,9 +106,20 @@ struct KyoAppearancePresentation: Equatable {
             let wallpaper = palette.map { TelegramWallpaper.color($0.wallpaper) }
             let effective = PresentationThemeAccentColor(index: 270_001, baseColor: .custom, accentColor: accent, bubbleColors: bubbleColors, wallpaper: wallpaper ?? previousAccent?.wallpaper)
             result.themeSpecificAccentColors[reference.index] = effective
-            if let wallpaper {
+            let savedWallpaper = native.themeSpecificChatWallpapers[coloredThemeIndex(reference: reference, accentColor: previousAccent)] ?? native.themeSpecificChatWallpapers[reference.index]
+            let keepsPersonalWallpaper: Bool
+            if case .image = savedWallpaper {
+                keepsPersonalWallpaper = true
+            } else if case let .file(file) = savedWallpaper, !file.isPattern {
+                keepsPersonalWallpaper = true
+            } else {
+                keepsPersonalWallpaper = false
+            }
+            if keepsPersonalWallpaper, let savedWallpaper {
+                result.themeSpecificChatWallpapers[coloredThemeIndex(reference: reference, accentColor: effective)] = savedWallpaper
+            } else if let wallpaper {
                 result.themeSpecificChatWallpapers[coloredThemeIndex(reference: reference, accentColor: effective)] = wallpaper
-            } else if let savedWallpaper = native.themeSpecificChatWallpapers[coloredThemeIndex(reference: reference, accentColor: previousAccent)] ?? native.themeSpecificChatWallpapers[reference.index] {
+            } else if let savedWallpaper {
                 // In accent-only mode, retain the native wallpaper even if keyed to its old accent.
                 result.themeSpecificChatWallpapers[coloredThemeIndex(reference: reference, accentColor: effective)] = savedWallpaper
             }

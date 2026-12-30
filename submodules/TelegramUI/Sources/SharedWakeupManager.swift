@@ -390,8 +390,11 @@ public final class SharedWakeupManager {
         if let observer = self.kyoInterruptionObserver {
             NotificationCenter.default.removeObserver(observer)
         }
-        self.kyoAudioPlayer?.stop()
-        self.kyoAudioEngine?.stop()
+        if self.kyoAudioEngine != nil {
+            self.kyoAudioPlayer?.stop()
+            self.kyoAudioEngine?.stop()
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
         self.accountSettingsDisposable?.dispose()
         self.inForegroundDisposable?.dispose()
         self.hasActiveAudioSessionDisposable?.dispose()

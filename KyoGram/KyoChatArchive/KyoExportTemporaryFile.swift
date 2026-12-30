@@ -67,6 +67,13 @@ final class KyoArchiveTemporaryStore {
         }
         let rootDescriptor = open(root.path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
         guard rootDescriptor >= 0 else { throw CocoaError(.fileWriteUnknown) }
+        guard fchmod(rootDescriptor, 0o700) == 0 else {
+            close(rootDescriptor)
+            throw CocoaError(.fileWriteUnknown)
+        }
+        #if os(iOS)
+        try? FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: root.path)
+        #endif
         let lease = openat(rootDescriptor, Self.leaseName, O_CREAT | O_RDWR | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK, 0o600)
         guard lease >= 0 else {
             close(rootDescriptor)
@@ -111,6 +118,7 @@ final class KyoArchiveTemporaryStore {
             #else
             try data.write(to: url, options: .withoutOverwriting)
             #endif
+            try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
         } catch {
             self.removeOwnedArchive(item)
             // Covers an empty directory if creating the marker failed.
@@ -127,10 +135,23 @@ final class KyoArchiveTemporaryStore {
         let child = openat(self.rootDescriptor, item, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
         guard child >= 0 else { return }
         defer { close(child) }
-        let path = self.root.appendingPathComponent(item, isDirectory: true).path
         let zipName = KyoChatArchive.zipFilename
-        guard let contents = try? FileManager.default.contentsOfDirectory(atPath: path),
-              contents.contains(Self.markerName),
+        let listDescriptor = dup(child)
+        guard listDescriptor >= 0 else { return }
+        guard let dir = fdopendir(listDescriptor) else {
+            close(listDescriptor)
+            return
+        }
+        defer { closedir(dir) }
+        var contents: [String] = []
+        while let entry = readdir(dir) {
+            let name = withUnsafePointer(to: entry.pointee.d_name) {
+                $0.withMemoryRebound(to: CChar.self, capacity: Int(NAME_MAX) + 1) { String(cString: $0) }
+            }
+            if name == "." || name == ".." { continue }
+            contents.append(name)
+        }
+        guard contents.contains(Self.markerName),
               contents.allSatisfy({ $0 == Self.markerName || $0 == zipName }) else { return }
 
         let marker = openat(child, Self.markerName, O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK)

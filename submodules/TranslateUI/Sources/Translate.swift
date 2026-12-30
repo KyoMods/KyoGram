@@ -555,14 +555,15 @@ public func alternativeTranslateText(text: String, fromLang: String?, toLang: St
                 }
             }
             
+            let allowedQueryValue = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
             var uri = "https://translate.goo"
             uri += "gleapis.com/transl"
             uri += "ate_a"
             uri += "/singl"
-            uri += "e?client=gtx&sl=\(effectiveFromLang.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")"
-            uri += "&tl=\(toLang.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "")"
+            uri += "e?client=gtx&sl=\(effectiveFromLang.addingPercentEncoding(withAllowedCharacters: allowedQueryValue) ?? "")"
+            uri += "&tl=\(toLang.addingPercentEncoding(withAllowedCharacters: allowedQueryValue) ?? "")"
             uri += "&dt=t&ie=UTF-8&oe=UTF-8&otf=1&ssel=0&tsel=0&kc=7&dt=at&dt=bd&dt=ex&dt=ld&dt=md&dt=qca&dt=rw&dt=rm&dt=ss&q="
-            uri += text.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+            uri += text.addingPercentEncoding(withAllowedCharacters: allowedQueryValue) ?? ""
             
             guard let url = URL(string: uri) else {
                 subscriber.putError(.generic)

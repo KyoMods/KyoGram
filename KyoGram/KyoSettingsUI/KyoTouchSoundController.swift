@@ -195,6 +195,11 @@ private enum KyoTouchSoundEntry: ItemListNodeEntry {
             case .off: title = language.text("TouchSound.Off", "Off", "Выключено")
             case .softClick: title = language.text("TouchSound.SoftClick", "Soft Click", "Мягкий щелчок")
             case .lowTap: title = language.text("TouchSound.LowTap", "Low Tap", "Глухой стук")
+            case .crispPop: title = language.text("TouchSound.CrispPop", "Crisp Pop", "Лёгкий хлопок")
+            case .warmWood: title = language.text("TouchSound.WarmWood", "Warm Wood", "Тёплое дерево")
+            case .glassTick: title = language.text("TouchSound.GlassTick", "Glass Tick", "Стеклянный тик")
+            case .silkDrop: title = language.text("TouchSound.SilkDrop", "Silk Drop", "Мягкая капля")
+            case .softChime: title = language.text("TouchSound.SoftChime", "Soft Chime", "Тихий перезвон")
             }
             return ItemListCheckboxItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, style: .right, checked: current, zeroSeparatorInsets: false, sectionId: self.section, action: { actions.setChoice(choice) })
         case .preview:

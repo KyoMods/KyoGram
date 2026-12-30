@@ -3048,7 +3048,10 @@ public final class EmojiContentPeekBehaviorImpl: EmojiContentPeekBehavior {
 
                             if canShowLocalFavorite && (localFavoriteState.saved || localFavoriteState.canAdd) {
                                 let isLocalFavorite = localFavoriteState.saved
-                                menuItems.append(.action(ContextMenuActionItem(text: isLocalFavorite ? "Remove from Device Favorites" : "Favorite on This Device", icon: { _ in nil }, action: { _, dismiss in
+                                // KYOGRAM: Add native star/unstar icon for Device Favorites.
+                                menuItems.append(.action(ContextMenuActionItem(text: isLocalFavorite ? "Remove from Device Favorites" : "Favorite on This Device", icon: { theme in
+                                    return generateTintedImage(image: UIImage(bundleImageName: isLocalFavorite ? "Chat/Context Menu/Unfave" : "Chat/Context Menu/Fave"), color: theme.contextMenu.primaryColor)
+                                }, action: { _, dismiss in
                                     dismiss(.default)
                                     let _ = (kyoSetDeviceStickerFavorite(postbox: context.account.postbox, fileId: file.fileId, installedPack: installedPack, saved: !isLocalFavorite)
                                     |> deliverOnMainQueue).startStandalone(next: { result in

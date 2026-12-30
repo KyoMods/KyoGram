@@ -1707,7 +1707,8 @@ static UIImage *TGCameraControllerTurnedOverImage(UIImage *image)
         editingContext = [[TGMediaEditingContext alloc] init];
         editingContext.sendPaidMessageStars = self.sendPaidMessageStars;
         if (self.kyoHighQualityPhoto) {
-            [editingContext setHighQualityPhoto:true];
+            // KYOGRAM: Apply the camera HD default without overwriting TG_photoHighQuality_v0.
+            [editingContext kyoApplyDefaultHighQualityPhoto];
         }
         if (self.forcedCaption != nil)
             [editingContext setForcedCaption:self.forcedCaption];

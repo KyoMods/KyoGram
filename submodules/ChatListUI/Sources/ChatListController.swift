@@ -6847,7 +6847,12 @@ public func presentChatListTabBarMenu(
         let ghostModeTitle = nextGhostMode
             ? strings.kyoText("Privacy.GhostMode.Enable", "Enable Ghost Mode", "Включить режим призрака")
             : strings.kyoText("Privacy.GhostMode.Disable", "Disable Ghost Mode", "Выключить режим призрака")
-        items.append(.action(ContextMenuActionItem(text: ghostModeTitle, icon: { _ in nil }, action: { _, done in
+        // KYOGRAM: Add eye.slash / eye icon for quick Ghost Mode toggle.
+        let ghostSymbol = nextGhostMode ? "eye.slash" : "eye"
+        items.append(.action(ContextMenuActionItem(text: ghostModeTitle, icon: { theme in
+            let config = UIImage.SymbolConfiguration(pointSize: 18.0, weight: .regular)
+            return UIImage(systemName: ghostSymbol, withConfiguration: config)?.withTintColor(theme.contextMenu.primaryColor, renderingMode: .alwaysOriginal)
+        }, action: { _, done in
             kyoPrivacy.ghostMode = nextGhostMode
             done(.default)
         })))
@@ -7289,7 +7294,7 @@ public func chatListDownloadsSearchAccessory(state: ChatListDownloadsState, them
 /// The primary chat header lists actions outermost first. Preserve Compose, replace only
 /// the story slot (which may be absent), and leave proxy controls in their native order.
 public func chatListHeaderSettingsButtons(_ buttons: [NavigationBarComponent.Button], title: String, context: AccountContext, from controller: ViewController) -> [NavigationBarComponent.Button]? {
-    guard buttons.first?.id == AnyHashable("compose") else {
+    guard buttons.contains(where: { $0.id == AnyHashable("compose") }) else {
         return nil
     }
     let settings = NavigationBarComponent.Button(
@@ -7308,7 +7313,8 @@ public func chatListHeaderSettingsButtons(_ buttons: [NavigationBarComponent.But
         accessibilityLabel: title
     )
     var result = buttons.filter { $0.id != AnyHashable("story") }
-    result.insert(settings, at: 1)
+    let insertIndex = result.firstIndex(where: { $0.id == AnyHashable("compose") }).map { $0 + 1 } ?? 0
+    result.insert(settings, at: min(insertIndex, result.count))
     return result
 }
 

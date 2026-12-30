@@ -193,7 +193,7 @@
     "en": "Export My Text…",
     "ru": "Экспортировать мой текст…",
     "sources": [
-      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1034"
+      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1076"
     ]
   },
   "Chat.Export.OwnSelection": {
@@ -228,28 +228,28 @@
     "en": "Clear Chat Favorites",
     "ru": "Очистить избранные реакции чата",
     "sources": [
-      "submodules/TelegramUI/Sources/KyoChatFavoriteReactionMenu.swift:64"
+      "submodules/TelegramUI/Sources/KyoChatFavoriteReactionMenu.swift:66"
     ]
   },
   "Chat.FavoriteReactions.Explanation": {
     "en": "Move up to three existing standard reactions forward on this device. Choosing a favorite here does not send a reaction.",
     "ru": "На этом устройстве до трёх обычных реакций можно поставить первыми в списке. При выборе избранной реакции она не отправляется.",
     "sources": [
-      "submodules/TelegramUI/Sources/KyoChatFavoriteReactionMenu.swift:75"
+      "submodules/TelegramUI/Sources/KyoChatFavoriteReactionMenu.swift:79"
     ]
   },
   "Chat.FavoriteReactions.Limit": {
     "en": "Choose up to three favorites for this chat.",
     "ru": "Можно выбрать до трёх избранных реакций для этого чата.",
     "sources": [
-      "submodules/TelegramUI/Sources/KyoChatFavoriteReactionMenu.swift:40"
+      "submodules/TelegramUI/Sources/KyoChatFavoriteReactionMenu.swift:42"
     ]
   },
   "Chat.FavoriteReactions.Selected": {
     "en": "{0}  Favorite",
     "ru": "{0}  В избранном",
     "sources": [
-      "submodules/TelegramUI/Sources/KyoChatFavoriteReactionMenu.swift:50"
+      "submodules/TelegramUI/Sources/KyoChatFavoriteReactionMenu.swift:52"
     ]
   },
   "Chat.FavoriteReactions.Title": {
@@ -263,70 +263,70 @@
     "en": "That favorite is not available in this chat.",
     "ru": "Эта реакция недоступна в чате.",
     "sources": [
-      "submodules/TelegramUI/Sources/KyoChatFavoriteReactionMenu.swift:42"
+      "submodules/TelegramUI/Sources/KyoChatFavoriteReactionMenu.swift:44"
     ]
   },
   "Chat.Forward.ForgetOptions": {
     "en": "Forget Saved Forward Options",
     "ru": "Сбросить сохранённые параметры пересылки",
     "sources": [
-      "submodules/TelegramUI/Sources/Chat/ChatMessageActionOptions.swift:319"
+      "submodules/TelegramUI/Sources/Chat/ChatMessageActionOptions.swift:324"
     ]
   },
   "Chat.Forward.SaveOptions": {
     "en": "Use These Options for Future Forwards",
     "ru": "Сохранить параметры пересылки",
     "sources": [
-      "submodules/TelegramUI/Sources/Chat/ChatMessageActionOptions.swift:312"
+      "submodules/TelegramUI/Sources/Chat/ChatMessageActionOptions.swift:313"
     ]
   },
   "Chat.Message.PreviewTextJSON": {
     "en": "Preview Text as JSON",
     "ru": "Посмотреть текст в JSON",
     "sources": [
-      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1491"
+      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1558"
     ]
   },
   "Chat.Message.RepeatText": {
     "en": "Repeat Text in Composer",
     "ru": "Добавить текст в черновик",
     "sources": [
-      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1474"
+      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1540"
     ]
   },
   "Chat.Poll.PreviewResults": {
     "en": "Preview Poll Results",
     "ru": "Посмотреть результаты опроса",
     "sources": [
-      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1523"
+      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:518"
     ]
   },
   "Chat.ReadReceipt.ConfirmBody": {
     "en": "Messages through this point will be marked read on Telegram.",
     "ru": "В Telegram это и все предыдущие сообщения будут отмечены как прочитанные.",
     "sources": [
-      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1014"
+      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1055"
     ]
   },
   "Chat.ReadReceipt.ConfirmTitle": {
     "en": "Send Read Receipt?",
     "ru": "Отправить отметку о прочтении?",
     "sources": [
-      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1013"
+      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1054"
     ]
   },
   "Chat.ReadReceipt.Mark": {
     "en": "Mark Read",
     "ru": "Отметить прочитанным",
     "sources": [
-      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1017"
+      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1058"
     ]
   },
   "Chat.ReadReceipt.MarkThrough": {
     "en": "Mark this and earlier messages as read",
     "ru": "Отметить это и предыдущие как прочитанные",
     "sources": [
-      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1004"
+      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1043"
     ]
   },
   "Chat.RecentPhoto.Choose": {
@@ -417,7 +417,7 @@
     "en": "The clip could not be exported.",
     "ru": "Не удалось экспортировать клип.",
     "sources": [
-      "submodules/TelegramUI/Sources/Chat/KyoRoundImport.swift:482"
+      "submodules/TelegramUI/Sources/Chat/KyoRoundImport.swift:488"
     ]
   },
   "Chat.RoundStudio.CannotOpen": {
@@ -536,7 +536,7 @@
     "en": "Video messages are no longer available in this chat.",
     "ru": "В этом чате больше нельзя отправить кружок.",
     "sources": [
-      "submodules/TelegramUI/Sources/Chat/KyoRoundImport.swift:476"
+      "submodules/TelegramUI/Sources/Chat/KyoRoundImport.swift:482"
     ]
   },
   "Chat.RoundStudio.VerticalCrop": {
@@ -550,14 +550,14 @@
     "en": "Insert Saved Phrase",
     "ru": "Вставить сохранённую фразу",
     "sources": [
-      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1289"
+      "submodules/TelegramUI/Sources/ChatInterfaceStateContextMenus.swift:1338"
     ]
   },
   "Chat.Send.Action": {
     "en": "Send",
     "ru": "Отправить",
     "sources": [
-      "submodules/TelegramUI/Sources/ChatController.swift:11389"
+      "submodules/TelegramUI/Sources/ChatController.swift:11386"
     ]
   },
   "Chat.Send.ConfirmGIF": {
@@ -579,28 +579,28 @@
     "en": "{0} (Current)",
     "ru": "{0} (сейчас)",
     "sources": [
-      "submodules/TelegramUI/Sources/KyoChatTextScaleMenu.swift:36"
+      "submodules/TelegramUI/Sources/KyoChatTextScaleMenu.swift:39"
     ]
   },
   "Chat.TextSize.Explanation": {
     "en": "Only message text in this chat is adjusted, on this device. Accessibility text sizes take priority.",
     "ru": "Меняется только размер текста сообщений в этом чате на этом устройстве. Настройки универсального доступа имеют приоритет.",
     "sources": [
-      "submodules/TelegramUI/Sources/KyoChatTextScaleMenu.swift:60"
+      "submodules/TelegramUI/Sources/KyoChatTextScaleMenu.swift:63"
     ]
   },
   "Chat.TextSize.Larger": {
     "en": "One Step Larger",
     "ru": "На один шаг больше",
     "sources": [
-      "submodules/TelegramUI/Sources/KyoChatTextScaleMenu.swift:34"
+      "submodules/TelegramUI/Sources/KyoChatTextScaleMenu.swift:37"
     ]
   },
   "Chat.TextSize.Smaller": {
     "en": "One Step Smaller",
     "ru": "На один шаг меньше",
     "sources": [
-      "submodules/TelegramUI/Sources/KyoChatTextScaleMenu.swift:33"
+      "submodules/TelegramUI/Sources/KyoChatTextScaleMenu.swift:36"
     ]
   },
   "Chat.TextSize.Title": {
@@ -614,133 +614,133 @@
     "en": "Text size is not available for this chat.",
     "ru": "В этом чате нельзя изменить размер текста.",
     "sources": [
-      "submodules/TelegramUI/Sources/KyoChatTextScaleMenu.swift:47"
+      "submodules/TelegramUI/Sources/KyoChatTextScaleMenu.swift:50"
     ]
   },
   "Chat.TextSize.UseAppSize": {
     "en": "Use App Text Size",
     "ru": "Как в настройках приложения",
     "sources": [
-      "submodules/TelegramUI/Sources/KyoChatTextScaleMenu.swift:32"
+      "submodules/TelegramUI/Sources/KyoChatTextScaleMenu.swift:35"
     ]
   },
   "Chat.Transcription.AppleBusy": {
     "en": "Apple speech recognition is temporarily unavailable. Try again later.",
     "ru": "Распознавание речи Apple временно недоступно. Попробуйте позже.",
     "sources": [
-      "submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift:486"
+      "submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift:502"
     ]
   },
   "Chat.Transcription.AudioInvalid": {
     "en": "This message has no readable audio track.",
     "ru": "В этом сообщении нет аудиодорожки, которую можно прочитать.",
     "sources": [
-      "submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift:484"
+      "submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift:500"
     ]
   },
   "Chat.Transcription.AudioUnavailable": {
     "en": "Download the voice message and try again.",
     "ru": "Скачайте голосовое сообщение и попробуйте ещё раз.",
     "sources": [
-      "submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift:482"
+      "submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift:498"
     ]
   },
   "Chat.Transcription.SpeechDenied": {
     "en": "Allow speech recognition for KyoGram in iPhone Settings.",
     "ru": "Разрешите KyoGram доступ к распознаванию речи в настройках iPhone.",
     "sources": [
-      "submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift:478"
+      "submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift:494"
     ]
   },
   "Chat.Transcription.SpeechRestricted": {
     "en": "Speech recognition is restricted on this device.",
     "ru": "На этом устройстве распознавание речи ограничено.",
     "sources": [
-      "submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift:480"
+      "submodules/TelegramUI/Components/Chat/ChatMessageInteractiveFileNode/Sources/ChatMessageInteractiveFileNode.swift:496"
     ]
   },
   "ChatList.DevicePin.Clear": {
     "en": "Clear Device Pins",
     "ru": "Снять закрепления",
     "sources": [
-      "submodules/ChatListUI/Sources/KyoDeviceChatPinItems.swift:86"
+      "submodules/ChatListUI/Sources/KyoDeviceChatPinItems.swift:94"
     ]
   },
   "ChatList.DevicePin.ClearDescription": {
     "en": "This clears only the local shortcuts for this Telegram account. Synced Telegram pins stay as they are.",
     "ru": "Будут сняты только закрепления этого аккаунта на текущем устройстве. Закрепления, которые синхронизирует Telegram, не изменятся.",
     "sources": [
-      "submodules/ChatListUI/Sources/KyoDeviceChatPinItems.swift:83"
+      "submodules/ChatListUI/Sources/KyoDeviceChatPinItems.swift:91"
     ]
   },
   "ChatList.DevicePin.ClearMenu": {
     "en": "Clear Device Pins…",
     "ru": "Снять локальные закрепления…",
     "sources": [
-      "submodules/ChatListUI/Sources/KyoDeviceChatPinItems.swift:77"
+      "submodules/ChatListUI/Sources/KyoDeviceChatPinItems.swift:82"
     ]
   },
   "ChatList.DevicePin.ClearTitle": {
     "en": "Clear All Device Pins?",
     "ru": "Снять все локальные закрепления?",
     "sources": [
-      "submodules/ChatListUI/Sources/KyoDeviceChatPinItems.swift:82"
+      "submodules/ChatListUI/Sources/KyoDeviceChatPinItems.swift:90"
     ]
   },
   "ChatList.DevicePin.LimitReached": {
     "en": "Device pin limit reached. Unpin another chat first.",
     "ru": "Достигнут лимит закреплений на устройстве. Сначала открепите другой чат.",
     "sources": [
-      "submodules/ChatListUI/Sources/KyoDeviceChatPinItems.swift:62"
+      "submodules/ChatListUI/Sources/KyoDeviceChatPinItems.swift:67"
     ]
   },
   "ChatList.DevicePin.Pin": {
     "en": "Pin on This Device",
     "ru": "Закрепить на этом устройстве",
     "sources": [
-      "submodules/ChatListUI/Sources/KyoDeviceChatPinItems.swift:46"
+      "submodules/ChatListUI/Sources/KyoDeviceChatPinItems.swift:49"
     ]
   },
   "ChatList.DevicePin.Saved": {
     "en": "Pinned only on this device.",
     "ru": "Чат закреплён только на этом устройстве.",
     "sources": [
-      "submodules/ChatListUI/Sources/KyoDeviceChatPinItems.swift:61"
+      "submodules/ChatListUI/Sources/KyoDeviceChatPinItems.swift:66"
     ]
   },
   "ChatList.DevicePin.Unavailable": {
     "en": "This chat can’t be pinned on this device.",
     "ru": "Этот чат нельзя закрепить на данном устройстве.",
     "sources": [
-      "submodules/ChatListUI/Sources/KyoDeviceChatPinItems.swift:63"
+      "submodules/ChatListUI/Sources/KyoDeviceChatPinItems.swift:68"
     ]
   },
   "ChatList.DevicePin.Unpin": {
     "en": "Unpin on This Device",
     "ru": "Открепить на этом устройстве",
     "sources": [
-      "submodules/ChatListUI/Sources/KyoDeviceChatPinItems.swift:45"
+      "submodules/ChatListUI/Sources/KyoDeviceChatPinItems.swift:48"
     ]
   },
   "ChatList.StoryConfirmation.Description": {
     "en": "Open this story now?",
     "ru": "Вы хотите посмотреть эту историю?",
     "sources": [
-      "submodules/ChatListUI/Sources/ChatListController.swift:4402"
+      "submodules/ChatListUI/Sources/ChatListController.swift:78"
     ]
   },
   "ChatList.StoryConfirmation.Open": {
     "en": "Open",
     "ru": "Открыть",
     "sources": [
-      "submodules/ChatListUI/Sources/ChatListController.swift:4404"
+      "submodules/ChatListUI/Sources/ChatListController.swift:80"
     ]
   },
   "ChatList.StoryConfirmation.Title": {
     "en": "Open Story?",
     "ru": "Открыть историю?",
     "sources": [
-      "submodules/ChatListUI/Sources/ChatListController.swift:4401"
+      "submodules/ChatListUI/Sources/ChatListController.swift:77"
     ]
   },
   "Gallery.AirPlay.Play": {
@@ -748,6 +748,143 @@
     "ru": "Воспроизвести через AirPlay",
     "sources": [
       "submodules/GalleryUI/Sources/Items/UniversalVideoGalleryItem.swift:3760"
+    ]
+  },
+  "Media.AddToProfile": {
+    "en": "Add to Profile",
+    "ru": "Добавить в профиль",
+    "sources": [
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:910"
+    ]
+  },
+  "Media.AirPlay": {
+    "en": "AirPlay",
+    "ru": "AirPlay",
+    "sources": [
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:908"
+    ]
+  },
+  "Media.MoreOptions": {
+    "en": "More Options",
+    "ru": "Ещё",
+    "sources": [
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:909"
+    ]
+  },
+  "Media.NextTrack": {
+    "en": "Next Track",
+    "ru": "Следующий трек",
+    "sources": [
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:913"
+    ]
+  },
+  "Media.NowPlaying": {
+    "en": "Now Playing",
+    "ru": "Сейчас играет",
+    "sources": [
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:904",
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:925",
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:929"
+    ]
+  },
+  "Media.Pause": {
+    "en": "Pause",
+    "ru": "Пауза",
+    "sources": [
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:915"
+    ]
+  },
+  "Media.Play": {
+    "en": "Play",
+    "ru": "Воспроизвести",
+    "sources": [
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:914"
+    ]
+  },
+  "Media.PlaybackPosition": {
+    "en": "Playback Position",
+    "ru": "Позиция воспроизведения",
+    "sources": [
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:916"
+    ]
+  },
+  "Media.PlaybackSpeed": {
+    "en": "Playback Speed",
+    "ru": "Скорость воспроизведения",
+    "sources": [
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:1069"
+    ]
+  },
+  "Media.PreviousTrack": {
+    "en": "Previous Track",
+    "ru": "Предыдущий трек",
+    "sources": [
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:912"
+    ]
+  },
+  "Media.Queue": {
+    "en": "Queue",
+    "ru": "Очередь",
+    "sources": [
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:903"
+    ]
+  },
+  "Media.RemoveFromProfile": {
+    "en": "Remove from Profile",
+    "ru": "Убрать из профиля",
+    "sources": [
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:911",
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:1046"
+    ]
+  },
+  "Media.Repeat": {
+    "en": "Repeat",
+    "ru": "Повтор",
+    "sources": [
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:906"
+    ]
+  },
+  "Media.RepeatOne": {
+    "en": "Repeat One",
+    "ru": "Повторять трек",
+    "sources": [
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:907"
+    ]
+  },
+  "Media.ReverseOrder": {
+    "en": "Reverse Order",
+    "ru": "Обратный порядок",
+    "sources": [
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:1103"
+    ]
+  },
+  "Media.SearchByArtist": {
+    "en": "Search by Artist",
+    "ru": "Искать по исполнителю",
+    "sources": [
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:1095"
+    ]
+  },
+  "Media.ShareTrack": {
+    "en": "Share",
+    "ru": "Поделиться",
+    "sources": [
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:1062"
+    ]
+  },
+  "Media.Shuffle": {
+    "en": "Shuffle",
+    "ru": "Перемешать",
+    "sources": [
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:905"
+    ]
+  },
+  "Media.VoiceMessage": {
+    "en": "Voice Message",
+    "ru": "Голосовое сообщение",
+    "sources": [
+      "submodules/TelegramUI/Sources/MediaManager.swift:312",
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:995"
     ]
   },
   "Music.Controls": {
@@ -775,14 +912,14 @@
     "en": "Disable Ghost Mode",
     "ru": "Выключить режим призрака",
     "sources": [
-      "submodules/ChatListUI/Sources/ChatListController.swift:6839"
+      "submodules/ChatListUI/Sources/ChatListController.swift:6849"
     ]
   },
   "Privacy.GhostMode.Enable": {
     "en": "Enable Ghost Mode",
     "ru": "Включить режим призрака",
     "sources": [
-      "submodules/ChatListUI/Sources/ChatListController.swift:6838"
+      "submodules/ChatListUI/Sources/ChatListController.swift:6848"
     ]
   },
   "Privacy.GhostMode.RemoveException": {
@@ -796,42 +933,46 @@
     "en": "Created",
     "ru": "Дата создания",
     "sources": [
-      "submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift:1035"
+      "submodules/TelegramUI/Components/PeerInfo/PeerInfoData/Sources/KyoProfileFactRows.swift:34"
     ]
   },
   "Profile.Value.Id": {
     "en": "Telegram ID",
     "ru": "ID Telegram",
     "sources": [
-      "submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift:1013"
+      "submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift:1016",
+      "submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileScreenComponent.swift:1393"
     ]
   },
   "Profile.Value.Mutual": {
     "en": "Mutual contact",
     "ru": "Взаимный контакт",
     "sources": [
-      "submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift:1050"
+      "submodules/TelegramUI/Components/PeerInfo/PeerInfoData/Sources/KyoProfileFactRows.swift:26"
     ]
   },
   "Profile.Value.PhotoDc": {
     "en": "Profile photo data center",
     "ru": "Дата-центр фото профиля",
     "sources": [
-      "submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift:1017"
+      "submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift:1018",
+      "submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileScreenComponent.swift:1395"
     ]
   },
   "Profile.Value.Registered": {
     "en": "Registration month",
     "ru": "Месяц регистрации",
     "sources": [
-      "submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift:1047"
+      "submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift:1030",
+      "submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileScreenComponent.swift:1413"
     ]
   },
   "Profile.Value.Unavailable": {
     "en": "Not provided by Telegram",
     "ru": "Telegram не указал",
     "sources": [
-      "submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift:1045"
+      "submodules/TelegramUI/Components/PeerInfo/PeerInfoScreen/Sources/PeerInfoProfileItems.swift:1028",
+      "submodules/TelegramUI/Components/PeerInfo/ProfileScreen/Sources/ProfileScreenComponent.swift:1411"
     ]
   },
   "Profile.Wall.Title": {

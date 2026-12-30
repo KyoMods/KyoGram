@@ -119,6 +119,8 @@ final class AuthorizedApplicationContext {
     private let notificationMessagesDisposable = MetaDisposable()
     // KYOGRAM: Receive local alerts when iOS runs the app in the background.
     private var kyoBackgroundNotifications: [AccountRecordId: KyoBackgroundNotifications] = [:]
+    // KYOGRAM: Local daily auto-responder service per active account.
+    private var kyoAutoReplyServices: [AccountRecordId: KyoAutoReplyService] = [:]
     private let kyoBackgroundAccountsDisposable = MetaDisposable()
     private let termsOfServiceUpdatesDisposable = MetaDisposable()
     private let termsOfServiceProceedToBotDisposable = MetaDisposable()
@@ -341,9 +343,15 @@ final class AuthorizedApplicationContext {
             guard let self else { return }
             let ids = Set(active.accounts.map { $0.0 })
             self.kyoBackgroundNotifications = self.kyoBackgroundNotifications.filter { ids.contains($0.key) }
+            self.kyoAutoReplyServices = self.kyoAutoReplyServices.filter { ids.contains($0.key) }
             for (id, accountContext, _) in active.accounts {
-                if self.kyoBackgroundNotifications[id] == nil, let accountContext = accountContext as? AccountContextImpl {
-                    self.kyoBackgroundNotifications[id] = KyoBackgroundNotifications(context: accountContext)
+                if let accountContext = accountContext as? AccountContextImpl {
+                    if self.kyoBackgroundNotifications[id] == nil {
+                        self.kyoBackgroundNotifications[id] = KyoBackgroundNotifications(context: accountContext)
+                    }
+                    if self.kyoAutoReplyServices[id] == nil {
+                        self.kyoAutoReplyServices[id] = KyoAutoReplyService(context: accountContext)
+                    }
                 }
             }
         }))

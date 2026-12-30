@@ -373,6 +373,7 @@ public func logoutFromAccount(id: AccountRecordId, accountManager: AccountManage
     KyoContactNotes().clear(accountId: id.int64)
     KyoQuickReplies().clear(accountId: id.int64)
     KyoDeviceChatPins.shared.clear(accountId: id.int64, logout: true)
+    KyoAutoReplyStore.shared.clear(accountId: id.int64, removeSettings: true, logout: true) // KYOGRAM
     KyoTouchSoundPreferences().set(.off, accountId: id.int64)
     #if os(iOS)
     KyoReplyReminderScheduler.shared.clear(accountId: id.int64)

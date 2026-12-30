@@ -309,14 +309,22 @@ private func chatForwardOptions(selfController: ChatControllerImpl, sourceView: 
             let accountId = selfController.context.account.peerId.toInt64()
             let choice = KyoSavedForwardOptions(hideNames: hideNames, hideCaptions: hideCaptions && hasCaptions)
             if preferences.savedForwardOptions(accountId: accountId) != choice {
-                items.append(.action(ContextMenuActionItem(text: presentationData.strings.kyoText("Chat.Forward.SaveOptions", "Use These Options for Future Forwards", "Сохранить параметры пересылки"), icon: { _ in nil }, action: { [weak selfController] _, dismiss in
+                // KYOGRAM: Add bookmark icon for saving forward options.
+                items.append(.action(ContextMenuActionItem(text: presentationData.strings.kyoText("Chat.Forward.SaveOptions", "Use These Options for Future Forwards", "Сохранить параметры пересылки"), icon: { theme in
+                    let config = UIImage.SymbolConfiguration(pointSize: 18.0, weight: .regular)
+                    return UIImage(systemName: "bookmark", withConfiguration: config)?.withTintColor(theme.contextMenu.primaryColor, renderingMode: .alwaysOriginal)
+                }, action: { [weak selfController] _, dismiss in
                     guard let selfController, selfController.presentationInterfaceState.interfaceState.forwardMessageIds == initialForwardMessageIds else { return }
                     preferences.setSavedForwardOptions(choice, accountId: accountId)
                     dismiss(.default)
                 })))
             }
             if preferences.savedForwardOptions(accountId: accountId) != nil {
-                items.append(.action(ContextMenuActionItem(text: presentationData.strings.kyoText("Chat.Forward.ForgetOptions", "Forget Saved Forward Options", "Сбросить сохранённые параметры пересылки"), icon: { _ in nil }, action: { _, dismiss in
+                // KYOGRAM: Add destructive bookmark.slash icon for forgetting forward options.
+                items.append(.action(ContextMenuActionItem(text: presentationData.strings.kyoText("Chat.Forward.ForgetOptions", "Forget Saved Forward Options", "Сбросить сохранённые параметры пересылки"), textColor: .destructive, icon: { theme in
+                    let config = UIImage.SymbolConfiguration(pointSize: 18.0, weight: .regular)
+                    return UIImage(systemName: "bookmark.slash", withConfiguration: config)?.withTintColor(theme.contextMenu.destructiveColor, renderingMode: .alwaysOriginal)
+                }, action: { _, dismiss in
                     preferences.setSavedForwardOptions(nil, accountId: accountId)
                     dismiss(.default)
                 })))

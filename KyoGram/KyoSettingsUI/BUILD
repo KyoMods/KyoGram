@@ -25,6 +25,7 @@ swift_library(
         "KyoAppIconController.swift",
         "KyoSettingsHeader.swift",
         "KyoTouchSoundController.swift",
+        "KyoAutoReplyController.swift",
         "KyoOrbitGeometry.swift",
         "KyoOrbitView.swift",
         "KyoSettingsDiscovery.swift",

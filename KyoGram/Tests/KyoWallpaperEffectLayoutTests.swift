@@ -335,4 +335,11 @@ final class KyoWallpaperEffectLayoutTests: XCTestCase {
         XCTAssertEqual(KyoWallpaperEffectLayout.glowRGB(accent: 0x083b75, surfaceIsDark: false), 0x083b75)
         XCTAssertEqual(KyoWallpaperEffectLayout.glowRGB(accent: 0xb7d2ef, surfaceIsDark: true), 0xb7d2ef)
     }
+
+    func testPhotoDimOpacityIsClampedWhenDeterminingSurfaceDarkness() {
+        let input = KyoWallpaperEffectPalette.Input(accent: 0x3366ff, themeIsDark: false, surfaceColors: [], photoDimOpacity: 1.5)
+        XCTAssertTrue(input.resolve(contentIsDark: false, photoBrightness: 1.0, flatPhotoRGB: 0xffffff).isDark)
+        let negative = KyoWallpaperEffectPalette.Input(accent: 0x3366ff, themeIsDark: false, surfaceColors: [], photoDimOpacity: -0.5)
+        XCTAssertFalse(negative.resolve(contentIsDark: false, photoBrightness: 1.0, flatPhotoRGB: 0xffffff).isDark)
+    }
 }

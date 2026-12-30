@@ -25,7 +25,10 @@ func kyoWithActiveChatAccount(context: AccountContext, interaction: ChatControll
 func kyoDeviceChatTextScaleMenuItem(context: AccountContext, peerId: EnginePeer.Id, current: KyoChatTextScale, interaction: ChatControllerInteraction) -> ContextMenuItem {
     let strings = context.sharedContext.currentPresentationData.with { $0.strings }
     let tr: (String, String, String) -> String = { strings.kyoText($0, $1, $2) }
-    return .action(ContextMenuActionItem(text: tr("Chat.TextSize.Title", "Text Size for This Chat", "Размер текста в этом чате"), icon: { _ in nil }, action: { controller, _ in
+    return .action(ContextMenuActionItem(text: tr("Chat.TextSize.Title", "Text Size for This Chat", "Размер текста в этом чате"), icon: { theme in
+        let config = UIImage.SymbolConfiguration(pointSize: 18.0, weight: .regular)
+        return UIImage(systemName: "textformat.size", withConfiguration: config)?.withTintColor(theme.contextMenu.primaryColor, renderingMode: .alwaysOriginal)
+    }, action: { controller, _ in
         let choices: [ContextMenuItem] = KyoChatTextScale.allCases.map { choice in
             let title: String
             switch choice {
