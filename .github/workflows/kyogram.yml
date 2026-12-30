@@ -35,10 +35,10 @@ jobs:
       - name: Cache downloaded dependencies
         uses: actions/cache@v5
         with:
-          path: ~/astrogram-repository-cache
-          key: bazel-repositories-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('MODULE.bazel.lock', 'versions.json') }}
+          path: ~/kyogram-repository-cache
+          key: kyogram-bazel-repositories-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('MODULE.bazel.lock', 'versions.json') }}
           restore-keys: |
-            bazel-repositories-${{ runner.os }}-${{ runner.arch }}-
+            kyogram-bazel-repositories-${{ runner.os }}-${{ runner.arch }}-
       - name: Prepare build configuration
         env:
           ASTRO_API_ID: ${{ secrets.ASTRO_API_ID }}
@@ -97,7 +97,7 @@ jobs:
             --ios_multi_cpus=arm64 --watchos_cpus=arm64_32 \
             --//Telegram:disableProvisioningProfiles --features=disable_legacy_signing \
             --override_module="rules_apple=$PWD/build-input/rules-apple-unsigned" \
-            --define=buildNumber=1 --repository_cache="$HOME/astrogram-repository-cache" \
+            --define=buildNumber=1 --repository_cache="$HOME/kyogram-repository-cache" \
             --jobs=3 --@rules_rust//rust/settings:lto=fat --features=swift.opt_uses_wmo \
             --features=swift.opt_uses_osize --features=dead_strip --objc_enable_binary_stripping
       - name: Verify the packaged app

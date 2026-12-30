@@ -52,10 +52,10 @@ jobs:
       - name: Restore dependency downloads
         uses: actions/cache/restore@v5
         with:
-          path: ~/astrogram-repository-cache
-          key: bazel-repositories-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('MODULE.bazel.lock', 'versions.json') }}
+          path: ~/kyogram-repository-cache
+          key: kyogram-bazel-repositories-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('MODULE.bazel.lock', 'versions.json') }}
           restore-keys: |
-            bazel-repositories-${{ runner.os }}-${{ runner.arch }}-
+            kyogram-bazel-repositories-${{ runner.os }}-${{ runner.arch }}-
       - name: Prepare loginless build configuration
         run: |
           set -euo pipefail
@@ -70,11 +70,11 @@ jobs:
           with open('build-system/template_minimal_development_configuration.json') as f:
               data = json.load(f)
           data.update(
-              bundle_id='org.astrogram.visualtests',
+              bundle_id='org.kyogram.visualtests',
               api_id='0',
               api_hash='0' * 32,
               team_id='',
-              app_specific_url_scheme='astrogram',
+              app_specific_url_scheme='kyogram',
               enable_icloud=False,
               enable_siri=False,
           )
@@ -94,7 +94,7 @@ jobs:
         run: |
           set -euo pipefail
           "$KYO_BAZEL" test \
-            --repository_cache="$HOME/astrogram-repository-cache" --jobs=3 \
+            --repository_cache="$HOME/kyogram-repository-cache" --jobs=3 \
             --nocache_test_results --test_output=errors \
             //KyoGram/Tests:AstroWallpaperEffectLayoutTests \
             //KyoGram/Tests:AstroSettingsTests
@@ -146,7 +146,7 @@ jobs:
           unset REUSE_GLOBAL_SIMULATOR
           bash KyoGram/Tests/FullClient/run_bazel_with_summary.sh "$KYO_BAZEL" --keep_going \
             --ios_multi_cpus=sim_arm64 --local_test_jobs=1 --jobs=3 \
-            --repository_cache="$HOME/astrogram-repository-cache" \
+            --repository_cache="$HOME/kyogram-repository-cache" \
             --nocache_test_results --test_output=errors \
             --test_arg="--destination=platform=ios_simulator,id=$KYO_VISUAL_SIM" \
             //KyoGram/Tests:KyoWinterRenderingTests \
@@ -162,7 +162,7 @@ jobs:
           unset REUSE_GLOBAL_SIMULATOR
           bash KyoGram/Tests/FullClient/run_bazel_with_summary.sh "$KYO_BAZEL" --keep_going \
             --ios_multi_cpus=sim_arm64 --local_test_jobs=1 --jobs=3 \
-            --repository_cache="$HOME/astrogram-repository-cache" \
+            --repository_cache="$HOME/kyogram-repository-cache" \
             --nocache_test_results --test_output=errors \
             --test_arg="--destination=platform=ios_simulator,id=$KYO_VISUAL_SIM" \
             //submodules/TelegramUI/Components/Chat/ChatMessageActionButtonsNode:InlineButtonGlassPolicyTests \

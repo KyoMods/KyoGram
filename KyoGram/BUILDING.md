@@ -22,7 +22,7 @@ jq '.bundle_id = "org.astrogram.local"
     | .team_id = ""
     | .app_specific_url_scheme = "kyogram"' \
   build-system/template_minimal_development_configuration.json \
-  > build-input/astrogram-offline.json
+  > build-input/kyogram-offline.json
 
 case "$(uname -m)" in
   arm64) bazel_arch=arm64 ;;
@@ -34,7 +34,7 @@ bazel="$PWD/build-input/bazel-$bazel_version-darwin-$bazel_arch"
 cache_dir="$HOME/telegram-bazel-cache"
 
 python3 build-system/Make/Make.py --cacheDir="$cache_dir" query \
-  --configurationPath=build-input/astrogram-offline.json \
+  --configurationPath=build-input/kyogram-offline.json \
   --xcodeManagedCodesigning --queryArgs='//build-system:ios_sim_arm64'
 ```
 
@@ -47,9 +47,9 @@ the existing `org.astrogram.local` identifier is only a local default.
 
 ```sh
 jq '.enable_siri = true | .enable_icloud = true' \
-  build-input/astrogram-offline.json > build-input/astrogram-device.json
-chmod 600 build-input/astrogram-device.json
-${EDITOR:-vi} build-input/astrogram-device.json
+  build-input/kyogram-offline.json > build-input/kyogram-device.json
+chmod 600 build-input/kyogram-device.json
+${EDITOR:-vi} build-input/kyogram-device.json
 ```
 
 The device config retains Telegram's Siri and iCloud entitlements. This
@@ -65,7 +65,7 @@ printing them:
 python3 - <<'PY'
 import json
 from pathlib import Path
-c = json.loads(Path("build-input/astrogram-device.json").read_text())
+c = json.loads(Path("build-input/kyogram-device.json").read_text())
 assert c["api_id"].isdigit() and int(c["api_id"]) > 0
 assert len(c["api_hash"]) == 32
 print("Telegram API credentials are configured.")
@@ -93,7 +93,7 @@ import os, sys
 sys.path.insert(0, "build-system/Make")
 from BuildConfiguration import build_configuration_from_json
 
-config = build_configuration_from_json("build-input/astrogram-device.json")
+config = build_configuration_from_json("build-input/kyogram-device.json")
 assert config.api_id.isdigit() and int(config.api_id) > 0
 assert len(config.api_hash) == 32
 config.write_to_variables_file(
@@ -157,7 +157,7 @@ sim_arch=sim_arm64
   --ios_multi_cpus="$sim_arch" --watchos_cpus=arm64_32 \
   --//Telegram:disableProvisioningProfiles --define=buildNumber=1 \
   --disk_cache="$cache_dir" --jobs=6 \
-  --profile="$PWD/build-input/astrogram-build.json.gz"
+  --profile="$PWD/build-input/kyogram-build.json.gz"
 ```
 
 Use a separate profile filename for a warm or incremental run. Keep the
@@ -255,7 +255,7 @@ launch and Telegram sign-in were not verified.
 
 ## GitHub Actions
 
-The manual `KyoGram` workflow (`.github/workflows/astrogram.yml`) builds an
+The manual `KyoGram` workflow (`.github/workflows/kyogram.yml`) builds an
 unsigned ARM64 device IPA on the GitHub-hosted `xcode-27` runner. It checks the
 main app name and version, then copies the verified IPA byte-for-byte to
 `KyoGram.ipa` and uploads it at the root of the `KyoGram` artifact (download: `KyoGram.zip`). The existing bundle ID, signing inputs and `astrogram://` route are

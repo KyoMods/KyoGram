@@ -28,7 +28,7 @@ unset REUSE_GLOBAL_SIMULATOR
 exec bash "$(dirname "$0")/run_bazel_with_summary.sh" "$KYO_BAZEL" \
     --ios_multi_cpus=sim_arm64 --local_test_jobs=1 --jobs=3 \
     --//Telegram:disableProvisioningProfiles --define=wr_engine_jsc=1 \
-    --repository_cache="$HOME/astrogram-repository-cache" \
+    --repository_cache="$HOME/kyogram-repository-cache" \
     --nocache_test_results --test_output=errors \
     --test_arg="--destination=platform=ios_simulator,id=$KYO_VISUAL_SIM" \
     //KyoGram/Tests/FullClient:LoggedOutUITests
