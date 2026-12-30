@@ -540,3 +540,11 @@
 "KyoGram.AppIcon.Autumn" = "Осінь";
 "KyoGram.AppIcon.Halloween" = "Гелловін";
 "KyoGram.AppIcon.Christmas" = "Різдво";
+"KyoGram.TouchSound.PreviewAccountUnavailable" = "Відкрийте KyoGram в активному розблокованому обліковому записі, щоб відтворити звук.";
+"KyoGram.TouchSound.PreviewAudioBusy" = "Звук пропускається під час дзвінка, запису або іншого відтворення аудіо.";
+"KyoGram.TouchSound.PreviewChecking" = "Перевіряємо доступність звуку…";
+"KyoGram.TouchSound.PreviewDisabled" = "Спочатку виберіть звук.";
+"KyoGram.TouchSound.PreviewRetry" = "Час попереднього прослуховування минув. Натисніть ще раз.";
+"KyoGram.TouchSound.PreviewSpeakerOnly" = "Звуки дотиків відтворюються лише через вбудований гучномовець, не через навушники чи розмовний динамік.";
+"KyoGram.TouchSound.PreviewSubmitted" = "Надіслано до iOS. Якщо нічого не чутно, перевірте беззвучний режим і системну гучність.";
+"KyoGram.TouchSound.PreviewUnavailable" = "Не вдалося підготувати цей звук. Спробуйте ще раз.";

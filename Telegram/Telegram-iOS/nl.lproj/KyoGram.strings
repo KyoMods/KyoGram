@@ -538,3 +538,11 @@
 "KyoGram.AppIcon.Autumn" = "Herfst";
 "KyoGram.AppIcon.Halloween" = "Halloween";
 "KyoGram.AppIcon.Christmas" = "Kerstmis";
+"KyoGram.TouchSound.PreviewAccountUnavailable" = "Open KyoGram in het actieve, ontgrendelde account om een geluid af te spelen.";
+"KyoGram.TouchSound.PreviewAudioBusy" = "Het geluid wordt overgeslagen tijdens een gesprek, opname of andere audio.";
+"KyoGram.TouchSound.PreviewChecking" = "Beschikbaarheid van geluid controleren…";
+"KyoGram.TouchSound.PreviewDisabled" = "Kies eerst een geluid.";
+"KyoGram.TouchSound.PreviewRetry" = "Voorbeeld verlopen. Tik opnieuw.";
+"KyoGram.TouchSound.PreviewSpeakerOnly" = "Interactiegeluiden klinken alleen via de ingebouwde luidspreker, niet via een koptelefoon of oorluidspreker.";
+"KyoGram.TouchSound.PreviewSubmitted" = "Naar iOS gestuurd. Hoor je niets, controleer dan de stille modus en het systeemvolume.";
+"KyoGram.TouchSound.PreviewUnavailable" = "Kan dit geluid niet voorbereiden. Probeer het opnieuw.";

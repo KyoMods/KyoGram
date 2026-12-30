@@ -19,14 +19,14 @@ KyoGram is built on Telegram for iOS 13.5. Open **Settings → KyoGram Settings*
 
 ## Get an iPhone build
 
-1. Open the [KyoGram build workflow](https://github.com/KyoMods/KyoGram/actions/workflows/astrogram.yml) and pick a successful run on `update/telegram-13.5`.
+1. Open the [KyoGram build workflow](https://github.com/KyoMods/KyoGram/actions/workflows/astrogram.yml) and pick a successful run on `main`.
 2. Download **KyoGram** under **Artifacts** and unzip it to get `KyoGram.ipa`. Build artifacts expire after seven days.
 3. The IPA is **unsigned**. To install it, sign the app and its extensions with compatible provisioning profiles and App Groups. A build made with placeholder Telegram API credentials cannot sign in; signing alone does not change those credentials. See the [device build and signing guide](KyoGram/BUILDING.md).
 
 ## Build from source
 
 ```sh
-git clone --branch update/telegram-13.5 --recurse-submodules https://github.com/KyoMods/KyoGram.git
+git clone --recurse-submodules https://github.com/KyoMods/KyoGram.git
 cd KyoGram
 ```
 

@@ -538,3 +538,11 @@
 "KyoGram.AppIcon.Autumn" = "پاییز";
 "KyoGram.AppIcon.Halloween" = "هالووین";
 "KyoGram.AppIcon.Christmas" = "کریسمس";
+"KyoGram.TouchSound.PreviewAccountUnavailable" = "برای پخش صدا، KyoGram را در حساب فعال و قفل‌گشایی‌شده باز کنید.";
+"KyoGram.TouchSound.PreviewAudioBusy" = "هنگام تماس، ضبط یا پخش صدای دیگر، این صدا پخش نمی‌شود.";
+"KyoGram.TouchSound.PreviewChecking" = "در حال بررسی در دسترس بودن صدا…";
+"KyoGram.TouchSound.PreviewDisabled" = "ابتدا یک صدا انتخاب کنید.";
+"KyoGram.TouchSound.PreviewRetry" = "مهلت پیش‌شنیدن تمام شد. دوباره ضربه بزنید.";
+"KyoGram.TouchSound.PreviewSpeakerOnly" = "صداهای لمسی فقط از بلندگوی داخلی پخش می‌شوند، نه از هدفون یا بلندگوی مکالمه.";
+"KyoGram.TouchSound.PreviewSubmitted" = "به iOS ارسال شد. اگر صدایی نمی‌شنوید، حالت بی‌صدا و میزان صدای سیستم را بررسی کنید.";
+"KyoGram.TouchSound.PreviewUnavailable" = "آماده‌سازی این صدا ممکن نشد. دوباره تلاش کنید.";

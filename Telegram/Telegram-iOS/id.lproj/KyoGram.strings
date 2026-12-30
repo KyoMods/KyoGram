@@ -538,3 +538,11 @@
 "KyoGram.AppIcon.Autumn" = "Musim gugur";
 "KyoGram.AppIcon.Halloween" = "Halloween";
 "KyoGram.AppIcon.Christmas" = "Natal";
+"KyoGram.TouchSound.PreviewAccountUnavailable" = "Buka KyoGram di akun aktif yang tidak terkunci untuk memutar suara.";
+"KyoGram.TouchSound.PreviewAudioBusy" = "Suara dilewati saat panggilan, perekaman, atau audio lain sedang aktif.";
+"KyoGram.TouchSound.PreviewChecking" = "Memeriksa ketersediaan suara…";
+"KyoGram.TouchSound.PreviewDisabled" = "Pilih suara terlebih dahulu.";
+"KyoGram.TouchSound.PreviewRetry" = "Pratinjau kedaluwarsa. Ketuk lagi.";
+"KyoGram.TouchSound.PreviewSpeakerOnly" = "Suara sentuhan hanya diputar melalui speaker bawaan, bukan headphone atau lubang suara.";
+"KyoGram.TouchSound.PreviewSubmitted" = "Dikirim ke iOS. Jika tidak terdengar, periksa Mode Hening dan volume suara sistem.";
+"KyoGram.TouchSound.PreviewUnavailable" = "Tidak dapat menyiapkan suara ini. Coba lagi.";

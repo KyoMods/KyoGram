@@ -538,3 +538,11 @@
 "KyoGram.AppIcon.Autumn" = "Tardor";
 "KyoGram.AppIcon.Halloween" = "Halloween";
 "KyoGram.AppIcon.Christmas" = "Nadal";
+"KyoGram.TouchSound.PreviewAccountUnavailable" = "Obre KyoGram al compte actiu i desbloquejat per reproduir un so.";
+"KyoGram.TouchSound.PreviewAudioBusy" = "El so s’omet durant una trucada, una gravació o una altra reproducció d’àudio.";
+"KyoGram.TouchSound.PreviewChecking" = "Comprovant la disponibilitat del so…";
+"KyoGram.TouchSound.PreviewDisabled" = "Primer tria un so.";
+"KyoGram.TouchSound.PreviewRetry" = "La preescolta ha caducat. Torna-hi a tocar.";
+"KyoGram.TouchSound.PreviewSpeakerOnly" = "Els sons en tocar només sonen per l’altaveu integrat, no pels auriculars ni per l’altaveu de trucades.";
+"KyoGram.TouchSound.PreviewSubmitted" = "Enviat a iOS. Si no sents res, comprova el mode silenci i el volum del sistema.";
+"KyoGram.TouchSound.PreviewUnavailable" = "No s’ha pogut preparar aquest so. Torna-ho a provar.";

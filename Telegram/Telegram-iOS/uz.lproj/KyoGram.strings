@@ -538,3 +538,11 @@
 "KyoGram.AppIcon.Autumn" = "Kuz";
 "KyoGram.AppIcon.Halloween" = "Hellouin";
 "KyoGram.AppIcon.Christmas" = "Rojdestvo";
+"KyoGram.TouchSound.PreviewAccountUnavailable" = "Tovushni ijro etish uchun KyoGram’ni faol, qulfdan chiqarilgan hisobda oching.";
+"KyoGram.TouchSound.PreviewAudioBusy" = "Qo‘ng‘iroq, yozib olish yoki boshqa audio faol bo‘lganda tovush o‘tkazib yuboriladi.";
+"KyoGram.TouchSound.PreviewChecking" = "Tovush mavjudligi tekshirilmoqda…";
+"KyoGram.TouchSound.PreviewDisabled" = "Avval tovush tanlang.";
+"KyoGram.TouchSound.PreviewRetry" = "Oldindan eshitish muddati tugadi. Yana bosing.";
+"KyoGram.TouchSound.PreviewSpeakerOnly" = "Tegish tovushlari quloqchin yoki suhbat dinamiki orqali emas, faqat o‘rnatilgan karnay orqali yangraydi.";
+"KyoGram.TouchSound.PreviewSubmitted" = "iOS’ga yuborildi. Tovush eshitilmasa, ovozsiz rejim va tizim balandligini tekshiring.";
+"KyoGram.TouchSound.PreviewUnavailable" = "Bu tovushni tayyorlab bo‘lmadi. Qayta urinib ko‘ring.";

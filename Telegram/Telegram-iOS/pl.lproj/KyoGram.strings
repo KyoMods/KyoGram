@@ -538,3 +538,11 @@
 "KyoGram.AppIcon.Autumn" = "Jesień";
 "KyoGram.AppIcon.Halloween" = "Halloween";
 "KyoGram.AppIcon.Christmas" = "Boże Narodzenie";
+"KyoGram.TouchSound.PreviewAccountUnavailable" = "Otwórz KyoGram na aktywnym, odblokowanym koncie, aby odtworzyć dźwięk.";
+"KyoGram.TouchSound.PreviewAudioBusy" = "Dźwięk jest pomijany podczas rozmowy, nagrywania lub innego odtwarzania audio.";
+"KyoGram.TouchSound.PreviewChecking" = "Sprawdzanie dostępności dźwięku…";
+"KyoGram.TouchSound.PreviewDisabled" = "Najpierw wybierz dźwięk.";
+"KyoGram.TouchSound.PreviewRetry" = "Podgląd wygasł. Stuknij ponownie.";
+"KyoGram.TouchSound.PreviewSpeakerOnly" = "Dźwięki dotyku są odtwarzane wyłącznie przez wbudowany głośnik, nie przez słuchawki ani głośnik rozmów.";
+"KyoGram.TouchSound.PreviewSubmitted" = "Przekazano do iOS. Jeśli nic nie słychać, sprawdź tryb cichy i głośność systemu.";
+"KyoGram.TouchSound.PreviewUnavailable" = "Nie udało się przygotować tego dźwięku. Spróbuj ponownie.";

@@ -540,3 +540,11 @@
 "KyoGram.AppIcon.Autumn" = "الخريف";
 "KyoGram.AppIcon.Halloween" = "الهالوين";
 "KyoGram.AppIcon.Christmas" = "عيد الميلاد";
+"KyoGram.TouchSound.PreviewAccountUnavailable" = "افتح KyoGram في الحساب النشط وغير المقفل لتشغيل الصوت.";
+"KyoGram.TouchSound.PreviewAudioBusy" = "يتم تخطي الصوت أثناء المكالمة أو التسجيل أو تشغيل صوت آخر.";
+"KyoGram.TouchSound.PreviewChecking" = "جارٍ التحقق من توفر الصوت…";
+"KyoGram.TouchSound.PreviewDisabled" = "اختر صوتًا أولًا.";
+"KyoGram.TouchSound.PreviewRetry" = "انتهت مهلة المعاينة. انقر مرة أخرى.";
+"KyoGram.TouchSound.PreviewSpeakerOnly" = "تعمل أصوات اللمس عبر مكبر الصوت المدمج فقط، وليس عبر سماعات الرأس أو سماعة الأذن.";
+"KyoGram.TouchSound.PreviewSubmitted" = "تم الإرسال إلى iOS. إذا لم تسمع شيئًا، فتحقق من الوضع الصامت ومستوى صوت النظام.";
+"KyoGram.TouchSound.PreviewUnavailable" = "تعذّر تجهيز هذا الصوت. حاول مرة أخرى.";

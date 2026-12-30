@@ -538,3 +538,11 @@
 "KyoGram.AppIcon.Autumn" = "Sonbahar";
 "KyoGram.AppIcon.Halloween" = "Cadılar Bayramı";
 "KyoGram.AppIcon.Christmas" = "Noel";
+"KyoGram.TouchSound.PreviewAccountUnavailable" = "Ses çalmak için KyoGram’ı etkin ve kilidi açık hesapta açın.";
+"KyoGram.TouchSound.PreviewAudioBusy" = "Arama, kayıt veya başka bir ses etkin olduğunda ses atlanır.";
+"KyoGram.TouchSound.PreviewChecking" = "Ses kullanılabilirliği kontrol ediliyor…";
+"KyoGram.TouchSound.PreviewDisabled" = "Önce bir ses seçin.";
+"KyoGram.TouchSound.PreviewRetry" = "Önizleme süresi doldu. Tekrar dokunun.";
+"KyoGram.TouchSound.PreviewSpeakerOnly" = "Dokunma sesleri kulaklık veya ahize üzerinden değil, yalnızca yerleşik hoparlörden çalınır.";
+"KyoGram.TouchSound.PreviewSubmitted" = "iOS’a gönderildi. Ses duymuyorsanız Sessiz Mod’u ve sistem ses düzeyini kontrol edin.";
+"KyoGram.TouchSound.PreviewUnavailable" = "Bu ses hazırlanamadı. Tekrar deneyin.";
