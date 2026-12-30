@@ -398,8 +398,8 @@ final class TextProcessingTranslateContentComponent: Component {
                         if !self.isUpdating {
                             self.state?.updated(transition: .spring(duration: 0.4))
                         }
-                    }, error: { [weak self] _ in
-                        guard let self, let component = self.component else {
+                    }, completed: { [weak self] in
+                        guard let self, let component = self.component, component.externalState.isProcessing else {
                             return
                         }
                         component.externalState.isProcessing = false
