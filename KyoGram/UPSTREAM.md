@@ -4,8 +4,11 @@ This branch integrates the [official Telegram iOS 13.5 source tag](https://githu
 `release-13.5` (tag object `f49e97d95b4e5bc4c083559b0fadda40caad666a`,
 commit `4334a025cfdfcbf10ed5d98d5f07914797e7c19f`). Telegram's
 [source listing](https://telegram.org/apps#telegram-for-ios) identifies the
-client as GPL v2 or later. Keep upstream history, license notices and pinned
-dependencies. A source integration does not by itself certify a device build.
+client as GPL v2 or later. KyoGram's additions and the combined distribution
+use the [GNU Affero General Public License v3.0](../LICENSE) (AGPLv3, via
+GPLv2+'s upgrade option and Section 13 of GPLv3 and AGPLv3). Keep upstream
+history, license notices and pinned dependencies. A source integration does not
+by itself certify a device build.
 
 ## Choose a release
 
