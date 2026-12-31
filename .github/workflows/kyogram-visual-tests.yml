@@ -70,7 +70,7 @@ jobs:
           with open('build-system/template_minimal_development_configuration.json') as f:
               data = json.load(f)
           data.update(
-              bundle_id='org.kyogram.visualtests',
+              bundle_id='app.kyogram.ios.visualtests',
               api_id='0',
               api_hash='0' * 32,
               team_id='',

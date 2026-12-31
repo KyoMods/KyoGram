@@ -69,7 +69,7 @@ jobs:
               raise SystemExit('ASTRO_API_HASH must be 32 hexadecimal characters')
           data = json.load(open('build-system/template_minimal_development_configuration.json'))
           data.update(
-              bundle_id=(os.environ.get('ASTRO_BUNDLE_ID') or 'org.kyogram.local').strip() or 'org.kyogram.local',
+              bundle_id=(os.environ.get('ASTRO_BUNDLE_ID') or 'app.kyogram.ios').strip() or 'app.kyogram.ios',
               api_id=api_id,
               api_hash=api_hash,
               team_id=team_id,

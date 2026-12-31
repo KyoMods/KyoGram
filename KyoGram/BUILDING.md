@@ -16,7 +16,7 @@ device.
 
 ```sh
 mkdir -p build-input
-jq '.bundle_id = "org.kyogram.local"
+jq '.bundle_id = "app.kyogram.ios"
     | .api_id = "0"
     | .api_hash = ""
     | .team_id = ""
@@ -43,7 +43,7 @@ python3 build-system/Make/Make.py --cacheDir="$cache_dir" query \
 Keep the device configuration in the ignored `build-input/` directory. Copy
 the offline configuration once, then edit `api_id` and `api_hash` with your
 own values from Telegram. Use a bundle ID registered for your signing team;
-the existing `org.kyogram.local` identifier is only a local default.
+the existing `app.kyogram.ios` identifier is only a local default.
 
 ```sh
 jq '.enable_siri = true | .enable_icloud = true' \
