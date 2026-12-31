@@ -168,6 +168,16 @@ final class KyoStorageIntegrationTests: XCTestCase {
         let sentinel = shared.appendingPathComponent("sentinel")
         try Data([1, 2, 3]).write(to: sentinel)
 
+        let reopenedSame = try KyoStartupStorage.resolve(
+            applicationSupportURL: support,
+            sharedContainerURL: shared,
+            groupIdentifier: "group.profile.allowed",
+            sharedKeychainAccessGroup: "TEAMID.org.kyogram.tests",
+            keychainAccess: { _, _, _ in .available }
+        )
+        XCTAssertEqual(reopenedSame.mode, .shared)
+        XCTAssertEqual(reopenedSame.baseURL, shared)
+
         XCTAssertThrowsError(try KyoStartupStorage.resolve(
             applicationSupportURL: support,
             sharedContainerURL: root.appendingPathComponent("shared/KyoGram/changed", isDirectory: true),
@@ -487,6 +497,207 @@ final class KyoStorageIntegrationTests: XCTestCase {
         XCTAssertThrowsError(try KyoStartupStorage.currentMode(applicationSupportURL: support)) { error in
             XCTAssertEqual(error as? KyoStartupStorageError, .invalidIdentity)
         }
+    }
+
+    func testSharedStorageReopensAcrossDarwinPrivateVarPrefixAndLegacyIdentity() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? fm.removeItem(at: root) }
+
+        let group = "group.700821a1e3ac3b98.1"
+        let privateURL = URL(fileURLWithPath: "/private/var/mobile/Containers/Shared/AppGroup/5D34268B-F155-48F6-9B3D-118F375E53B3/KyoGram/app.kyogram.ios", isDirectory: true)
+        let symlinkURL = URL(fileURLWithPath: "/var/mobile/Containers/Shared/AppGroup/5D34268B-F155-48F6-9B3D-118F375E53B3/KyoGram/app.kyogram.ios", isDirectory: true)
+
+        // Fresh launch before the subdirectory exists on disk, followed by restarts after iOS strips /private.
+        let freshSupport = root.appendingPathComponent("fresh-support", isDirectory: true)
+        let first = try KyoStartupStorage.resolve(
+            applicationSupportURL: freshSupport,
+            sharedContainerURL: privateURL,
+            groupIdentifier: group,
+            sharedKeychainAccessGroup: group,
+            keychainAccess: { _, _, _ in .available }
+        )
+        XCTAssertEqual(first.mode, .shared)
+
+        for candidate in [symlinkURL, privateURL, symlinkURL] {
+            let reopened = try KyoStartupStorage.resolve(
+                applicationSupportURL: freshSupport,
+                sharedContainerURL: candidate,
+                groupIdentifier: group,
+                sharedKeychainAccessGroup: group,
+                keychainAccess: { _, _, _ in .available }
+            )
+            XCTAssertEqual(reopened.mode, .shared)
+            XCTAssertEqual(reopened.baseURL, candidate)
+        }
+
+        // Genuine container UUID, bundle subpath, or group changes must still fail closed.
+        let otherContainer = URL(fileURLWithPath: "/var/mobile/Containers/Shared/AppGroup/11111111-2222-3333-4444-555555555555/KyoGram/app.kyogram.ios", isDirectory: true)
+        XCTAssertThrowsError(try KyoStartupStorage.resolve(
+            applicationSupportURL: freshSupport,
+            sharedContainerURL: otherContainer,
+            groupIdentifier: group,
+            sharedKeychainAccessGroup: group,
+            keychainAccess: { _, _, _ in .available }
+        )) { error in
+            XCTAssertEqual(error as? KyoStartupStorageError, .sharedStorageUnavailable)
+        }
+        XCTAssertThrowsError(try KyoStartupStorage.resolve(
+            applicationSupportURL: freshSupport,
+            sharedContainerURL: symlinkURL,
+            groupIdentifier: "group.app.kyogram.ios",
+            sharedKeychainAccessGroup: "TEAMID.app.kyogram.ios",
+            keychainAccess: { _, _, _ in .available }
+        )) { error in
+            XCTAssertEqual(error as? KyoStartupStorageError, .sharedStorageUnavailable)
+        }
+
+        // Existing installations that already wrote "/private/var/..." into .storage-identity must recover cleanly.
+        let legacySupport = root.appendingPathComponent("legacy-support", isDirectory: true)
+        let identityDir = legacySupport.appendingPathComponent("KyoGram", isDirectory: true)
+        try fm.createDirectory(at: identityDir, withIntermediateDirectories: true)
+        let legacyPlist: [String: Any] = [
+            "noticeAcknowledged": true,
+            "mode": ["shared": [String: String]()],
+            "groupIdentifier": group,
+            "sharedContainerPath": privateURL.path
+        ]
+        try PropertyListSerialization.data(fromPropertyList: legacyPlist, format: .binary, options: 0)
+            .write(to: identityDir.appendingPathComponent(".storage-identity"))
+
+        let recoveredFromSymlink = try KyoStartupStorage.resolve(
+            applicationSupportURL: legacySupport,
+            sharedContainerURL: symlinkURL,
+            groupIdentifier: group,
+            sharedKeychainAccessGroup: group,
+            keychainAccess: { _, _, _ in .available }
+        )
+        XCTAssertEqual(recoveredFromSymlink.mode, .shared)
+
+        let recoveredFromPrivate = try KyoStartupStorage.resolve(
+            applicationSupportURL: legacySupport,
+            sharedContainerURL: privateURL,
+            groupIdentifier: group,
+            sharedKeychainAccessGroup: group,
+            keychainAccess: { _, _, _ in .available }
+        )
+        XCTAssertEqual(recoveredFromPrivate.mode, .shared)
+
+        // restoreMode(.shared) must also tolerate a legacy "/private/..." path vs standardized path.
+        let restoreSupport = root.appendingPathComponent("restore-support", isDirectory: true)
+        let restoreIdentityDir = restoreSupport.appendingPathComponent("KyoGram", isDirectory: true)
+        let restoreShared = root.appendingPathComponent("shared-restore", isDirectory: true)
+        try fm.createDirectory(at: restoreShared.appendingPathComponent("telegram-data"), withIntermediateDirectories: true)
+        _ = try KyoStartupStorage.resolve(
+            applicationSupportURL: restoreSupport,
+            sharedContainerURL: nil,
+            groupIdentifier: group,
+            sharedKeychainAccessGroup: nil,
+            keychainAccess: { _, _, _ in .available }
+        )
+        let standardizedRestorePath = restoreShared.standardized.path
+        let alternateStoredPath: String
+        if standardizedRestorePath.hasPrefix("/private/var/") || standardizedRestorePath.hasPrefix("/private/tmp/") || standardizedRestorePath.hasPrefix("/private/etc/") {
+            alternateStoredPath = String(standardizedRestorePath.dropFirst("/private".count))
+        } else if standardizedRestorePath.hasPrefix("/var/") || standardizedRestorePath.hasPrefix("/tmp/") || standardizedRestorePath.hasPrefix("/etc/") {
+            alternateStoredPath = "/private" + standardizedRestorePath
+        } else {
+            alternateStoredPath = standardizedRestorePath + "/"
+        }
+        let backupSharedPlist: [String: Any] = [
+            "noticeAcknowledged": true,
+            "mode": ["shared": [String: String]()],
+            "groupIdentifier": group,
+            "sharedContainerPath": alternateStoredPath
+        ]
+        try PropertyListSerialization.data(fromPropertyList: backupSharedPlist, format: .binary, options: 0)
+            .write(to: restoreIdentityDir.appendingPathComponent(".storage-identity.shared"))
+        try KyoStartupStorage.restoreMode(
+            .shared,
+            applicationSupportURL: restoreSupport,
+            sharedContainerURL: restoreShared,
+            groupIdentifier: group,
+            sharedKeychainAccessGroup: group,
+            keychainAccess: { _, _, _ in .available }
+        )
+        XCTAssertEqual(try KyoStartupStorage.currentMode(applicationSupportURL: restoreSupport), .shared)
+    }
+
+    func testSharedStorageDiagnosticSummaryReportsExactFailureCause() throws {
+        let fm = FileManager.default
+        let root = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? fm.removeItem(at: root) }
+        let support = root.appendingPathComponent("support", isDirectory: true)
+        let shared = root.appendingPathComponent("shared/KyoGram/app.kyogram.ios", isDirectory: true)
+        let group = "group.700821a1e3ac3b98.1"
+
+        let missingSummary = KyoStartupStorage.sharedStorageDiagnosticSummary(
+            applicationSupportURL: support,
+            sharedContainerURL: shared,
+            groupIdentifier: group,
+            sharedKeychainAccessGroup: group,
+            keychainAccess: { _, _, _ in .available },
+            requiredExistingMode: .shared
+        )
+        XCTAssertTrue(missingSummary.contains("reason=identityMissing"))
+
+        _ = try KyoStartupStorage.resolve(
+            applicationSupportURL: support,
+            sharedContainerURL: shared,
+            groupIdentifier: group,
+            sharedKeychainAccessGroup: group,
+            keychainAccess: { _, _, _ in .available }
+        )
+
+        XCTAssertTrue(KyoStartupStorage.sharedStorageDiagnosticSummary(
+            applicationSupportURL: support,
+            sharedContainerURL: shared,
+            groupIdentifier: "group.app.kyogram.ios",
+            sharedKeychainAccessGroup: group,
+            keychainAccess: { _, _, _ in .available }
+        ).contains("reason=groupMismatch"))
+
+        XCTAssertTrue(KyoStartupStorage.sharedStorageDiagnosticSummary(
+            applicationSupportURL: support,
+            sharedContainerURL: nil,
+            groupIdentifier: group,
+            sharedKeychainAccessGroup: group,
+            keychainAccess: { _, _, _ in .available }
+        ).contains("reason=containerUnavailable"))
+
+        XCTAssertTrue(KyoStartupStorage.sharedStorageDiagnosticSummary(
+            applicationSupportURL: support,
+            sharedContainerURL: root.appendingPathComponent("other/KyoGram/app.kyogram.ios", isDirectory: true),
+            groupIdentifier: group,
+            sharedKeychainAccessGroup: group,
+            keychainAccess: { _, _, _ in .available }
+        ).contains("reason=containerPathMismatch"))
+
+        XCTAssertTrue(KyoStartupStorage.sharedStorageDiagnosticSummary(
+            applicationSupportURL: support,
+            sharedContainerURL: shared,
+            groupIdentifier: group,
+            sharedKeychainAccessGroup: nil,
+            keychainAccess: { _, _, _ in .available }
+        ).contains("reason=keychainAccessGroupUnavailable"))
+
+        XCTAssertTrue(KyoStartupStorage.sharedStorageDiagnosticSummary(
+            applicationSupportURL: support,
+            sharedContainerURL: shared,
+            groupIdentifier: group,
+            sharedKeychainAccessGroup: group,
+            keychainAccess: { _, _, _ in .missingEntitlement }
+        ).contains("reason=keychainMissingEntitlement"))
+
+        let lockedSummary = KyoStartupStorage.sharedStorageDiagnosticSummary(
+            applicationSupportURL: support,
+            sharedContainerURL: shared,
+            groupIdentifier: group,
+            sharedKeychainAccessGroup: group,
+            keychainAccess: { _, _, _ in .failure(-25308) }
+        )
+        XCTAssertTrue(lockedSummary.contains("reason=keychainFailure"))
+        XCTAssertTrue(lockedSummary.contains("status=-25308"))
     }
 
 }

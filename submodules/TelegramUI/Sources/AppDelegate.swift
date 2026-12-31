@@ -896,16 +896,35 @@ private func extractAccountManagerState(records: AccountRecordsView<TelegramAcco
                 }
             )
         } catch {
+            func failureDetails(_ error: Error) -> String {
+                var lines = [String(describing: error)]
+                if resolvingStorage {
+                    let summary = KyoStartupStorage.sharedStorageDiagnosticSummary(
+                        applicationSupportURL: applicationSupportURL,
+                        sharedContainerURL: sharedURL,
+                        groupIdentifier: appGroupName,
+                        sharedKeychainAccessGroup: sharedKeychainAccessGroup,
+                        keychainAccess: kyoStartupKeychainAccess,
+                        requiredExistingMode: existingMode
+                    )
+                    let probeGroup = sharedKeychainAccessGroup ?? appGroupName
+                    let probeStatus = BuildConfig.keychainAccessGroupStatus(keychainAccessGroup: probeGroup)
+                    lines.append(summary)
+                    lines.append("bundle=\(baseAppBundleId) group=\(appGroupName) keychainGroup=\(sharedKeychainAccessGroup ?? "nil") probeStatus=\(probeStatus) protectedData=\(application.isProtectedDataAvailable)")
+                }
+                return lines.joined(separator: "\n")
+            }
+
             let storageError = error as? KyoStartupStorageError
             if resolvingStorage && !application.isProtectedDataAvailable {
                 waitForUnlock(mode: existingMode ?? (storageError == .sharedStorageUnavailable ? .shared : nil))
             } else if resolvingStorage, storageError == .sharedStorageUnavailable {
-                waitForStorage(mode: .shared, message: kyoStartupText("Startup.Storage.SharedRetry", "KyoGram cannot access its existing shared storage. Unlock your iPhone and try again. If the error persists, check this build’s App Group and Keychain permissions. Do not delete the app.", "KyoGram не может открыть прежнее общее хранилище. Разблокируйте iPhone и повторите попытку. Если ошибка останется, проверьте права этой сборки на App Group и Связку ключей. Не удаляйте приложение."), details: String(describing: error))
+                waitForStorage(mode: .shared, message: kyoStartupText("Startup.Storage.SharedRetry", "KyoGram cannot access its existing shared storage. Unlock your iPhone and try again. If the error persists, check this build’s App Group and Keychain permissions. Do not delete the app.", "KyoGram не может открыть прежнее общее хранилище. Разблокируйте iPhone и повторите попытку. Если ошибка останется, проверьте права этой сборки на App Group и Связку ключей. Не удаляйте приложение."), details: failureDetails(error))
             } else if resolvingStorage, storageError == .keychain(errSecInteractionNotAllowed),
                       let mode = existingMode ?? (try? KyoStartupStorage.currentMode(applicationSupportURL: applicationSupportURL)) {
                 waitForUnlock(mode: mode)
             } else {
-                self.kyoShowStartupStorageFailure(kyoStartupText("Startup.Storage.ProtectedUnavailable", "Protected storage could not be initialized. No database or encryption key was reset.\n{0}", "Не удалось подготовить защищённое хранилище. База данных и ключ шифрования не были сброшены.\n{0}", arguments: [String(describing: error)]))
+                self.kyoShowStartupStorageFailure(kyoStartupText("Startup.Storage.ProtectedUnavailable", "Protected storage could not be initialized. No database or encryption key was reset.\n{0}", "Не удалось подготовить защищённое хранилище. База данных и ключ шифрования не были сброшены.\n{0}", arguments: [failureDetails(error)]))
             }
             return
         }

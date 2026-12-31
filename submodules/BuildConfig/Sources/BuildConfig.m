@@ -265,9 +265,17 @@ static DeviceSpecificEncryptionParameters * _Nonnull deviceSpecificEncryptionPar
     CFDictionaryRef result = nil;
     OSStatus status = SecItemCopyMatching((__bridge CFDictionaryRef)query, (CFTypeRef *)&result);
     if (status == errSecItemNotFound) {
-        status = SecItemAdd((__bridge CFDictionaryRef)query, (CFTypeRef *)&result);
+        NSMutableDictionary *insert = [query mutableCopy];
+        insert[(__bridge NSString *)kSecAttrAccessible] = (__bridge id)kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly;
+        status = SecItemAdd((__bridge CFDictionaryRef)insert, (CFTypeRef *)&result);
+        if (status == errSecDuplicateItem) {
+            status = SecItemCopyMatching((__bridge CFDictionaryRef)query, (CFTypeRef *)&result);
+        }
     }
-    if (status != errSecSuccess) {
+    if (status != errSecSuccess || result == nil) {
+        if (result != nil) {
+            CFRelease(result);
+        }
         return nil;
     }
     NSString *accessGroup = [(__bridge NSDictionary *)result objectForKey:(__bridge NSString *)kSecAttrAccessGroup];
@@ -289,8 +297,11 @@ static DeviceSpecificEncryptionParameters * _Nonnull deviceSpecificEncryptionPar
     }
     // KYOGRAM: iOS also permits an entitled App Group as a Keychain access group.
     NSString *group = self.appGroupIdentifier;
+    if (group.length == 0 || [[NSFileManager defaultManager] containerURLForSecurityApplicationGroupIdentifier:group] == nil) {
+        return nil;
+    }
     OSStatus groupStatus = (OSStatus)[self keychainAccessGroupStatus:group];
-    return (groupStatus == errSecSuccess || groupStatus == errSecItemNotFound) ? group : nil;
+    return groupStatus != errSecMissingEntitlement ? group : nil;
 }
 
 // KYOGRAM: App Group IDs and Keychain access groups are separate entitlements.

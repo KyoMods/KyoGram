@@ -80,7 +80,7 @@ public struct KyoStartupStorage {
         case .shared:
             guard let sharedContainerURL, let sharedKeychainAccessGroup,
                   target.groupIdentifier == groupIdentifier,
-                  target.sharedContainerPath == sharedContainerURL.standardizedFileURL.path,
+                  target.sharedContainerPath.map(Self.normalizedSharedContainerPath) == Self.normalizedSharedContainerPath(sharedContainerURL),
                   fileManager.fileExists(atPath: sharedContainerURL.appendingPathComponent("telegram-data").path),
                   case .available = keychainAccess(sharedKeychainAccessGroup, target.scope, false) else {
                 throw KyoStartupStorageError.sharedStorageUnavailable
@@ -169,7 +169,7 @@ public struct KyoStartupStorage {
         }
         try fileManager.moveItem(at: stage, to: sharedContainerURL)
         movedToShared = true
-        let sharedIdentity = Identity(scope: sharedIdentityScope, noticeAcknowledged: true, mode: .shared, groupIdentifier: groupIdentifier, sharedContainerPath: sharedContainerURL.standardizedFileURL.path)
+        let sharedIdentity = Identity(scope: sharedIdentityScope, noticeAcknowledged: true, mode: .shared, groupIdentifier: groupIdentifier, sharedContainerPath: Self.normalizedSharedContainerPath(sharedContainerURL))
         try Self.writeIdentity(sharedIdentity, to: identityURL, fileManager: fileManager)
         committed = true
     }
@@ -224,7 +224,7 @@ public struct KyoStartupStorage {
             case .shared:
                 guard identity.groupIdentifier == groupIdentifier,
                       let sharedContainerURL,
-                      identity.sharedContainerPath == sharedContainerURL.standardizedFileURL.path,
+                      identity.sharedContainerPath.map(Self.normalizedSharedContainerPath) == Self.normalizedSharedContainerPath(sharedContainerURL),
                       let sharedKeychainAccessGroup else {
                     throw KyoStartupStorageError.sharedStorageUnavailable
                 }
@@ -248,7 +248,7 @@ public struct KyoStartupStorage {
         if let sharedContainerURL, let sharedKeychainAccessGroup {
             switch keychainAccess(sharedKeychainAccessGroup, nil, false) {
             case .available:
-                let identity = Identity(scope: nil, noticeAcknowledged: true, mode: .shared, groupIdentifier: groupIdentifier, sharedContainerPath: sharedContainerURL.standardizedFileURL.path)
+                let identity = Identity(scope: nil, noticeAcknowledged: true, mode: .shared, groupIdentifier: groupIdentifier, sharedContainerPath: Self.normalizedSharedContainerPath(sharedContainerURL))
                 try Self.writeIdentity(identity, to: identityURL, fileManager: fileManager)
                 return KyoStartupStorage(baseURL: sharedContainerURL, mode: .shared, privateKeychainScope: nil, standaloneNoticePending: false, usesPrivateKeychain: false, identityURL: identityURL)
             case .missingEntitlement:
@@ -322,6 +322,93 @@ public struct KyoStartupStorage {
         }
         let identity = Self.Identity(scope: scope, noticeAcknowledged: true, mode: .standalone, groupIdentifier: nil, sharedContainerPath: nil)
         try Self.writeIdentity(identity, to: identityURL, fileManager: .default)
+    }
+
+    // Read-only diagnostics for the startup recovery screen; never mutates storage or Keychain.
+    public static func sharedStorageDiagnosticSummary(
+        applicationSupportURL: URL,
+        sharedContainerURL: URL?,
+        groupIdentifier: String,
+        sharedKeychainAccessGroup: String?,
+        keychainAccess: (String?, String?, Bool) -> KyoKeychainAccess,
+        requiredExistingMode: Mode? = nil,
+        fileManager: FileManager = .default
+    ) -> String {
+        let standaloneURL = applicationSupportURL.appendingPathComponent("KyoGramStandalone", isDirectory: true)
+        let identityURL = applicationSupportURL.appendingPathComponent("KyoGram/.storage-identity")
+        let legacyIdentityURL = standaloneURL.appendingPathComponent(".storage-identity")
+        let storedIdentityURL: URL?
+        if fileManager.fileExists(atPath: identityURL.path) {
+            storedIdentityURL = identityURL
+        } else if fileManager.fileExists(atPath: legacyIdentityURL.path) {
+            storedIdentityURL = legacyIdentityURL
+        } else {
+            storedIdentityURL = nil
+        }
+
+        guard let storedIdentityURL else {
+            let required = requiredExistingMode.map { String(describing: $0) } ?? "nil"
+            return "reason=identityMissing requiredMode=\(required) group=\(groupIdentifier) container=\(sharedContainerURL == nil ? "nil" : "present") keychainGroup=\(sharedKeychainAccessGroup ?? "nil")"
+        }
+        let identity: Identity
+        do {
+            identity = try Self.readIdentity(at: storedIdentityURL, fileManager: fileManager)
+        } catch {
+            return "reason=invalidIdentity group=\(groupIdentifier) container=\(sharedContainerURL == nil ? "nil" : "present") keychainGroup=\(sharedKeychainAccessGroup ?? "nil")"
+        }
+        if let requiredExistingMode, identity.mode != requiredExistingMode {
+            return "reason=modeMismatch stored=\(identity.mode) required=\(requiredExistingMode) group=\(groupIdentifier)"
+        }
+        guard identity.mode == .shared else {
+            return "reason=standaloneMode group=\(groupIdentifier)"
+        }
+        if identity.groupIdentifier != groupIdentifier {
+            return "reason=groupMismatch stored=\(identity.groupIdentifier ?? "nil") current=\(groupIdentifier)"
+        }
+        guard let sharedContainerURL else {
+            return "reason=containerUnavailable group=\(groupIdentifier)"
+        }
+        let storedPath = identity.sharedContainerPath.map(Self.normalizedSharedContainerPath) ?? "nil"
+        let currentPath = Self.normalizedSharedContainerPath(sharedContainerURL)
+        if storedPath != currentPath {
+            return "reason=containerPathMismatch group=\(groupIdentifier) stored=\(storedPath) current=\(currentPath)"
+        }
+        guard let sharedKeychainAccessGroup else {
+            return "reason=keychainAccessGroupUnavailable group=\(groupIdentifier)"
+        }
+        switch keychainAccess(sharedKeychainAccessGroup, identity.scope, false) {
+        case .available:
+            return "reason=available group=\(groupIdentifier) keychainGroup=\(sharedKeychainAccessGroup)"
+        case .identityMissing:
+            return "reason=keychainIdentityMissing group=\(groupIdentifier) keychainGroup=\(sharedKeychainAccessGroup) hasScope=\(identity.scope != nil)"
+        case .missingEntitlement:
+            return "reason=keychainMissingEntitlement group=\(groupIdentifier) keychainGroup=\(sharedKeychainAccessGroup)"
+        case let .failure(status):
+            return "reason=keychainFailure group=\(groupIdentifier) keychainGroup=\(sharedKeychainAccessGroup) status=\(status)"
+        }
+    }
+
+    // Purely lexical standardization avoids Foundation's `standardizedFileURL`
+    // behavior on Darwin, which strips `/private` only after the path exists on disk.
+    private static func normalizedSharedContainerPath(_ url: URL) -> String {
+        return Self.normalizedSharedContainerPath(url.standardized.path)
+    }
+
+    private static func normalizedSharedContainerPath(_ rawPath: String) -> String {
+        var standardized = URL(fileURLWithPath: rawPath).standardized.path
+        while standardized.count > 1 && standardized.hasSuffix("/") {
+            standardized.removeLast()
+        }
+        for root in ["/var", "/tmp", "/etc"] {
+            let privateRoot = "/private" + root
+            if standardized == privateRoot {
+                return root
+            }
+            if standardized.hasPrefix(privateRoot + "/") {
+                return String(standardized.dropFirst("/private".count))
+            }
+        }
+        return standardized
     }
 
     private struct Identity: Codable, Equatable {
