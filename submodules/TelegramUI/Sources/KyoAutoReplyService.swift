@@ -1,5 +1,4 @@
 import Foundation
-import Postbox
 import SwiftSignalKit
 import TelegramCore
 import AccountContext
@@ -50,26 +49,13 @@ final class KyoAutoReplyService {
                         continue
                     }
 
-                    var attributes: [MessageAttribute] = []
-                    if privacy.defaultsToSilentSending(peerId: peerId.toInt64()) {
-                        attributes.append(NotificationInfoMessageAttribute(flags: .muted))
-                    }
-
-                    let reply = EnqueueMessage.message(
-                        text: reservation.text,
-                        attributes: attributes,
-                        inlineStickers: [:],
-                        mediaReference: nil,
-                        threadId: nil,
-                        replyToMessageId: nil,
-                        replyToStoryId: nil,
-                        localGroupingKey: nil,
-                        correlationId: nil,
-                        bubbleUpEmojiOrStickersets: []
-                    )
-
                     // Deliberately sends without marking the incoming message as read.
-                    let _ = (enqueueMessages(account: context.account, peerId: peerId, messages: [reply])
+                    let _ = (context.engine.messages.enqueueOutgoingMessage(
+                        to: peerId,
+                        replyTo: nil,
+                        content: .text(reservation.text, []),
+                        silentPosting: privacy.defaultsToSilentSending(peerId: peerId.toInt64())
+                    )
                     |> take(1)
                     |> deliverOnMainQueue).startStandalone(next: { ids in
                         if !ids.contains(where: { $0 != nil }) {
