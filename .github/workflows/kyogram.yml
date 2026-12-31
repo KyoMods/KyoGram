@@ -113,8 +113,8 @@ jobs:
               info = plistlib.loads(archive.read(main))
           with open('versions.json') as f:
               version = json.load(f)['app']
-          if info.get('CFBundleDisplayName') != 'KyoGram' or info.get('CFBundleShortVersionString') != version:
-              raise SystemExit('Packaged display name or version does not match KyoGram and versions.json')
+          if info.get('CFBundleDisplayName') != 'KyoGram' or info.get('CFBundleName') != 'KyoGram' or info.get('CFBundleShortVersionString') != version:
+              raise SystemExit('Packaged app name or version does not match KyoGram and versions.json')
           print(f'Verified KyoGram {version}')
           PYTHON
       - name: Stage KyoGram.ipa
