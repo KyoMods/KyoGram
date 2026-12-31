@@ -1002,7 +1002,7 @@ final class KyoAppleMusicPlayerView: UIView, UIGestureRecognizerDelegate {
 
     fileprivate func handleDisplayLinkTick() {
         guard let state = self.state, !self.scrubberView.isScrubbing else { return }
-        if let pending = self.pendingSeekTime, CACurrentMediaTime() < self.pendingSeekDeadline {
+        if self.pendingSeekTime != nil, CACurrentMediaTime() < self.pendingSeekDeadline {
             return
         }
         self.pendingSeekTime = nil
