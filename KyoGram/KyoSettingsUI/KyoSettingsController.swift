@@ -34,42 +34,90 @@ func kyoSettingsSystemStyle() -> ItemListSystemStyle {
     return KyoSettings().classicSettingsAppearance ? .legacy : .glass
 }
 
+private struct KyoMusicSettingsSnapshot: Equatable {
+    var appleMusicPlayerUI: Bool
+    var appleMusicLyricsEnabled: Bool
+    var appleMusicLyricsWordEmulation: Bool
+    var appleMusicAutoArtwork: Bool
+    var keepAudioInBackground: Bool
+    var fullScreenMusic: Bool
+
+    init(settings: KyoMediaSettings) {
+        self.appleMusicPlayerUI = settings.appleMusicPlayerUI
+        self.appleMusicLyricsEnabled = settings.appleMusicLyricsEnabled
+        self.appleMusicLyricsWordEmulation = settings.appleMusicLyricsWordEmulation
+        self.appleMusicAutoArtwork = settings.appleMusicAutoArtwork
+        self.keepAudioInBackground = settings.keepAudioPlayingInBackground
+        self.fullScreenMusic = settings.fullScreenMusicPlayer
+    }
+}
+
 extension KyoSettingsEntry: ItemListNodeEntry {
     func item(presentationData: ItemListPresentationData, arguments: Any) -> ListViewItem {
-        let update = arguments as! (Int, Bool) -> Void
+        let actions = arguments as! KyoSettingsScreenActions
+        let update = actions.update
         let language = KyoSettingsLanguage(strings: presentationData.strings)
         let title = self.label.display(language)
+        let detailSubtitle = self.subtitle?.display(language)
+        let statusLabel = actions.entryStatus(self, language)
+
+        func disclosure(id: Int) -> ListViewItem {
+            return ItemListDisclosureItem(
+                presentationData: presentationData,
+                systemStyle: kyoSettingsSystemStyle(),
+                title: title,
+                label: statusLabel,
+                labelStyle: .text,
+                additionalDetailLabel: detailSubtitle,
+                sectionId: self.section,
+                style: .blocks,
+                action: { update(id, true) }
+            )
+        }
+
         switch self {
         case .mediaSettings:
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(12, true) })
+            return disclosure(id: 12)
+        case let .appleMusicPlayerUI(enabled):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, text: detailSubtitle, value: enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { update(660, $0) })
+        case let .appleMusicLyricsEnabled(enabled):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, text: detailSubtitle, value: enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { update(661, $0) })
+        case let .appleMusicLyricsWordEmulation(enabled):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, text: detailSubtitle, value: enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { update(662, $0) })
+        case let .appleMusicAutoArtwork(enabled):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, text: detailSubtitle, value: enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { update(663, $0) })
+        case let .keepAudioInBackground(enabled):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, text: detailSubtitle, value: enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { update(664, $0) })
+        case let .fullScreenMusic(enabled):
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, text: detailSubtitle, value: enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { update(665, $0) })
         case .activityPrivacy:
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(180, true) })
+            return disclosure(id: 180)
         case .localAppearanceThemes:
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(546, true) })
+            return disclosure(id: 546)
         case .touchSounds, .appIcon:
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(self.stableId, true) })
+            return disclosure(id: self.stableId)
         case .chatEffects:
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(540, true) })
+            return disclosure(id: 540)
         case .appearancePresets:
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(541, true) })
+            return disclosure(id: 541)
         case .previewCache:
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(518, true) })
+            return disclosure(id: 518)
         case .localFolders:
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(517, true) })
+            return disclosure(id: 517)
         case let .classicAppearance(enabled):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, text: self.subtitle?.display(language), value: enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { update(514, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, text: detailSubtitle, value: enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { update(514, $0) })
         case let .disableNativeGlass(enabled):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, text: self.subtitle?.display(language), value: enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { update(515, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, text: detailSubtitle, value: enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { update(515, $0) })
         case let .showStoryRepost(enabled):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, value: enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { update(516, $0) })
         case let .botNotice(enabled):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, value: enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { update(513, $0) })
         case .powerPreferences:
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(512, true) })
+            return disclosure(id: 512)
         case .profilePreferences:
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(511, true) })
+            return disclosure(id: 511)
         case .chatListPreferences:
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(510, true) })
+            return disclosure(id: 510)
         case let .messageSwipeChoice(choice, selected):
             return ItemListCheckboxItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, style: .right, checked: selected, zeroSeparatorInsets: false, sectionId: self.section, action: { update(choice.rawValue, true) })
         case let .messageMenuOption(option, enabled):
@@ -81,17 +129,17 @@ extension KyoSettingsEntry: ItemListNodeEntry {
         case .localHistoryDescription:
             return ItemListTextItem(presentationData: presentationData, text: .plain(title), sectionId: self.section)
         case .quickRepliesLink:
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(635, true) })
+            return disclosure(id: 635)
         case .autoReply:
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(636, true) })
+            return disclosure(id: 636)
         case .localHistoryLink:
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(521, true) })
+            return disclosure(id: 521)
         case let .chatOption(option, enabled):
-            return ItemListSwitchItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, text: self.subtitle?.display(language), value: enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { update(option.rawValue, $0) })
+            return ItemListSwitchItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, text: detailSubtitle, value: enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { update(option.rawValue, $0) })
         case .localArchivePreview:
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(181, true) })
+            return disclosure(id: 181)
         case .localSendActivity:
-            return ItemListDisclosureItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, label: "", sectionId: self.section, style: .blocks, action: { update(182, true) })
+            return disclosure(id: 182)
         case let .observedActivity(enabled):
             return ItemListSwitchItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, value: enabled, maximumNumberOfLines: 0, sectionId: self.section, style: .blocks, updated: { update(10, $0) })
         case .observedActivityDescription:
@@ -146,8 +194,39 @@ public func kyoLocalRouteController(_ route: KyoLocalRoute, context: AccountCont
     }
 }
 
+private func kyoSettingsLiveRefreshSignal() -> Signal<Int, NoError> {
+    return Signal { subscriber in
+        var counter = 0
+        subscriber.putNext(0)
+        let center = NotificationCenter.default
+        let names: [Notification.Name] = [
+            UserDefaults.didChangeNotification,
+            KyoAutoReplyStore.changed,
+            KyoPrivacySettings.publicationDidChange,
+            KyoPowerPreferences.didChange,
+            KyoMediaSettings.musicPreferencesDidChange,
+            KyoChatEffectsPreferences.didChange,
+            KyoAppearancePreferences.didChange,
+            KyoPreviewCachePreferences.didChange,
+            KyoChatListPreferences.didChange
+        ]
+        let tokens = names.map { name in
+            center.addObserver(forName: name, object: nil, queue: .main) { _ in
+                counter &+= 1
+                subscriber.putNext(counter)
+            }
+        }
+        return ActionDisposable {
+            for token in tokens {
+                center.removeObserver(token)
+            }
+        }
+    }
+}
+
 public func kyoSettingsController(context: AccountContext) -> ViewController {
     let settings = KyoSettings()
+    let mediaSettings = KyoMediaSettings()
     let canChangeAppIcon = context.sharedContext.applicationBindings.getAvailableAlternateIcons().isEmpty == false
     let chatOptions = KyoChatOptions()
     let chatAccountId = context.account.peerId.toInt64()
@@ -168,6 +247,7 @@ public func kyoSettingsController(context: AccountContext) -> ViewController {
     let botNotice = ValuePromise(KyoBotNoticePreferences.shared.isEnabled(accountId: botNoticeAccountId), ignoreRepeated: true)
     let classicAppearance = ValuePromise(settings.classicSettingsAppearance, ignoreRepeated: true)
     let showStoryRepost = ValuePromise(settings.showStoryRepostAction, ignoreRepeated: true)
+    let musicState = ValuePromise(KyoMusicSettingsSnapshot(settings: mediaSettings), ignoreRepeated: true)
     let experimentalSettings = context.sharedContext.accountManager.sharedData(keys: [ApplicationSpecificSharedDataKeys.experimentalUISettings])
     |> map { data in
         data.entries[ApplicationSpecificSharedDataKeys.experimentalUISettings]?.get(ExperimentalUISettings.self) ?? .defaultSettings
@@ -218,6 +298,83 @@ public func kyoSettingsController(context: AccountContext) -> ViewController {
         return (listPresentationData, entries)
     }
     let version = KyoSettingsSearch.versionLine(Bundle.main.infoDictionary)
+    let liveRefresh = kyoSettingsLiveRefreshSignal()
+
+    func statusOn(_ language: KyoSettingsLanguage) -> String {
+        language.text("Settings.StatusOn", "On", "Вкл.")
+    }
+
+    func statusOff(_ language: KyoSettingsLanguage) -> String {
+        language.text("Settings.StatusOff", "Off", "Выкл.")
+    }
+
+    func groupBadge(for group: KyoSettingsGroup, language: KyoSettingsLanguage) -> String {
+        switch group {
+        case .privacy:
+            return KyoPrivacySettings(accountId: chatAccountId).ghostMode ? statusOn(language) : ""
+        case .media:
+            return mediaSettings.appleMusicPlayerUI ? "Apple Music" : ""
+        case .chats:
+            return KyoAutoReplyStore.shared.isEnabled(accountId: archiveAccountId) ? statusOn(language) : ""
+        default:
+            return ""
+        }
+    }
+
+    func entryStatus(for entry: KyoSettingsEntry, language: KyoSettingsLanguage, strings: PresentationStrings) -> String {
+        switch entry {
+        case .activityPrivacy:
+            return KyoPrivacySettings(accountId: chatAccountId).ghostMode ? statusOn(language) : statusOff(language)
+        case .autoReply:
+            return KyoAutoReplyStore.shared.isEnabled(accountId: archiveAccountId) ? statusOn(language) : statusOff(language)
+        case .quickRepliesLink:
+            let count = KyoQuickReplies().phrases(accountId: archiveAccountId).count
+            return count > 0 ? String(count) : ""
+        case .touchSounds:
+            let choice = KyoTouchSoundPreferences().choice(accountId: archiveAccountId)
+            return kyoTouchSoundTitle(choice, language: language)
+        case .localAppearanceThemes:
+            switch KyoAppearancePreferences().options.preset {
+            case .native: return "Telegram"
+            case .iMessage: return "iMessage"
+            case .chatGPT: return "ChatGPT"
+            case .harbor: return "Harbor"
+            case .meadow: return "Meadow"
+            case .graphite: return "Graphite"
+            case .ember: return "Ember"
+            }
+        case .chatEffects:
+            let prefs = KyoChatEffectsPreferences()
+            let count = KyoChatEffect.allCases.filter { prefs.isEnabled($0, accountId: archiveAccountId) }.count
+            let hasGlass = prefs.inlineButtonGlass(accountId: archiveAccountId) != .stock
+            let total = count + (hasGlass ? 1 : 0)
+            return total > 0 ? String(total) : statusOff(language)
+        case .appIcon:
+            let selected = KyoAppIcon.selected(alternateName: context.sharedContext.applicationBindings.getAlternateIconName()) ?? .classic
+            return strings.kyoAppIconTitle(selected.variantName)
+        case .powerPreferences:
+            let prefs = KyoPowerPreferences()
+            let count = KyoPowerOption.allCases.filter { prefs[$0] }.count
+            if count == 0 { return statusOff(language) }
+            if count == 1 && prefs[.cap60] { return "60 FPS" }
+            return String(count)
+        case .previewCache:
+            switch KyoPreviewCachePreferences().interval(accountId: archiveAccountId) {
+            case .off: return statusOff(language)
+            case .weekly: return language.text("Settings.StatusWeekly", "Weekly", "Раз в неделю")
+            case .monthly: return language.text("Settings.StatusMonthly", "30 Days", "30 дней")
+            }
+        case .localFolders:
+            let count = KyoLocalFolders().folders(accountId: archiveAccountId).count
+            return count > 0 ? String(count) : ""
+        case .chatListPreferences:
+            let prefs = KyoChatListPreferences()
+            let count = KyoChatListOption.allCases.filter { prefs[$0] }.count
+            return count > 0 ? String(count) : ""
+        default:
+            return ""
+        }
+    }
 
     // Pages share the live setting values; each page presents from its own controller.
     func makeController(for group: KyoSettingsGroup?) -> ViewController {
@@ -231,6 +388,24 @@ public func kyoSettingsController(context: AccountContext) -> ViewController {
             kyoPlayConfiguredTouchSound(context: context)
             if item == 12 {
                 push(kyoMediaSettingsController(context: context))
+            } else if item == 660 {
+                mediaSettings.appleMusicPlayerUI = value
+                musicState.set(KyoMusicSettingsSnapshot(settings: mediaSettings))
+            } else if item == 661 {
+                mediaSettings.appleMusicLyricsEnabled = value
+                musicState.set(KyoMusicSettingsSnapshot(settings: mediaSettings))
+            } else if item == 662 {
+                mediaSettings.appleMusicLyricsWordEmulation = value
+                musicState.set(KyoMusicSettingsSnapshot(settings: mediaSettings))
+            } else if item == 663 {
+                mediaSettings.appleMusicAutoArtwork = value
+                musicState.set(KyoMusicSettingsSnapshot(settings: mediaSettings))
+            } else if item == 664 {
+                mediaSettings.keepAudioPlayingInBackground = value
+                musicState.set(KyoMusicSettingsSnapshot(settings: mediaSettings))
+            } else if item == 665 {
+                mediaSettings.fullScreenMusicPlayer = value
+                musicState.set(KyoMusicSettingsSnapshot(settings: mediaSettings))
             } else if item == 180 {
                 push(kyoPrivacySettingsController(context: context))
             } else if item == 181 {
@@ -355,24 +530,48 @@ public func kyoSettingsController(context: AccountContext) -> ViewController {
 
         var tapCount = 0
         let query = ValuePromise("", ignoreRepeated: true)
-        let actions = KyoSettingsScreenActions(update: update, search: { query.set($0) }, openGroup: { destination in
-            kyoPlayConfiguredTouchSound(context: context)
-            switch destination {
-            case .profiles: push(kyoProfilePreferencesController(context: context))
-            case .folders: push(kyoLocalFoldersController(context: context))
-            default: push(makeController(for: destination))
+        let actions = KyoSettingsScreenActions(
+            update: update,
+            search: { query.set($0) },
+            openGroup: { destination in
+                kyoPlayConfiguredTouchSound(context: context)
+                switch destination {
+                case .profiles: push(kyoProfilePreferencesController(context: context))
+                case .folders: push(kyoLocalFoldersController(context: context))
+                default: push(makeController(for: destination))
+                }
+            },
+            endEditing: { owner?.view.endEditing(true) },
+            reduceMotion: { context.sharedContext.currentPresentationData.with { $0.reduceMotion } },
+            tapHero: {
+                tapCount += 1
+                if tapCount == 10 {
+                    tapCount = 0
+                    push(kyoDevSettingsController(context: context))
+                }
+            },
+            groupBadge: { group, language in
+                groupBadge(for: group, language: language)
+            },
+            entryStatus: { entry, language in
+                let strings = context.sharedContext.currentPresentationData.with { $0.strings }
+                return entryStatus(for: entry, language: language, strings: strings)
             }
-        }, endEditing: { owner?.view.endEditing(true) }, reduceMotion: { context.sharedContext.currentPresentationData.with { $0.reduceMotion } }, tapHero: {
-            tapCount += 1
-            if tapCount == 10 {
-                tapCount = 0
-                push(kyoDevSettingsController(context: context))
-            }
-        })
-        let state = combineLatest(rows, query.get(), kyoSettingsContentSize())
+        )
+        let state = combineLatest(rows, query.get(), kyoSettingsContentSize(), musicState.get(), liveRefresh)
         |> deliverOnMainQueue
-        |> map { base, query, contentSize -> (ItemListControllerState, (ItemListNodeState, KyoSettingsScreenActions)) in
-            let (presentationData, availableRows) = base
+        |> map { base, query, contentSize, _, _ -> (ItemListControllerState, (ItemListNodeState, KyoSettingsScreenActions)) in
+            let (presentationData, baseRows) = base
+            let music = KyoMusicSettingsSnapshot(settings: mediaSettings)
+            var availableRows = baseRows
+            availableRows.append(contentsOf: [
+                .appleMusicPlayerUI(music.appleMusicPlayerUI),
+                .appleMusicLyricsEnabled(music.appleMusicLyricsEnabled),
+                .appleMusicLyricsWordEmulation(music.appleMusicLyricsWordEmulation),
+                .appleMusicAutoArtwork(music.appleMusicAutoArtwork),
+                .keepAudioInBackground(music.keepAudioInBackground),
+                .fullScreenMusic(music.fullScreenMusic)
+            ])
             let language = KyoSettingsLanguage(strings: presentationData.strings)
             let title = group?.title.display(language) ?? kyoSettingsTitle(language: language)
             let controllerState = ItemListControllerState(

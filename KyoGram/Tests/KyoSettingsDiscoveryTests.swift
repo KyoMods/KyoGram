@@ -24,7 +24,9 @@ final class KyoSettingsDiscoveryTests: XCTestCase {
         .readDates(false), .readDatesDescription, .activityPrivacy, .localHistory(true), .localHistoryDescription,
         .localHistoryLink, .quickRepliesLink, .autoReply, .localArchivePreview, .localSendActivity,
         .translation(.telegram, true), .translation(.google, false), .translation(.system, false), .translationDescription,
-        .mediaSettings, .chatListPreferences, .profilePreferences, .powerPreferences, .botNotice(true),
+        .mediaSettings, .appleMusicPlayerUI(false), .appleMusicLyricsEnabled(true), .appleMusicLyricsWordEmulation(true),
+        .appleMusicAutoArtwork(true), .keepAudioInBackground(true), .fullScreenMusic(false),
+        .chatListPreferences, .profilePreferences, .powerPreferences, .botNotice(true),
         .classicAppearance(true), .disableNativeGlass(false), .showStoryRepost(false), .localFolders,
         .previewCache, .chatEffects, .touchSounds, .appearancePresets, .localAppearanceThemes, .appIcon
     ] + KyoChatOption.allCases.map { .chatOption($0, false) }
@@ -46,14 +48,34 @@ final class KyoSettingsDiscoveryTests: XCTestCase {
         XCTAssertTrue(rowIDs(landing).isEmpty)
         var reached: [Int] = []
         for group in KyoSettingsGroup.allCases {
+            XCTAssertFalse(group.subtitle.english.isEmpty)
+            XCTAssertFalse(group.subtitle.russian.isEmpty)
             let entries = screen("", group)
             XCTAssertEqual(entries, entries.sorted())
             XCTAssertEqual(Set(entries.map(\.stableId)).count, entries.count)
-            XCTAssertEqual(entries.count, rowIDs(entries).count, "A detail page contains only settings, not the landing or other categories")
+            for entry in entries {
+                switch entry {
+                case .setting, .sectionHeader: break
+                default: XCTFail("A detail page contains only section headers and settings, got \(entry)")
+                }
+            }
             reached += rowIDs(entries)
         }
         XCTAssertEqual(reached.sorted(), fixture.map(\.stableId).sorted())
         XCTAssertEqual(Set(reached).count, reached.count)
+        // Music & Player controls appear first in Media, ahead of Camera/Gallery/Calls and Stickers.
+        let mediaIDs = rowIDs(screen("", .media))
+        XCTAssertEqual(Array(mediaIDs.prefix(6)), [660, 661, 662, 663, 664, 665])
+        // Automation & Sounds (Auto-Responder, Quick Replies, Touch Sounds) appear first in Chats.
+        let chatIDs = rowIDs(screen("", .chats))
+        XCTAssertEqual(Array(chatIDs.prefix(3)), [636, 635, KyoSettingsEntry.touchSounds.stableId])
+        XCTAssertTrue(rowIDs(screen("apple music")).contains(660))
+        XCTAssertTrue(rowIDs(screen("караоке по словам")).contains(662))
+        XCTAssertTrue(rowIDs(screen("тексты песен")).contains(661))
+        XCTAssertTrue(rowIDs(screen("автопоиск обложек")).contains(663))
+        XCTAssertTrue(rowIDs(screen("в фоне")).contains(664))
+        XCTAssertTrue(rowIDs(screen("автоответчик")).contains(636))
+        XCTAssertTrue(rowIDs(screen("звуки нажатий")).contains(KyoSettingsEntry.touchSounds.stableId))
         XCTAssertTrue(rowIDs(screen("", .appearance)).contains(541))
         XCTAssertTrue(rowIDs(screen("", .appearance)).contains(546))
         XCTAssertTrue(rowIDs(screen("", .appearance)).contains(KyoSettingsEntry.appIcon.stableId))

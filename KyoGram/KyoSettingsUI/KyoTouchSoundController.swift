@@ -167,6 +167,19 @@ private struct KyoTouchSoundActions {
     let preview: () -> Void
 }
 
+func kyoTouchSoundTitle(_ choice: KyoTouchSoundChoice, language: KyoSettingsLanguage) -> String {
+    switch choice {
+    case .off: return language.text("TouchSound.Off", "Off", "Выключено")
+    case .softClick: return language.text("TouchSound.SoftClick", "Soft Click", "Мягкий щелчок")
+    case .lowTap: return language.text("TouchSound.LowTap", "Low Tap", "Глухой стук")
+    case .crispPop: return language.text("TouchSound.CrispPop", "Crisp Pop", "Лёгкий хлопок")
+    case .warmWood: return language.text("TouchSound.WarmWood", "Warm Wood", "Тёплое дерево")
+    case .glassTick: return language.text("TouchSound.GlassTick", "Glass Tick", "Стеклянный тик")
+    case .silkDrop: return language.text("TouchSound.SilkDrop", "Silk Drop", "Мягкая капля")
+    case .softChime: return language.text("TouchSound.SoftChime", "Soft Chime", "Тихий перезвон")
+    }
+}
+
 private enum KyoTouchSoundEntry: ItemListNodeEntry {
     case choice(KyoTouchSoundChoice, Bool)
     case preview
@@ -190,17 +203,7 @@ private enum KyoTouchSoundEntry: ItemListNodeEntry {
         let actions = arguments as! KyoTouchSoundActions
         switch self {
         case let .choice(choice, current):
-            let title: String
-            switch choice {
-            case .off: title = language.text("TouchSound.Off", "Off", "Выключено")
-            case .softClick: title = language.text("TouchSound.SoftClick", "Soft Click", "Мягкий щелчок")
-            case .lowTap: title = language.text("TouchSound.LowTap", "Low Tap", "Глухой стук")
-            case .crispPop: title = language.text("TouchSound.CrispPop", "Crisp Pop", "Лёгкий хлопок")
-            case .warmWood: title = language.text("TouchSound.WarmWood", "Warm Wood", "Тёплое дерево")
-            case .glassTick: title = language.text("TouchSound.GlassTick", "Glass Tick", "Стеклянный тик")
-            case .silkDrop: title = language.text("TouchSound.SilkDrop", "Silk Drop", "Мягкая капля")
-            case .softChime: title = language.text("TouchSound.SoftChime", "Soft Chime", "Тихий перезвон")
-            }
+            let title = kyoTouchSoundTitle(choice, language: language)
             return ItemListCheckboxItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: title, style: .right, checked: current, zeroSeparatorInsets: false, sectionId: self.section, action: { actions.setChoice(choice) })
         case .preview:
             return ItemListDisclosureItem(presentationData: presentationData, systemStyle: kyoSettingsSystemStyle(), title: language.text("TouchSound.PreviewSelectedSound", "Preview Selected Sound", "Прослушать выбранный звук"), label: "", sectionId: self.section, style: .blocks, action: actions.preview)

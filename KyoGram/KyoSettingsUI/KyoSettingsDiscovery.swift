@@ -69,11 +69,24 @@ enum KyoSettingsGroup: Int, CaseIterable {
         case .tabs: return .init("Settings.Tabs", "Tabs", "Вкладки")
         case .folders: return .init("Settings.Folders", "Folders", "Папки")
         case .chatList: return .init("Settings.ChatList", "Chat List", "Список чатов")
-        case .media: return .init("Settings.MediaCalls", "Media & Calls", "Медиа и звонки")
+        case .media: return .init("Settings.MediaCalls", "Media, Music & Calls", "Медиа, музыка и звонки")
         case .tools: return .init("Settings.ToolsSystem", "Tools & System", "Инструменты и система")
         }
     }
 
+    var subtitle: KyoSettingsLabel {
+        switch self {
+        case .appearance: return .init("Settings.GroupSubtitleAppearance", "Themes, Chat Effects, App Icon, Glass", "Темы, эффекты, иконка, стекло")
+        case .privacy: return .init("Settings.GroupSubtitlePrivacy", "Ghost Mode, Local History, Activity", "Режим призрака, история, активность")
+        case .profiles: return .init("Settings.GroupSubtitleProfiles", "Telegram ID, Photo DC, Card Style", "ID, дата-центр фото, карточка")
+        case .tabs: return .init("Settings.GroupSubtitleTabs", "Bottom Folders, Hide Tab Bar", "Папки внизу, нижняя панель")
+        case .folders: return .init("Settings.GroupSubtitleFolders", "Local & Smart Folders, Lock", "Локальные и умные папки, замок")
+        case .chatList: return .init("Settings.GroupSubtitleChatList", "Compact Rows, Stories, Swipes", "Компактный вид, истории, свайпы")
+        case .chats: return .init("Settings.GroupSubtitleChats", "Auto-Responder, Quick Replies, Touch Sounds", "Автоответчик, быстрые ответы, звуки нажатий")
+        case .media: return .init("Settings.GroupSubtitleMedia", "Apple Music Player, Lyrics, Camera & Calls", "Плеер Apple Music, тексты, камера и звонки")
+        case .tools: return .init("Settings.GroupSubtitleTools", "Background Push, Translation, Power, Cache", "Фоновые уведомления, перевод, питание, кеш")
+        }
+    }
 }
 
 struct KyoSettingsSearch {

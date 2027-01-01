@@ -74,18 +74,101 @@ let kyoProfileLocalAppearanceHeading = KyoSettingsLabel("Profile.LocalAppearance
 let kyoProfileAliasPlaceholder = KyoSettingsLabel("Profile.YourLocalOnlyProfileName", "Your local-only profile name", "Ваше имя на этом устройстве")
 
 extension KyoSettingsEntry {
-    var group: KyoSettingsGroup {
+    var detailSection: KyoSettingsDetailSection {
         switch self {
-        case .classicAppearance, .disableNativeGlass, .chatEffects, .appearancePresets, .localAppearanceThemes, .appIcon: return .appearance
-        case .observedActivity, .observedActivityDescription, .readDates, .readDatesDescription, .activityPrivacy, .localHistory, .localHistoryDescription, .localHistoryLink, .chatOption(.fadeDeletedHistory, _), .localSendActivity, .botNotice: return .privacy
-        case .chatOption, .messageMenuOption, .messageSwipeChoice, .quickRepliesLink, .autoReply, .touchSounds: return .chats
-        case .profilePreferences: return .profiles
-        case .foldersAtBottom, .hideTabBar: return .tabs
-        case .localFolders: return .folders
-        case .disableStorySwipe, .chatListPreferences: return .chatList
-        case .stickerSize, .mediaSettings, .showStoryRepost, .localTranscription, .localTranscriptionDescription: return .media
-        case .background, .backgroundDescription, .extended, .extendedDescription, .translation, .translationDescription, .localArchivePreview, .previewCache, .powerPreferences: return .tools
+        case .localAppearanceThemes, .chatEffects, .appearancePresets, .appIcon:
+            return .appearanceThemes
+        case .classicAppearance, .disableNativeGlass:
+            return .appearanceStyle
+        case .activityPrivacy, .observedActivity, .observedActivityDescription, .readDates, .readDatesDescription:
+            return .privacyGhost
+        case .localHistory, .localHistoryDescription, .localHistoryLink, .chatOption(.fadeDeletedHistory, _), .localSendActivity:
+            return .privacyHistory
+        case .botNotice:
+            return .privacySafety
+        case .profilePreferences:
+            return .profilesMain
+        case .foldersAtBottom, .hideTabBar:
+            return .tabsMain
+        case .localFolders:
+            return .foldersMain
+        case .chatListPreferences, .disableStorySwipe:
+            return .chatListMain
+        case .autoReply, .quickRepliesLink, .touchSounds:
+            return .chatsTools
+        case .messageSwipeChoice:
+            return .chatsSwipe
+        case .chatOption:
+            return .chatsBehavior
+        case .messageMenuOption:
+            return .chatsMenu
+        case .appleMusicPlayerUI, .appleMusicLyricsEnabled, .appleMusicLyricsWordEmulation, .appleMusicAutoArtwork, .keepAudioInBackground, .fullScreenMusic:
+            return .mediaMusic
+        case .mediaSettings, .localTranscription, .localTranscriptionDescription, .showStoryRepost:
+            return .mediaCameraAndVoice
+        case .stickerSize:
+            return .mediaStickers
+        case .background, .backgroundDescription, .extended, .extendedDescription:
+            return .toolsBackground
+        case .translation, .translationDescription:
+            return .toolsTranslation
+        case .powerPreferences, .previewCache, .localArchivePreview:
+            return .toolsSystem
         }
+    }
+
+    /// Explicit visual priority inside each detail section so flagship features
+    /// appear first rather than sorted arbitrarily by internal stableId.
+    var detailOrder: Int {
+        switch self {
+        case .localAppearanceThemes: return 0
+        case .chatEffects: return 1
+        case .appearancePresets: return 2
+        case .appIcon: return 3
+        case .classicAppearance: return 0
+        case .disableNativeGlass: return 1
+
+        case .activityPrivacy: return 0
+        case .observedActivity: return 1
+        case .observedActivityDescription: return 2
+        case .readDates: return 3
+        case .readDatesDescription: return 4
+        case .localHistory: return 0
+        case .localHistoryDescription: return 1
+        case .localHistoryLink: return 2
+        case .chatOption(.fadeDeletedHistory, _): return 3
+        case .localSendActivity: return 4
+        case .botNotice: return 0
+
+        case .chatListPreferences: return 0
+        case .disableStorySwipe: return 1
+
+        case .autoReply: return 0
+        case .quickRepliesLink: return 1
+        case .touchSounds: return 2
+
+        case .appleMusicPlayerUI: return 0
+        case .appleMusicLyricsEnabled: return 1
+        case .appleMusicLyricsWordEmulation: return 2
+        case .appleMusicAutoArtwork: return 3
+        case .keepAudioInBackground: return 4
+        case .fullScreenMusic: return 5
+
+        case .mediaSettings: return 0
+        case .localTranscription: return 1
+        case .localTranscriptionDescription: return 2
+        case .showStoryRepost: return 3
+
+        case .powerPreferences: return 0
+        case .previewCache: return 1
+        case .localArchivePreview: return 2
+
+        default: return 10
+        }
+    }
+
+    var group: KyoSettingsGroup {
+        return self.detailSection.group
     }
 
     /// Footnotes accompany their controls in search; an explanation never appears on its own.
@@ -122,7 +205,19 @@ extension KyoSettingsEntry {
         case .profilePreferences:
             return .init("Settings.ProfileCardV2AvatarLayoutFloating", "profile card v2 avatar layout floating bubbles dc", "карточка v2 аватар оформление профиля плавающие пузыри датацентр dc")
         case .mediaSettings:
-            return .init("Settings.VideoMessageRecordingBitrate", "video message recording bitrate", "видео кружки запись битрейт")
+            return .init("Settings.VideoMessageRecordingBitrate", "video message recording bitrate camera gallery photo calls voice", "видео кружки запись битрейт камера галерея фото звонки голос")
+        case .autoReply:
+            return .init("Settings.AutoReplyKeywords", "auto reply away message automatic responder", "автоответ автоответчик расписание личные чаты")
+        case .touchSounds:
+            return .init("Settings.TouchSoundsKeywords", "click tap chime audio feedback haptics", "клик щелчок звук нажатий отклик")
+        case .appleMusicPlayerUI:
+            return .init("Settings.AppleMusicPlayerKeywords", "music player now playing cover art backdrop", "музыка плеер обложка сейчас играет")
+        case .appleMusicLyricsEnabled:
+            return .init("Settings.AppleMusicLyricsKeywords", "lyrics karaoke text songs ttml lrc", "лирика тексты песен караоке слова")
+        case .appleMusicLyricsWordEmulation:
+            return .init("Settings.AppleMusicWordEmulationKeywords", "karaoke word syllable highlight sync lrc", "караоке пословно слоги подсветка синхронизация")
+        case .appleMusicAutoArtwork:
+            return .init("Settings.AppleMusicAutoArtworkKeywords", "album cover artwork lookup online", "обложка альбома автопоиск трек")
         default:
             return nil
         }
@@ -147,6 +242,36 @@ extension KyoSettingsEntry {
 
     var subtitle: KyoSettingsLabel? {
         switch self {
+        case .appleMusicPlayerUI:
+            return .init("Media.AppleMusicPlayerUIDescription", "Full-screen Now Playing screen with animated cover backdrop, synced lyrics, sleek scrubber and queue.", "Полноэкранный плеер «Сейчас играет» с живым фоном по обложке, текстами песен, удобной перемоткой и очередью.")
+        case .appleMusicLyricsEnabled:
+            return .init("Media.AppleMusicLyricsEnabledDescription", "Shows synced karaoke and plain lyrics right inside the Apple Music style player.", "Показывает синхронизированные караоке-тексты и обычный текст прямо в плеере.")
+        case .appleMusicLyricsWordEmulation:
+            return .init("Media.AppleMusicLyricsWordEmulationDescription", "Tracks with real word or syllable timing always use their original sync. For line-synced tracks, smoothly highlights word by word; turn off for line-by-line highlight.", "Треки с реальной послоговой или пословной синхронизацией всегда используют исходные тайминги. Для построчных текстов плавно подсвечивает слова; выключите для построчной подсветки.")
+        case .appleMusicAutoArtwork:
+            return .init("Media.AppleMusicAutoArtworkDescription", "Automatically fetches high-resolution album artwork when an audio file has no embedded cover.", "Автоматически подгружает обложку в высоком качестве, если у аудиофайла нет встроенной обложки.")
+        case .keepAudioInBackground:
+            return .init("Media.KeepAudioInBackgroundDescription", "Keeps music and voice messages playing after leaving KyoGram, adds Lock Screen controls for voice messages, and ignores the proximity sensor while in the background.", "Музыка и голосовые сообщения продолжают играть после выхода из KyoGram; для голосовых появляются элементы на экране блокировки, а датчик приближения в фоне игнорируется.")
+        case .fullScreenMusic:
+            return .init("Media.FullScreenMusicPlayerDescription", "Expands the standard Telegram music playlist to full screen when Apple Music Style Player is off.", "Разворачивает стандартный плеер Telegram на весь экран, когда выключен плеер в стиле Apple Music.")
+        case .mediaSettings:
+            return .init("Settings.RowSubtitleCameraCalls", "Video messages, photo quality, voice & calls", "Кружки, качество фото и видео, голос, звонки")
+        case .activityPrivacy:
+            return .init("Settings.RowSubtitleGhostMode", "Hide typing, recording, read receipts", "Скрыть набор, запись и прочтение")
+        case .autoReply:
+            return .init("Settings.RowSubtitleAutoReply", "Auto-reply once a day in private chats", "Автоответ раз в день в личных чатах")
+        case .quickRepliesLink:
+            return .init("Settings.RowSubtitleQuickReplies", "Saved templates for fast chat replies", "Сохранённые шаблоны для быстрых ответов")
+        case .touchSounds:
+            return .init("Settings.RowSubtitleTouchSounds", "Subtle click feedback for taps & actions", "Мягкий отклик при нажатиях и действиях")
+        case .appearancePresets:
+            return .init("Settings.RowSubtitleAppearancePresets", "Import & export appearance files", "Импорт и экспорт файлов оформления")
+        case .localSendActivity:
+            return .init("Settings.RowSubtitleLocalSendStats", "Daily streak & local sending stats", "Локальная статистика дней отправки")
+        case .localArchivePreview:
+            return .init("Settings.RowSubtitleLocalArchive", "View saved ZIP or text chat archives", "Просмотр сохранённых ZIP и текстовых архивов")
+        case .powerPreferences:
+            return .init("Settings.RowSubtitlePower", "Frame rate limits & thermal protection", "Ограничение FPS и защита от нагрева")
         case .chatOption(.hideSponsoredMessages, _): return .init("Settings.SponsoredMessageCardsOnly", "Hides cards marked as sponsored by Telegram. Ads posted as ordinary messages are unchanged.", "Скрывает карточки, которые сам Telegram пометил как спонсорские. Реклама в обычных постах остаётся.")
         case .chatOption(.hideSubscriberChannelButton, _): return .init("Settings.SubscriberBarNotSubscriberCount", "Hides the bottom bar in channels you follow, not the subscriber count in the header.", "Скрывает нижнюю панель в каналах, на которые вы подписаны. Счётчик подписчиков в шапке не меняется.")
         case .chatOption(.hideSendAsButton, _): return .init("Settings.SendAsButtonForPersonalIdentity", "Hides the button when you are sending as yourself. It stays visible when another identity is selected.", "Скрывает кнопку «Отправить от имени», если вы пишете от себя. Если выбран другой отправитель, кнопка остаётся.")
@@ -159,7 +284,13 @@ extension KyoSettingsEntry {
 
     var label: KyoSettingsLabel {
         switch self {
-        case .mediaSettings: return .init("Settings.CameraCalls", "Camera & Calls", "Камера и звонки")
+        case .mediaSettings: return .init("Settings.CameraCalls", "Camera, Gallery & Calls", "Камера, галерея и звонки")
+        case .appleMusicPlayerUI: return .init("Media.AppleMusicPlayerUI", "Apple Music Style Player", "Плеер в стиле Apple Music")
+        case .appleMusicLyricsEnabled: return .init("Media.AppleMusicLyricsEnabled", "Lyrics in Player", "Тексты песен в плеере")
+        case .appleMusicLyricsWordEmulation: return .init("Media.AppleMusicLyricsWordEmulation", "Word-by-Word Karaoke Emulation", "Эмуляция караоке по словам")
+        case .appleMusicAutoArtwork: return .init("Media.AppleMusicAutoArtwork", "Online Cover Art Lookup", "Автопоиск обложек треков")
+        case .keepAudioInBackground: return .init("Media.KeepAudioInBackground", "Keep Audio Playing in Background", "Воспроизводить аудио в фоне")
+        case .fullScreenMusic: return .init("Media.FullScreenMusicPlayer", "Full-Screen Classic Player", "Полноэкранный классический плеер")
         case .activityPrivacy: return .init("Settings.GhostMode", "Ghost Mode", "Режим призрака")
         case .touchSounds: return .init("Settings.TouchSounds", "Touch Sounds", "Звуки нажатий")
         case .chatEffects: return .init("Settings.ChatEffects", "Chat Effects", "Эффекты в чатах")

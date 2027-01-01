@@ -25,6 +25,14 @@ swift_test(
 )
 
 swift_test(
+    name = "KyoLyricsTests",
+    srcs = [
+        "KyoLyricsTests.swift",
+        "//submodules/TelegramUI:Sources/KyoLyricsCore.swift",
+    ],
+)
+
+swift_test(
     name = "KyoPrivacySettingsTests",
     srcs = ["KyoPrivacySettingsTests.swift"],
     deps = ["//KyoGram/KyoSettings"],

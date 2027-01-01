@@ -118,6 +118,26 @@ final class KyoSettingsTests: XCTestCase {
         XCTAssertFalse(KyoMediaSettings(defaults: defaults).fullScreenMusicPlayer)
         KyoMediaSettings(defaults: defaults).fullScreenMusicPlayer = true
         XCTAssertTrue(KyoMediaSettings(defaults: defaults).fullScreenMusicPlayer)
+
+        let media = KyoMediaSettings(defaults: defaults)
+        XCTAssertFalse(media.appleMusicPlayerUI)
+        XCTAssertTrue(media.appleMusicLyricsEnabled)
+        XCTAssertTrue(media.appleMusicLyricsWordEmulation)
+        XCTAssertTrue(media.appleMusicAutoArtwork)
+        XCTAssertTrue(media.keepAudioPlayingInBackground)
+
+        media.appleMusicPlayerUI = true
+        media.appleMusicLyricsEnabled = false
+        media.appleMusicLyricsWordEmulation = false
+        media.appleMusicAutoArtwork = false
+        media.keepAudioPlayingInBackground = false
+
+        let restored = KyoMediaSettings(defaults: defaults)
+        XCTAssertTrue(restored.appleMusicPlayerUI)
+        XCTAssertFalse(restored.appleMusicLyricsEnabled)
+        XCTAssertFalse(restored.appleMusicLyricsWordEmulation)
+        XCTAssertFalse(restored.appleMusicAutoArtwork)
+        XCTAssertFalse(restored.keepAudioPlayingInBackground)
     }
 
     func testPlaylistRebuildKeepsFullScreenAndReorderableListsFlush() {

@@ -754,129 +754,183 @@
     "en": "Add to Profile",
     "ru": "Добавить в профиль",
     "sources": [
-      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:910"
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:959"
     ]
   },
   "Media.AirPlay": {
     "en": "AirPlay",
     "ru": "AirPlay",
     "sources": [
-      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:908"
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:957"
+    ]
+  },
+  "Media.Lyrics": {
+    "en": "Lyrics",
+    "ru": "Текст",
+    "sources": [
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:953"
+    ]
+  },
+  "Media.LyricsInstrumental": {
+    "en": "Instrumental",
+    "ru": "Инструментальный трек",
+    "sources": [
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:944"
+    ]
+  },
+  "Media.LyricsNotFound": {
+    "en": "Lyrics not available",
+    "ru": "Текст не найден",
+    "sources": [
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:943"
+    ]
+  },
+  "Media.LyricsProviderCredit": {
+    "en": "Lyrics · {0}",
+    "ru": "Текст · {0}",
+    "sources": [
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:946"
+    ]
+  },
+  "Media.LyricsRetry": {
+    "en": "Retry",
+    "ru": "Повторить",
+    "sources": [
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:945"
+    ]
+  },
+  "Media.LyricsSearching": {
+    "en": "Searching for lyrics…",
+    "ru": "Поиск текста…",
+    "sources": [
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:942"
     ]
   },
   "Media.MoreOptions": {
     "en": "More Options",
     "ru": "Ещё",
     "sources": [
-      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:909"
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:958"
     ]
   },
   "Media.NextTrack": {
     "en": "Next Track",
     "ru": "Следующий трек",
     "sources": [
-      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:913"
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:962"
     ]
   },
   "Media.NowPlaying": {
     "en": "Now Playing",
     "ru": "Сейчас играет",
     "sources": [
-      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:904",
-      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:925",
-      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:929"
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:952",
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:977"
     ]
   },
   "Media.Pause": {
     "en": "Pause",
     "ru": "Пауза",
     "sources": [
-      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:915"
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:964"
     ]
   },
   "Media.Play": {
     "en": "Play",
     "ru": "Воспроизвести",
     "sources": [
-      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:914"
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:963"
     ]
   },
   "Media.PlaybackPosition": {
     "en": "Playback Position",
     "ru": "Позиция воспроизведения",
     "sources": [
-      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:916"
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:965"
     ]
   },
   "Media.PlaybackSpeed": {
     "en": "Playback Speed",
     "ru": "Скорость воспроизведения",
     "sources": [
-      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:1069"
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:1291"
     ]
   },
   "Media.PreviousTrack": {
     "en": "Previous Track",
     "ru": "Предыдущий трек",
     "sources": [
-      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:912"
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:961"
     ]
   },
   "Media.Queue": {
     "en": "Queue",
     "ru": "Очередь",
     "sources": [
-      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:903"
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:951"
     ]
   },
   "Media.RemoveFromProfile": {
     "en": "Remove from Profile",
     "ru": "Убрать из профиля",
     "sources": [
-      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:911",
-      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:1046"
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:960",
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:1236"
     ]
   },
   "Media.Repeat": {
     "en": "Repeat",
     "ru": "Повтор",
     "sources": [
-      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:906"
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:955",
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:1002",
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:1273"
+    ]
+  },
+  "Media.RepeatAll": {
+    "en": "Repeat All",
+    "ru": "Повторять всё",
+    "sources": [
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:1276"
     ]
   },
   "Media.RepeatOne": {
     "en": "Repeat One",
     "ru": "Повторять трек",
     "sources": [
-      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:907"
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:956",
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:1001",
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:1279"
     ]
   },
   "Media.ReverseOrder": {
     "en": "Reverse Order",
     "ru": "Обратный порядок",
     "sources": [
-      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:1103"
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:1325"
     ]
   },
   "Media.SearchByArtist": {
     "en": "Search by Artist",
     "ru": "Искать по исполнителю",
     "sources": [
-      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:1095"
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:1317"
     ]
   },
   "Media.ShareTrack": {
     "en": "Share",
     "ru": "Поделиться",
     "sources": [
-      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:1062"
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:1252"
     ]
   },
   "Media.Shuffle": {
     "en": "Shuffle",
     "ru": "Перемешать",
     "sources": [
-      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:905"
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:954",
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:991",
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:1260"
     ]
   },
   "Media.VoiceMessage": {
@@ -884,7 +938,7 @@
     "ru": "Голосовое сообщение",
     "sources": [
       "submodules/TelegramUI/Sources/MediaManager.swift:312",
-      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:995"
+      "submodules/TelegramUI/Sources/OverlayAudioPlayerControllerNode.swift:1140"
     ]
   },
   "Music.Controls": {
@@ -1000,14 +1054,14 @@
     "en": "The Telegram data directory could not be opened. Existing data was not reset.\n{0}",
     "ru": "Не удалось открыть папку данных Telegram. Сохранённые данные не были сброшены.\n{0}",
     "sources": [
-      "submodules/TelegramUI/Sources/AppDelegate.swift:1090"
+      "submodules/TelegramUI/Sources/AppDelegate.swift:1109"
     ]
   },
   "Startup.Storage.KeyMissing": {
     "en": "The account database exists but its encryption key is missing. Existing data was not reset.",
     "ru": "База данных аккаунта существует, но её ключ шифрования отсутствует. Сохранённые данные не были сброшены.",
     "sources": [
-      "submodules/TelegramUI/Sources/AppDelegate.swift:1115"
+      "submodules/TelegramUI/Sources/AppDelegate.swift:1134"
     ]
   },
   "Startup.Storage.KeyUnreadable": {
@@ -1015,14 +1069,14 @@
     "ru": "Не удалось прочитать ключ шифрования базы данных, возможно, он повреждён. Сохранённые данные не были сброшены.",
     "sources": [
       "submodules/TelegramUI/Sources/AppDelegate.swift:878",
-      "submodules/TelegramUI/Sources/AppDelegate.swift:1100"
+      "submodules/TelegramUI/Sources/AppDelegate.swift:1119"
     ]
   },
   "Startup.Storage.KeyUnsaved": {
     "en": "The database encryption key could not be persisted. Existing data was not reset.",
     "ru": "Не удалось сохранить ключ шифрования базы данных. Сохранённые данные не были сброшены.",
     "sources": [
-      "submodules/TelegramUI/Sources/AppDelegate.swift:1124"
+      "submodules/TelegramUI/Sources/AppDelegate.swift:1143"
     ]
   },
   "Startup.Storage.LimitedMessage": {
@@ -1037,7 +1091,7 @@
     "ru": "Не удалось подготовить защищённое хранилище. База данных и ключ шифрования не были сброшены.\n{0}",
     "sources": [
       "submodules/TelegramUI/Sources/AppDelegate.swift:772",
-      "submodules/TelegramUI/Sources/AppDelegate.swift:908"
+      "submodules/TelegramUI/Sources/AppDelegate.swift:927"
     ]
   },
   "Startup.Storage.Retry": {
@@ -1051,14 +1105,14 @@
     "en": "KyoGram cannot access its existing shared storage. Unlock your iPhone and try again. If the error persists, check this build’s App Group and Keychain permissions. Do not delete the app.",
     "ru": "KyoGram не может открыть прежнее общее хранилище. Разблокируйте iPhone и повторите попытку. Если ошибка останется, проверьте права этой сборки на App Group и Связку ключей. Не удаляйте приложение.",
     "sources": [
-      "submodules/TelegramUI/Sources/AppDelegate.swift:903"
+      "submodules/TelegramUI/Sources/AppDelegate.swift:922"
     ]
   },
   "Startup.Storage.SharedStatusUnavailable": {
     "en": "Shared storage status could not be updated. Existing data was not reset.\n{0}",
     "ru": "Не удалось обновить состояние общего хранилища. Сохранённые данные не были сброшены.\n{0}",
     "sources": [
-      "submodules/TelegramUI/Sources/AppDelegate.swift:930"
+      "submodules/TelegramUI/Sources/AppDelegate.swift:949"
     ]
   },
   "Startup.Storage.WaitForUnlock": {

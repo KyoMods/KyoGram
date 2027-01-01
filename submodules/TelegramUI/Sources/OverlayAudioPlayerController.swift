@@ -9,6 +9,7 @@ import UndoUI
 import AttachmentFileController
 import LegacyMediaPickerUI
 import ICloudResources
+import KyoSettings // KYOGRAM
 
 final class OverlayAudioPlayerControllerImpl: ViewController, OverlayAudioPlayerController {
     private let context: AccountContext
@@ -47,7 +48,11 @@ final class OverlayAudioPlayerControllerImpl: ViewController, OverlayAudioPlayer
         
         super.init(navigationBarPresentationData: nil)
         
-        self.statusBar.statusBarStyle = .Ignore
+        if case .music = type, KyoMediaSettings().appleMusicPlayerUI {
+            self.statusBar.statusBarStyle = .White
+        } else {
+            self.statusBar.statusBarStyle = .Ignore
+        }
         self.automaticallyControlPresentationContextLayout = false
         
         self.ready.set(.never())

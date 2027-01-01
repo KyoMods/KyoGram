@@ -34,16 +34,24 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
     private let kyoAppleMusicUI: Bool
     private var kyoAppleMusicView: KyoAppleMusicPlayerView?
     private let kyoAppleMusicBackButton = HighlightableButtonNode()
+    private let kyoAppleMusicShuffleButton = HighlightableButtonNode()
+    private let kyoAppleMusicRepeatButton = HighlightableButtonNode()
     private var kyoAppleMusicShowingQueue = false
     private let kyoAppleMusicDisposable = MetaDisposable()
     private let kyoAppleMusicArtworkDisposable = MetaDisposable()
     private var kyoAppleMusicLastArtwork: SharedMediaPlaybackAlbumArt?
+    private var kyoAppleMusicTrackKey = ""
+    private var kyoAppleMusicCurrentTitle: String?
+    private var kyoAppleMusicCurrentPerformer: String?
+    private var kyoAppleMusicCurrentDuration: Double = 0.0
+    private var kyoAppleMusicHasTelegramArt = false
     private var kyoAppleMusicOrder: MusicPlaybackSettingsOrder = .regular
     private var kyoAppleMusicLooping: MusicPlaybackSettingsLooping = .none
     private var kyoAppleMusicRate: AudioPlaybackRate = .x1
     private var kyoAppleMusicPerformer: String?
     private var kyoAppleMusicSavedState: Bool?
     private var kyoAppleMusicLastState: KyoAppleMusicPlayerState?
+    private var kyoAppleMusicSettingsObserver: NSObjectProtocol?
     private let requestDismiss: () -> Void
     private let requestShare: (ShareControllerSubject) -> Void
     private let requestSearchByArtist: (String) -> Void
@@ -532,6 +540,10 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
             playerView.onDismiss = { [weak self] in
                 self?.requestDismiss()
             }
+            playerView.onDismissProgress = { [weak self] progress in
+                guard let self else { return }
+                self.dimNode.alpha = max(0.0, 1.0 - progress * 0.85)
+            }
             playerView.onTogglePlayPause = { [weak self] in
                 guard let self else { return }
                 self.context.sharedContext.mediaManager.playlistControl(.playback(.togglePlayPause), type: self.type)
@@ -547,30 +559,6 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
             playerView.onSeek = { [weak self] time in
                 guard let self else { return }
                 self.context.sharedContext.mediaManager.playlistControl(.seek(time), type: self.type)
-            }
-            playerView.onToggleShuffle = { [weak self] in
-                guard let self else { return }
-                let nextOrder: MusicPlaybackSettingsOrder = self.kyoAppleMusicOrder == .random ? .regular : .random
-                let _ = updateMusicPlaybackSettingsInteractively(accountManager: self.context.sharedContext.accountManager, {
-                    return $0.withUpdatedOrder(nextOrder)
-                }).startStandalone()
-                self.context.sharedContext.mediaManager.playlistControl(.setOrder(nextOrder), type: self.type)
-            }
-            playerView.onCycleRepeat = { [weak self] in
-                guard let self else { return }
-                let nextLooping: MusicPlaybackSettingsLooping
-                switch self.kyoAppleMusicLooping {
-                case .none:
-                    nextLooping = .all
-                case .all:
-                    nextLooping = .item
-                case .item:
-                    nextLooping = .none
-                }
-                let _ = updateMusicPlaybackSettingsInteractively(accountManager: self.context.sharedContext.accountManager, {
-                    return $0.withUpdatedLooping(nextLooping)
-                }).startStandalone()
-                self.context.sharedContext.mediaManager.playlistControl(.setLooping(nextLooping), type: self.type)
             }
             playerView.onToggleQueue = { [weak self] in
                 self?.setKyoAppleMusicQueueVisible(true, animated: true)
@@ -589,6 +577,9 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
             playerView.onArtistTapped = { [weak self] performer in
                 self?.requestSearchByArtist(performer)
             }
+            playerView.onRetryLyrics = { [weak self] in
+                self?.fetchKyoAppleMusicLyrics(forceReload: true)
+            }
             self.kyoAppleMusicView = playerView
             self.contentNode.view.addSubview(playerView)
 
@@ -596,8 +587,27 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
             self.kyoAppleMusicBackButton.clipsToBounds = true
             self.kyoAppleMusicBackButton.addTarget(self, action: #selector(self.kyoShowAppleMusicPlayer), forControlEvents: .touchUpInside)
             self.contentNode.addSubnode(self.kyoAppleMusicBackButton)
-            self.updateKyoAppleMusicBackButtonAppearance()
+
+            self.kyoAppleMusicShuffleButton.cornerRadius = 18.0
+            self.kyoAppleMusicShuffleButton.clipsToBounds = true
+            self.kyoAppleMusicShuffleButton.addTarget(self, action: #selector(self.kyoToggleShuffle), forControlEvents: .touchUpInside)
+            self.contentNode.addSubnode(self.kyoAppleMusicShuffleButton)
+
+            self.kyoAppleMusicRepeatButton.cornerRadius = 18.0
+            self.kyoAppleMusicRepeatButton.clipsToBounds = true
+            self.kyoAppleMusicRepeatButton.addTarget(self, action: #selector(self.kyoCycleRepeat), forControlEvents: .touchUpInside)
+            self.contentNode.addSubnode(self.kyoAppleMusicRepeatButton)
+
+            self.updateKyoAppleMusicQueueBarAppearance()
             self.setKyoAppleMusicQueueVisible(false, animated: false)
+
+            self.kyoAppleMusicSettingsObserver = NotificationCenter.default.addObserver(
+                forName: KyoMediaSettings.musicPreferencesDidChange,
+                object: nil,
+                queue: .main
+            ) { [weak self] _ in
+                self?.refreshKyoAppleMusicPreferences()
+            }
         }
         
         self.historyFrameNode.addSubnode(self.historyFrameLeftOverlayNode)
@@ -739,6 +749,13 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
         self.saveMediaDisposable?.dispose()
         self.kyoAppleMusicDisposable.dispose()
         self.kyoAppleMusicArtworkDisposable.dispose()
+        if let observer = self.kyoAppleMusicSettingsObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        if self.kyoAppleMusicUI {
+            KyoLyricsService.shared.cancelCurrentFetch()
+            KyoMusicArtworkLoader.shared.cancelActiveLookup()
+        }
     }
     
     override func didLoad() {
@@ -878,7 +895,7 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
             self.kyoMusicCloseButton.accessibilityLabel = self.presentationData.strings.Common_Close
         }
         if self.kyoAppleMusicUI {
-            self.updateKyoAppleMusicBackButtonAppearance()
+            self.updateKyoAppleMusicQueueBarAppearance()
             if var state = self.kyoAppleMusicLastState {
                 state.strings = self.kyoAppleMusicStrings()
                 self.kyoAppleMusicLastState = state
@@ -895,13 +912,45 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
         self.setKyoAppleMusicQueueVisible(false, animated: true)
     }
 
+    @objc private func kyoToggleShuffle() {
+        let nextOrder: MusicPlaybackSettingsOrder = self.kyoAppleMusicOrder == .random ? .regular : .random
+        let _ = updateMusicPlaybackSettingsInteractively(accountManager: self.context.sharedContext.accountManager, {
+            return $0.withUpdatedOrder(nextOrder)
+        }).startStandalone()
+        self.context.sharedContext.mediaManager.playlistControl(.setOrder(nextOrder), type: self.type)
+    }
+
+    @objc private func kyoCycleRepeat() {
+        let nextLooping: MusicPlaybackSettingsLooping
+        switch self.kyoAppleMusicLooping {
+        case .none:
+            nextLooping = .all
+        case .all:
+            nextLooping = .item
+        case .item:
+            nextLooping = .none
+        }
+        let _ = updateMusicPlaybackSettingsInteractively(accountManager: self.context.sharedContext.accountManager, {
+            return $0.withUpdatedLooping(nextLooping)
+        }).startStandalone()
+        self.context.sharedContext.mediaManager.playlistControl(.setLooping(nextLooping), type: self.type)
+    }
+
     private func kyoAppleMusicStrings() -> KyoAppleMusicPlayerStrings {
         let s = self.presentationData.strings
+        let lyricsStrings = KyoLyricsViewStrings(
+            searching: s.kyoText("Media.LyricsSearching", "Searching for lyrics…", "Поиск текста…"),
+            notFound: s.kyoText("Media.LyricsNotFound", "Lyrics not available", "Текст не найден"),
+            instrumental: s.kyoText("Media.LyricsInstrumental", "Instrumental", "Инструментальный трек"),
+            retry: s.kyoText("Media.LyricsRetry", "Retry", "Повторить"),
+            providerCreditFormat: s.kyoText("Media.LyricsProviderCredit", "Lyrics · {0}", "Текст · {0}")
+        )
         return KyoAppleMusicPlayerStrings(
             unknownTrack: s.MediaPlayer_UnknownTrack,
             unknownArtist: s.MediaPlayer_UnknownArtist,
             queue: s.kyoText("Media.Queue", "Queue", "Очередь"),
             nowPlaying: s.kyoText("Media.NowPlaying", "Now Playing", "Сейчас играет"),
+            lyrics: s.kyoText("Media.Lyrics", "Lyrics", "Текст"),
             shuffle: s.kyoText("Media.Shuffle", "Shuffle", "Перемешать"),
             repeatMode: s.kyoText("Media.Repeat", "Repeat", "Повтор"),
             repeatOne: s.kyoText("Media.RepeatOne", "Repeat One", "Повторять трек"),
@@ -913,26 +962,60 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
             nextTrack: s.kyoText("Media.NextTrack", "Next Track", "Следующий трек"),
             play: s.kyoText("Media.Play", "Play", "Воспроизвести"),
             pause: s.kyoText("Media.Pause", "Pause", "Пауза"),
-            playbackPosition: s.kyoText("Media.PlaybackPosition", "Playback Position", "Позиция воспроизведения")
+            playbackPosition: s.kyoText("Media.PlaybackPosition", "Playback Position", "Позиция воспроизведения"),
+            lyricsStrings: lyricsStrings
         )
     }
 
-    private func updateKyoAppleMusicBackButtonAppearance() {
+    private func updateKyoAppleMusicQueueBarAppearance() {
         let theme = self.presentationData.theme
+        let s = self.presentationData.strings
+
         self.kyoAppleMusicBackButton.backgroundColor = theme.list.itemCheckColors.fillColor
-        let config = UIImage.SymbolConfiguration(pointSize: 13.0, weight: .semibold)
-        let image = UIImage(systemName: "waveform", withConfiguration: config)?.withTintColor(theme.list.itemCheckColors.foregroundColor, renderingMode: .alwaysOriginal)
-        self.kyoAppleMusicBackButton.setTitle(self.presentationData.strings.kyoText("Media.NowPlaying", "Now Playing", "Сейчас играет"), with: Font.semibold(13.0), with: theme.list.itemCheckColors.foregroundColor, for: [])
-        self.kyoAppleMusicBackButton.setImage(image, for: [])
+        let backConfig = UIImage.SymbolConfiguration(pointSize: 13.0, weight: .semibold)
+        let backImage = UIImage(systemName: "waveform", withConfiguration: backConfig)?.withTintColor(theme.list.itemCheckColors.foregroundColor, renderingMode: .alwaysOriginal)
+        let nowPlayingTitle = s.kyoText("Media.NowPlaying", "Now Playing", "Сейчас играет")
+        self.kyoAppleMusicBackButton.setTitle(nowPlayingTitle, with: Font.semibold(13.0), with: theme.list.itemCheckColors.foregroundColor, for: [])
+        self.kyoAppleMusicBackButton.setImage(backImage, for: [])
         self.kyoAppleMusicBackButton.contentEdgeInsets = UIEdgeInsets(top: 0.0, left: 12.0, bottom: 0.0, right: 14.0)
         self.kyoAppleMusicBackButton.contentSpacing = 6.0
-        self.kyoAppleMusicBackButton.accessibilityLabel = self.presentationData.strings.kyoText("Media.NowPlaying", "Now Playing", "Сейчас играет")
+        self.kyoAppleMusicBackButton.accessibilityLabel = nowPlayingTitle
+
+        let pillConfig = UIImage.SymbolConfiguration(pointSize: 14.5, weight: .semibold)
+        let isShuffleActive = self.kyoAppleMusicOrder == .random
+        self.kyoAppleMusicShuffleButton.backgroundColor = isShuffleActive
+            ? theme.list.itemCheckColors.fillColor
+            : theme.list.itemBlocksBackgroundColor.withAlphaComponent(0.92)
+        let shuffleColor = isShuffleActive ? theme.list.itemCheckColors.foregroundColor : theme.list.itemPrimaryTextColor
+        self.kyoAppleMusicShuffleButton.setImage(UIImage(systemName: "shuffle", withConfiguration: pillConfig)?.withTintColor(shuffleColor, renderingMode: .alwaysOriginal), for: [])
+        self.kyoAppleMusicShuffleButton.accessibilityLabel = s.kyoText("Media.Shuffle", "Shuffle", "Перемешать")
+
+        let isRepeatActive = self.kyoAppleMusicLooping != .none
+        self.kyoAppleMusicRepeatButton.backgroundColor = isRepeatActive
+            ? theme.list.itemCheckColors.fillColor
+            : theme.list.itemBlocksBackgroundColor.withAlphaComponent(0.92)
+        let repeatColor = isRepeatActive ? theme.list.itemCheckColors.foregroundColor : theme.list.itemPrimaryTextColor
+        let repeatSymbol = self.kyoAppleMusicLooping == .item ? "repeat.1" : "repeat"
+        self.kyoAppleMusicRepeatButton.setImage(UIImage(systemName: repeatSymbol, withConfiguration: pillConfig)?.withTintColor(repeatColor, renderingMode: .alwaysOriginal), for: [])
+        self.kyoAppleMusicRepeatButton.accessibilityLabel = self.kyoAppleMusicLooping == .item
+            ? s.kyoText("Media.RepeatOne", "Repeat One", "Повторять трек")
+            : s.kyoText("Media.Repeat", "Repeat", "Повтор")
     }
 
     private func setKyoAppleMusicQueueVisible(_ visible: Bool, animated: Bool) {
         self.kyoAppleMusicShowingQueue = visible
         guard let playerView = self.kyoAppleMusicView else { return }
+        if let parent = self.getParentController() {
+            parent.statusBar.statusBarStyle = visible ? .Ignore : .White
+        }
+        let transition: ContainedViewLayoutTransition = (animated && !UIAccessibility.isReduceMotionEnabled)
+            ? .animated(duration: 0.28, curve: .easeInOut)
+            : .immediate
+        self.updateContainerContainingNodeTransform(transition: transition)
+
         let apply = {
+            self.dimNode.backgroundColor = visible ? UIColor(white: 0.0, alpha: 0.5) : UIColor.black
+            self.dimNode.alpha = 1.0
             playerView.alpha = visible ? 0.0 : 1.0
             playerView.isUserInteractionEnabled = !visible
             let queueAlpha: CGFloat = visible ? 1.0 : 0.0
@@ -941,15 +1024,74 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
             self.historyFrameNode.alpha = queueAlpha
             self.controlsNode.alpha = queueAlpha
             self.kyoAppleMusicBackButton.alpha = queueAlpha
+            self.kyoAppleMusicShuffleButton.alpha = queueAlpha
+            self.kyoAppleMusicRepeatButton.alpha = queueAlpha
             self.historyNode.isUserInteractionEnabled = visible
             self.historyFrameNode.isUserInteractionEnabled = visible
             self.controlsNode.isUserInteractionEnabled = visible
             self.kyoAppleMusicBackButton.isUserInteractionEnabled = visible
+            self.kyoAppleMusicShuffleButton.isUserInteractionEnabled = visible
+            self.kyoAppleMusicRepeatButton.isUserInteractionEnabled = visible
         }
         if animated && !UIAccessibility.isReduceMotionEnabled {
             UIView.animate(withDuration: 0.28, delay: 0.0, options: [.beginFromCurrentState, .curveEaseInOut], animations: apply)
         } else {
             apply()
+        }
+    }
+
+    private func refreshKyoAppleMusicPreferences() {
+        let mediaSettings = KyoMediaSettings()
+        if var state = self.kyoAppleMusicLastState {
+            let lyricsTurnedOn = !state.lyricsEnabled && mediaSettings.appleMusicLyricsEnabled
+            state.lyricsEnabled = mediaSettings.appleMusicLyricsEnabled
+            state.emulateWords = mediaSettings.appleMusicLyricsWordEmulation
+            self.kyoAppleMusicLastState = state
+            self.kyoAppleMusicView?.updateState(state, animated: true)
+            if lyricsTurnedOn && !self.kyoAppleMusicTrackKey.isEmpty {
+                self.fetchKyoAppleMusicLyrics(forceReload: false)
+            }
+        }
+        if mediaSettings.appleMusicAutoArtwork && !self.kyoAppleMusicHasTelegramArt && !self.kyoAppleMusicTrackKey.isEmpty {
+            self.lookupOnlineArtworkIfNeeded(
+                trackKey: self.kyoAppleMusicTrackKey,
+                title: self.kyoAppleMusicCurrentTitle,
+                performer: self.kyoAppleMusicCurrentPerformer
+            )
+        }
+    }
+
+    private func lookupOnlineArtworkIfNeeded(trackKey: String, title: String?, performer: String?) {
+        guard KyoMediaSettings().appleMusicAutoArtwork, !self.kyoAppleMusicHasTelegramArt else { return }
+        KyoMusicArtworkLoader.shared.lookupArtwork(trackKey: trackKey, title: title, artist: performer) { [weak self] image, palette in
+            guard let self, self.kyoAppleMusicTrackKey == trackKey, !self.kyoAppleMusicHasTelegramArt else { return }
+            if let image {
+                self.kyoAppleMusicView?.setArtwork(image, palette: palette, animated: true)
+            }
+        }
+    }
+
+    private func fetchKyoAppleMusicLyrics(forceReload: Bool) {
+        guard KyoMediaSettings().appleMusicLyricsEnabled else { return }
+        let trackKey = self.kyoAppleMusicTrackKey
+        guard !trackKey.isEmpty else { return }
+        let title = (self.kyoAppleMusicCurrentTitle ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let artist = (self.kyoAppleMusicCurrentPerformer ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else {
+            self.kyoAppleMusicView?.updateLyrics(trackKey: trackKey, status: .notFound, result: nil)
+            return
+        }
+        self.kyoAppleMusicView?.updateLyrics(trackKey: trackKey, status: .loading, result: nil)
+        let query = KyoLyricsQuery(
+            trackKey: trackKey,
+            title: title,
+            artist: artist,
+            album: nil,
+            durationSeconds: Int(self.kyoAppleMusicCurrentDuration.rounded())
+        )
+        KyoLyricsService.shared.fetch(query: query, forceReload: forceReload) { [weak self] status, result in
+            guard let self, self.kyoAppleMusicTrackKey == trackKey else { return }
+            self.kyoAppleMusicView?.updateLyrics(trackKey: trackKey, status: status, result: result)
         }
     }
 
@@ -964,8 +1106,10 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
         var duration = 0.0
         var baseRate = 1.0
         var artworkValue: (Account, SharedMediaPlaybackAlbumArt)?
+        var stableItemId = ""
 
         if let (account, stateOrLoading, _) = value, case let .state(state) = stateOrLoading {
+            let orderOrLoopChanged = self.kyoAppleMusicOrder != state.order || self.kyoAppleMusicLooping != state.looping
             self.kyoAppleMusicOrder = state.order
             self.kyoAppleMusicLooping = state.looping
             self.kyoAppleMusicRate = AudioPlaybackRate(state.status.baseRate)
@@ -973,6 +1117,7 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
             generationTimestamp = state.status.generationTimestamp
             duration = state.status.duration
             baseRate = state.status.baseRate
+            stableItemId = String(describing: state.item.stableId)
             switch state.status.status {
             case .playing:
                 isPlaying = true
@@ -997,29 +1142,33 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
                     title = author?.displayTitle(strings: self.presentationData.strings, displayOrder: self.presentationData.nameDisplayOrder)
                 }
             }
+            if orderOrLoopChanged {
+                self.updateKyoAppleMusicQueueBarAppearance()
+            }
         }
         self.kyoAppleMusicPerformer = performer
         self.kyoAppleMusicSavedState = self.isSaved
 
-        if let (account, albumArt) = artworkValue {
-            if self.kyoAppleMusicLastArtwork != albumArt {
-                self.kyoAppleMusicLastArtwork = albumArt
-                self.kyoAppleMusicArtworkDisposable.set((playerAlbumArt(engine: TelegramEngine(account: account), fileReference: albumArt.fullSizeResource.file, albumArt: albumArt, thumbnail: false)
-                |> map { generator -> UIImage? in
-                    let arguments = TransformImageArguments(corners: ImageCorners(), imageSize: CGSize(width: 640.0, height: 640.0), boundingSize: CGSize(width: 640.0, height: 640.0), intrinsicInsets: .zero)
-                    return generator(arguments)?.generateImage()
-                }
-                |> deliverOnMainQueue).startStrict(next: { [weak self] image in
-                    self?.kyoAppleMusicView?.setArtwork(image, animated: true)
-                }))
-            }
-        } else if self.kyoAppleMusicLastArtwork != nil {
+        let mediaSettings = KyoMediaSettings()
+        let newTrackKey = "\(stableItemId)|\(title ?? "")|\(performer ?? "")"
+        let trackChanged = newTrackKey != self.kyoAppleMusicTrackKey
+        if trackChanged {
+            self.kyoAppleMusicTrackKey = newTrackKey
+            self.kyoAppleMusicCurrentTitle = title
+            self.kyoAppleMusicCurrentPerformer = performer
+            self.kyoAppleMusicCurrentDuration = duration
+            self.kyoAppleMusicHasTelegramArt = false
             self.kyoAppleMusicLastArtwork = nil
             self.kyoAppleMusicArtworkDisposable.set(nil)
-            playerView.setArtwork(nil, animated: true)
+            KyoMusicArtworkLoader.shared.cancelActiveLookup()
+            KyoLyricsService.shared.cancelCurrentFetch()
+            playerView.setArtwork(nil, palette: .defaultAmbient, animated: true)
+        } else if duration > 0.0 && self.kyoAppleMusicCurrentDuration <= 0.0 {
+            self.kyoAppleMusicCurrentDuration = duration
         }
 
         let playerState = KyoAppleMusicPlayerState(
+            trackKey: newTrackKey,
             title: title,
             performer: performer,
             isPlaying: isPlaying,
@@ -1032,10 +1181,51 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
             looping: self.kyoAppleMusicLooping,
             savedMusic: self.kyoAppleMusicSavedState,
             copyProtected: self.copyProtectionEnabled,
+            lyricsEnabled: mediaSettings.appleMusicLyricsEnabled,
+            emulateWords: mediaSettings.appleMusicLyricsWordEmulation,
             strings: self.kyoAppleMusicStrings()
         )
         self.kyoAppleMusicLastState = playerState
         playerView.updateState(playerState, animated: true)
+
+        if let (account, albumArt) = artworkValue {
+            if self.kyoAppleMusicLastArtwork != albumArt {
+                self.kyoAppleMusicLastArtwork = albumArt
+                let capturedKey = newTrackKey
+                let capturedTitle = title
+                let capturedPerformer = performer
+                self.kyoAppleMusicArtworkDisposable.set((playerAlbumArt(
+                    engine: TelegramEngine(account: account),
+                    fileReference: albumArt.fullSizeResource.file,
+                    albumArt: albumArt,
+                    thumbnail: false,
+                    drawPlaceholderWhenEmpty: false
+                )
+                |> map { generator -> UIImage? in
+                    let arguments = TransformImageArguments(corners: ImageCorners(), imageSize: CGSize(width: 640.0, height: 640.0), boundingSize: CGSize(width: 640.0, height: 640.0), intrinsicInsets: .zero)
+                    return generator(arguments)?.generateImage()
+                }
+                |> deliverOnMainQueue).startStrict(next: { [weak self] image in
+                    guard let self, self.kyoAppleMusicTrackKey == capturedKey else { return }
+                    if let image {
+                        self.kyoAppleMusicHasTelegramArt = true
+                        KyoMusicArtworkLoader.shared.cancelActiveLookup()
+                        KyoMusicArtworkLoader.shared.extractPalette(for: image, cacheKey: capturedKey) { [weak self] palette in
+                            guard let self, self.kyoAppleMusicTrackKey == capturedKey else { return }
+                            self.kyoAppleMusicView?.setArtwork(image, palette: palette, animated: true)
+                        }
+                    } else if !self.kyoAppleMusicHasTelegramArt {
+                        self.lookupOnlineArtworkIfNeeded(trackKey: capturedKey, title: capturedTitle, performer: capturedPerformer)
+                    }
+                }))
+            }
+        } else if trackChanged {
+            self.lookupOnlineArtworkIfNeeded(trackKey: newTrackKey, title: title, performer: performer)
+        }
+
+        if trackChanged && mediaSettings.appleMusicLyricsEnabled {
+            self.fetchKyoAppleMusicLyrics(forceReload: false)
+        }
     }
 
     private func presentKyoAppleMusicMoreMenu(sourceView: UIView) {
@@ -1066,6 +1256,40 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
                 self?.requestShare(.media(file.abstract, nil))
             })))
         }
+        if !items.isEmpty {
+            items.append(.separator)
+        }
+        items.append(.action(ContextMenuActionItem(text: s.kyoText("Media.Shuffle", "Shuffle", "Перемешать"), icon: { [weak self] theme in
+            if self?.kyoAppleMusicOrder == .random {
+                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Check"), color: theme.contextMenu.primaryColor)
+            }
+            return UIImage(systemName: "shuffle")?.withTintColor(theme.contextMenu.primaryColor, renderingMode: .alwaysOriginal)
+        }, action: { [weak self] _, dismiss in
+            dismiss(.default)
+            self?.kyoToggleShuffle()
+        })))
+        let repeatTitle: String
+        let repeatSymbol: String
+        switch self.kyoAppleMusicLooping {
+        case .none:
+            repeatTitle = s.kyoText("Media.Repeat", "Repeat", "Повтор")
+            repeatSymbol = "repeat"
+        case .all:
+            repeatTitle = s.kyoText("Media.RepeatAll", "Repeat All", "Повторять всё")
+            repeatSymbol = "repeat"
+        case .item:
+            repeatTitle = s.kyoText("Media.RepeatOne", "Repeat One", "Повторять трек")
+            repeatSymbol = "repeat.1"
+        }
+        items.append(.action(ContextMenuActionItem(text: repeatTitle, icon: { [weak self] theme in
+            if self?.kyoAppleMusicLooping != .none {
+                return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Check"), color: theme.contextMenu.primaryColor)
+            }
+            return UIImage(systemName: repeatSymbol)?.withTintColor(theme.contextMenu.primaryColor, renderingMode: .alwaysOriginal)
+        }, action: { [weak self] _, dismiss in
+            dismiss(.default)
+            self?.kyoCycleRepeat()
+        })))
         items.append(.action(ContextMenuActionItem(text: s.kyoText("Media.PlaybackSpeed", "Playback Speed", "Скорость воспроизведения"), icon: { theme in
             return generateTintedImage(image: UIImage(bundleImageName: "Chat/Context Menu/Speed"), color: theme.contextMenu.primaryColor)
         }, action: { [weak self] controller, _ in
@@ -1275,6 +1499,10 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
         
         if self.kyoFullScreenMusic || (self.kyoAppleMusicUI && !self.kyoAppleMusicShowingQueue) || layout.metrics.widthClass == .regular {
             transition.updateTransform(layer: self.containerContainingNode.layer, transform: CATransform3DIdentity)
+            if self.containerUsesCornerRadii {
+                self.containerUsesCornerRadii = false
+                self.containerContainingNode.layer.setCornerRadii(CornerRadii(uniform: 0.0))
+            }
             transition.updateCornerRadius(node: self.containerContainingNode, cornerRadius: 0.0)
             return
         }
@@ -1368,9 +1596,16 @@ final class OverlayAudioPlayerControllerNode: ViewControllerTracingNode, ASGestu
             } else {
                 isSavedMusicLocation = false
             }
+            let barY = layoutTopInset + (isSavedMusicLocation ? 56.0 : 10.0)
+            let rightMargin = max(layout.safeInsets.right, 16.0)
             let backSize = self.kyoAppleMusicBackButton.measure(CGSize(width: 220.0, height: 36.0))
             let pillWidth = max(116.0, backSize.width)
-            transition.updateFrame(node: self.kyoAppleMusicBackButton, frame: CGRect(x: layout.size.width - max(layout.safeInsets.right, 16.0) - pillWidth, y: layoutTopInset + (isSavedMusicLocation ? 56.0 : 10.0), width: pillWidth, height: 36.0))
+            let backX = layout.size.width - rightMargin - pillWidth
+            transition.updateFrame(node: self.kyoAppleMusicBackButton, frame: CGRect(x: backX, y: barY, width: pillWidth, height: 36.0))
+            let repeatX = backX - 8.0 - 36.0
+            let shuffleX = repeatX - 8.0 - 36.0
+            transition.updateFrame(node: self.kyoAppleMusicRepeatButton, frame: CGRect(x: repeatX, y: barY, width: 36.0, height: 36.0))
+            transition.updateFrame(node: self.kyoAppleMusicShuffleButton, frame: CGRect(x: shuffleX, y: barY, width: 36.0, height: 36.0))
             if self.kyoAppleMusicSavedState != self.isSaved, var state = self.kyoAppleMusicLastState {
                 self.kyoAppleMusicSavedState = self.isSaved
                 state.savedMusic = self.isSaved

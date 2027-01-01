@@ -11,6 +11,8 @@ struct KyoSettingsScreenActions {
     let endEditing: () -> Void
     let reduceMotion: () -> Bool
     let tapHero: () -> Void
+    let groupBadge: (KyoSettingsGroup, KyoSettingsLanguage) -> String
+    let entryStatus: (KyoSettingsEntry, KyoSettingsLanguage) -> String
 }
 
 extension KyoSettingsScreenEntry: ItemListNodeEntry {
@@ -22,11 +24,39 @@ extension KyoSettingsScreenEntry: ItemListNodeEntry {
             return KyoSettingsHeroItem(data: data, version: version, contentSize: contentSize, section: self.section, tapped: actions.tapHero)
         case let .search(query):
             return KyoSettingsSearchItem(data: data, query: query, section: self.section, update: actions.search, submit: actions.endEditing, reduceMotion: actions.reduceMotion)
-        case let .group(group, _), let .resultHeading(group):
+        case let .group(group, _):
             let ink = KyoSettingsIcons.outlineColor(background: data.theme.list.itemBlocksBackgroundColor, underlay: data.theme.list.blocksBackgroundColor, primary: data.theme.list.itemPrimaryTextColor)
-            return ItemListDisclosureItem(presentationData: data, systemStyle: kyoSettingsSystemStyle(), icon: KyoSettingsIcons.icon(group, color: ink), title: group.title.display(language), label: "", sectionId: self.section, style: .blocks, action: { actions.openGroup(group) })
+            let badge = actions.groupBadge(group, language)
+            let subtitle = group.subtitle.display(language)
+            return ItemListDisclosureItem(
+                presentationData: data,
+                systemStyle: kyoSettingsSystemStyle(),
+                icon: KyoSettingsIcons.icon(group, color: ink),
+                title: group.title.display(language),
+                label: badge,
+                labelStyle: .text,
+                additionalDetailLabel: subtitle,
+                sectionId: self.section,
+                style: .blocks,
+                action: { actions.openGroup(group) }
+            )
+        case let .resultHeading(group):
+            let ink = KyoSettingsIcons.outlineColor(background: data.theme.list.itemBlocksBackgroundColor, underlay: data.theme.list.blocksBackgroundColor, primary: data.theme.list.itemPrimaryTextColor)
+            return ItemListDisclosureItem(
+                presentationData: data,
+                systemStyle: kyoSettingsSystemStyle(),
+                icon: KyoSettingsIcons.icon(group, color: ink),
+                title: group.title.display(language),
+                label: "",
+                sectionId: self.section,
+                style: .blocks,
+                action: { actions.openGroup(group) }
+            )
+        case let .sectionHeader(section):
+            let text = section.title?.display(language) ?? ""
+            return ItemListSectionHeaderItem(presentationData: data, text: text, sectionId: self.section)
         case let .setting(row):
-            return row.item(presentationData: data, arguments: actions.update)
+            return row.item(presentationData: data, arguments: actions)
         case .noMatches:
             return ItemListTextItem(presentationData: data, text: .plain(language.text("Settings.NoMatchesInThisMenuTry", "No matches in this menu. Try another word.", "В этом меню ничего не найдено. Попробуйте другое слово.")), sectionId: self.section, textSize: .larger, textAlignment: .center)
         }

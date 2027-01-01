@@ -318,7 +318,11 @@ public struct KyoMediaSettings {
     private static let combineGalleryMediaKey = "KyoGram.combineGalleryMedia"
     private static let fullScreenMusicKey = "KyoGram.fullScreenMusicPlayer"
     private static let appleMusicPlayerUIKey = "KyoGram.appleMusicPlayerUI"
+    private static let appleMusicLyricsEnabledKey = "KyoGram.appleMusicLyricsEnabled"
+    private static let appleMusicLyricsWordEmulationKey = "KyoGram.appleMusicLyricsWordEmulation"
+    private static let appleMusicAutoArtworkKey = "KyoGram.appleMusicAutoArtwork"
     private static let keepAudioPlayingInBackgroundKey = "KyoGram.keepAudioPlayingInBackground"
+    public static let musicPreferencesDidChange = Notification.Name("KyoGram.mediaMusicPreferencesDidChange")
     private static let bottomVideoControlsKey = "KyoGram.bottomVideoControls"
     private static let higherVideoQualityKey = "KyoGram.higherVideoQuality"
     private static let showQuickTranslationKey = "KyoGram.showQuickTranslation"
@@ -428,17 +432,62 @@ public struct KyoMediaSettings {
 
     public var fullScreenMusicPlayer: Bool {
         get { self.defaults.bool(forKey: Self.fullScreenMusicKey) }
-        nonmutating set { self.defaults.set(newValue, forKey: Self.fullScreenMusicKey) }
+        nonmutating set {
+            self.defaults.set(newValue, forKey: Self.fullScreenMusicKey)
+            if self.defaults === UserDefaults.standard {
+                NotificationCenter.default.post(name: Self.musicPreferencesDidChange, object: nil)
+            }
+        }
     }
 
     public var appleMusicPlayerUI: Bool {
         get { self.defaults.bool(forKey: Self.appleMusicPlayerUIKey) }
-        nonmutating set { self.defaults.set(newValue, forKey: Self.appleMusicPlayerUIKey) }
+        nonmutating set {
+            self.defaults.set(newValue, forKey: Self.appleMusicPlayerUIKey)
+            if self.defaults === UserDefaults.standard {
+                NotificationCenter.default.post(name: Self.musicPreferencesDidChange, object: nil)
+            }
+        }
+    }
+
+    public var appleMusicLyricsEnabled: Bool {
+        get { self.defaults.object(forKey: Self.appleMusicLyricsEnabledKey) as? Bool ?? true }
+        nonmutating set {
+            self.defaults.set(newValue, forKey: Self.appleMusicLyricsEnabledKey)
+            if self.defaults === UserDefaults.standard {
+                NotificationCenter.default.post(name: Self.musicPreferencesDidChange, object: nil)
+            }
+        }
+    }
+
+    public var appleMusicLyricsWordEmulation: Bool {
+        get { self.defaults.object(forKey: Self.appleMusicLyricsWordEmulationKey) as? Bool ?? true }
+        nonmutating set {
+            self.defaults.set(newValue, forKey: Self.appleMusicLyricsWordEmulationKey)
+            if self.defaults === UserDefaults.standard {
+                NotificationCenter.default.post(name: Self.musicPreferencesDidChange, object: nil)
+            }
+        }
+    }
+
+    public var appleMusicAutoArtwork: Bool {
+        get { self.defaults.object(forKey: Self.appleMusicAutoArtworkKey) as? Bool ?? true }
+        nonmutating set {
+            self.defaults.set(newValue, forKey: Self.appleMusicAutoArtworkKey)
+            if self.defaults === UserDefaults.standard {
+                NotificationCenter.default.post(name: Self.musicPreferencesDidChange, object: nil)
+            }
+        }
     }
 
     public var keepAudioPlayingInBackground: Bool {
         get { self.defaults.object(forKey: Self.keepAudioPlayingInBackgroundKey) as? Bool ?? true }
-        nonmutating set { self.defaults.set(newValue, forKey: Self.keepAudioPlayingInBackgroundKey) }
+        nonmutating set {
+            self.defaults.set(newValue, forKey: Self.keepAudioPlayingInBackgroundKey)
+            if self.defaults === UserDefaults.standard {
+                NotificationCenter.default.post(name: Self.musicPreferencesDidChange, object: nil)
+            }
+        }
     }
 
     public var bottomVideoControls: Bool {

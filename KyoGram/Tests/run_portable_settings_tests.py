@@ -41,6 +41,7 @@ EXTRA_SOURCES = {
     "Sources/ChatListUI": [f"{CHAT_LIST}/Sources/KyoSearchWeekCardLayout.swift"],
     "Sources/ChatMessageItemCommon": [f"{CHAT_COMMON}/Sources/ChatMessageAuthorNameLine.swift"],
     "Sources/ChatTextInputPanelNode": [f"{COMPOSER}/Sources/KyoComposerControls.swift"],
+    "Sources/KyoLyricsCore": ["submodules/TelegramUI/Sources/KyoLyricsCore.swift"],
     "Tests/RuntimePolicyTests": [
         f"{CHAT}/Tests/KyoTextArrivalWindowTests.swift",
         f"{PROFILE}/Tests/ProfileNameLinesTests.swift",
@@ -49,6 +50,7 @@ EXTRA_SOURCES = {
         f"{COMPOSER}/Tests/KyoComposerControlsTests.swift",
         f"{NOTIFICATIONS}/Sources/NotificationVoiceAttachmentPath.swift",
         f"{NOTIFICATIONS}/HostTests/NotificationVoiceAttachmentPathTests.swift",
+        "KyoGram/Tests/KyoLyricsTests.swift",
     ],
 }
 PACKAGE = """// swift-tools-version: 5.7
@@ -56,8 +58,8 @@ import PackageDescription
 let package = Package(name: "KyoGramPortableTests", targets: [
     .target(name: "MergeLists"), .target(name: "KyoSettings"),
     .testTarget(name: "CoverageTests", dependencies: ["KyoSettings", "MergeLists"]),
-    .target(name: "SwiftSignalKit"), .target(name: "ChatControllerInteraction"), .target(name: "ProfileModel"), .target(name: "ChatListUI"), .target(name: "ChatMessageItemCommon"), .target(name: "ChatTextInputPanelNode"),
-    .testTarget(name: "RuntimePolicyTests", dependencies: ["SwiftSignalKit", "ChatControllerInteraction", "ProfileModel", "ChatListUI", "ChatMessageItemCommon", "ChatTextInputPanelNode"])
+    .target(name: "SwiftSignalKit"), .target(name: "ChatControllerInteraction"), .target(name: "ProfileModel"), .target(name: "ChatListUI"), .target(name: "ChatMessageItemCommon"), .target(name: "ChatTextInputPanelNode"), .target(name: "KyoLyricsCore"),
+    .testTarget(name: "RuntimePolicyTests", dependencies: ["SwiftSignalKit", "ChatControllerInteraction", "ProfileModel", "ChatListUI", "ChatMessageItemCommon", "ChatTextInputPanelNode", "KyoLyricsCore"])
 ])
 """
 

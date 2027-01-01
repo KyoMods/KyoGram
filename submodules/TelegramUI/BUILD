@@ -2,7 +2,7 @@ load("@build_bazel_rules_swift//swift:swift.bzl", "swift_library")
 
 # Test the same small integration sources that the TelegramUI app compiles.
 exports_files(
-    ["Sources/KyoNotificationPrivacy.swift", "Sources/KyoAppearancePresentation.swift", "Sources/KyoDetailedThemePresentation.swift"],
+    ["Sources/KyoNotificationPrivacy.swift", "Sources/KyoAppearancePresentation.swift", "Sources/KyoDetailedThemePresentation.swift", "Sources/KyoLyricsCore.swift"],
     visibility = ["//KyoGram/Tests:__pkg__"],
 )
 
